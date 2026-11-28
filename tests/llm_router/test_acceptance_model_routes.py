@@ -349,7 +349,7 @@ def _render_key_scopes(**overrides) -> dict[str, dict]:
             "acceptance": {
                 "key_alias": "evals",
                 "aliases": {},
-            "models": [],
+                "models": [],
             },
             "outside_trusted": {"aliases": {}, "models": []},
         },

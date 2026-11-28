@@ -136,6 +136,48 @@ def test_enabled_scope_projection_applies_trust_before_key_roles() -> None:
     assert by_alias["agy"]["aliases"] == {}
 
 
+def _clerk_alias_by_key(ai_callers: dict) -> dict:
+    policy = dict(_policy(), enabled=True)
+    keys = [{"alias": a, "trust_caller": a, "models": []}
+            for a in ("litellm-local-workstation", "pepper", "zcode", "claude-code")]
+    context = {
+        **ROUTER,
+        "_llm_router_hermes_profile_keys": [],
+        "_llm_router_static_virtual_keys": [],
+        "_llm_router_target_virtual_keys": keys,
+        "_llm_router_workstation_virtual_keys": [],
+        "_llm_router_agent_keys": [],
+        "_llm_router_hermes_locked_profile_models": [],
+        "llm_router_hermes_clerk_caller_key_aliases": [key["alias"] for key in keys],
+        "llm_router_vikunja_clerk_key_policy": policy,
+        "_llm_router_vikunja_clerk_managed_models": [],
+        # As the live registry declares: every non-default tier is lifted.
+        "_llm_router_trusted_caller_tiers": ["trusted", "public"],
+        "agent_callers_default_tier": "untrusted",
+        "ai_callers": ai_callers,
+    }
+    projected = yaml.safe_load(render(ROUTER["_llm_router_declared_virtual_keys"], context))
+    return {key["alias"]: key["aliases"].get("agent-vikunja-clerk") for key in projected}
+
+
+def test_public_tier_keeps_only_an_inbox_role_and_trust_decides_the_rest() -> None:
+    assert _policy()["public_roles"] == ["inbox"]
+    assert _clerk_alias_by_key({
+        "litellm-local-workstation": {"trust_tier": "public"},
+        "pepper": {"trust_tier": "trusted"},
+        "zcode": {"trust_tier": "untrusted"},
+        "claude-code": {"trust_tier": "trusted"},
+    }) == {
+        "litellm-local-workstation": "agent-vikunja-clerk-inbox",
+        "pepper": "agent-vikunja-clerk-pepper",
+        "zcode": "agent-vikunja-clerk-untrusted",
+        "claude-code": "agent-vikunja-clerk-workstation",
+    }
+    # A public-tier key mapped to a broader role, or a caller missing from the registry, gets the untrusted grant.
+    assert _clerk_alias_by_key({"claude-code": {"trust_tier": "public"}})["claude-code"] == "agent-vikunja-clerk-untrusted"
+    assert _clerk_alias_by_key({})["pepper"] == "agent-vikunja-clerk-untrusted"
+
+
 def test_default_alias_renders_outside_the_registry_alias_map() -> None:
     """Registry asserts accept only served models, and the public clerk name targets an agent profile model."""
     role = REPO_ROOT / "roles" / "llm_router"

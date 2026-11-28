@@ -100,6 +100,34 @@ def test_probe_notifies_the_gateway_restart_before_the_flush():
     assert _task(PROBE)["notify"] == "Restart hermes-gateway"
 
 
+def test_profile_input_change_restarts_the_gateway():
+    task = next(
+        task for task in _tasks() if task["name"] == "Set the desired gateway input digest"
+    )
+    digest = _expression(task["ansible.builtin.set_fact"]["hermes_agent_gateway_desired_digest"])
+    gateway = {"results": [{"item": p, "stat": {"exists": True, "checksum": p}} for p in _input_paths()]}
+
+    def with_profiles(*checksums):
+        return digest(
+            hermes_agent_gateway_input_stats=gateway,
+            hermes_agent_profiles=[{"name": "vikunja-clerk-workstation"}],
+            hermes_agent_gateway_profile_input_stats={
+                "results": [{"stat": {"exists": c is not None, "checksum": c}} for c in checksums]
+            },
+        )
+
+    assert with_profiles("config", "env") == with_profiles("config", "env")
+    assert with_profiles("config", "env") != with_profiles("new-config", "env")
+    assert with_profiles("config", "env") != with_profiles("config", "new-env")
+    stat = next(
+        task for task in _tasks() if task["name"] == "Stat the profile input files the gateway serves"
+    )
+    assert stat["ansible.builtin.stat"]["get_checksum"] is True
+    assert stat["register"] == "hermes_agent_gateway_profile_input_stats"
+    names = [task["name"] for task in _tasks()]
+    assert names.index(stat["name"]) < names.index("Set the desired gateway input digest")
+
+
 def test_inputs_are_statted_with_sha256_and_missing_files_are_allowed():
     stat = next(task for task in _tasks() if task["name"] == "Stat the gateway input files")
     assert stat["ansible.builtin.stat"]["get_checksum"] is True
@@ -201,6 +229,7 @@ def test_gateway_marker_modules_execute_with_ansible_check_mode(tmp_path):
         if task["name"]
         in {
             "Stat the gateway input files",
+            "Stat the profile input files the gateway serves",
             "Set the desired gateway input digest",
             "Stat the gateway restart marker",
             "Read the recorded gateway digest",

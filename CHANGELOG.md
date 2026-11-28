@@ -1,5 +1,33 @@
 # Changelog
 
+## [2.103.5](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.103.4...v2.103.5) (2026-11-28)
+
+
+### Bug Fixes
+
+* **llm_router:** native tracker tool address and per-bot tool rows ([#3046](https://github.com/dryvist/ansible-proxmox-ai/issues/3046)) ([e16552b](https://github.com/dryvist/ansible-proxmox-ai/commit/e16552b93c7a0c77b122ccb4871d69f5b2cffadb))
+
+## [2.103.4](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.103.3...v2.103.4) (2026-11-28)
+
+
+### Bug Fixes
+
+* **llm_router:** read the tool-server value of each tracker role tier ([#3043](https://github.com/dryvist/ansible-proxmox-ai/issues/3043)) ([5d3de79](https://github.com/dryvist/ansible-proxmox-ai/commit/5d3de797f454d0d97d370bda66aeb0b2aa958a03))
+
+## [2.103.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.103.2...v2.103.3) (2026-11-28)
+
+
+### Bug Fixes
+
+* **llm_router:** render the bearer auth type the router accepts for HTTP tool servers ([#3040](https://github.com/dryvist/ansible-proxmox-ai/issues/3040)) ([0cc2724](https://github.com/dryvist/ansible-proxmox-ai/commit/0cc27246d56e47516ab70c7a64dc9471517b6209))
+
+## [2.103.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.103.1...v2.103.2) (2026-11-28)
+
+
+### Bug Fixes
+
+* **hermes:** use prompt pack v1.153.0 and let one agent's role variants share its memory bank ([#3031](https://github.com/dryvist/ansible-proxmox-ai/issues/3031)) ([5509b35](https://github.com/dryvist/ansible-proxmox-ai/commit/5509b3565cc4fd0642458c9e769adfe80fa0bba6))
+
 ## [2.103.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.103.0...v2.103.1) (2026-11-28)
 
 
