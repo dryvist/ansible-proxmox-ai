@@ -58,6 +58,14 @@ _llm_router_declared_virtual_keys: >-
   {%- elif key.alias in _caller_aliases and _agent_models | length > 0 -%}
   {%- set _key = key | combine({'models': ((key.models | default([])) + _agent_models) | unique | list}) -%}
   {%- endif -%}
+  {%- if llm_router_acceptance_candidates_enabled | default(false, true) | bool -%}
+  {%- set _candidate_grants = (_llm_router_acceptance_candidate_models_by_key
+       | default({})).get(key.alias, []) -%}
+  {%- if _candidate_grants -%}
+  {%- set _key = _key | combine({'models':
+       ((_key.models | default([]) | list) + _candidate_grants) | unique | list}) -%}
+  {%- endif -%}
+  {%- endif -%}
   {%- set _ = _out.append(_key) -%}
   {%- endfor -%}
   {{ _out }}
