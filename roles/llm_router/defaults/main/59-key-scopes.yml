@@ -9,9 +9,7 @@
 # Deployment tags follow the registry tier and privacy evidence. Local tiers
 # are ZDR by construction; every other deployment needs an explicit registry
 # assertion to carry `zdr`. An absent field is never a ZDR assertion.
-# Aggregate after every declaration file has loaded. `56-virtual-keys.yml`
-# precedes the split workstation declarations alphabetically, so placing this
-# here avoids an order-dependent undefined value in include_vars dir.
+# Aggregated here, after every declaration file (include_vars loads alphabetically).
 _llm_router_declared_virtual_keys: >-
   {%- set _agent_models = _llm_router_hermes_locked_profile_models | default([]) -%}
   {%- set _caller_aliases = llm_router_hermes_clerk_caller_key_aliases -%}
@@ -38,17 +36,15 @@ _llm_router_declared_virtual_keys: >-
   {%- set _grant = _policy.acceptance -%}
   {%- set _aliases = _grant.aliases | default({}) -%}
   {%- else -%}
-  {# Trust is resolved first, as in 56c and 60; only the trusted tier receives a role, except the public_roles below. #}
+  {# Trust is resolved first, as in 56c and 60; only the trusted tier receives a role. #}
   {%- set _caller = key.trust_caller | default(key.alias) -%}
   {%- set _tier = (ai_callers | default({})).get(_caller, {}).get('trust_tier', '')
        | default(agent_callers_default_tier | default(''), true) -%}
   {%- set _resolved_tier = _tier if _tier in _llm_router_trusted_caller_tiers else 'untrusted' -%}
   {%- if _resolved_tier != 'trusted' -%}
-  {# A public-tier key mapped to a role in public_roles keeps it. That role files only
-     to the inbox, as the untrusted grant does, but under its own bot. #}
-  {%- set _public_role = _policy.key_roles.get(key.alias, '') if _resolved_tier == 'public' else '' -%}
-  {%- set _grant = _policy.roles[_public_role] if _public_role in _policy.get('public_roles', [])
-       else _policy.outside_trusted -%}
+  {# Except a public key's role in public_roles: inbox-only, as untrusted, under its own bot. #}
+  {%- set _role = _policy.key_roles.get(key.alias, '') if _resolved_tier == 'public' else '' -%}
+  {%- set _grant = _policy.roles[_role] if _role in _policy.get('public_roles', []) else _policy.outside_trusted -%}
   {%- set _aliases = _grant.aliases | default({}) -%}
   {%- else -%}
   {%- set _role = _policy.key_roles.get(key.alias, 'inbox') -%}
@@ -103,11 +99,9 @@ llm_router_deployment_class_by_model: >-
 # The first tag is the deployment's single class. `zdr` is evidence, separate
 # from cost class; non-ZDR subscription/free deployments also carry `retains`
 # so a negative tag constraint can reject them without changing that class.
-# Sensitivity tags are a separate routing dimension: every physical rung
-# accepts public data, only local or explicitly-ZDR non-free rungs accept
-# sensitive data, and only local rungs accept PII. Virtual auto-router entries
-# carry all three classes so LiteLLM can select a class-compatible physical
-# deployment after its native classifier chooses a tier.
+# Sensitivity tags: every rung accepts public data, local or explicitly-ZDR
+# non-free rungs accept sensitive data, only local rungs accept PII. Virtual
+# auto-router entries carry all three so LiteLLM can pick a compatible deployment.
 llm_router_deployment_tags_by_model: >-
   {%- set ns = namespace(tags={}) -%}
   {%- set _class_by_model = _llm_router_m_deployment_class_by_model -%}
@@ -130,10 +124,9 @@ llm_router_deployment_tags_by_model: >-
   {%- endfor -%}
   {{ ns.tags }}
 
-# Full rendered tags are keyed by model and registry tier: one client model can
-# have physical deployments in multiple local tiers (for example, light and
-# vLLM), and those must not collapse into one telemetry tier. Policy tags stay
-# in the model-only map above; these registry-entry tags add telemetry labels.
+# Keyed by model and registry tier: one client model can run in several local
+# tiers (light and vLLM), which must not collapse into one telemetry tier.
+# Policy tags stay in the model-only map above; these add telemetry labels.
 llm_router_deployment_tags_by_entry: >-
   {%- set ns = namespace(tags={}) -%}
   {%- set _class_by_model = _llm_router_m_deployment_class_by_model -%}
@@ -172,8 +165,7 @@ llm_router_zdr_false_group_names: >-
 # Training-tier groups: enabled hosted entries marked zero_data_retention: false
 # whose client id or upstream id carries a training marker (muse, contributor,
 # train). The registry has no training-specific field, so the name is the marker.
-# Named the way the rendered lists spell them (client id, route group, fallback
-# group). Excluded from the shared opencode retaining segment in
+# Names: client id, route group, fallback group. Excluded from the shared opencode retaining segment in
 # 36-hermes-cloud-segments.yml, so no class ladder or review chain reaches them.
 llm_router_training_tier_group_names: >-
   {%- set ns = namespace(names=[]) -%}
