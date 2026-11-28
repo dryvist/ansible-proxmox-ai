@@ -145,12 +145,22 @@
 # when declared, otherwise the shared bundle persona plus this profile's addendum.
 - name: "Deploy composed SOUL.md (shared base + addendum) for profile {{ item.name }}"
   ansible.builtin.copy:
-    content: "{{ hermes_agent_soul_composition }}"
+    content: "{{ hermes_agent_soul_composition ~ hermes_agent_soul_role_facts_suffix }}"
     dest: "{{ hermes_agent_hermes_home }}/profiles/{{ item.name }}/SOUL.md"
     owner: "{{ hermes_agent_user }}"
     group: "{{ hermes_agent_user }}"
     mode: "0644"
   vars:
+    # The API server builds a profile's prompt from SOUL.md and the request, not from
+    # config agent.system_prompt, so a locked profile's role facts are appended here.
+    # A row's own role_facts wins over the run-time map, as in config-profile.yaml.j2.
+    hermes_agent_soul_role_facts: >-
+      {{ item.role_facts | default((hermes_agent_profile_role_facts | default({})).get(item.name, '')
+         if hermes_agent_profile_role_facts | default({}) is mapping else '', true) }}
+    hermes_agent_soul_role_facts_suffix: >-
+      {{ ("\n\n" ~ hermes_agent_soul_role_facts | trim ~ "\n")
+         if (item.locked | default(false) | bool) and hermes_agent_soul_role_facts | trim | length > 0
+         else '' }}
     hermes_agent_soul_text: >-
       {{ hermes_agent_profile_soul_content[item.soul_standalone_file]
          if (item.soul_standalone_file | default('')).endswith('.soul.md') else
