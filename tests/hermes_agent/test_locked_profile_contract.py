@@ -9,6 +9,7 @@ from jinja2 import Environment, FileSystemLoader
 from test_eval_profile_api_server_key import _env_values, _render_profile_env
 from test_eval_profile_contract import _render_config
 from test_profile_contract import _RENDER_CONTEXT, ROLE_ROOT, _defaults, _group_vars_all, _jinja_env, _profiles
+from test_tracker_thinking import TRACKER_PROFILE_NAMES
 
 
 LOCKED_TOOLSETS = {
@@ -39,7 +40,11 @@ def test_every_clerk_is_minimal_off_by_default_and_prompted(profile: dict) -> No
     variant = profile["name"].startswith("vikunja-") and profile["name"] != "vikunja-clerk"
     # test_vikunja_agent_profiles.py pins which variants hold a bank.
     banked = profile["name"].endswith("-clerk") or (variant and "memory_bank_id" in profile)
-    assert set(profile) == LOCKED_PROFILE_KEYS | ({"memory_bank_id"} if banked else set())
+    assert set(profile) == (
+        LOCKED_PROFILE_KEYS
+        | ({"memory_bank_id"} if banked else set())
+        | ({"thinking"} if profile["name"] in TRACKER_PROFILE_NAMES else set())
+    )
     assert len(profile["mcp"]) == 1
     gate = (
         "llm_router_hermes_vikunja_clerk_variants_enabled" if variant
@@ -115,7 +120,7 @@ def test_converge_agent_previews_and_never_checks_or_retries() -> None:
 
 def test_clerk_is_declared_once_behind_its_own_switch() -> None:
     profile = _clerk()
-    assert set(profile) == LOCKED_PROFILE_KEYS | {"memory_bank_id"}
+    assert set(profile) == LOCKED_PROFILE_KEYS | {"memory_bank_id", "thinking"}
     assert profile["mcp"] == ["youtrack_write"]
     assert profile["locked"] is True
     assert profile["feature_gate"] == "llm_router_hermes_youtrack_clerk_key_enabled"
