@@ -27,6 +27,8 @@ COMPONENT_TAGS = {
     "hermes_crons",
     "hermes_units_gateways",
     "hermes_agent_logging",
+    "hermes_cron_doctor",
+    "hermes_soul_drill",
 }
 PROBE_TAG = "hermes_delivery_probe"
 # Reached only through agent-egress.yml's include_role (tasks_from: egress),
