@@ -162,11 +162,15 @@
     # iterates), not by name, so this stays correct as agents come and go.
     # Locked-profile agent models (agent-<profile>) are derived from the
     # profile declarations the same way, so they share the exemption.
+    # Acceptance candidate routes (agent-<agent>-candidate-<alias>) are derived from
+    # the registry aliases the same way, and only while their switch is on.
     _llm_router_rendered_unregistered: >-
       {{ _llm_router_rendered_names
          | difference(llm_router_registry_enabled_route_names)
          | difference(llm_router_hermes_agents.keys() | list)
          | difference(_llm_router_hermes_locked_profile_models | default([]))
+         | difference(_llm_router_acceptance_candidate_route_names | default([])
+                      if (llm_router_acceptance_candidates_enabled | default(false, true) | bool) else [])
          | reject('search', '\*') | list }}
     _llm_router_cloud_fallback_missing_router: >-
       {{ _llm_router_m_hermes_cloud_fallback_groups
