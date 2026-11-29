@@ -114,10 +114,7 @@ a real failure would be. Its `num_retries: 0` is the same idea — a
 single-instance local leg is only ever accepting or rejecting, never worth
 retrying, since a retry just re-queues behind the same busy box.
 
-When enabled, acceptance runs can call `agent-<agent>-candidate-<alias>`; only
-the `evals` key gets these routes. The aliases are the Hermes model and
-`llm_router_acceptance_weak_model`, which inventory sets to an alias declared in
-a registry entry's `stable_aliases`.
+Candidate routes (`evals` key only) cover the Hermes and weak models.
 
 ## Retry and cooldown policy
 
