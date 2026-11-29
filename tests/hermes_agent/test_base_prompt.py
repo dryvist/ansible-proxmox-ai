@@ -13,9 +13,13 @@ COMPOSITION = "hermes_agent_soul_composition"
 def test_every_soul_writer_uses_the_shared_composition() -> None:
     writers = [task for task in role_tasks(ROLE_ROOT) if _soul_destination(task)]
 
+    # A profile writer copies the render fact, which its render task builds from the composition.
+    renders = [task for task in role_tasks(ROLE_ROOT) if "_hermes_agent_soul_render" in task.get("ansible.builtin.set_fact", {})]
+
     assert len(writers) >= 2
+    assert renders and all(COMPOSITION in task["ansible.builtin.set_fact"]["_hermes_agent_soul_render"] for task in renders)
     assert all(
-        COMPOSITION in yaml.safe_dump(task)
+        COMPOSITION in yaml.safe_dump(task) or "_hermes_agent_soul_render" in yaml.safe_dump(task)
         for task in writers
     )
 

@@ -9,33 +9,34 @@
 # The schedules are a watch cadence: one start an hour per row, so each run can
 # be read before the next one starts. A later change sets the normal times.
 # The prompt text comes from the prompt catalog (39-catalog-prompt-sources.yml).
-hermes_agent_tracker_cron_enabled: false
+#
+# The keys every row shares are stated once in the anchor below. To schedule
+# another tracker agent, add one row: name, schedule, prompt_var and model,
+# merged with the anchor. Prompts stay fixed text: run facts come last, at run
+# time, so the agent's cached prompt opening is reused.
+hermes_agent_tracker_cron_enabled: true
 hermes_agent_tracker_triage_cron_schedule: "12 * * * *"
 hermes_agent_tracker_nightly_cron_schedule: "32 * * * *"
 hermes_agent_tracker_windows_cron_schedule: "50 * * * *"
 hermes_agent_tracker_cron_deliver: "slack:{{ hermes_agent_slack_hermes_all_channel }}"
+hermes_agent_tracker_cron_common: &tracker_cron_common
+  skill: ""
+  enabled_toolsets: []
+  deliver: "{{ hermes_agent_tracker_cron_deliver }}"
+  enabled: "{{ hermes_agent_tracker_cron_enabled | bool }}"
 hermes_agent_tracker_cron_jobs:
-  - name: vikunja-triage-sweep
+  - <<: *tracker_cron_common
+    name: vikunja-triage-sweep
     schedule: "{{ hermes_agent_tracker_triage_cron_schedule }}"
     prompt_var: hermes_agent_tracker_triage_cron_prompt
     model: agent-vikunja-triage
-    skill: ""
-    enabled_toolsets: []
-    deliver: "{{ hermes_agent_tracker_cron_deliver }}"
-    enabled: "{{ hermes_agent_tracker_cron_enabled | bool }}"
-  - name: vikunja-nightly-maintenance
+  - <<: *tracker_cron_common
+    name: vikunja-nightly-maintenance
     schedule: "{{ hermes_agent_tracker_nightly_cron_schedule }}"
     prompt_var: hermes_agent_tracker_nightly_cron_prompt
     model: agent-vikunja-nightly
-    skill: ""
-    enabled_toolsets: []
-    deliver: "{{ hermes_agent_tracker_cron_deliver }}"
-    enabled: "{{ hermes_agent_tracker_cron_enabled | bool }}"
-  - name: vikunja-windows-sweep
+  - <<: *tracker_cron_common
+    name: vikunja-windows-sweep
     schedule: "{{ hermes_agent_tracker_windows_cron_schedule }}"
     prompt_var: hermes_agent_tracker_windows_cron_prompt
     model: agent-vikunja-windows
-    skill: ""
-    enabled_toolsets: []
-    deliver: "{{ hermes_agent_tracker_cron_deliver }}"
-    enabled: "{{ hermes_agent_tracker_cron_enabled | bool }}"

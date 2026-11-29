@@ -13,8 +13,8 @@ ENV.filters["bool"] = lambda v: v if isinstance(v, bool) else str(v).strip().low
 
 def _soul_vars() -> dict:
     tasks = yaml.safe_load((ROLE / "tasks" / "profiles.yml").read_text())
-    task = next(t for t in tasks if str(t.get("name", "")).startswith("Deploy composed SOUL.md"))
-    assert "hermes_agent_soul_role_facts_suffix" in task["ansible.builtin.copy"]["content"]
+    task = next(t for t in tasks if str(t.get("name", "")).startswith("Render the pinned SOUL.md"))
+    assert "hermes_agent_soul_role_facts_suffix" in task["ansible.builtin.set_fact"]["_hermes_agent_soul_render"]
     return task["vars"]
 
 
