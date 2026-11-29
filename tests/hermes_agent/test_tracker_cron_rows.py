@@ -87,11 +87,20 @@ def test_the_shared_deliver_target_is_the_daily_status_row_expression() -> None:
     assert DEFAULTS["hermes_agent_tracker_cron_deliver"] == daily_status["deliver"]
 
 
-def test_the_shared_switch_renders_all_three_rows_disabled_then_enabled() -> None:
-    assert DEFAULTS[SWITCH] is False
+def test_the_shared_switch_renders_all_three_rows_enabled_then_disabled() -> None:
+    assert DEFAULTS[SWITCH] is True
     for row in _rows().values():
-        assert _render(row["enabled"]) == "False"
-        assert _render(row["enabled"], **{SWITCH: True}) == "True"
+        assert _render(row["enabled"]) == "True"
+        assert _render(row["enabled"], **{SWITCH: False}) == "False"
+
+
+def test_every_row_takes_its_shared_keys_from_one_anchor() -> None:
+    common = DEFAULTS["hermes_agent_tracker_cron_common"]
+    source = (ROLE / "defaults" / "main" / "45-tracker-agent-cron-jobs.yml").read_text()
+    assert source.count("<<: *tracker_cron_common") == len(ROWS)
+    for row in _rows().values():
+        for key, value in common.items():
+            assert row[key] == value, key
 
 
 def test_each_schedule_fires_once_an_hour_off_the_quarter_hour() -> None:
