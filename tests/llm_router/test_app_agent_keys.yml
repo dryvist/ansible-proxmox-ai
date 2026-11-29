@@ -26,7 +26,9 @@
       ansible.builtin.set_fact:
         # The shape load_hermes_profiles.yml publishes for an enabled locked profile.
         hermes_agent_profiles: >-
-          {{ hermes_agent_profiles + [{'name': 'youtrack-clerk', 'locked': true, 'mcp': ['youtrack_write']}] }}
+          {{ hermes_agent_profiles + [
+             {'name': 'youtrack-clerk', 'locked': true, 'mcp': ['youtrack_write']},
+             {'name': 'zammad-clerk', 'locked': true, 'mcp': ['zammad_clerk']}] }}
         ai_callers: "{{ ai_callers | default({}) | combine({'hermes': {'trust_tier': 'trusted'}}) }}"
         ai_agents:
           vikunja-read: {router_key_class: standard}
@@ -59,6 +61,8 @@
             VIKUNJA_AGENT_CLERK_TOKEN: fixture-vikunja-clerk-token
           app-agent-zammad-write:
             ZAMMAD_AGENT_WRITE_TOKEN: fixture-zammad-write-token
+          app-agent-zammad-clerk:
+            ZAMMAD_CLERK_TOKEN: fixture-zammad-clerk-token
           app-agent-youtrack-write:
             YOUTRACK_AGENT_WRITE_TOKEN: fixture-youtrack-write-token
           app-agent-semaphore-write:
@@ -73,6 +77,7 @@
           {{ bao_apps_secrets | combine({
             'hermes_youtrack_clerk_api_server_key': 'fixture-clerk-api-server-key',
             'hermes_youtrack_clerk_llm_router_key': 'fixture-clerk-router-key',
+            'hermes_zammad_clerk_llm_router_key': 'fixture-zammad-clerk-router-key',
             'cursor_llm_router_key': 'fixture-cursor-key',
             'agy_llm_router_key': 'fixture-agy-key',
             'zcode_llm_router_key': 'fixture-zcode-key',
@@ -92,6 +97,20 @@
         _credentialed_environment: "{{ lookup('template', _role_dir ~ '/templates/litellm.env.j2') }}"
       no_log: true
 
+    - name: Keep the production Zammad clerk profile on its own tier
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - >-
+            _hermes_profile_source.hermes_agent_profiles
+            | selectattr('name', 'equalto', 'zammad-clerk')
+            | map(attribute='mcp') | first == ['zammad_clerk']
+        fail_msg: The Zammad clerk profile must hold its dedicated app-agent tier.
+      vars:
+        _hermes_profile_source: >-
+          {{ lookup('file', playbook_dir ~ '/../../roles/hermes_agent/defaults/main/150-fleet-health-profiles.yml')
+             | from_yaml }}
+
     - name: Ensure clerk callers receive only the agent model grant
       ansible.builtin.import_tasks: assert_clerk_caller_grants.yml
 
@@ -101,7 +120,8 @@
         that:
           - >-
             _app_agent_roster_keys | map(attribute='alias') | sort
-            == (llm_router_app_agent_tiers | map(attribute='id') | list | sort)
+            == (_llm_router_app_agent_matrix | selectattr('holder', 'equalto', 'roster')
+                | map(attribute='id') | list | sort)
           - >-
             _app_agent_projected_keys | selectattr('alias', 'equalto', 'vikunja-read')
             | map(attribute='object_permission.mcp_servers') | first == ['vikunja_read']
@@ -114,6 +134,9 @@
           - >-
             _app_agent_projected_keys | selectattr('alias', 'equalto', 'zammad-write')
             | map(attribute='object_permission.mcp_servers') | first == ['zammad_write']
+          - >-
+            _llm_router_hermes_profile_keys | selectattr('alias', 'equalto', 'hermes-zammad-clerk')
+            | map(attribute='object_permission.mcp_servers') | first == ['zammad_clerk']
           - >-
             _app_agent_projected_keys | selectattr('alias', 'equalto', 'youtrack-write')
             | map(attribute='object_permission.mcp_servers') | first == ['youtrack_write']
@@ -218,6 +241,29 @@
         fail_msg: The Vikunja clerk tier must use its own agent token field.
       no_log: true
 
+    - name: Keep the Zammad clerk tier on its dedicated leaf field and profile key
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - >-
+            _llm_router_app_agent_matrix | selectattr('id', 'equalto', 'zammad-clerk')
+            | map(attribute='token_field') | first == 'ZAMMAD_CLERK_TOKEN'
+          - >-
+            _llm_router_app_agent_matrix | selectattr('id', 'equalto', 'zammad-clerk')
+            | map(attribute='token_value') | first == 'fixture-zammad-clerk-token'
+          - >-
+            _llm_router_app_agent_matrix | selectattr('id', 'equalto', 'zammad-clerk')
+            | map(attribute='token_value') | first != 'fixture-zammad-write-token'
+          - >-
+            _llm_router_app_agent_matrix | selectattr('id', 'equalto', 'zammad-clerk')
+            | map(attribute='holder') | first == 'profile'
+          - >-
+            _llm_router_hermes_profile_keys | selectattr('alias', 'equalto', 'hermes-zammad-clerk')
+            | map(attribute='object_permission.mcp_servers') | first == ['zammad_clerk']
+          - "'LLM_ROUTER_APP_ZAMMAD_CLERK_TOKEN=fixture-zammad-clerk-token' in _credentialed_environment"
+        fail_msg: The Zammad clerk must use its own token and locked profile key.
+      no_log: true
+
     - name: Remove only the Vikunja read app token from the fixture
       ansible.builtin.set_fact:
         openbao_secrets_by_domain: >-
@@ -256,6 +302,7 @@
              'app-agent-vikunja-write': {},
              'app-agent-vikunja-clerk': {},
              'app-agent-zammad-write': {},
+             'app-agent-zammad-clerk': {},
              'app-agent-youtrack-write': {},
              'app-agent-semaphore-write': {}}) }}
       no_log: true
@@ -283,6 +330,7 @@
           - "'LLM_ROUTER_APP_VIKUNJA_READ_TOKEN=' not in _bare_environment"
           - "'LLM_ROUTER_APP_VIKUNJA_WRITE_TOKEN=' not in _bare_environment"
           - "'LLM_ROUTER_APP_ZAMMAD_WRITE_TOKEN=' not in _bare_environment"
+          - "'LLM_ROUTER_APP_ZAMMAD_CLERK_TOKEN=' not in _bare_environment"
           - "'LLM_ROUTER_APP_YOUTRACK_WRITE_TOKEN=' not in _bare_environment"
           - "'LLM_ROUTER_APP_SEMAPHORE_WRITE_TOKEN=' not in _bare_environment"
         fail_msg: An absent app token must remove its MCP process credential and deny the corresponding key.
