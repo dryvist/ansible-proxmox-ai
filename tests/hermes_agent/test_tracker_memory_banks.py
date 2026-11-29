@@ -38,7 +38,8 @@ def test_every_bank_keeps_conventions_only_and_two_tools() -> None:
     assert "Never" in mission
     for row in DEFAULTS["hermes_agent_tracker_memory_banks"]:
         updates = row["updates"]
-        assert set(updates) == {"retain_mission", "mcp_enabled_tools"}
+        assert set(updates) == {"retain_mission", "mcp_enabled_tools", "max_observations_per_scope"}
+        assert "hermes_agent_tracker_memory_max_observations_per_scope" in str(updates["max_observations_per_scope"])
         # The list widens only with the bank tools switch, which is off by default.
         assert "['recall', 'retain']" in updates["mcp_enabled_tools"]
         assert "if hermes_agent_tracker_bank_tools_enabled" in updates["mcp_enabled_tools"]
@@ -47,6 +48,7 @@ def test_every_bank_keeps_conventions_only_and_two_tools() -> None:
 
 def test_bank_settings_are_off_by_default_and_looped_from_one_file() -> None:
     assert DEFAULTS["hermes_agent_tracker_memory_banks_enabled"] is False
+    assert DEFAULTS["hermes_agent_tracker_memory_max_observations_per_scope"] == 100
     main = (TASKS / "config_and_content.yml").read_text(encoding="utf-8")
     assert "tracker_memory_bank.yml" in main
     assert "hermes_agent_tracker_memory_banks_enabled" in main

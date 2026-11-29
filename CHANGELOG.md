@@ -1,5 +1,67 @@
 # Changelog
 
+## [2.104.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.103.6...v2.104.0) (2026-11-29)
+
+
+### Features
+
+* **llm_router:** acceptance candidate routes with a registry weak alias ([#3057](https://github.com/dryvist/ansible-proxmox-ai/issues/3057)) ([df85789](https://github.com/dryvist/ansible-proxmox-ai/commit/df85789d1c1bfadd77ffe384a68cffb455c49fc1))
+
+
+### Bug Fixes
+
+* **hermes_agent:** pin the v1.156.0 soul manifest checksum ([#3063](https://github.com/dryvist/ansible-proxmox-ai/issues/3063)) ([b63e841](https://github.com/dryvist/ansible-proxmox-ai/commit/b63e841a655563b4a16348eb9c9f3036accd3a76))
+* **llm_router:** allow acceptance candidate grants on local-only Hermes keys ([#3061](https://github.com/dryvist/ansible-proxmox-ai/issues/3061)) ([6493dfa](https://github.com/dryvist/ansible-proxmox-ai/commit/6493dfa8ac93aa02fe92c47a0641f161bf189932))
+* **llm_router:** exempt acceptance candidate routes from the render parity guard ([#3062](https://github.com/dryvist/ansible-proxmox-ai/issues/3062)) ([24b08e6](https://github.com/dryvist/ansible-proxmox-ai/commit/24b08e68d20b65a2c840c4fdf15026c87ceb337b))
+* **llm_router:** keep the YouTrack tier to the tools its server serves ([#3064](https://github.com/dryvist/ansible-proxmox-ai/issues/3064)) ([1bfce9c](https://github.com/dryvist/ansible-proxmox-ai/commit/1bfce9c7e84f93b494d424e8a15559dd23344eb9))
+* **llm_router:** youtrack clerk can list work items and find tags ([#3056](https://github.com/dryvist/ansible-proxmox-ai/issues/3056)) ([6b735c4](https://github.com/dryvist/ansible-proxmox-ai/commit/6b735c4ef13dcaeefba858234c791e15c74996b4))
+
+## [2.103.6](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.103.5...v2.103.6) (2026-11-28)
+
+
+### Bug Fixes
+
+* **hermes_agent:** prefix profile tool include names with the server id ([#3049](https://github.com/dryvist/ansible-proxmox-ai/issues/3049)) ([91a3344](https://github.com/dryvist/ansible-proxmox-ai/commit/91a33446ffa25508911ebed11be705da40d7373a))
+* **hermes_agent:** restart the gateway when a served profile's config or env changes ([#3051](https://github.com/dryvist/ansible-proxmox-ai/issues/3051)) ([348fea1](https://github.com/dryvist/ansible-proxmox-ai/commit/348fea14193b75186f0c5d412b1a320227bb83d7))
+* **hermes:** deliver locked profile role facts through SOUL.md ([#3052](https://github.com/dryvist/ansible-proxmox-ai/issues/3052)) ([4b65401](https://github.com/dryvist/ansible-proxmox-ai/commit/4b65401bed44096186fdaad90617ab5621975cad))
+* **llm_router:** give public-tier keys their mapped inbox clerk role ([#3053](https://github.com/dryvist/ansible-proxmox-ai/issues/3053)) ([0ccc8d0](https://github.com/dryvist/ansible-proxmox-ai/commit/0ccc8d0ec90700c9bf17dd379c71fbde9fd41f51))
+* **llm_router:** name what the untrusted classifier treats as sensitive ([#3054](https://github.com/dryvist/ansible-proxmox-ai/issues/3054)) ([1beaec3](https://github.com/dryvist/ansible-proxmox-ai/commit/1beaec30db9429ec932a54340083c75aff67591d))
+
+## [2.103.5](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.103.4...v2.103.5) (2026-11-28)
+
+
+### Bug Fixes
+
+* **llm_router:** native tracker tool address and per-bot tool rows ([#3046](https://github.com/dryvist/ansible-proxmox-ai/issues/3046)) ([e16552b](https://github.com/dryvist/ansible-proxmox-ai/commit/e16552b93c7a0c77b122ccb4871d69f5b2cffadb))
+
+## [2.103.4](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.103.3...v2.103.4) (2026-11-28)
+
+
+### Bug Fixes
+
+* **llm_router:** read the tool-server value of each tracker role tier ([#3043](https://github.com/dryvist/ansible-proxmox-ai/issues/3043)) ([5d3de79](https://github.com/dryvist/ansible-proxmox-ai/commit/5d3de797f454d0d97d370bda66aeb0b2aa958a03))
+
+## [2.103.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.103.2...v2.103.3) (2026-11-28)
+
+
+### Bug Fixes
+
+* **llm_router:** render the bearer auth type the router accepts for HTTP tool servers ([#3040](https://github.com/dryvist/ansible-proxmox-ai/issues/3040)) ([0cc2724](https://github.com/dryvist/ansible-proxmox-ai/commit/0cc27246d56e47516ab70c7a64dc9471517b6209))
+
+## [2.103.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.103.1...v2.103.2) (2026-11-28)
+
+
+### Bug Fixes
+
+* **hermes:** use prompt pack v1.153.0 and let one agent's role variants share its memory bank ([#3031](https://github.com/dryvist/ansible-proxmox-ai/issues/3031)) ([5509b35](https://github.com/dryvist/ansible-proxmox-ai/commit/5509b3565cc4fd0642458c9e769adfe80fa0bba6))
+
+## [2.103.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.103.0...v2.103.1) (2026-11-28)
+
+
+### Bug Fixes
+
+* **llm_router:** render the clerk default alias outside the registry alias map ([#3034](https://github.com/dryvist/ansible-proxmox-ai/issues/3034)) ([5f19fa3](https://github.com/dryvist/ansible-proxmox-ai/commit/5f19fa348ad2eb32da3b0ddf5402b4051564fea5))
+
 ## [2.103.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.102.0...v2.103.0) (2026-11-28)
 
 
