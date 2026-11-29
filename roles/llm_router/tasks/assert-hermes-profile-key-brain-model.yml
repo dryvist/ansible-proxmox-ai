@@ -2,7 +2,7 @@
 # Every Hermes profile's own config.yaml.j2 renders `model.default` from
 # hermes_brain_model directly. Tier-2 keys hold only their local class scope;
 # public keys hold their whole chain, while ZDR keys hold their private scope.
-# Local-only profiles hold only the local review alias from the key projection.
+# Local-only profiles hold the local review alias plus any acceptance candidate grants.
 - name: Assert each Hermes key can reach the scope allowed by its tier and tags
   ansible.builtin.assert:
     quiet: true
@@ -13,7 +13,7 @@
          and llm_router_review_aliases.local in item.models)
         if (item.priority_tier | default(1) | int) == 2 else true
       - >-
-        (item.models == _llm_router_hermes_required_models)
+        (item.models | sort == _llm_router_hermes_required_models | sort)
         if _llm_router_hermes_profile_name in _llm_router_hermes_local_only_profiles
         else true if (item.priority_tier | default(1) | int) == 2
         else (_llm_router_hermes_required_models | difference(item.models) | length == 0)
@@ -39,8 +39,26 @@
     _cloud_groups: >-
       {{ llm_router_d1_group_class_by_name | dict2items
          | rejectattr('value', 'equalto', 'local') | map(attribute='key') | list }}
+    # 59-key-scopes grants acceptance candidates to mapped profile keys, and 60-virtual-keys
+    # then adds the small fallback route for a key that reaches a small entry point.
+    _llm_router_hermes_candidate_grants: >-
+      {{ (_llm_router_acceptance_candidate_models_by_key | default({})).get(item.alias, [])
+         if (llm_router_acceptance_candidates_enabled | default(false, true) | bool) else [] }}
+    _llm_router_hermes_small_entry_points: >-
+      {{ ([llm_router_small_capability_name]
+          + (llm_router_model_group_aliases | dict2items
+             | selectattr('value', 'equalto', llm_router_small_capability_name)
+             | map(attribute='key') | list)) | unique | list }}
+    _llm_router_hermes_local_only_models: >-
+      {{ ([llm_router_review_aliases.local] + _llm_router_hermes_candidate_grants
+          + ([llm_router_studio_small_fallback_route]
+             if (_llm_router_hermes_candidate_grants | intersect(_llm_router_hermes_small_entry_points) | length > 0)
+                and llm_router_small_capability_name in llm_router_rendered_capability_names
+                and llm_router_studio_small_fallback_route | length > 0
+                and item.allowed_routes is not defined
+             else [])) | unique | list }}
     _llm_router_hermes_required_models: >-
-      {{ [llm_router_review_aliases.local]
+      {{ _llm_router_hermes_local_only_models
          if _llm_router_hermes_profile_name in _llm_router_hermes_local_only_profiles
          else (_llm_router_private_zdr_model_scope
                if '&zdr' in (item.tags | default([]))
