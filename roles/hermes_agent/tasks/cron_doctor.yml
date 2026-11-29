@@ -1,0 +1,42 @@
+---
+# Read-only cron health for the tracker jobs. Runs only with --tags hermes_cron_doctor
+# and writes nothing: `hermes cron doctor` exits non-zero on a failed run, a failed
+# delivery or a job whose next run is overdue, and the tracker rows' lines from
+# `cron list --all` show each job's state and run times.
+
+- name: Cron doctor | Run hermes cron doctor
+  ansible.builtin.command: "{{ hermes_agent_bin }} {{ hermes_agent_cli_profile_args | join(' ') }} cron doctor"
+  environment:
+    HERMES_HOME: "{{ hermes_agent_hermes_home }}"
+  become: true
+  become_user: "{{ hermes_agent_user }}"
+  register: _hermes_agent_cron_doctor
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Cron doctor | List the installed jobs
+  ansible.builtin.command: "{{ hermes_agent_bin }} {{ hermes_agent_cli_profile_args | join(' ') }} cron list --all"
+  environment:
+    HERMES_HOME: "{{ hermes_agent_hermes_home }}"
+  become: true
+  become_user: "{{ hermes_agent_user }}"
+  register: _hermes_agent_cron_doctor_list
+  changed_when: false
+  check_mode: false
+
+- name: Cron doctor | Report the doctor result and the tracker rows
+  ansible.builtin.debug:
+    msg:
+      doctor_rc: "{{ _hermes_agent_cron_doctor.rc }}"
+      doctor: "{{ (_hermes_agent_cron_doctor.stdout_lines + _hermes_agent_cron_doctor.stderr_lines)[-30:] }}"
+      tracker_rows: >-
+        {{ _hermes_agent_cron_doctor_list.stdout_lines
+           | select('search', hermes_agent_tracker_cron_jobs | map(attribute='name') | join('|'))
+           | list }}
+
+- name: Cron doctor | Fail when the doctor found an issue
+  ansible.builtin.assert:
+    that: _hermes_agent_cron_doctor.rc == 0
+    fail_msg: "hermes cron doctor exited {{ _hermes_agent_cron_doctor.rc }}; see the report above."
+    quiet: true

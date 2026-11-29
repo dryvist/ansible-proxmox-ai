@@ -98,3 +98,18 @@ directory, in a root-owned mode `0600` file. A change that the role would
 write exactly as it already exists is not drift, so changes made in git pass;
 first runs record their files, and check mode reports without writing. Two
 unchanged runs leave the record unchanged.
+
+## Opt-in checks
+
+Two tagged task files run only when their tag is named. A plain converge skips both.
+
+- `--tags hermes_cron_doctor` runs `hermes cron doctor` and lists the tracker cron rows. It writes nothing and
+  fails when the doctor finds an issue.
+- `--tags hermes_soul_drill` appends one marked line to the live `SOUL.md` of
+  `hermes_agent_soul_drill_profile`. It stands in for a dashboard edit.
+
+The soul drill runs in three steps:
+
+1. `--tags hermes_soul_drill` makes the edit.
+2. `--tags hermes_profiles_env` must keep the edit and print its diff.
+3. `--tags hermes_profiles_env -e hermes_agent_soul_overwrite=true` puts the pinned render back.
