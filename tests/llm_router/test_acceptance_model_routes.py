@@ -52,35 +52,20 @@ def _load_56f() -> dict:
     return yaml.safe_load((DEFAULTS_DIR / "56f-acceptance-candidates.yml").read_text())
 
 
-def _light_registry_fixture() -> list[dict]:
-    path = REPO_ROOT / "tests/llm_router/test_mcp_gateway_contract.yml"
-    entries = next(
-        play["vars"]["_non_chat_fixtures"]
-        for play in yaml.safe_load(path.read_text())
-        if "_non_chat_fixtures" in play.get("vars", {})
-    )
-    return [entry for entry in entries if entry.get("tier") == "light"]
-
-
-def _candidate_vars(
-    normal_alias: str = "medium", light_models: list[dict] | None = None
-) -> dict:
+def _candidate_vars(normal_alias: str = "medium", weak_alias: str = "c12-weak") -> dict:
     data = _load_56f()
-    light_models = _light_registry_fixture() if light_models is None else light_models
     context = {
         "hermes_brain_model": normal_alias,
-        "llm_router_light_models": light_models,
+        "llm_router_acceptance_weak_model": weak_alias,
         "llm_router_vikunja_clerk_key_policy": {"acceptance": {"key_alias": "evals"}},
     }
     env = _env()
     def render(name: str):
         return yaml.safe_load(env.from_string(data[name]).render(**context))
 
-    for key in (
-        "_llm_router_acceptance_weak_target",
-        "llm_router_acceptance_candidate_aliases",
-    ):
-        context[key] = render(key)
+    context["llm_router_acceptance_candidate_aliases"] = render(
+        "llm_router_acceptance_candidate_aliases"
+    )
     context["llm_router_acceptance_candidate_agents"] = data[
         "llm_router_acceptance_candidate_agents"
     ]
@@ -248,94 +233,51 @@ def test_profile_gated_off_or_missing_bearer_renders_no_candidate_entry():
     )
 
 
-def _render_alias_pairs(
-    enabled: bool | None, candidate_vars: dict | None = None
-) -> list[list[str]]:
-    data = yaml.safe_load((DEFAULTS_DIR / "50-direct-routes.yml").read_text())
-    kwargs = dict(
-        llm_router_model_registry=[],
-        llm_router_local_registry_tiers=[],
-        llm_router_registry_enabled=[],
-        llm_router_opencode_stable_alias_entries=[],
-        llm_router_long_context_alias_ids=[],
-        llm_router_benchmark_only_model_names=[],
-        llm_router_rendered_capability_names=[],
-        _llm_router_declared_primary={"route_group": "medium"},
-        llm_router_small_capability_name="small",
-        llm_router_primary_large_model="medium",
-        llm_router_vikunja_clerk_key_policy={},
-        llm_router_direct_route_alias_pairs=[],
-        llm_router_subagent_public_alias_pairs=[],
-    )
-    if enabled is not None:
-        kwargs["llm_router_acceptance_candidates_enabled"] = enabled
-    if candidate_vars is not None:
-        kwargs["_llm_router_acceptance_weak_target"] = candidate_vars[
-            "_llm_router_acceptance_weak_target"
-        ]
-    rendered = _env().from_string(data["llm_router_alias_pairs"]).render(**kwargs)
-    return yaml.safe_load(rendered)
+def _registry_aliases() -> dict[str, dict]:
+    aliases = {}
+    for path in sorted((REPO_ROOT / "llm-models.d").glob("*.yml")):
+        for entries in (yaml.safe_load(path.read_text()) or {}).values():
+            for entry in entries if isinstance(entries, list) else []:
+                for alias in entry.get("stable_aliases") or []:
+                    aliases[alias] = entry
+    return aliases
 
 
-def _render_light_model_list(light_models: list[dict]) -> list[dict]:
-    env = _env()
-    env.globals.update(
-        deployment_tags=lambda *_: "[]",
-        litellm_model=lambda *_: "openai/fixture",
-        local_bounds=lambda *_: "\n      num_retries: 0",
-        local_extra_body=lambda *_: "",
-        light_window=lambda *_: "",
-        delegation_hints=lambda *_: "",
-    )
-    rendered = env.get_template("model-list-light.yaml.j2").render(
-        llm_router_light_models=light_models,
-        llm_router_priority_tiers=[{"tier": 1, "priority": 1, "team_id": "default"}],
-        llm_router_llm_fast_enabled=False,
-        llm_router_llm_light_base_url="/v1",
-        llm_router_light_api_key="fixture",
-        llm_router_llm_light_accelerator="cpu",
-        llm_router_local_max_parallel_requests=1,
-    )
-    return yaml.safe_load("model_list:\n" + rendered)["model_list"]
+def test_weak_alias_comes_from_the_inventory_selection():
+    candidate_vars = _candidate_vars(weak_alias="fixture-weak")
 
-
-def test_weak_alias_uses_first_nonembedding_light_route():
-    candidate_vars = _candidate_vars()
-    rendered_names = {
-        d["model_name"]
-        for d in _render_light_model_list(candidate_vars["llm_router_light_models"])
-    }
-    pair = [candidate_vars["_llm_router_acceptance_weak_target"], "c12-weak"]
-
-    assert candidate_vars["_llm_router_acceptance_weak_target"] == "fixture-reranker"
-    assert pair in _render_alias_pairs(True, candidate_vars)
-    assert pair[0] in rendered_names
     assert candidate_vars["llm_router_acceptance_candidate_aliases"] == [
         "medium",
-        "c12-weak",
+        "fixture-weak",
     ]
-    assert pair not in _render_alias_pairs(False, candidate_vars)
+    assert (
+        "agent-vikunja-clerk-candidate-fixture-weak"
+        in candidate_vars["_llm_router_acceptance_candidate_route_names"]
+    )
 
 
-def test_no_light_route_omits_weak_pair_and_candidate_alias():
-    candidate_vars = _candidate_vars(light_models=[])
+def test_empty_weak_alias_adds_no_candidate():
+    candidate_vars = _candidate_vars(weak_alias="")
 
-    assert not candidate_vars["_llm_router_acceptance_weak_target"]
     assert candidate_vars["llm_router_acceptance_candidate_aliases"] == ["medium"]
-    assert not any(
-        pair[1] == "c12-weak"
-        for pair in _render_alias_pairs(True, candidate_vars)
+
+
+def test_candidate_aliases_deduplicate_when_normal_equals_weak():
+    candidate_vars = _candidate_vars(normal_alias="fixture-weak", weak_alias="fixture-weak")
+
+    assert candidate_vars["llm_router_acceptance_candidate_aliases"] == ["fixture-weak"]
+
+
+def test_inventory_weak_alias_is_a_servable_registry_alias():
+    inventory = yaml.safe_load(
+        (REPO_ROOT / "inventory/group_vars/all/00-core.yml").read_text()
     )
+    weak_alias = inventory["llm_router_acceptance_weak_model"]
+    entry = _registry_aliases().get(weak_alias)
 
-
-def test_candidate_aliases_deduplicate_when_normal_equals_target():
-    candidate_vars = _candidate_vars(
-        normal_alias="c12-weak",
-        light_models=[{"client_model_id": "fixture-route", "route_group": "c12-weak"}],
-    )
-
-    assert candidate_vars["_llm_router_acceptance_weak_target"] == "c12-weak"
-    assert candidate_vars["llm_router_acceptance_candidate_aliases"] == ["c12-weak"]
+    assert entry is not None, f"{weak_alias} is not in any registry stable_aliases"
+    assert entry.get("servable") is True
+    assert not entry.get("embedding", False)
 
 
 def _render_key_scopes(**overrides) -> dict[str, dict]:

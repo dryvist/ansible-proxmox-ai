@@ -1,23 +1,17 @@
 ---
 # Candidate routes for acceptance runs. When the switch is on, each
 # acceptance agent profile also publishes agent-<agent>-candidate-<alias>
-# routes. The weak alias targets the first non-embedding light-tier route.
-# Run the prompt-pack acceptance set with `make acceptance-sets
+# routes. Run the prompt-pack acceptance set with `make acceptance-sets
 # CANDIDATE_MODEL=<alias>`. Only evals gets candidate route names; profile
 # keys named below get candidate aliases. Off by default.
 llm_router_acceptance_candidates_enabled: false
-_llm_router_acceptance_weak_target: >-
-  {%- set ns = namespace(target='') -%}
-  {%- for m in llm_router_light_models | default([]) -%}
-  {%- if not (m.embedding | default(false) | bool) and not ns.target -%}
-  {%- set ns.target = m.route_group | default(m.client_model_id) -%}
-  {%- endif -%}
-  {%- endfor -%}
-  {{ ns.target }}
+# The weak alias is a consumer selection: inventory names an alias declared in
+# a registry entry's stable_aliases. Empty adds no weak candidate.
+llm_router_acceptance_weak_model: ""
 llm_router_acceptance_candidate_aliases: >-
   {%- set ns = namespace(aliases=[hermes_brain_model]) -%}
-  {%- if _llm_router_acceptance_weak_target | default('', true) | length > 0 -%}
-  {%- set ns.aliases = ns.aliases + ['c12-weak'] -%}
+  {%- if llm_router_acceptance_weak_model | default('', true) | length > 0 -%}
+  {%- set ns.aliases = ns.aliases + [llm_router_acceptance_weak_model] -%}
   {%- endif -%}
   {{ ns.aliases | unique | list }}
 llm_router_acceptance_candidate_agents:
