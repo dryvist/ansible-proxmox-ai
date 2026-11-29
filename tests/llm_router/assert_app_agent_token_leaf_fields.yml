@@ -1,0 +1,34 @@
+---
+- name: Keep the write-tier token on its dedicated leaf field
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - >-
+        _llm_router_app_agent_matrix | selectattr('id', 'equalto', 'vikunja-write')
+        | map(attribute='token_field') | first == 'VIKUNJA_AGENT_WRITE_TOKEN'
+      - >-
+        _llm_router_app_agent_matrix | selectattr('id', 'equalto', 'vikunja-write')
+        | map(attribute='token_value') | first == 'fixture-vikunja-write-token'
+      - >-
+        llm_router_app_agent_tiers | selectattr('token_field', 'equalto', 'VIKUNJA_MCP_TOKEN_RW')
+        | list | length == 0
+      - "'LLM_ROUTER_APP_VIKUNJA_WRITE_TOKEN=fixture-vikunja-write-token' in _credentialed_environment"
+    fail_msg: The Vikunja write tier must use its own agent token field.
+  no_log: true
+
+- name: Keep the clerk tier token on its dedicated leaf field
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - >-
+        _llm_router_app_agent_matrix | selectattr('id', 'equalto', 'vikunja-clerk')
+        | map(attribute='token_field') | first == 'VIKUNJA_AGENT_CLERK_TOKEN'
+      - >-
+        _llm_router_app_agent_matrix | selectattr('id', 'equalto', 'vikunja-clerk')
+        | map(attribute='token_value') | first == 'fixture-vikunja-clerk-token'
+      - >-
+        _llm_router_app_agent_matrix | selectattr('id', 'equalto', 'vikunja-clerk')
+        | map(attribute='token_value') | first != 'fixture-vikunja-write-token'
+      - "'LLM_ROUTER_APP_VIKUNJA_CLERK_TOKEN=fixture-vikunja-clerk-token' in _credentialed_environment"
+    fail_msg: The Vikunja clerk tier must use its own agent token field.
+  no_log: true

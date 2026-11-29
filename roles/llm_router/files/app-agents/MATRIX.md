@@ -52,6 +52,21 @@ Generated from `llm_router_app_agent_tiers`; a test fails when this file drifts.
   - zammad_add_article
   - zammad_add_ticket_tag
 
+## zammad-clerk
+
+- App: zammad
+- Tier: write
+- MCP server: zammad_clerk
+- OpenBao token field: ZAMMAD_CLERK_TOKEN
+- Allowed tools:
+  - zammad_get_current_user
+  - zammad_search_tickets
+  - zammad_get_ticket
+  - zammad_create_ticket
+  - zammad_update_ticket
+  - zammad_add_article
+  - zammad_add_ticket_tag
+
 ## youtrack-write
 
 - App: youtrack
