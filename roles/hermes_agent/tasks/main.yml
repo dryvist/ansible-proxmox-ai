@@ -4,14 +4,7 @@
 # The agent runs arbitrary terminal + web tools, so it runs as a NON-root dedicated
 # user; the LXC is the blast-radius boundary. Ansible owns the PLATFORM (user,
 # install, config, systemd); the Hermes daemon owns its own app lifecycle
-# (`hermes update`) — install once behind a `creates` guard and never pin a moving
-# 'latest' (Agy: avoids the self-update vs idempotency conflict).
-#
-# NOT YET LIVE-VALIDATED (verify on first converge): (a) install.sh running clean
-# non-interactively as root on a minimal Debian LXC; (b) `hermes gateway run
-# --replace` staying up headless with no messaging platform; (c) Hindsight
-# provider init from config.yaml alone (it may need its client package on
-# first run).
+# (`hermes update`) — install once behind a `creates` guard; never pin a moving 'latest'.
 #
 # The phases below are ORDER-DEPENDENT and the order is the deploy's safety
 # property, not a style choice: contracts are asserted before anything installs,
@@ -23,7 +16,8 @@
 # Every include below carries a STATIC tag list naming its component
 # (hermes_runtime_install, hermes_patches, hermes_profiles_env,
 # hermes_content_scripts, hermes_crons, hermes_units_gateways,
-# hermes_agent_logging, hermes_delivery_probe). Tags are never rendered from
+# hermes_agent_logging, hermes_delivery_probe; opt-in: hermes_cron_doctor,
+# hermes_soul_drill). Tags are never rendered from
 # a variable: ansible
 # resolves static-import tags before role defaults exist, so a rendered tag
 # cannot gate the import and the component tag would silently run the whole
