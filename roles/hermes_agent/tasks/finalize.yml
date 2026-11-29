@@ -8,7 +8,7 @@
 # runtime and then failed before this point still gets its restart next run.
 # shortcut: patched source files are not compared, upgrade if a code-only
 # patch ever ships without a config, env, unit or version change.
-# These five tasks stay tagged always: they catch a gateway whose inputs
+# These six tasks stay tagged always: they catch a gateway whose inputs
 # changed but never restarted, in a run of ANY component tag.
 - name: Stat the gateway input files
   tags: always
@@ -22,6 +22,19 @@
     - /etc/systemd/system/hermes-gateway.service
   register: hermes_agent_gateway_input_stats
 
+# The gateway's API server serves every profile in-process at /p/<name>, so a
+# profile's config, env or SOUL.md change needs the same restart as its own files.
+- name: Stat the profile input files the gateway serves
+  tags: always
+  ansible.builtin.stat:
+    path: "{{ hermes_agent_hermes_home }}/profiles/{{ item.0.name }}/{{ item.1 }}"
+    get_checksum: true
+    checksum_algorithm: sha256
+  loop: "{{ hermes_agent_profiles | default([]) | product(['config.yaml', '.env', 'SOUL.md']) | list }}"
+  loop_control:
+    label: "{{ item.0.name }}/{{ item.1 }}"
+  register: hermes_agent_gateway_profile_input_stats
+
 - name: Set the desired gateway input digest
   tags: always
   ansible.builtin.set_fact:
@@ -34,7 +47,10 @@
             (hermes_agent_gateway_input_stats.results[1].stat.checksum | default('missing')),
           hermes_agent_gateway_input_stats.results[2].item ~ '=' ~
             (hermes_agent_gateway_input_stats.results[2].stat.checksum | default('missing')),
-          'hermes_agent_version=' ~ (hermes_agent_version | default(''))
+          'hermes_agent_version=' ~ (hermes_agent_version | default('')),
+          'profiles=' ~ (hermes_agent_profiles | default([]) | map(attribute='name') | join(',')),
+          'profile_inputs=' ~ ((hermes_agent_gateway_profile_input_stats | default({})).results | default([])
+            | map(attribute='stat.checksum', default='missing') | join(','))
         ] | join('\n') | hash('sha256')
       }}
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.103.6](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.103.5...v2.103.6) (2026-11-28)
+
+
+### Bug Fixes
+
+* **hermes_agent:** prefix profile tool include names with the server id ([#3049](https://github.com/dryvist/ansible-proxmox-ai/issues/3049)) ([91a3344](https://github.com/dryvist/ansible-proxmox-ai/commit/91a33446ffa25508911ebed11be705da40d7373a))
+* **hermes_agent:** restart the gateway when a served profile's config or env changes ([#3051](https://github.com/dryvist/ansible-proxmox-ai/issues/3051)) ([348fea1](https://github.com/dryvist/ansible-proxmox-ai/commit/348fea14193b75186f0c5d412b1a320227bb83d7))
+* **hermes:** deliver locked profile role facts through SOUL.md ([#3052](https://github.com/dryvist/ansible-proxmox-ai/issues/3052)) ([4b65401](https://github.com/dryvist/ansible-proxmox-ai/commit/4b65401bed44096186fdaad90617ab5621975cad))
+* **llm_router:** give public-tier keys their mapped inbox clerk role ([#3053](https://github.com/dryvist/ansible-proxmox-ai/issues/3053)) ([0ccc8d0](https://github.com/dryvist/ansible-proxmox-ai/commit/0ccc8d0ec90700c9bf17dd379c71fbde9fd41f51))
+* **llm_router:** name what the untrusted classifier treats as sensitive ([#3054](https://github.com/dryvist/ansible-proxmox-ai/issues/3054)) ([1beaec3](https://github.com/dryvist/ansible-proxmox-ai/commit/1beaec30db9429ec932a54340083c75aff67591d))
+
 ## [2.103.5](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.103.4...v2.103.5) (2026-11-28)
 
 
