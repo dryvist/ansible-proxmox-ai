@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.104.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.103.6...v2.104.0) (2026-11-29)
+
+
+### Features
+
+* **llm_router:** acceptance candidate routes with a registry weak alias ([#3057](https://github.com/dryvist/ansible-proxmox-ai/issues/3057)) ([df85789](https://github.com/dryvist/ansible-proxmox-ai/commit/df85789d1c1bfadd77ffe384a68cffb455c49fc1))
+
+
+### Bug Fixes
+
+* **hermes_agent:** pin the v1.156.0 soul manifest checksum ([#3063](https://github.com/dryvist/ansible-proxmox-ai/issues/3063)) ([b63e841](https://github.com/dryvist/ansible-proxmox-ai/commit/b63e841a655563b4a16348eb9c9f3036accd3a76))
+* **llm_router:** allow acceptance candidate grants on local-only Hermes keys ([#3061](https://github.com/dryvist/ansible-proxmox-ai/issues/3061)) ([6493dfa](https://github.com/dryvist/ansible-proxmox-ai/commit/6493dfa8ac93aa02fe92c47a0641f161bf189932))
+* **llm_router:** exempt acceptance candidate routes from the render parity guard ([#3062](https://github.com/dryvist/ansible-proxmox-ai/issues/3062)) ([24b08e6](https://github.com/dryvist/ansible-proxmox-ai/commit/24b08e68d20b65a2c840c4fdf15026c87ceb337b))
+* **llm_router:** keep the YouTrack tier to the tools its server serves ([#3064](https://github.com/dryvist/ansible-proxmox-ai/issues/3064)) ([1bfce9c](https://github.com/dryvist/ansible-proxmox-ai/commit/1bfce9c7e84f93b494d424e8a15559dd23344eb9))
+* **llm_router:** youtrack clerk can list work items and find tags ([#3056](https://github.com/dryvist/ansible-proxmox-ai/issues/3056)) ([6b735c4](https://github.com/dryvist/ansible-proxmox-ai/commit/6b735c4ef13dcaeefba858234c791e15c74996b4))
+
 ## [2.103.6](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.103.5...v2.103.6) (2026-11-28)
 
 
