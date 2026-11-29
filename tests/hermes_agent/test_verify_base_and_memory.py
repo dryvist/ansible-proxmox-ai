@@ -74,6 +74,23 @@ def test_the_three_gates_name_what_they_compare() -> None:
         assert needle in text, needle
 
 
+def test_the_read_list_names_each_declared_profile() -> None:
+    from ansible.parsing.dataloader import DataLoader
+    from ansible.template import Templar, trust_as_template
+
+    loop = _tasks()[0]["loop"]
+    variables = {"hermes_agent_hermes_home": "/h", "hermes_agent_profiles": [{"name": "a"}, {"name": "b"}]}
+    paths = Templar(loader=DataLoader(), variables=variables).template(trust_as_template(loop))
+    assert paths == [
+        "/h/SOUL.md",
+        "/h/config.yaml",
+        "/h/profiles/a/SOUL.md",
+        "/h/profiles/b/SOUL.md",
+        "/h/profiles/a/config.yaml",
+        "/h/profiles/b/config.yaml",
+    ], paths
+
+
 if __name__ == "__main__":
     for name, test in sorted(globals().items()):
         if name.startswith("test_"):
