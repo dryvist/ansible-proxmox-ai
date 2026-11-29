@@ -1,9 +1,12 @@
-{% set _telemetry = hermes_agent_direct_cron_telemetry | default({}) %}
+{% set _telemetry = hermes_agent_direct_cron_telemetry | default({}) %}{% set _profile_thinking_off = not ((hermes_agent_profile | default({}, true)).get('thinking', true) | bool) %}
 custom_providers:
   - name: {{ hermes_agent_model_shared_provider_name | to_json }}
     base_url: '{{ hermes_agent_model_base_url }}'
     api_key: '${HERMES_AGENT_MODEL_API_KEY}'
-{% if _telemetry is mapping %}
+{% if _profile_thinking_off %}    extra_body:
+      chat_template_kwargs:
+        enable_thinking: false
+{% endif %}{% if _telemetry is mapping %}
 {% for _job in hermes_agent_direct_cron_jobs | default([]) if not (_job.no_agent | default(false) | bool) %}
   - name: {{ hermes_agent_direct_cron_telemetry[_job.name].provider | to_json }}
     base_url: '{{ hermes_agent_model_base_url }}'
@@ -11,5 +14,7 @@ custom_providers:
     extra_body:
       metadata:
         hermes_job: {{ _job.name | to_json }}
-{% endfor %}
+{% if _profile_thinking_off %}      chat_template_kwargs:
+        enable_thinking: false
+{% endif %}{% endfor %}
 {% endif %}

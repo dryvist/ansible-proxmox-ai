@@ -42,8 +42,9 @@ agent:
   max_turns: {{ hermes_agent_max_turns }}
   run_budget_seconds: {{ hermes_agent_run_budget_seconds }}
   api_max_retries: 2
-  tool_use_enforcement: auto
-{# A row's own role_facts wins; otherwise the run-time map supplies them by profile name. #}
+{% if not hermes_agent_profile.thinking | default(true) %}  reasoning_effort: none
+{% endif %}  tool_use_enforcement: auto
+{# Row role_facts win; else the run-time map, by profile name. #}
 {% set _facts_map = hermes_agent_profile_role_facts | default({}) %}
 {% set _role_facts = hermes_agent_profile.role_facts
    | default(_facts_map.get(hermes_agent_profile.name, '') if _facts_map is mapping else '', true) %}

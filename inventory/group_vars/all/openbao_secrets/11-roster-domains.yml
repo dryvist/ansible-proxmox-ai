@@ -13,12 +13,14 @@ hermes_agent_pepper_runtime_selected: >-
   {%- set task_tags = ['hermes_runtime_install', 'hermes_content_scripts', 'hermes_profiles_env',
         'hermes_patches', 'hermes_crons', 'hermes_units_gateways', 'hermes_agent_logging',
         'hermes_delivery_probe'] -%}
+  {#- never-tagged entry points: they run only when a launch names them, never under all -#}
+  {%- set never_tags = ['hermes_cron_doctor', 'hermes_soul_drill'] -%}
   {%- set run_tags = ansible_run_tags | default(['all']) -%}
   {%- set skip_tags = ansible_skip_tags | default([]) -%}
   {%- set selected_tasks = task_tags | difference(skip_tags) -%}
   {{ (skip_tags | intersect(['all', 'tagged'] + play_tags) | length == 0)
      and ((run_tags | intersect(['all', 'tagged'] + play_tags) | length > 0 and selected_tasks | length > 0)
-          or run_tags | intersect(selected_tasks) | length > 0) }}
+          or run_tags | intersect(selected_tasks + never_tags | difference(skip_tags)) | length > 0) }}
 
 # A run whose tags select only hermes_crons fetches only what the cron reconcile reads:
 # each play host's own identity domain (openbao_secrets_domains keeps those), and

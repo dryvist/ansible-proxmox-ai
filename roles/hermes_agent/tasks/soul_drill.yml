@@ -1,0 +1,34 @@
+---
+# Soul edit drill. Runs only with --tags hermes_soul_drill. It stands in for a
+# dashboard edit: one marked line is appended to one profile's live SOUL.md, and
+# .SOUL.md.pinned is never touched. The next `--tags hermes_profiles_env` converge
+# must keep the edit and print its diff; `-e hermes_agent_soul_overwrite=true` on a
+# later converge puts the pinned render back.
+
+- name: Soul drill | Read the SOUL.md checksums before the edit
+  ansible.builtin.stat:
+    path: "{{ hermes_agent_hermes_home }}/profiles/{{ hermes_agent_soul_drill_profile }}/{{ item }}"
+    checksum_algorithm: sha256
+  loop: [SOUL.md, .SOUL.md.pinned]
+  register: _hermes_agent_soul_drill_before
+
+- name: Soul drill | Append the marked line to the live SOUL.md
+  ansible.builtin.lineinfile:
+    path: "{{ hermes_agent_hermes_home }}/profiles/{{ hermes_agent_soul_drill_profile }}/SOUL.md"
+    line: "{{ hermes_agent_soul_drill_line }}"
+    insertafter: EOF
+  become: true
+  become_user: "{{ hermes_agent_user }}"
+
+- name: Soul drill | Read the live SOUL.md checksum after the edit
+  ansible.builtin.stat:
+    path: "{{ hermes_agent_hermes_home }}/profiles/{{ hermes_agent_soul_drill_profile }}/SOUL.md"
+    checksum_algorithm: sha256
+  register: _hermes_agent_soul_drill_after
+
+- name: Soul drill | Report the checksums
+  ansible.builtin.debug:
+    msg:
+      profile: "{{ hermes_agent_soul_drill_profile }}"
+      before: "{{ _hermes_agent_soul_drill_before.results | map(attribute='stat.checksum', default='absent') | list }}"
+      live_after: "{{ _hermes_agent_soul_drill_after.stat.checksum | default('absent') }}"

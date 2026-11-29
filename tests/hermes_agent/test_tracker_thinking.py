@@ -1,0 +1,102 @@
+"""Tracker profiles send requests with Qwen thinking disabled."""
+
+from __future__ import annotations
+
+from hashlib import sha256
+
+import pytest
+import yaml
+
+from test_cron_job_provider_labels import _projection
+from test_profile_contract import _defaults
+from test_vikunja_agent_profile_config import _render_profile
+
+
+TRACKER_PROFILE_NAMES = frozenset(
+    {
+        "tracker-reporter",
+        "vikunja-pm",
+        "youtrack-clerk",
+        "vikunja-clerk",
+        "zammad-clerk",
+        "vikunja-clerk-workstation",
+        "vikunja-clerk-hermes",
+        "vikunja-clerk-pepper",
+        "vikunja-clerk-untrusted",
+        "vikunja-clerk-jobs",
+        "vikunja-clerk-inbox",
+        "vikunja-triage",
+        "vikunja-nightly",
+        "vikunja-windows",
+        "vikunja-clerk-acceptance",
+        "vikunja-triage-acceptance",
+        "vikunja-nightly-acceptance",
+        "vikunja-windows-acceptance",
+    }
+)
+THINKING_OFF = {"chat_template_kwargs": {"enable_thinking": False}}
+# Exact render of splunk-admin from origin/develop with the fixture job list.
+NON_TRACKER_BASELINE_SHA256 = "25a3ea2ed665ce950e8e283f3a4ab03bff98c224cba27e5f97b7cbbad7e1386c"
+CRON_JOB_NAME = "vikunja-triage-sweep"
+
+
+def _profiles_by_name() -> dict[str, dict]:
+    return {profile["name"]: profile for profile in _defaults()["hermes_agent_profiles"]}
+
+
+def _render_profile_with_cron_providers(profile: dict) -> tuple[str, dict]:
+    _, jobs, telemetry, _ = _projection()
+    rendered = _render_profile(
+        profile,
+        hermes_agent_direct_cron_jobs=jobs,
+        hermes_agent_direct_cron_telemetry=telemetry,
+    )
+    return rendered, telemetry
+
+
+def test_tracker_profiles_declare_thinking_false_once() -> None:
+    rows = _defaults()["hermes_agent_profiles"]
+    names = [profile["name"] for profile in rows]
+    for name in TRACKER_PROFILE_NAMES:
+        assert names.count(name) == 1
+        profile = next(profile for profile in rows if profile["name"] == name)
+        assert profile["thinking"] is False
+
+    assert all(
+        "thinking" not in profile
+        for profile in rows
+        if profile["name"] not in TRACKER_PROFILE_NAMES
+    )
+
+
+@pytest.mark.parametrize("profile_name", sorted(TRACKER_PROFILE_NAMES))
+def test_tracker_profile_requests_disable_thinking_in_every_provider(profile_name: str) -> None:
+    profile = _profiles_by_name()[profile_name]
+    rendered, telemetry = _render_profile_with_cron_providers(profile)
+    config = yaml.safe_load(rendered)
+    providers = {provider["name"]: provider for provider in config["custom_providers"]}
+
+    assert config["agent"]["reasoning_effort"] == "none"
+    assert providers["hermes-shared"]["extra_body"] == THINKING_OFF
+
+    cron_provider_name = telemetry[CRON_JOB_NAME]["provider"]
+    assert providers[cron_provider_name]["extra_body"] == {
+        "metadata": {"hermes_job": CRON_JOB_NAME},
+        **THINKING_OFF,
+    }
+
+
+def test_non_tracker_profile_render_matches_origin_develop_baseline() -> None:
+    profile = _profiles_by_name()["splunk-admin"]
+    assert "thinking" not in profile
+    rendered, telemetry = _render_profile_with_cron_providers(profile)
+    config = yaml.safe_load(rendered)
+    providers = {provider["name"]: provider for provider in config["custom_providers"]}
+
+    assert "reasoning_effort" not in config["agent"]
+    assert "extra_body" not in providers["hermes-shared"]
+    cron_provider_name = telemetry[CRON_JOB_NAME]["provider"]
+    assert providers[cron_provider_name]["extra_body"] == {
+        "metadata": {"hermes_job": CRON_JOB_NAME}
+    }
+    assert sha256(rendered.encode()).hexdigest() == NON_TRACKER_BASELINE_SHA256
