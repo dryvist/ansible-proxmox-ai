@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.106.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.105.0...v2.106.0) (2026-11-29)
+
+
+### Features
+
+* **hermes_agent:** add opt-in cron doctor and soul edit drill tags ([#3078](https://github.com/dryvist/ansible-proxmox-ai/issues/3078)) ([5e86856](https://github.com/dryvist/ansible-proxmox-ai/commit/5e868565b54d3c327b1576c4d04d344d950741de))
+* **hermes_agent:** read back the base text and memory switches in the verification gate ([#3016](https://github.com/dryvist/ansible-proxmox-ai/issues/3016)) ([b601894](https://github.com/dryvist/ansible-proxmox-ai/commit/b6018941f97686b83145b4552a316317b68bcddc))
+* **hermes:** a tracker profile reaches its memory bank's maintenance tools from its clean-up run ([#3035](https://github.com/dryvist/ansible-proxmox-ai/issues/3035)) ([f5b9111](https://github.com/dryvist/ansible-proxmox-ai/commit/f5b911191b3fc8c4e66bb742ca420b36cc4cde3a))
+* **llm_router:** the Zammad clerk signs in with its own tier ([#3059](https://github.com/dryvist/ansible-proxmox-ai/issues/3059)) ([c00022b](https://github.com/dryvist/ansible-proxmox-ai/commit/c00022ba73741f8a004bbf149a3c0187202c6996))
+* **site:** refuse a tags-only launch that names no tags ([#3079](https://github.com/dryvist/ansible-proxmox-ai/issues/3079)) ([72c964d](https://github.com/dryvist/ansible-proxmox-ai/commit/72c964d546159e564b900bb783a15b53b23af94d))
+
+
+### Bug Fixes
+
+* **agents:** load the model catalog and registry for the doctor and drill tags ([#3081](https://github.com/dryvist/ansible-proxmox-ai/issues/3081)) ([afbeebf](https://github.com/dryvist/ansible-proxmox-ai/commit/afbeebf251072bcd1d1ddf54b401e3b54f3105a4))
+* **hermes_agent:** read each declared profile in the base and memory gate ([#3082](https://github.com/dryvist/ansible-proxmox-ai/issues/3082)) ([32fb044](https://github.com/dryvist/ansible-proxmox-ai/commit/32fb044acda8feb8b8106f78fe7e24b8a6880c7b))
+
 ## [2.105.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.104.0...v2.105.0) (2026-11-29)
 
 

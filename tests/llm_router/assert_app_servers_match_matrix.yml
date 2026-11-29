@@ -33,6 +33,15 @@
       - _zammad_write_row.token_field == 'ZAMMAD_AGENT_WRITE_TOKEN'
       - _zammad_write_row.reader_domain == 'app-agent-zammad-write'
       - _zammad_write_row.token_value == openbao_secrets_by_domain['app-agent-zammad-write'].ZAMMAD_AGENT_WRITE_TOKEN
+      - _zammad_clerk_row.server_id == 'zammad_clerk'
+      - _zammad_clerk_row.token_field == 'ZAMMAD_CLERK_TOKEN'
+      - _zammad_clerk_row.reader_domain == 'app-agent-zammad-clerk'
+      - _zammad_clerk_row.token_value == openbao_secrets_by_domain['app-agent-zammad-clerk'].ZAMMAD_CLERK_TOKEN
+      - _zammad_clerk_row.token_value != _zammad_write_row.token_value
+      - _zammad_clerk_row.holder == 'profile'
+      - _zammad_clerk_row.enabled
+      - _zammad_clerk_server.env.ZAMMAD_HTTP_TOKEN == 'os.environ/' ~ _zammad_clerk_row.token_env_key
+      - _zammad_clerk_row.allowed_tools == _zammad_write_row.allowed_tools
       - _youtrack_write_row.transport == 'http'
       - _youtrack_write_row.url_value == 'https://youtrack.' ~ llm_router_subdomain ~ '/mcp'
       - _youtrack_write_row.token_field == 'YOUTRACK_AGENT_WRITE_TOKEN'
@@ -72,8 +81,10 @@
     _vikunja_write_row: "{{ _llm_router_app_agent_matrix | selectattr('id', 'equalto', 'vikunja-write') | first }}"
     _vikunja_clerk_row: "{{ _llm_router_app_agent_matrix | selectattr('id', 'equalto', 'vikunja-clerk') | first }}"
     _zammad_write_row: "{{ _llm_router_app_agent_matrix | selectattr('id', 'equalto', 'zammad-write') | first }}"
+    _zammad_clerk_row: "{{ _llm_router_app_agent_matrix | selectattr('id', 'equalto', 'zammad-clerk') | first }}"
     _youtrack_write_row: "{{ _llm_router_app_agent_matrix | selectattr('id', 'equalto', 'youtrack-write') | first }}"
     _semaphore_write_row: "{{ _llm_router_app_agent_matrix | selectattr('id', 'equalto', 'semaphore-write') | first }}"
     _vikunja_read_server: "{{ _mcp_servers.mcp_servers[_vikunja_read_row.server_id] }}"
     _vikunja_clerk_server: "{{ _mcp_servers.mcp_servers[_vikunja_clerk_row.server_id] }}"
+    _zammad_clerk_server: "{{ _mcp_servers.mcp_servers[_zammad_clerk_row.server_id] }}"
   no_log: true
