@@ -143,13 +143,9 @@
 
 # SOUL.md uses a verified prompt-pack soul or a standalone role-local prompt
 # when declared, otherwise the shared bundle persona plus this profile's addendum.
-- name: "Deploy composed SOUL.md (shared base + addendum) for profile {{ item.name }}"
-  ansible.builtin.copy:
-    content: "{{ hermes_agent_soul_composition ~ hermes_agent_soul_role_facts_suffix }}"
-    dest: "{{ hermes_agent_hermes_home }}/profiles/{{ item.name }}/SOUL.md"
-    owner: "{{ hermes_agent_user }}"
-    group: "{{ hermes_agent_user }}"
-    mode: "0644"
+- name: "Render the pinned SOUL.md for profile {{ item.name }}"
+  ansible.builtin.set_fact:
+    _hermes_agent_soul_render: "{{ hermes_agent_soul_composition ~ hermes_agent_soul_role_facts_suffix }}"
   vars:
     # The API server builds a profile's prompt from SOUL.md and the request, not from
     # config agent.system_prompt, so a locked profile's role facts are appended here.
@@ -175,6 +171,79 @@
                 'ansible.builtin.file',
                 hermes_agent_bundle_path ~ '/soul/profiles/' ~ item.soul_addendum_bundle_extra_file
               ) if item.soul_addendum_bundle_extra_file is defined else "")) }}
+  when: hermes_agent_soul_managed | bool
+
+# A dashboard edit survives a converge: .SOUL.md.pinned holds the last render, so a
+# live file that matches neither it nor the new render was edited by hand. The
+# converge keeps that file and prints its diff for a prompt-pack PR.
+- name: "Stat the live and last pinned SOUL.md for profile {{ item.name }}"
+  ansible.builtin.stat:
+    path: "{{ hermes_agent_hermes_home }}/profiles/{{ item.name }}/{{ hermes_agent_soul_file }}"
+    checksum_algorithm: sha256
+  loop: [SOUL.md, .SOUL.md.pinned]
+  loop_control:
+    loop_var: hermes_agent_soul_file
+  register: _hermes_agent_soul_stats
+  when: hermes_agent_soul_managed | bool
+
+- name: "Decide whether to keep a hand-edited SOUL.md for profile {{ item.name }}"
+  ansible.builtin.set_fact:
+    _hermes_agent_soul_keep: >-
+      {{ not (hermes_agent_soul_overwrite | bool)
+         and _live.exists and _pinned.exists
+         and _live.checksum != _pinned.checksum
+         and _live.checksum != (_hermes_agent_soul_render | hash('sha256')) }}
+  vars:
+    _live: "{{ _hermes_agent_soul_stats.results[0].stat }}"
+    _pinned: "{{ _hermes_agent_soul_stats.results[1].stat }}"
+  when: hermes_agent_soul_managed | bool
+
+- name: "Read the hand-edited SOUL.md for profile {{ item.name }}"
+  ansible.builtin.slurp:
+    src: "{{ hermes_agent_hermes_home }}/profiles/{{ item.name }}/SOUL.md"
+  register: _hermes_agent_soul_live
+  when:
+    - hermes_agent_soul_managed | bool
+    - _hermes_agent_soul_keep | bool
+
+- name: "Diff the hand-edited SOUL.md against the pinned render for profile {{ item.name }}"
+  ansible.utils.fact_diff:
+    before: "{{ _hermes_agent_soul_render }}"
+    after: "{{ _hermes_agent_soul_live.content | b64decode }}"
+  register: _hermes_agent_soul_diff
+  when:
+    - hermes_agent_soul_managed | bool
+    - _hermes_agent_soul_keep | bool
+
+- name: "Report the kept SOUL.md edit for profile {{ item.name }}"
+  ansible.builtin.debug:
+    msg: >-
+      {{ ['Kept the dashboard edit of profiles/' ~ item.name ~ '/SOUL.md. Its source is '
+          ~ (item.soul_standalone_file | default('the bundle SOUL.md plus this profile addendum'))
+          ~ ' in the prompt pack; open a pack PR with this diff, or set hermes_agent_soul_overwrite'
+          ~ ' to restore the pinned render.'] + _hermes_agent_soul_diff.diff_lines }}
+  when:
+    - hermes_agent_soul_managed | bool
+    - _hermes_agent_soul_keep | bool
+
+- name: "Deploy composed SOUL.md (shared base + addendum) for profile {{ item.name }}"
+  ansible.builtin.copy:
+    content: "{{ _hermes_agent_soul_render }}"
+    dest: "{{ hermes_agent_hermes_home }}/profiles/{{ item.name }}/SOUL.md"
+    owner: "{{ hermes_agent_user }}"
+    group: "{{ hermes_agent_user }}"
+    mode: "0644"
+  when:
+    - hermes_agent_soul_managed | bool
+    - not (_hermes_agent_soul_keep | bool)
+
+- name: "Record the pinned SOUL.md render for profile {{ item.name }}"
+  ansible.builtin.copy:
+    content: "{{ _hermes_agent_soul_render }}"
+    dest: "{{ hermes_agent_hermes_home }}/profiles/{{ item.name }}/.SOUL.md.pinned"
+    owner: "{{ hermes_agent_user }}"
+    group: "{{ hermes_agent_user }}"
+    mode: "0644"
   when: hermes_agent_soul_managed | bool
 
 # Only the bundle skills this profile is scoped to reach — a card's --skill
