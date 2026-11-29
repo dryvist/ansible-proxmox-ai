@@ -78,17 +78,6 @@ llm_router_disabled_virtual_keys: >-
        | rejectattr('enabled', 'truthy') | map(attribute='alias') | list)) | unique | list }}
 
 llm_router_local_registry_tiers: [local-large, light, vllm, gpu, hermes-local, cpu-moe, cpu-9b]
-llm_router_registry_zdr_by_model: >-
-  {%- set ns = namespace(states={}) -%}
-  {%- set _as_of = llm_router_opencode_zdr_as_of
-        | default(now(utc=true, fmt='%Y-%m-%d')) | string -%}
-  {%- for m in llm_router_registry_enabled -%}
-  {%- set _expiry = m.zero_data_retention_expires | default('') | string -%}
-  {%- set _zdr = (m.zero_data_retention | default(false) | bool)
-        or (_expiry | length > 0 and _as_of <= _expiry) -%}
-  {%- set _ = ns.states.update({m.client_model_id: _zdr}) -%}
-  {%- endfor -%}
-  {{ ns.states }}
 
 llm_router_deployment_class_by_model: >-
   {%- set ns = namespace(classes={}) -%}
