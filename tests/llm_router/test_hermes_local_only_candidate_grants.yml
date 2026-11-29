@@ -1,0 +1,85 @@
+---
+# Local-only Hermes keys may hold the local review alias plus exactly the
+# acceptance candidate grants (and the small fallback route those grants pull
+# in). Any other model still fails the key assertion.
+#
+# Run from the repository root:
+#   ansible-playbook tests/llm_router/test_hermes_local_only_candidate_grants.yml -i localhost, -c local
+- name: Verify local-only Hermes keys accept only their candidate grants
+  hosts: localhost
+  gather_facts: false
+  vars:
+    _assert_file: "{{ playbook_dir }}/../../roles/llm_router/tasks/assert-hermes-profile-key-brain-model.yml"
+    llm_router_review_aliases: {local: fixture-review}
+    _llm_router_hermes_local_only_profiles: [fixture-clerk]
+    llm_router_d1_group_class_by_name: {fixture-small: local, fixture-normal: local}
+    _llm_router_private_zdr_model_scope: []
+    _llm_router_directly_callable_ladder_names: []
+    llm_router_hermes_default_fallback_chain: []
+    _llm_router_agent_excluded_groups: []
+    llm_router_small_capability_name: fixture-small
+    llm_router_model_group_aliases: {fixture-weak: fixture-small}
+    llm_router_rendered_capability_names: [fixture-small, fixture-normal]
+    llm_router_studio_small_fallback_route: fixture-fallback
+    _llm_router_acceptance_candidate_models_by_key:
+      hermes-fixture-clerk: [fixture-normal, fixture-weak]
+    _granted_models: [fixture-review, fixture-normal, fixture-weak, fixture-fallback]
+  tasks:
+    - name: Pass a key that holds the review alias, its grants and the fallback route
+      ansible.builtin.include_tasks: "{{ _assert_file }}"
+      vars:
+        llm_router_acceptance_candidates_enabled: true
+        _llm_router_virtual_keys_without_values:
+          - {alias: hermes-fixture-clerk, allowed_classes: [local], priority_tier: 2, models: "{{ _granted_models }}"}
+
+    - name: Pass a key that holds only the review alias with candidates off
+      ansible.builtin.include_tasks: "{{ _assert_file }}"
+      vars:
+        llm_router_acceptance_candidates_enabled: false
+        _llm_router_virtual_keys_without_values:
+          - {alias: hermes-fixture-clerk, allowed_classes: [local], priority_tier: 2, models: [fixture-review]}
+
+    - name: Fail a key that holds a model beyond its grants
+      block:
+        - name: Run the assertion on a key with an extra model
+          ansible.builtin.include_tasks: "{{ _assert_file }}"
+          vars:
+            llm_router_acceptance_candidates_enabled: true
+            _llm_router_virtual_keys_without_values:
+              - alias: hermes-fixture-clerk
+                allowed_classes: [local]
+                priority_tier: 2
+                models: "{{ _granted_models + ['fixture-extra'] }}"
+        - name: Record that the extra model was not refused
+          ansible.builtin.set_fact:
+            _extra_model_refused: false
+      rescue:
+        - name: Record that the extra model was refused
+          ansible.builtin.set_fact:
+            _extra_model_refused: true
+
+    - name: Fail a key that holds candidate grants while candidates are off
+      block:
+        - name: Run the assertion on a granted key with the switch off
+          ansible.builtin.include_tasks: "{{ _assert_file }}"
+          vars:
+            llm_router_acceptance_candidates_enabled: false
+            _llm_router_virtual_keys_without_values:
+              - alias: hermes-fixture-clerk
+                allowed_classes: [local]
+                priority_tier: 2
+                models: "{{ _granted_models }}"
+        - name: Record that the switched-off grants were not refused
+          ansible.builtin.set_fact:
+            _switched_off_refused: false
+      rescue:
+        - name: Record that the switched-off grants were refused
+          ansible.builtin.set_fact:
+            _switched_off_refused: true
+
+    - name: Confirm both refusals happened
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _extra_model_refused | bool
+          - _switched_off_refused | bool
