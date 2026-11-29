@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.105.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.104.0...v2.105.0) (2026-11-29)
+
+
+### Features
+
+* **hermes_agent:** keep dashboard SOUL.md edits and print their diff ([#3073](https://github.com/dryvist/ansible-proxmox-ai/issues/3073)) ([a306001](https://github.com/dryvist/ansible-proxmox-ai/commit/a30600158804f0bc27fc400faafc2ed83f0669fd))
+* **hermes_agent:** turn on tracker agent schedules from one row shape ([#3070](https://github.com/dryvist/ansible-proxmox-ai/issues/3070)) ([12fd0b2](https://github.com/dryvist/ansible-proxmox-ai/commit/12fd0b24118c6141ec1504653287d6500a333a90))
+* **hermes:** cap tracker memory bank observations with Hindsight's own setting ([#3067](https://github.com/dryvist/ansible-proxmox-ai/issues/3067)) ([6557a77](https://github.com/dryvist/ansible-proxmox-ai/commit/6557a772368c6652a3bde2c56cb79125b5d8a9fc))
+* **llm_serving:** refuse to converge with prefix caching off ([#3071](https://github.com/dryvist/ansible-proxmox-ai/issues/3071)) ([d3756f6](https://github.com/dryvist/ansible-proxmox-ai/commit/d3756f617ceed4509f50a4167665124b554124f6))
+
 ## [2.104.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.103.6...v2.104.0) (2026-11-29)
 
 

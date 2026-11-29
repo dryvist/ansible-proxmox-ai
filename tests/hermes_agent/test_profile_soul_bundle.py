@@ -128,11 +128,11 @@ def _render_profile_soul(profile: dict[str, Any], bundle_path: Path, **extra: An
 
     env.globals["lookup"] = lookup
     tasks = yaml.safe_load((ROLE_ROOT / "tasks" / "profiles.yml").read_text())
-    task = next(task for task in tasks if task["name"].startswith("Deploy composed SOUL.md"))
+    task = next(task for task in tasks if task["name"].startswith("Render the pinned SOUL.md"))
     for name, value in task.get("vars", {}).items():
         context[name] = env.from_string(value).render(**context)
     context["hermes_agent_soul_composition"] = env.from_string(
         context["hermes_agent_soul_composition"]
     ).render(**context)
-    content = task["ansible.builtin.copy"]["content"]
+    content = task["ansible.builtin.set_fact"]["_hermes_agent_soul_render"]
     return env.from_string(content).render(**context)
