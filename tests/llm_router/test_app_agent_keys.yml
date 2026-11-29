@@ -167,79 +167,13 @@
       no_log: true
 
     - name: Pin numeric project IDs, strict denials, guaranteed cleanup, and local API URLs
-      ansible.builtin.assert:
-        quiet: true
-        that:
-          - llm_router_app_agent_vikunja_read_allowlist == _app_agent_read_allowlist_ids
-          - >-
-            _probe_source.index('Read the forbidden Vikunja project')
-            < _probe_source.index('Call each boundary probe')
-          - "'VIKUNJA_MCP_TOKEN_RW' in _probe_source"
-          - "'_project_ids | difference' in _probe_source"
-          - "'_create.status == 403' in _probe_source"
-          - "'no access' in _probe_source and 'forbidden' in _probe_source"
-          - "'always:' in _probe_source and 'subcommand: update' in _probe_source"
-          - "'subcommand: create' in _probe_source"
-          - "'done: true' in _probe_source and 'subcommand: delete' not in _probe_source"
-          - >-
-            'not ansible_check_mode' in (_create_source | from_yaml
-              | selectattr('name', 'equalto', 'Probe read-tier task creation and always close an unexpected task')
-              | first).when
-          - "'status_code: [200, 204]' in _probe_source"
-          - "'Search for the probe task after cleanup' in _probe_source"
-          - "'Require the probe task to be closed after cleanup' in _probe_source"
-          - "'_llm_router_app_probe_cleanup_verify' in _probe_source"
-          - "'subcommand: list' in _probe_source and 'search:' in _probe_source"
-          - "'vikunja-write' in _probe_source"
-          - "'llm_router_local_api_url' in _probe_source"
-          - "'127.0.0.1' not in _probe_source"
-          - "'llm_router_local_api_url' in _tools_source"
-          - "'127.0.0.1' not in _tools_source"
-          - "'llm_router_local_api_url:' in _network_source"
-          - "'llm_router_api_port' in _network_source"
-      vars:
-        _probe_source: "{{ lookup('file', _role_dir ~ '/tasks/verify-app-agent-probe.yml') ~ '\n' ~ _create_source }}"
-        _create_source: "{{ lookup('file', _role_dir ~ '/tasks/verify-app-agent-probe-create.yml') }}"
-        _tools_source: "{{ lookup('file', _role_dir ~ '/tasks/verify-mcp-tools.yml') }}"
-        _network_source: "{{ lookup('file', _role_dir ~ '/defaults/main/10-network.yml') }}"
-      no_log: true
-
-    - name: Keep the write-tier token on its dedicated leaf field
-      ansible.builtin.assert:
-        quiet: true
-        that:
-          - >-
-            _llm_router_app_agent_matrix | selectattr('id', 'equalto', 'vikunja-write')
-            | map(attribute='token_field') | first == 'VIKUNJA_AGENT_WRITE_TOKEN'
-          - >-
-            _llm_router_app_agent_matrix | selectattr('id', 'equalto', 'vikunja-write')
-            | map(attribute='token_value') | first == 'fixture-vikunja-write-token'
-          - >-
-            llm_router_app_agent_tiers | selectattr('token_field', 'equalto', 'VIKUNJA_MCP_TOKEN_RW')
-            | list | length == 0
-          - "'LLM_ROUTER_APP_VIKUNJA_WRITE_TOKEN=fixture-vikunja-write-token' in _credentialed_environment"
-        fail_msg: The Vikunja write tier must use its own agent token field.
-      no_log: true
+      ansible.builtin.import_tasks: assert_probe_contract_pin.yml
 
     - name: Verify gate refusals and admission
       ansible.builtin.import_tasks: tasks/app_agent_gate_admission.yml
 
-    - name: Keep the clerk tier token on its dedicated leaf field
-      ansible.builtin.assert:
-        quiet: true
-        that:
-          - >-
-            _llm_router_app_agent_matrix | selectattr('id', 'equalto', 'vikunja-clerk')
-            | map(attribute='token_field') | first == 'VIKUNJA_AGENT_CLERK_TOKEN'
-          - >-
-            _llm_router_app_agent_matrix | selectattr('id', 'equalto', 'vikunja-clerk')
-            | map(attribute='token_value') | first == 'fixture-vikunja-clerk-token'
-          - >-
-            _llm_router_app_agent_matrix | selectattr('id', 'equalto', 'vikunja-clerk')
-            | map(attribute='token_value') | first != 'fixture-vikunja-write-token'
-          - "'LLM_ROUTER_APP_VIKUNJA_CLERK_TOKEN=fixture-vikunja-clerk-token' in _credentialed_environment"
-        fail_msg: The Vikunja clerk tier must use its own agent token field.
-      no_log: true
+    - name: Keep the write- and clerk-tier tokens on their dedicated leaf fields
+      ansible.builtin.import_tasks: assert_app_agent_token_leaf_fields.yml
 
     - name: Keep the Zammad clerk tier on its dedicated leaf field and profile key
       ansible.builtin.assert:
