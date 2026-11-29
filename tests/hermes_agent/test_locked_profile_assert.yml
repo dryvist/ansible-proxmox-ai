@@ -39,6 +39,33 @@
         item: "{{ _locked_profile_without_memory }}"
         hermes_agent_profiles: []
 
+    - name: Accept a locked profile with thinking disabled
+      ansible.builtin.include_tasks: "{{ _role_dir }}/tasks/assert-locked-profile.yml"
+      vars:
+        item: "{{ _locked_profile | combine({'thinking': false}) }}"
+
+    - name: Accept a locked profile with thinking enabled
+      ansible.builtin.include_tasks: "{{ _role_dir }}/tasks/assert-locked-profile.yml"
+      vars:
+        item: "{{ _locked_profile | combine({'thinking': true}) }}"
+
+    - name: Refuse a locked profile with a non-boolean thinking value
+      block:
+        - name: Run the locked-profile guard with a string thinking value
+          ansible.builtin.include_tasks: "{{ _role_dir }}/tasks/assert-locked-profile.yml"
+          vars:
+            item: "{{ _locked_profile | combine({'thinking': 'false'}) }}"
+
+        - name: Fail if the guard admitted a non-boolean thinking value
+          ansible.builtin.fail:
+            msg: The locked-profile guard admitted a non-boolean thinking value.
+      rescue:
+        - name: Require the locked-profile assertion to refuse non-boolean thinking
+          ansible.builtin.assert:
+            quiet: true
+            that:
+              - ansible_failed_task.name == 'Assert locked profile has no extra configuration fields'
+
     - name: Refuse a profile with a toolset override
       block:
         - name: Run the locked-profile guard with a loosening field
