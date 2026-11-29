@@ -7,6 +7,21 @@
 #
 # Import OpenTofu infrastructure data before running application playbooks.
 # This populates the inventory dynamically from the published tofu inventory.
+# A tags-only template pins `--tags tags_required`, a tag no role task carries, so a
+# launch's own --tags pick the chunk that runs. This play refuses a launch that named none.
+- name: Refuse a tags-only launch that names no tags
+  hosts: localhost
+  gather_facts: false
+  tags: [never, tags_required]
+  tasks:
+    - name: Require one or more tags besides tags_required
+      ansible.builtin.assert:
+        that: ansible_run_tags | reject('eq', 'tags_required') | list | length > 0
+        fail_msg: >-
+          This template runs only the tags you name. Add --tags <tag>[,<tag>...] when you
+          launch it, so the run converges one chunk and finishes inside its time limit.
+        quiet: true
+
 - name: Load OpenTofu infrastructure inventory
   import_playbook: ../inventory/load_tofu.yml
 
