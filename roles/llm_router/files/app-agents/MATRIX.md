@@ -69,9 +69,7 @@ Generated from `llm_router_app_agent_tiers`; a test fails when this file drifts.
   - get_project
   - find_user
   - link_issues
-  - find_tags
   - manage_issue_tags
-  - get_issue_work_items
   - log_work
   - get_saved_issue_searches
   - get_current_user
