@@ -1,4 +1,15 @@
 ---
+# Cache-prefix law: callers put static text first so vLLM serves a repeated
+# opening from its prefix cache; with it off every request computes it again.
+- name: Assert vLLM prefix caching is on
+  ansible.builtin.assert:
+    that:
+      - llm_gpu_serving_vllm_prefix_caching_enabled | bool
+    fail_msg: >-
+      llm_gpu_serving_vllm_prefix_caching_enabled must stay true so vLLM reuses
+      cached prompt prefixes.
+    quiet: true
+
 - name: Validate the active GPU serving profile
   ansible.builtin.assert:
     that:
