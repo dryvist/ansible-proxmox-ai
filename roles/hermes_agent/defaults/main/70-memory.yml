@@ -98,6 +98,13 @@ hermes_agent_splunk_memory_retain_extraction_mode: chunks
 # profile's bank. When on, the task file creates a missing bank, sets only the
 # values that differ and reads each bank's settings back.
 hermes_agent_tracker_memory_banks_enabled: false
+hermes_agent_tracker_bank_tools_enabled: false
+hermes_agent_tracker_bank_tool_names:
+  - list_memories
+  - get_memory
+  - invalidate_memory
+  - list_documents
+  - delete_document
 # Hindsight's own consolidation runs after every retain; this caps the observations
 # each tracker bank keeps per scope, so a bank stays small without a clean-up job.
 hermes_agent_tracker_memory_max_observations_per_scope: 100
@@ -114,7 +121,9 @@ hermes_agent_tracker_memory_banks:
     updates: &hermes_agent_tracker_bank_updates
       retain_mission: "{{ hermes_agent_tracker_memory_retain_mission }}"
       max_observations_per_scope: "{{ hermes_agent_tracker_memory_max_observations_per_scope | int }}"
-      mcp_enabled_tools: [recall, retain]
+      mcp_enabled_tools: >-
+        {{ ['recall', 'retain']
+           + (hermes_agent_tracker_bank_tool_names if hermes_agent_tracker_bank_tools_enabled | bool else []) }}
   - agent: vikunja-triage
     bank_id: "{{ hermes_agent_memory_bank_id ~ '-vikunja-triage' }}"
     updates: *hermes_agent_tracker_bank_updates
