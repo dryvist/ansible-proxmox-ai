@@ -133,9 +133,9 @@ def test_record_follows_direct_reconcile_and_skips_check_mode() -> None:
     record_index = next(
         index
         for index, task in enumerate(reconcile)
-        if task.get("name") == "Direct cron | Record source guard state"
+        if task.get("ansible.builtin.include_tasks", {}).get("file") == "cron_source_guard_record.yml"
     )
-    record = reconcile[record_index]
+    record = _task(_tasks(TASK_ROOT / "cron_source_guard_record.yml"), "Direct cron | Record source guard state")
     copy = record["ansible.builtin.copy"]
     assert direct_indices and record_index > max(direct_indices)
     assert "not ansible_check_mode" in str(record.get("when", ""))
