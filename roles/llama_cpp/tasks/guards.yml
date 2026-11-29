@@ -1,4 +1,16 @@
 ---
+# --- Prompt prefix cache (cache-prefix law) ---------------------------------
+# Callers put static text first so a repeated opening is read from the cache;
+# with cache reuse off every request would compute it again.
+- name: Assert prompt prefix cache reuse is on
+  ansible.builtin.assert:
+    that:
+      - llama_cpp_cache_reuse | int > 0
+    fail_msg: >-
+      llama_cpp_cache_reuse must be a positive chunk size so llama-server reuses
+      cached prompt prefixes; got {{ llama_cpp_cache_reuse }}.
+    quiet: true
+
 # --- llm_fast_group model-size guardrail --------------------------------------
 # This group has an absolute 14B ceiling. The group_names guard limits the rule
 # to its members and leaves other llama_cpp deployments to the per-guest ceiling.
