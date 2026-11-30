@@ -86,6 +86,8 @@ def test_profile_env_loops_use_the_selected_profiles_or_documented_exceptions() 
     allowed_full_profile_loops = {
         ("finalize.yml", "Stat the profile input files the gateway serves"),
         ("verify_base_and_memory.yml", "Read every deployed SOUL.md and config.yaml"),
+        # The guard record is rewritten from this list, so it must keep every profile's checksums.
+        ("source_guard_check.yml", "Add every named profile writer to the source guard"),
     }
     full_profile_loops: set[tuple[str, str]] = set()
     for filename, task, tags in _tagged_tasks("main.yml"):
