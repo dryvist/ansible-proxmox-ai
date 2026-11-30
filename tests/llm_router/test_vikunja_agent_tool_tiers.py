@@ -17,10 +17,12 @@ from _shell_harness_shared import defaults_of, render  # noqa: E402
 
 ROUTER = defaults_of("llm_router")
 BOT_ROLES = [
-    "workstation", "hermes", "pepper", "untrusted", "jobs", "inbox",
+    "workstation", "hermes", "pepper", "openhands", "untrusted", "jobs", "inbox",
     "triage", "nightly", "windows", "acceptance",
 ]
 CREATE_ONLY = {"untrusted", "inbox"}
+ROLE_TOOLS = {"untrusted": ["tasks_create"], "inbox": ["tasks_create"],
+              "openhands": ["tasks_read", "task_comments_create"]}
 NARROW = {"jobs", "windows"}
 NARROW_DROPPED = {"labels_read", "task_comments_read", "task_assignees_list", "task_assignees_create"}
 
@@ -59,7 +61,7 @@ def test_tool_lists_hold_no_delete_and_create_only_roles_only_create() -> None:
         if isinstance(tools, str):
             tools = yaml.safe_load(render(tools, dict(ROUTER)))
         expected = [n for n in names if role not in NARROW or n not in NARROW_DROPPED]
-        assert tools == (["tasks_create"] if role in CREATE_ONLY else expected)
+        assert tools == ROLE_TOOLS.get(role, expected)
 
 
 def test_native_app_uses_http_and_the_builtin_path() -> None:

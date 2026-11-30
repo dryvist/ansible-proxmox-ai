@@ -72,7 +72,7 @@ def test_the_clerk_set_is_the_declared_four() -> None:
     assert {p["name"] for p in _locked()} == {
         "youtrack-clerk", "vikunja-clerk", "zammad-clerk", "semaphore-converge",
         "vikunja-clerk-workstation", "vikunja-clerk-hermes", "vikunja-clerk-pepper",
-        "vikunja-clerk-untrusted", "vikunja-clerk-jobs", "vikunja-clerk-inbox",
+        "vikunja-clerk-untrusted", "vikunja-clerk-openhands", "vikunja-clerk-jobs", "vikunja-clerk-inbox",
         "vikunja-triage", "vikunja-nightly", "vikunja-windows",
         "vikunja-clerk-acceptance", "vikunja-triage-acceptance",
         "vikunja-nightly-acceptance", "vikunja-windows-acceptance",
