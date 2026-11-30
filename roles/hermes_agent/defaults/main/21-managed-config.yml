@@ -18,3 +18,7 @@ hermes_agent_managed_config:
       append: "{{ hermes_agent_slack_output_rules }}"
   cron:
     wrap_response: false
+    # Upstream withholds a repeat of the same failing job + error this long
+    # (default 6h). Cron failures are routine, not immediate, so they share the
+    # routine repeat floor every script-fed post uses.
+    failure_repeat_alert_hours: "{{ (hermes_agent_alert_routine_repeat_minutes | int) // 60 }}"

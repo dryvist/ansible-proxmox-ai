@@ -199,6 +199,14 @@ release at the time of the audit (v0.23.4, 2026-11):
 - Reason: upstream still offers pause as the first remedy in the repeated-failure nudge at both releases
 - Evidence: [scheduler.py](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/cron/scheduler.py)
 
+## `patches_cron_incident_signature.yml` — long numbers masked in the cron failure incident signature
+
+- Upstream file: `cron/incidents.py`
+- Decision: KEEP
+- Reason: upstream's signature masks durations only, so a failure naming a changing count (a context overflow's token count) signs differently every
+  run and pings on every run despite `cron.failure_repeat_alert_hours`
+- Evidence: [incidents.py](https://github.com/NousResearch/hermes-agent/blob/v0.23.4/cron/incidents.py)
+
 See also [patches-tool-schema.md](patches-tool-schema.md).
 
 ## `files/github-route-same-repo.py`

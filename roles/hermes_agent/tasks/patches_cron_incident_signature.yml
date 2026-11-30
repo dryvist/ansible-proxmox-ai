@@ -1,0 +1,46 @@
+---
+# Upstream gates the per-run failure ping on a durable incident keyed by job +
+# error signature (cron/incidents.py), withholding repeats inside
+# cron.failure_repeat_alert_hours. The signature masks measured DURATIONS
+# ("idle for 603s") because they differ run to run, but not other counts. A
+# context overflow names the run's own token count, so every run of the same
+# failing job signs differently, opens a new incident and pings again:
+#
+#   Prompt used 3983644 of 131072 context tokens; no room to answer
+#   Prompt used 4629468 of 131072 context tokens; no room to answer
+#
+# posted four times overnight for one job. Masking every run of four or more
+# digits keeps status codes (three digits, which upstream deliberately keeps
+# distinct) and folds token counts, byte sizes and ids into one incident.
+- name: Mask long numbers in the cron failure incident signature
+  ansible.builtin.replace:
+    path: "{{ hermes_agent_install_dir }}/cron/incidents.py"
+    regexp: >-
+      ^([ \t]*)normalized = _DURATION_RE\.sub\("#s", _normalize_error\(error\)\)\[:_MAX_SIGNATURE_ERROR_CHARS\]$
+    replace: >-
+      \1normalized = re.sub(r"\\b\\d{4,}\\b", "#n",
+      _DURATION_RE.sub("#s", _normalize_error(error)))[:_MAX_SIGNATURE_ERROR_CHARS]
+  notify: Restart hermes-gateway
+
+# `replace` reports ok on a non-match, so read the line back.
+- name: Read back the cron failure incident signature
+  ansible.builtin.slurp:
+    src: "{{ hermes_agent_install_dir }}/cron/incidents.py"
+  register: hermes_agent_incident_signature_readback
+  changed_when: false
+
+- name: Assert the cron failure incident signature masks long numbers
+  when: not ansible_check_mode
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - >-
+        'normalized = re.sub(r"\\b\\d{4,}\\b", "#n", _DURATION_RE.sub("#s", _normalize_error(error)))'
+        in (hermes_agent_incident_signature_readback.content | b64decode)
+      - >-
+        'normalized = _DURATION_RE.sub('
+        not in (hermes_agent_incident_signature_readback.content | b64decode)
+    fail_msg: >-
+      cron/incidents.py no longer masks long numbers in the failure signature.
+      A failure that names a changing count signs differently every run and
+      pings on every run instead of once per repeat window.

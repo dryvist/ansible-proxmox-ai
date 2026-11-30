@@ -72,8 +72,9 @@ is false is never created — the role runs inert, never errors.
 The home destination is resolved for each agent identity. Splunk-analysis
 findings use the configured Splunk destination, and the release digest uses
 the agent home channel. Hermes execution failures use the native
-`--failure-deliver` target; a failed cron posts once at the start of a failure
-streak, and the failure rollup posts when its contents change. A healthy,
+`--failure-deliver` target; a failed cron posts once per job and error, then
+stays quiet for the routine repeat floor, and the failure rollup names each
+failing job at most once in that window. A healthy,
 unchanged, or no-change run ends with bare `[SILENT]`. No destination receives
 a heartbeat.
 
@@ -125,8 +126,12 @@ Upstream wraps every delivered run in a `Cronjob Response:` header and a
 "To stop or manage this job" footer; the role turns that off
 (`cron.wrap_response: false` in `config.yaml`). The native
 `--failure-deliver` setting sends Hermes execution failures to the configured
-alert destination. A failure posts once at the start of its consecutive
-failure streak; success resets the streak. Script-fed failures declared with
+alert destination. Upstream keys each failure ping on an incident of job +
+error signature and withholds repeats for `cron.failure_repeat_alert_hours`,
+which the role sets from `hermes_agent_alert_routine_repeat_minutes` (24h). The
+role's `patches_cron_incident_signature.yml` masks long numbers in that
+signature, so a failure naming a changing count (a context overflow's token
+count) stays one incident. Script-fed failures declared with
 `[ISSUES]` use the same first-failure rule, and the rollup has no unchanged-set
 heartbeat.
 
@@ -149,8 +154,9 @@ stdout is delivered verbatim.
 
 `cron-failure-rollup` reads every store's `jobs.json` and posts one message
 naming each job whose last run failed, grouped by cause (wall-clock, budget,
-auth, upstream-5xx, ...). It reposts only when the failing set changes and
-posts one all-clear when the set empties.
+auth, upstream-5xx, context-overflow, ...). A post names only jobs not already
+reported within the routine repeat floor (24h) and counts the rest as "already
+reported"; it posts one all-clear when the set empties.
 
 `kanban-digest` is the master board report: it reads `kanban.db` read-only and
 says what every card did since its own previous run. It is deliberately
