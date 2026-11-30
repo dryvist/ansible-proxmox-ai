@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.107.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.106.0...v2.107.0) (2026-11-30)
+
+
+### Features
+
+* **hermes_agent:** stop a converge when an installed scheduled job changed outside git ([#3028](https://github.com/dryvist/ansible-proxmox-ai/issues/3028)) ([72f4f95](https://github.com/dryvist/ansible-proxmox-ai/commit/72f4f9573bbd5e7c6449b87fe8ea0f4801093d40))
+* **hermes_agent:** turn thinking off for tracker profiles ([#3084](https://github.com/dryvist/ansible-proxmox-ai/issues/3084)) ([6bf243c](https://github.com/dryvist/ansible-proxmox-ai/commit/6bf243ca1fba4ff971dd98bb985b60e003b7d1b4))
+* **hermes_ui_docker:** give the fleet board its first administrator and register the declared agents ([#3017](https://github.com/dryvist/ansible-proxmox-ai/issues/3017)) ([8fa5c61](https://github.com/dryvist/ansible-proxmox-ai/commit/8fa5c615c400a1c7d82e433957180dc856db3dd9))
+
 ## [2.106.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.105.0...v2.106.0) (2026-11-29)
 
 
