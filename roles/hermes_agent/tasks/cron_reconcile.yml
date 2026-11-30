@@ -13,6 +13,21 @@
   register: hermes_agent_profile_script_homes
   check_mode: false
 
+- name: Read the installed cron jobs and desired-state markers once
+  ansible.builtin.include_tasks:
+    file: cron_reconcile_direct_batch.yml
+    apply:
+      tags: hermes_crons
+  tags: hermes_crons
+
+- name: Direct cron | Check scheduled jobs against source record
+  ansible.builtin.include_tasks:
+    file: cron_source_guard.yml
+    apply:
+      tags: hermes_crons
+  tags: hermes_crons
+  when: hermes_agent_source_guard_enabled | bool
+
 # Only an existing profile home gets a scripts directory: creating the home here
 # would mask a missing profile from the direct-batch preflight.
 - name: Create the scripts directory of each profile home that runs a script job
@@ -66,13 +81,6 @@
       Main-channel cron targets are not checked for identity {{ hermes_agent_id }}:
       its scheduled jobs may deliver to its main channel.
   when: not (hermes_agent_refuse_main_channel_targets | bool)
-
-- name: Read the installed cron jobs and desired-state markers once
-  ansible.builtin.include_tasks:
-    file: cron_reconcile_direct_batch.yml
-    apply:
-      tags: hermes_crons
-  tags: hermes_crons
 
 - name: Read Pepper complete native cron inventory
   ansible.builtin.command:
@@ -137,7 +145,6 @@
         | reject('match', '^\s*(#|$)') | list | length == 0
     fail_msg: Pepper requires a fresh cron inventory.
   when: (hermes_agent_is_isolated | bool)
-
 - name: Reconcile the agentic direct-deliver digest crons
   ansible.builtin.include_tasks:
     file: reconcile_direct_cron.yml
@@ -211,6 +218,14 @@
     apply:
       tags: hermes_crons
   tags: hermes_crons
+
+- name: Direct cron | Record the source guard state
+  ansible.builtin.include_tasks:
+    file: cron_source_guard_record.yml
+    apply:
+      tags: hermes_crons
+  tags: hermes_crons
+  when: hermes_agent_source_guard_enabled | bool
 
 # Retire the hand-created LLM digest direct cron the script-fed digest replaces:
 # pause it (disable-don't-delete) so the two never double-post. `cron list` shows
