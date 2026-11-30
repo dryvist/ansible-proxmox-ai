@@ -67,9 +67,18 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r .github/requirements-ci.txt
 
-      # Misses and partial restores force-install the pinned requirements;
-      # exact cache hits already contain the dependencies named by the key.
-      # Same v2 key/paths as JacobPEvans/.github's _ansible-ci.yml, so either warms the other.
+      # Keyed on requirements.yml and each branch-tracking git collection's commit; misses reinstall.
+      - name: Resolve branch-tracking requirement commits
+        id: git-refs
+        shell: python
+        run: |
+          import os, re, subprocess, yaml
+          git = [e for e in yaml.safe_load(open('requirements.yml'))['collections'] if e.get('type') == 'git']
+          refs = [subprocess.run(['git', 'ls-remote', '--exit-code', e['name'].split('#')[0], e['version']],
+                                 check=True, capture_output=True, text=True).stdout[:12]
+                  for e in git if not re.fullmatch('[0-9a-f]{40}', e['version'])]
+          open(os.environ['GITHUB_OUTPUT'], 'a').write('refs=' + '-'.join(refs) + '\n')
+
       - name: Cache Ansible Galaxy content
         id: galaxy-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -77,7 +86,7 @@ jobs:
           path: |
             ~/.ansible/collections
             ~/.ansible/roles
-          key: ansible-galaxy-v2-${{ runner.os }}-${{ hashFiles('requirements.yml') }}
+          key: ansible-galaxy-v2-${{ runner.os }}-${{ hashFiles('requirements.yml') }}-${{ steps.git-refs.outputs.refs }}
           restore-keys: |
             ansible-galaxy-v2-${{ runner.os }}-
 
