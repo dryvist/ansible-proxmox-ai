@@ -1,8 +1,15 @@
 ---
+# The YouTrack URL leaf every YouTrack client reads, named by service.
+openbao_secrets_youtrack_url_path: {config: true, service: youtrack, instance: main}
+
+# Named paths resolve their zone from the published secrets arrangement. apps/pepper holds the
+# router key, which the router reads from the same leaf.
 openbao_secrets_pepper_paths: >-
   {{ [
-       {'mount': 'secrets-external', 'path': 'slack/pepper/rw'},
-       {'mount': openbao_secrets_kv_mount, 'path': 'youtrack/pepper/rw'},
+       {'service': 'slack', 'instance': 'pepper', 'access': 'rw'},
+       {'service': 'youtrack', 'instance': 'pepper', 'access': 'rw'},
+       openbao_secrets_youtrack_url_path,
+       {'service': 'firecrawl', 'instance': 'pepper', 'access': 'ro'},
        {'mount': openbao_secrets_kv_mount, 'path': 'apps/pepper'}
      ] }}
 

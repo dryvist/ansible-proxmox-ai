@@ -60,17 +60,22 @@ hermes_agent_mcp_bao: >-
   {{ hermes_agent_bao if hermes_agent_id in ['hermes', 'hermes-private'] or hermes_agent_isolated | bool
      else bao_local_llm_secrets }}
 
-# Isolated identities and Donna read the shared Slack field names from their own identity
-# views. Other identities keep their existing field names and env fallbacks.
+# Isolated identities and Donna read their Slack fields from their own identity views: the
+# field name derived from the path (dryvist.homelab.secret_path), then the shared name.
+# Other identities keep their existing field names and env fallbacks.
 hermes_agent_slack_bot_token: >-
-  {{ (hermes_agent_bao.SLACK_BOT_TOKEN
+  {{ (hermes_agent_bao[{'service': 'slack', 'instance': hermes_agent_id, 'access': 'rw', 'kind': 'BOT_TOKEN'}
+                       | dryvist.homelab.secret_path(form='field')]
+      | default(hermes_agent_bao.SLACK_BOT_TOKEN, true)
       if hermes_agent_isolated | bool or hermes_agent_id == 'donna'
       else (hermes_agent_bao['SLACK_' ~ hermes_agent_env_prefix ~ '_BOT_TOKEN']
             | default(hermes_agent_bao.SLACK_BOT_TOKEN
                       if hermes_agent_id == 'hermes' else '', true)))
      | default(lookup('env', 'SLACK_' ~ hermes_agent_env_prefix ~ '_BOT_TOKEN'), true) }}
 hermes_agent_slack_app_token: >-
-  {{ (hermes_agent_bao.SLACK_APP_TOKEN
+  {{ (hermes_agent_bao[{'service': 'slack', 'instance': hermes_agent_id, 'access': 'rw', 'kind': 'APP_TOKEN'}
+                       | dryvist.homelab.secret_path(form='field')]
+      | default(hermes_agent_bao.SLACK_APP_TOKEN, true)
       if hermes_agent_isolated | bool or hermes_agent_id == 'donna'
       else hermes_agent_bao['SLACK_' ~ hermes_agent_env_prefix ~ '_APP_TOKEN'])
      | default(lookup('env', 'SLACK_' ~ hermes_agent_env_prefix ~ '_APP_TOKEN'), true) }}
@@ -110,7 +115,9 @@ hermes_agent_context7_api_key: >-
 # Hermes container IDs — so treat this as a required non-empty string, not as
 # the thing keeping anyone out.
 hermes_agent_firecrawl_api_key: >-
-  {{ hermes_agent_bao.FIRECRAWL_API_KEY
+  {{ hermes_agent_bao[{'service': 'firecrawl', 'instance': hermes_agent_id, 'access': 'ro', 'kind': 'API_KEY'}
+                      | dryvist.homelab.secret_path(form='field')]
+     | default(hermes_agent_bao.FIRECRAWL_API_KEY, true)
      | default(lookup('env', (hermes_agent_env_prefix ~ '_FIRECRAWL_API_KEY')
                              if hermes_agent_id == 'hermes-private' or hermes_agent_isolated | bool
                              else 'FIRECRAWL_API_KEY'), true) }}
