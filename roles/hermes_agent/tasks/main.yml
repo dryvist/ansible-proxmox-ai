@@ -44,32 +44,12 @@
         | list | length == hermes_agent_direct_cron_telemetry | length
   tags: always
 
-- name: Keep operational profiles off the private identity
-  ansible.builtin.set_fact:
-    hermes_agent_profiles: []
-    hermes_agent_profiles_forced_off: true
-  # Reads hermes_agent_identity, which may be set before hermes_agent_id; keeps its own fallback.
-  when: >-
-    (hermes_agent_identity | default(hermes_agent_id | default('hermes'))) == 'hermes-private'
-    or (hermes_agent_isolated
-        | default((hermes_agent_identity | default(hermes_agent_id | default('hermes'))) == 'pepper') | bool)
-  # Profiles guard: probe, install, config, cron, and content readers all consume the empty override.
-  tags: always
+- name: Validate selected Hermes profile names before profile gating
+  ansible.builtin.import_tasks: profile_select_assert.yml
+  tags: hermes_profiles_env
 
-- name: Keep key-gated profiles off until their router key is fetched
-  ansible.builtin.set_fact:
-    hermes_agent_profiles: "{{ hermes_agent_profiles | rejectattr('name', 'in', _gated_off) | list }}"
-  vars:
-    _gated_off: >-
-      {%- set off = [] -%}
-      {%- for p in hermes_agent_profiles
-            if p.feature_gate is defined and not lookup('vars', p.feature_gate, default=false) | bool -%}
-      {%- set _ = off.append(p.name) -%}
-      {%- endfor -%}
-      {{ ([] if llm_router_hermes_tracker_reporter_key_enabled | default(false) | bool else ['tracker-reporter'])
-         + ([] if llm_router_hermes_vikunja_pm_key_enabled | default(false) | bool else ['vikunja-pm'])
-         + off }}
-  # Profiles guard.
+- name: Apply the profile identity and key gates
+  ansible.builtin.import_tasks: profile_gates.yml
   tags: always
 
 - name: Reject inherited Pepper profile homes before any runtime changes

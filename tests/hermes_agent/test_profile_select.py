@@ -1,0 +1,111 @@
+from __future__ import annotations
+
+from pathlib import Path
+import re
+from typing import Any
+
+import yaml
+from jinja2 import Environment
+
+from _role_files import include_file, role_defaults, task_tags
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+ROLE_ROOT = REPO_ROOT / "roles" / "hermes_agent"
+TASKS_ROOT = ROLE_ROOT / "tasks"
+FULL_PROFILE_LIST = re.compile(r"(?<![\w])hermes_agent_profiles(?![\w])")
+
+
+def _defaults() -> dict[str, Any]:
+    return role_defaults(ROLE_ROOT)
+
+
+def _task_items(tasks: list[dict[str, Any]]):
+    for task in tasks:
+        yield task
+        for key in ("block", "rescue", "always"):
+            children = task.get(key)
+            if isinstance(children, list):
+                yield from _task_items(children)
+
+
+def _tagged_tasks(
+    filename: str,
+    inherited: frozenset[str] = frozenset(),
+    parents: tuple[str, ...] = (),
+):
+    assert filename not in parents, f"task import cycle: {(*parents, filename)}"
+    tasks = yaml.safe_load((TASKS_ROOT / filename).read_text()) or []
+    for task in _task_items(tasks):
+        tags = inherited | frozenset(task_tags(task))
+        target = include_file(task, "ansible.builtin.import_tasks")
+        include_key = "ansible.builtin.import_tasks"
+        if target is None:
+            target = include_file(task, "ansible.builtin.include_tasks")
+            include_key = "ansible.builtin.include_tasks"
+        if isinstance(target, str) and target.endswith(".yml"):
+            include = task.get(include_key)
+            apply_tags = ()
+            if isinstance(include, dict):
+                apply_tags = task_tags(include.get("apply", {}))
+            # An include's own loop runs the whole included file once per item.
+            yield filename, task, tags
+            yield from _tagged_tasks(
+                target,
+                tags | frozenset(apply_tags),
+                (*parents, filename),
+            )
+            continue
+        yield filename, task, tags
+
+
+def _selected_profile_names(selection: list[str]) -> list[str]:
+    expression = _defaults()["hermes_agent_profiles_selected"].strip()
+    assert expression.startswith("{{") and expression.endswith("}}")
+    compiled = Environment().compile_expression(expression[2:-2].strip())
+    selected = compiled(
+        hermes_agent_profiles=_defaults()["hermes_agent_profiles"],
+        hermes_agent_profile_select=selection,
+    )
+    return [profile["name"] for profile in selected]
+
+
+def test_profile_select_defaults_to_all_and_filters_one_profile() -> None:
+    defaults = _defaults()
+    profiles = defaults["hermes_agent_profiles"]
+
+    assert defaults["hermes_agent_profile_select"] == []
+    assert "Empty means every profile; a list of names deploys only those profiles." in (
+        (ROLE_ROOT / "defaults" / "main" / "150-fleet-health-profiles.yml").read_text()
+    )
+    assert _selected_profile_names(["youtrack-clerk"]) == ["youtrack-clerk"]
+    assert _selected_profile_names([]) == [profile["name"] for profile in profiles]
+
+
+def test_profile_env_loops_use_the_selected_profiles_or_documented_exceptions() -> None:
+    allowed_full_profile_loops = {
+        ("finalize.yml", "Stat the profile input files the gateway serves"),
+        ("verify_base_and_memory.yml", "Read every deployed SOUL.md and config.yaml"),
+    }
+    full_profile_loops: set[tuple[str, str]] = set()
+    for filename, task, tags in _tagged_tasks("main.yml"):
+        if "hermes_profiles_env" not in tags and "always" not in tags:
+            continue
+        loop = task.get("loop", "")
+        if isinstance(loop, str) and FULL_PROFILE_LIST.search(loop):
+            full_profile_loops.add((filename, task.get("name", "<unnamed>")))
+
+    assert full_profile_loops == allowed_full_profile_loops
+
+    soul_tasks = yaml.safe_load((TASKS_ROOT / "fetch_profile_souls.yml").read_text())
+    profile_soul_selection = next(
+        task
+        for task in soul_tasks
+        if task.get("name") == "Select the prompt-pack souls the configured profiles use"
+    )
+    assert "hermes_agent_profiles_selected" in profile_soul_selection["ansible.builtin.set_fact"][
+        "hermes_agent_profile_soul_files"
+    ]
+    assert "hermes_agent_profiles |" not in profile_soul_selection["ansible.builtin.set_fact"][
+        "hermes_agent_profile_soul_files"
+    ]

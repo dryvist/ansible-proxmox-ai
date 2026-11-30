@@ -302,3 +302,9 @@ hermes_agent_profile_backup_directory_mode: "0750"
 # Hermes still scans every profiles/<name>/.env, so leftover profile directories move to retired-profiles/.
 hermes_agent_profiles_forced_off: false
 hermes_agent_retired_profiles_dir: "{{ hermes_agent_hermes_home }}/retired-profiles"
+# Empty means every profile; a list of names deploys only those profiles.
+hermes_agent_profile_select: []
+hermes_agent_profiles_selected: >-
+  {{ hermes_agent_profiles
+     if hermes_agent_profile_select | length == 0 else
+     hermes_agent_profiles | selectattr('name', 'in', hermes_agent_profile_select) | list }}
