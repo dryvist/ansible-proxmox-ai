@@ -1,7 +1,9 @@
 ---
 # Router contract dependencies: one cached virtualenv plus Galaxy content,
-# shared by every _llm-router-contract.yml job. A cache miss installs from the
-# pinned CI requirements; only the dependencies job saves the cache.
+# shared by every _llm-router-contract.yml job. The key carries the commits of
+# branch-tracking git collections, so a moved branch misses and reinstalls. A
+# miss installs from the pinned CI requirements; only the dependencies job
+# saves the cache.
 name: Router contract dependencies
 description: Restore or install the router contract Python and Ansible dependencies.
 
@@ -21,13 +23,18 @@ runs:
         cache: pip
         cache-dependency-path: .github/requirements-ci.txt
 
+    - name: Resolve branch-tracking requirement commits
+      id: git-refs
+      uses: ./.github/actions/galaxy-git-refs
+
     - name: Compute router contract cache key
       id: key
       shell: bash
       env:
         PY: ${{ steps.setup-python.outputs.python-version }}
         HASH: ${{ hashFiles('.github/requirements-ci.txt', 'requirements.yml') }}
-      run: echo "key=router-contract-deps-v1-$RUNNER_OS-$PY-$HASH" >> "$GITHUB_OUTPUT"
+        REFS: ${{ steps.git-refs.outputs.refs }}
+      run: echo "key=router-contract-deps-v1-$RUNNER_OS-$PY-$HASH-$REFS" >> "$GITHUB_OUTPUT"
 
     - name: Restore router contract dependencies
       id: router-deps-cache

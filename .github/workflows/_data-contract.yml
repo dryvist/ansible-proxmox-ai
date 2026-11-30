@@ -70,14 +70,7 @@ jobs:
       # Keyed on requirements.yml and each branch-tracking git collection's commit; misses reinstall.
       - name: Resolve branch-tracking requirement commits
         id: git-refs
-        shell: python
-        run: |
-          import os, re, subprocess, yaml
-          git = [e for e in yaml.safe_load(open('requirements.yml'))['collections'] if e.get('type') == 'git']
-          refs = [subprocess.run(['git', 'ls-remote', '--exit-code', e['name'].split('#')[0], e['version']],
-                                 check=True, capture_output=True, text=True).stdout[:12]
-                  for e in git if not re.fullmatch('[0-9a-f]{40}', e['version'])]
-          open(os.environ['GITHUB_OUTPUT'], 'a').write('refs=' + '-'.join(refs) + '\n')
+        uses: ./.github/actions/galaxy-git-refs
 
       - name: Cache Ansible Galaxy content
         id: galaxy-cache
