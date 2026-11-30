@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.107.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.107.0...v2.107.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **ci:** key the Galaxy cache on branch-tracking git requirement commits ([#3093](https://github.com/dryvist/ansible-proxmox-ai/issues/3093)) ([72636d9](https://github.com/dryvist/ansible-proxmox-ai/commit/72636d9402db6591ab6779eeedc2e1c01cf6e0c2))
+* **ci:** key the router-deps cache on git requirement commits through one shared action ([#3096](https://github.com/dryvist/ansible-proxmox-ai/issues/3096)) ([a19f733](https://github.com/dryvist/ansible-proxmox-ai/commit/a19f7337cfecf37610f3e447b09026bcccc73114))
+
 ## [2.107.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.106.0...v2.107.0) (2026-11-30)
 
 
