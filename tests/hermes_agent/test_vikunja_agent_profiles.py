@@ -39,6 +39,7 @@ LOCKED_KEYS = {
     "locked",
     "feature_gate",
     "soul_standalone_file",
+    "thinking",
 }
 
 
@@ -69,6 +70,7 @@ def test_new_profiles_are_locked_minimal_single_server_rows() -> None:
         profile = profiles[name]
         bank = BANKS.get(name)
         assert set(profile) == LOCKED_KEYS | ({"memory_bank_id"} if bank else set())
+        assert profile["thinking"] is False
         if bank:
             assert profile["memory_bank_id"] == "{{ hermes_agent_memory_bank_id ~ '-%s' }}" % bank
         assert profile["locked"] is True
