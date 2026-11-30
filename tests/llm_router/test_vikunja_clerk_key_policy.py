@@ -14,7 +14,7 @@ sys.path.insert(0, str(REPO_ROOT / "tests" / "hermes_agent"))
 from _shell_harness_shared import defaults_of, render  # noqa: E402
 
 ROUTER = defaults_of("llm_router")
-CALLING_ROLES = ["workstation", "hermes", "pepper", "untrusted", "jobs", "inbox"]
+CALLING_ROLES = ["workstation", "hermes", "pepper", "openhands", "untrusted", "jobs", "inbox"]
 AGENTS = ["clerk", "triage", "nightly", "windows"]
 
 
@@ -45,7 +45,7 @@ def test_each_role_reaches_only_its_own_clerk_variant() -> None:
         target = f"agent-vikunja-clerk-{role}"
         assert entry["aliases"] == {"agent-vikunja-clerk": target}
         assert set(entry["models"]) & variants == {target}
-    for role in ("pepper", "untrusted", "inbox"):
+    for role in ("pepper", "openhands", "untrusted", "inbox"):
         assert policy["roles"][role]["models"] == [f"agent-vikunja-clerk-{role}"]
 
 
@@ -65,10 +65,11 @@ def test_key_roles_fail_closed_for_the_shared_proxy_and_exclude_ci() -> None:
     assert key_roles["litellm-local-workstation"] == "inbox"
     assert key_roles["hermes-default"] == "hermes"
     assert key_roles["claude-code"] == "workstation"
+    assert key_roles["openhands"] == "openhands"
     assert set(key_roles.values()) <= set(CALLING_ROLES)
     excluded = set(policy["excluded_key_aliases"])
     assert {"github-actions", "github-actions-ci-fix", "github-actions-pr-review",
-            "github-actions-oss", "openhands"} <= excluded
+            "github-actions-oss"} <= excluded
     assert excluded.isdisjoint(key_roles)
     assert "evals" not in key_roles
 
@@ -136,10 +137,10 @@ def test_enabled_scope_projection_applies_trust_before_key_roles() -> None:
     assert by_alias["agy"]["aliases"] == {}
 
 
-def _clerk_alias_by_key(ai_callers: dict) -> dict:
+def _clerk_keys_by_alias(ai_callers: dict) -> dict:
     policy = dict(_policy(), enabled=True)
     keys = [{"alias": a, "trust_caller": a, "models": []}
-            for a in ("litellm-local-workstation", "pepper", "zcode", "claude-code")]
+            for a in ("litellm-local-workstation", "pepper", "openhands", "zcode", "claude-code")]
     context = {
         **ROUTER,
         "_llm_router_hermes_profile_keys": [],
@@ -157,7 +158,14 @@ def _clerk_alias_by_key(ai_callers: dict) -> dict:
         "ai_callers": ai_callers,
     }
     projected = yaml.safe_load(render(ROUTER["_llm_router_declared_virtual_keys"], context))
-    return {key["alias"]: key["aliases"].get("agent-vikunja-clerk") for key in projected}
+    return {key["alias"]: key for key in projected}
+
+
+def _clerk_alias_by_key(ai_callers: dict) -> dict:
+    return {
+        alias: key["aliases"].get("agent-vikunja-clerk")
+        for alias, key in _clerk_keys_by_alias(ai_callers).items()
+    }
 
 
 def test_public_tier_keeps_only_an_inbox_role_and_trust_decides_the_rest() -> None:
@@ -170,12 +178,35 @@ def test_public_tier_keeps_only_an_inbox_role_and_trust_decides_the_rest() -> No
     }) == {
         "litellm-local-workstation": "agent-vikunja-clerk-inbox",
         "pepper": "agent-vikunja-clerk-pepper",
+        "openhands": "agent-vikunja-clerk-openhands",
         "zcode": "agent-vikunja-clerk-untrusted",
         "claude-code": "agent-vikunja-clerk-workstation",
     }
     # A public-tier key mapped to a broader role, or a caller missing from the registry, gets the untrusted grant.
     assert _clerk_alias_by_key({"claude-code": {"trust_tier": "public"}})["claude-code"] == "agent-vikunja-clerk-untrusted"
+    assert _clerk_alias_by_key({"openhands": {"trust_tier": "public"}})["openhands"] == "agent-vikunja-clerk-untrusted"
     assert _clerk_alias_by_key({})["pepper"] == "agent-vikunja-clerk-untrusted"
+
+
+def test_openhands_gets_its_narrow_role_and_zcode_stays_outside_trusted() -> None:
+    policy = _policy()
+    keys = _clerk_keys_by_alias({
+        "openhands": {"trust_tier": "untrusted"},
+        "zcode": {"trust_tier": "untrusted"},
+    })
+    assert policy["untrusted_roles"] == ["openhands"]
+    assert keys["openhands"]["aliases"] == {
+        "agent-vikunja-clerk": "agent-vikunja-clerk-openhands"
+    }
+    assert keys["openhands"]["models"] == ["agent-vikunja-clerk-openhands"]
+    assert keys["zcode"]["aliases"] == policy["outside_trusted"]["aliases"]
+    assert keys["zcode"]["models"] == policy["outside_trusted"]["models"]
+
+    tiers = ROUTER["llm_router_vikunja_clerk_app_tiers"]
+    if isinstance(tiers, str):
+        tiers = yaml.safe_load(render(tiers, dict(ROUTER)))
+    openhands = next(row for row in tiers if row["id"] == "vikunja-openhands")
+    assert openhands["allowed_tools"] == ["tasks_read", "task_comments_create"]
 
 
 def test_default_alias_renders_outside_the_registry_alias_map() -> None:
