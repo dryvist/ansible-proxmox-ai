@@ -7,9 +7,11 @@ posted verbatim, empty stdout posts nothing. Reads the default cron store and
 every profile store, keeps the jobs whose last_status is "error", groups them
 by a cause class taken from last_error, and prints one message. A job whose
 last run is older than its own cadence plus STALE_MARGIN_SECONDS has stopped
-running on schedule: it is listed as stale, not as currently failing. It reposts
-only when the failing set changes or HEARTBEAT_HOURS (0 = never) has elapsed; an all-clear
-posts once when the set empties. Pure stdlib, no LLM, no network.
+running on schedule: it is listed as stale, not as currently failing. A post names
+only the jobs whose failure is news: not named for that same cause within
+REPEAT_SECONDS (the routine repeat floor). Jobs still failing that were already
+named are counted, not listed again. HEARTBEAT_HOURS (0 = never) reposts the whole
+set; an all-clear posts once when the set empties. Pure stdlib, no LLM, no network.
 """
 import json
 import re
@@ -21,6 +23,7 @@ from pathlib import Path
 HERMES_HOME = Path("{{ hermes_agent_hermes_home }}")
 STATE_PATH = HERMES_HOME / "state" / "{{ hermes_agent_cron_failure_rollup_state_name }}"
 HEARTBEAT_HOURS = {{ hermes_agent_cron_failure_rollup_heartbeat_hours }}
+REPEAT_SECONDS = {{ (hermes_agent_alert_routine_repeat_minutes | int) * 60 }}
 ISSUES_MARKER = "{{ hermes_agent_cron_issues_marker }}"
 CAUSE_MAX_CHARS = 80
 STALE_MARGIN_SECONDS = 3600
@@ -29,6 +32,11 @@ STALE_MARGIN_SECONDS = 3600
 # must precede budget: the router's per-provider cap also contains "budget".
 CAUSE_RULES = (
     ("wall-clock", re.compile(r"wall.?clock|TimeoutError|timed out", re.I)),
+    # One class for every wording of a prompt that outgrew the model's window;
+    # the fallback would key on the run's own token count and split it.
+    ("context-overflow", re.compile(
+        r"context tokens|context (length|window)|ContextWindowExceeded|grown too long"
+        r"|too large for the model", re.I)),
     ("provider-cap", re.compile(r"crossed budget|Exceeded budget for provider", re.I)),
     ("budget", re.compile(r"budget|insufficient.?(credit|fund)|\b402\b", re.I)),
     ("rate-limit", re.compile(r"RateLimit|\b429\b", re.I)),
@@ -156,7 +164,7 @@ def ago(seconds):
     return f"{hours}h" if hours < 48 else f"{hours // 24}d"
 
 
-def build_message(failing, memory_blocked=()):
+def build_message(failing, memory_blocked=(), already=0):
     by_cause, stale = {}, []
     for store, name, streak, cause, age, is_stale in failing:
         label = name if store == "default" else f"{store}/{name}"
@@ -179,12 +187,18 @@ def build_message(failing, memory_blocked=()):
     if memory_blocked:
         lines.append(f":brain: memory breaker tripped in the newest run of {len(memory_blocked)} "
                      f"job(s), their baselines may be stale: " + ", ".join(memory_blocked))
+    if already:
+        lines.append(f"• {already} more still failing, already reported")
     return "\n".join(lines)
 
 
+def row_key(row):
+    s, n, _, c, _, st = row
+    return f"{s}/{n}:{'stale' if st else c}"
+
+
 def signature(failing, memory_blocked=()):
-    return ([f"{s}/{n}:{'stale' if st else c}" for s, n, _, c, _, st in failing]
-            + [f"memory:{j}" for j in memory_blocked])
+    return [row_key(r) for r in failing] + [f"memory:{j}" for j in memory_blocked]
 
 
 def load_state():
@@ -200,18 +214,34 @@ def save_state(state):
 
 
 def decide(failing, state, now, memory_blocked=()):
-    """(text_or_None, new_state)."""
+    """(text_or_None, new_state).
+
+    state["reported"] maps each signature key to when it was last named. A key
+    named within REPEAT_SECONDS is not news, even after the job briefly recovered,
+    so a flapping or long-known failure is named at most once per window."""
     sig = signature(failing, memory_blocked)
     prev_sig = state.get("signature", [])
-    age = now - float(state.get("posted_at") or 0)
+    posted_at = float(state.get("posted_at") or 0)
+    reported = {k: float(t) for k, t in (state.get("reported") or {}).items()
+                if now - float(t) < REPEAT_SECONDS}
     if not sig:
         if prev_sig:
             return (":white_check_mark: Every cron job's last run succeeded and memory is unblocked.",
-                    {"signature": [], "posted_at": now})
-        return None, state
-    if sig != prev_sig or (HEARTBEAT_HOURS and age >= HEARTBEAT_HOURS * 3600):
-        return build_message(failing, memory_blocked), {"signature": sig, "posted_at": now}
-    return None, state
+                    {"signature": [], "posted_at": now, "reported": reported})
+        return None, {**state, "reported": reported}
+    if HEARTBEAT_HOURS and now - posted_at >= HEARTBEAT_HOURS * 3600:
+        due = set(sig)
+    elif sig == prev_sig:
+        return None, {**state, "reported": reported}
+    else:
+        due = {k for k in sig if k not in reported}
+    if not due:
+        return None, {"signature": sig, "posted_at": posted_at, "reported": reported}
+    shown = [r for r in failing if row_key(r) in due]
+    shown_memory = [j for j in memory_blocked if f"memory:{j}" in due]
+    reported.update({k: now for k in due})
+    text = build_message(shown, shown_memory, already=len(sig) - len(due))
+    return text, {"signature": sig, "posted_at": now, "reported": reported}
 
 
 def main():
