@@ -3,6 +3,23 @@
 - name: Fetch and verify the pinned prompt-pack base and souls
   ansible.builtin.import_tasks: fetch_profile_souls.yml
 
+# Before the first write: a typo in the selection must fail, not deploy nothing.
+- name: Validate selected Hermes profile names
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - >-
+        hermes_agent_profile_select is sequence
+        and hermes_agent_profile_select is not string
+        and hermes_agent_profile_select
+            | difference(hermes_agent_profiles | map(attribute='name') | list)
+            | length == 0
+    fail_msg: >-
+      hermes_agent_profile_select must name only profiles enabled on this host.
+      Enabled profiles: {{ hermes_agent_profiles | map(attribute='name') | list }}.
+  # An identity that runs no profiles has nothing to select from.
+  when: not hermes_agent_profiles_forced_off | bool
+
 - name: Check managed profile files against their last source record
   ansible.builtin.include_tasks: source_guard_check.yml
   when: hermes_agent_source_guard_enabled | bool
@@ -81,7 +98,7 @@
       Profile {{ item.name }} router key must be a non-empty string. Seed
       bao_apps_secrets['hermes_{{ item.name | replace('-', '_') }}_llm_router_key'].
   no_log: true
-  loop: "{{ hermes_agent_profiles }}"
+  loop: "{{ hermes_agent_profiles_selected }}"
   loop_control:
     label: "{{ item.name }}"
 
