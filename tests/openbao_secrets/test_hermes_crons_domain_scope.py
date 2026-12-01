@@ -103,6 +103,13 @@ def test_combined_mapped_tags_keep_the_union_and_each_host_identity_domain():
     }
 
 
+def test_the_tags_template_refusal_tag_does_not_widen_a_mapped_run():
+    play = [_hermes("hermes-x")]
+
+    assert _domains(play, ["tags_required", "hermes_profiles_env"]) == _domains(play, ["hermes_profiles_env"])
+    assert _domains(play, ["tags_required", "hermes_crons"]) == _domains(play, CRONS)
+
+
 @pytest.mark.parametrize("run_tags,skip_tags", [
     (["all"], []),
     (["tagged"], []),
@@ -112,6 +119,7 @@ def test_combined_mapped_tags_keep_the_union_and_each_host_identity_domain():
     (["hermes_profiles_env"], ["hermes_crons"]),
     (["hermes_crons"], ["hermes_patches"]),
     ([], []),
+    (["tags_required"], []),
 ])
 def test_unmapped_or_skipped_selections_keep_every_domain(run_tags, skip_tags):
     play = [_hermes("hermes-x")]
@@ -135,5 +143,5 @@ def test_site_skips_the_caller_registry_for_a_crons_only_run():
 
     assert task["when"] == (
         "not (openbao_secrets_hermes_scoped_domains | default([]) | length > 0 "
-        "and ansible_run_tags | default([]) | sort == ['hermes_crons'])"
+        "and ansible_run_tags | default([]) | difference(['tags_required']) | sort == ['hermes_crons'])"
     )
