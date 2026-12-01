@@ -29,16 +29,33 @@ hermes_agent_pepper_runtime_selected: >-
      and ((run_tags | intersect(['all', 'tagged'] + play_tags) | length > 0 and selected_tasks | length > 0)
           or run_tags | intersect(selected_tasks + never_tags | difference(skip_tags)) | length > 0) }}
 
-# A run whose tags select only hermes_crons fetches only what the cron reconcile reads:
-# each play host's own identity domain (openbao_secrets_domains keeps those), and
-# local-llm, which the cron profile model aliases resolve credentials from. Only a play
-# made entirely of Hermes agent hosts narrows; any other host or tag keeps every domain.
-openbao_secrets_hermes_crons_only: >-
-  {{ (ansible_run_tags | default(['all']) | sort | list == ['hermes_crons'])
-     and (ansible_skip_tags | default([]) | length == 0)
-     and (ansible_play_hosts_all | default([]) | length > 0)
-     and (ansible_play_hosts_all | default([])
-          | difference((groups | default({})).get('hermes_agent_group', [])) | length == 0) }}
+# These variables narrow mapped Hermes component-tag runs to their shared domains;
+# any other tag or host keeps every domain.
+openbao_secrets_hermes_tag_domains:
+  hermes_crons: [local-llm]
+  hermes_profiles_env: [apps, local-llm]
+
+openbao_secrets_hermes_scoped_domains: >-
+  {%- set run_tags = ansible_run_tags | default([]) -%}
+  {%- set tag_domains = openbao_secrets_hermes_tag_domains -%}
+  {%- set scoped_domains = [] -%}
+  {%- if run_tags | length > 0
+        and 'all' not in run_tags
+        and 'tagged' not in run_tags
+        and run_tags | difference(tag_domains.keys() | list) | length == 0
+        and ansible_skip_tags | default([]) | length == 0
+        and ansible_play_hosts_all | default([]) | length > 0
+        and ansible_play_hosts_all | default([])
+            | difference((groups | default({})).get('hermes_agent_group', [])) | length == 0 -%}
+    {%- for tag, domains_for_tag in tag_domains.items() if tag in run_tags -%}
+      {%- for domain in domains_for_tag -%}
+        {%- if domain not in scoped_domains -%}
+          {%- set _ = scoped_domains.append(domain) -%}
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endfor -%}
+  {%- endif -%}
+  {{ scoped_domains }}
 
 # Each roster identity gets its own AppRole domain; the shared role derives its
 # OPENBAO_APPROLE_<NAME>_ROLE_ID/_SECRET_ID variables from the domain name.
@@ -132,9 +149,9 @@ openbao_secrets_domains: >-
   {%- if gateway_paths -%}
     {%- set _ = domains.append({'name': 'agentgateway-agent-keys', 'paths': gateway_paths}) -%}
   {%- endif -%}
-  {#- A hermes_crons-only run keeps the identity domain of each of its hosts, plus local-llm. -#}
-  {%- if openbao_secrets_hermes_crons_only | default(false) | string | lower == 'true' -%}
-    {%- set _keep = ['local-llm'] -%}
+  {#- A scoped Hermes component run keeps its shared domains plus each host's identity domain. -#}
+  {%- if openbao_secrets_hermes_scoped_domains | default([]) | length > 0 -%}
+    {%- set _keep = openbao_secrets_hermes_scoped_domains | list -%}
     {%- for host in ansible_play_hosts_all -%}
       {%- set _ = _keep.append(hostvars[host].hermes_agent_identity | default('hermes', true)) -%}
     {%- endfor -%}
