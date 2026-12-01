@@ -1,5 +1,30 @@
 # Changelog
 
+## [2.108.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.107.1...v2.108.0) (2026-12-01)
+
+
+### Features
+
+* **hermes_agent:** cap clerk profiles at 36 agent turns ([#3105](https://github.com/dryvist/ansible-proxmox-ai/issues/3105)) ([723d65a](https://github.com/dryvist/ansible-proxmox-ai/commit/723d65aea62c977bc76f70ecfd5129ec477215b5))
+* **hermes_agent:** deploy only the selected profiles with hermes_agent_profile_select ([#3107](https://github.com/dryvist/ansible-proxmox-ai/issues/3107)) ([5b3996a](https://github.com/dryvist/ansible-proxmox-ai/commit/5b3996a1685cefc1289d26d9e25686c00a204e3e))
+* **hermes_agent:** read Pepper's secrets from leaves named by service ([#3091](https://github.com/dryvist/ansible-proxmox-ai/issues/3091)) ([5a4eb21](https://github.com/dryvist/ansible-proxmox-ai/commit/5a4eb21000885957a0fecc2d0d5512c55869b9f1))
+* **llm_router:** give the openhands key a narrow tracker clerk role that reads a task and comments ([#3101](https://github.com/dryvist/ansible-proxmox-ai/issues/3101)) ([ce1d126](https://github.com/dryvist/ansible-proxmox-ai/commit/ce1d12686c5d2885740588efa279543be912cf41))
+
+
+### Bug Fixes
+
+* **llm_router:** admit member keys' clerk models in their tier team ([#3117](https://github.com/dryvist/ansible-proxmox-ai/issues/3117)) ([cd80f1a](https://github.com/dryvist/ansible-proxmox-ai/commit/cd80f1a5c22752aa663254cf21ef2a0204a0e448))
+* **llm_router:** disable go-step-5-preview and go-kimi-k2.7-code, which the provider does not list ([240395f](https://github.com/dryvist/ansible-proxmox-ai/commit/240395feddc615d6ffafccc8fed26200cb81c05a))
+* **llm_router:** disable two OpenCode Go models the provider does not list ([#3104](https://github.com/dryvist/ansible-proxmox-ai/issues/3104)) ([240395f](https://github.com/dryvist/ansible-proxmox-ai/commit/240395feddc615d6ffafccc8fed26200cb81c05a))
+* **llm_router:** report a role whose model the catalog lacks instead of failing drift check ([#3120](https://github.com/dryvist/ansible-proxmox-ai/issues/3120)) ([d866a82](https://github.com/dryvist/ansible-proxmox-ai/commit/d866a82a853ad4125ab0b391d2c1affc7a7ce2d9))
+* **openbao_secrets:** ignore the tags_required refusal tag when scoping the pre-fetch ([#3116](https://github.com/dryvist/ansible-proxmox-ai/issues/3116)) ([444612a](https://github.com/dryvist/ansible-proxmox-ai/commit/444612a891f806442855698897bd4aae59bcdcf6))
+
+
+### Performance
+
+* **hermes_agent:** deploy plugins only into the selected profiles' homes ([#3111](https://github.com/dryvist/ansible-proxmox-ai/issues/3111)) ([e7c4c4f](https://github.com/dryvist/ansible-proxmox-ai/commit/e7c4c4f5c2f91fdbe39c8214064957bf9cb69ecc))
+* **openbao_secrets:** pre-fetch only the domains a mapped Hermes tag reads ([#3112](https://github.com/dryvist/ansible-proxmox-ai/issues/3112)) ([2845836](https://github.com/dryvist/ansible-proxmox-ai/commit/2845836d593cc18e88d4df3fe6cc20101e89cef8))
+
 ## [2.107.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.107.0...v2.107.1) (2026-11-30)
 
 
