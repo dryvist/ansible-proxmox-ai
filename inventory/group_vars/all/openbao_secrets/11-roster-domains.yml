@@ -30,13 +30,14 @@ hermes_agent_pepper_runtime_selected: >-
           or run_tags | intersect(selected_tasks + never_tags | difference(skip_tags)) | length > 0) }}
 
 # These variables narrow mapped Hermes component-tag runs to their shared domains;
-# any other tag or host keeps every domain.
+# any other tag or host keeps every domain. tags_required, which the *-tags templates
+# always pass to their refusal play, selects no secret read and is ignored.
 openbao_secrets_hermes_tag_domains:
   hermes_crons: [local-llm]
   hermes_profiles_env: [apps, local-llm]
 
 openbao_secrets_hermes_scoped_domains: >-
-  {%- set run_tags = ansible_run_tags | default([]) -%}
+  {%- set run_tags = ansible_run_tags | default([]) | reject('equalto', 'tags_required') | list -%}
   {%- set tag_domains = openbao_secrets_hermes_tag_domains -%}
   {%- set scoped_domains = [] -%}
   {%- if run_tags | length > 0
