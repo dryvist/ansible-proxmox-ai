@@ -86,6 +86,14 @@ hermes_agent_plugin_homes: >-
                                    | selectattr('locked') | map(attribute='name') | list)
         | map(attribute='name')
         | map('regex_replace', '^', hermes_agent_hermes_home ~ '/profiles/') | list) }}
+# A profile selection (hermes_agent_profile_select) deploys plugins only into the selected profiles' homes, and a
+# selection of locked profiles, which have no plugin home, deploys none. An empty selection keeps every home. The
+# plugin list empties with the homes, since the collection falls back to the main home for an empty home list.
+hermes_agent_plugin_homes_selected: >-
+  {{ hermes_agent_plugin_homes if hermes_agent_profile_select | length == 0 else
+     hermes_agent_plugin_homes | select('in', hermes_agent_profile_select
+       | map('regex_replace', '^', hermes_agent_hermes_home ~ '/profiles/') | list) | list }}
+hermes_agent_plugins_selected: "{{ hermes_agent_plugins if hermes_agent_plugin_homes_selected | length > 0 else [] }}"
 
 # Profiles whose .env sets DRYVIST_GUARDRAILS_GITHUB_READONLY=1 (blocks GitHub writes
 # from the shell and code tools). Any other profile renders the key blank.

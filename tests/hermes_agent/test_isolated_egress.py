@@ -25,7 +25,7 @@ def test_isolated_proxy_policy_is_exclusive_and_uses_endpoint_hosts(
 @pytest.mark.parametrize('tags,limit,prepared', [(['squid'], 'squid_group,localhost', False), ([], '', True)])
 def test_each_isolated_identity_gets_its_own_allowlist(tmp_path, endpoint_store, tags, limit, prepared):
     _verify_isolated_proxy_policy(tmp_path, endpoint_store, 'https://issues.example.test/mcp', True, tags, limit,
-                                  prepared=prepared, second='https://tracker.example.test/mcp')
+                                  prepared=prepared, second=True)
 
 
 def test_proxy_precedes_runtime_and_uses_the_shared_guest_role():

@@ -23,6 +23,7 @@ TRACKER_PROFILE_NAMES = frozenset(
         "vikunja-clerk-hermes",
         "vikunja-clerk-pepper",
         "vikunja-clerk-untrusted",
+        "vikunja-clerk-openhands",
         "vikunja-clerk-jobs",
         "vikunja-clerk-inbox",
         "vikunja-triage",

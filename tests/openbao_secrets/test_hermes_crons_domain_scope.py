@@ -1,7 +1,7 @@
-"""A hermes_crons-only run fetches only the domains its cron reconcile reads.
+"""Mapped Hermes component runs fetch only their shared domains and host identities.
 
-Every other tag selection, skip selection, or play that includes a non-Hermes host keeps
-the full domain list.
+Every unmapped tag, skip selection, or play that includes a non-Hermes host keeps the full
+domain list.
 """
 
 from pathlib import Path
@@ -59,7 +59,10 @@ def _domains(play, run_tags, skip_tags=(), pepper_selected=False):
         ansible_play_hosts_all=[host for host, _, _ in play], hostvars=hostvars, groups=groups,
         ansible_run_tags=list(run_tags), ansible_skip_tags=list(skip_tags),
     )
-    context["openbao_secrets_hermes_crons_only"] = _render("openbao_secrets_hermes_crons_only", context)
+    context["openbao_secrets_hermes_tag_domains"] = ROSTER["openbao_secrets_hermes_tag_domains"]
+    context["openbao_secrets_hermes_scoped_domains"] = _render(
+        "openbao_secrets_hermes_scoped_domains", context
+    )
     return [domain["name"] for domain in _render("openbao_secrets_domains", context)]
 
 
@@ -88,14 +91,37 @@ def test_crons_only_run_keeps_the_pepper_domain_only_when_its_runtime_is_selecte
     assert set(_domains([_hermes("pepper")], CRONS, pepper_selected=True)) == {"pepper", "local-llm"}
 
 
+def test_profiles_env_run_keeps_apps_local_llm_and_each_host_identity_domain():
+    assert set(_domains([_hermes("hermes-x")], ["hermes_profiles_env"])) == {
+        "apps", "hermes-x", "local-llm",
+    }
+
+
+def test_combined_mapped_tags_keep_the_union_and_each_host_identity_domain():
+    assert set(_domains([_hermes("hermes-x")], ["hermes_crons", "hermes_profiles_env"])) == {
+        "apps", "hermes-x", "local-llm",
+    }
+
+
+def test_the_tags_template_refusal_tag_does_not_widen_a_mapped_run():
+    play = [_hermes("hermes-x")]
+
+    assert _domains(play, ["tags_required", "hermes_profiles_env"]) == _domains(play, ["hermes_profiles_env"])
+    assert _domains(play, ["tags_required", "hermes_crons"]) == _domains(play, CRONS)
+
+
 @pytest.mark.parametrize("run_tags,skip_tags", [
     (["all"], []),
+    (["tagged"], []),
     (["hermes_agent"], []),
-    (["hermes_profiles_env"], []),
     (["hermes_crons", "hermes_units_gateways"], []),
+    (["hermes_profiles_env", "some_unmapped_tag"], []),
+    (["hermes_profiles_env"], ["hermes_crons"]),
     (["hermes_crons"], ["hermes_patches"]),
+    ([], []),
+    (["tags_required"], []),
 ])
-def test_other_selections_keep_every_domain(run_tags, skip_tags):
+def test_unmapped_or_skipped_selections_keep_every_domain(run_tags, skip_tags):
     play = [_hermes("hermes-x")]
     full = _domains(play, ["all"])
 
@@ -115,4 +141,7 @@ def test_site_skips_the_caller_registry_for_a_crons_only_run():
     prefetch = next(play for play in site if play.get("name") == "Pre-fetch resource-domain secrets from OpenBao")
     task = next(item for item in prefetch["pre_tasks"] if item.get("name") == "Load the harness caller registry")
 
-    assert task["when"] == "not (openbao_secrets_hermes_crons_only | default(false) | bool)"
+    assert task["when"] == (
+        "not (openbao_secrets_hermes_scoped_domains | default([]) | length > 0 "
+        "and ansible_run_tags | default([]) | difference(['tags_required']) | sort == ['hermes_crons'])"
+    )

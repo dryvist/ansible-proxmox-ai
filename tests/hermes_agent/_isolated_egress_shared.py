@@ -16,9 +16,8 @@ from _role_files import role_defaults
 ROOT = Path(__file__).resolve().parents[2]
 MISSING_ENDPOINT_ERROR = "An isolated identity's proxy requires its client endpoint URLs from its own identity domain"
 INVALID_HOST_ERROR = 'Isolated egress requires a DNS hostname'
-# Each isolated identity reads only its roster leaf.
-PRIMARY_SECRET_PATH = '/v1/secret/data/ai/example-tracker'
-SECOND_SECRET_PATH = '/v1/secret/data/ai/example-isolated'
+# Each isolated identity reads the shared YouTrack URL leaf through its own AppRole.
+PRIMARY_SECRET_PATH = '/v1/config/data/youtrack/main'
 
 
 def roster_domains():
@@ -43,11 +42,7 @@ def endpoint_store():
                 state['read_tokens'].append(self.headers.get('X-Vault-Token'))
                 assert self.headers.get('X-Vault-Token') == 'fixture-approle-token'
                 values = {field: state['data'][field]
-                          for field in ('YOUTRACK_MCP_URL', 'YOUTRACK_MCP_TOKEN') if field in state['data']}
-                status, data = state['status'], {'data': {'data': values, 'metadata': {}}}
-            elif path == SECOND_SECRET_PATH:
-                state['read_tokens'].append(self.headers.get('X-Vault-Token'))
-                values = {'YOUTRACK_MCP_URL': state['data']['SECOND_YOUTRACK_MCP_URL']}
+                          for field in ('YOUTRACK_MAIN_URL',) if field in state['data']}
                 status, data = state['status'], {'data': {'data': values, 'metadata': {}}}
             else:
                 status, data = 404, {'errors': ['Unexpected fixture path']}
@@ -95,9 +90,7 @@ def _verify_isolated_proxy_policy(tmp_path, endpoint_store, youtrack, valid, tag
                                   prepared=False, rendered=True, expected_error=None, second=None):
     address, store = endpoint_store
     store['data'] = dict(
-        SECOND_YOUTRACK_MCP_URL=second or '',
-        YOUTRACK_MCP_URL=youtrack,
-        YOUTRACK_MCP_TOKEN='fixture-private-token',
+        YOUTRACK_MAIN_URL=youtrack,
     )
     defaults = role_defaults(ROOT / 'roles/agent_guest')
     defaults.update(yaml.safe_load((ROOT / 'roles/squid/defaults/main.yml').read_text()))
@@ -119,6 +112,7 @@ def _verify_isolated_proxy_policy(tmp_path, endpoint_store, youtrack, valid, tag
         agent_guest_no_proxy='{{ agent_guest_loopback_no_proxy }}',
         hermes_agent_isolated_openbao_host='secrets.example.test',
         openbao_secrets_kv_mount=seed_vars['openbao_secrets_kv_mount'],
+        openbao_secrets_youtrack_url_path=roster['openbao_secrets_youtrack_url_path'],
         openbao_secrets_domain_groups=domain_groups, openbao_secrets_active_groups=[],
         ansible_managed='fixture',
         tofu_data={'constants': {'service_ports': {'squid_proxy': 3128}}},
@@ -167,13 +161,10 @@ def _verify_isolated_proxy_policy(tmp_path, endpoint_store, youtrack, valid, tag
             "'acl isolated_fixture_isolated_clients arp 00:00:5e:00:53:03' in _squid",
             "_squid.index('http_access deny isolated_fixture_isolated_clients')"
             " < _squid.index('http_access allow ai_proxied_clients')",
-            "_second_domains | sort == (_expected_domains | difference(['issues.example.test'])"
-            " + ['tracker.example.test']) | sort",
-            "'tracker.example.test' not in _tracker_domains",
+            "_second_domains | sort == _expected_domains | sort",
         ] if second else []) + [
             "'fixture-password' not in _squid",
             "'fixture-query' not in _squid",
-            "'fixture-private-token' not in _squid",
             "_tracker_domains | sort == _expected_domains | sort",
             "'api.openai.com' not in _tracker_domains",
             "'api.anthropic.com' not in _tracker_domains",
@@ -218,7 +209,7 @@ def _verify_isolated_proxy_policy(tmp_path, endpoint_store, youtrack, valid, tag
     )
     expected_fetches = int(prepared) + int(rendered)
     expected_reads = expected_fetches * (1 + int(bool(second)))
-    actual_reads = sum(urlsplit(path).path in {PRIMARY_SECRET_PATH, SECOND_SECRET_PATH}
+    actual_reads = sum(urlsplit(path).path in {PRIMARY_SECRET_PATH}
                        for path in store['requests'])
     assert actual_reads == expected_reads, result.stdout + result.stderr
     logins = [{'role_id': 'fixture-role-id', 'secret_id': 'fixture-secret-id'}] + (
@@ -230,7 +221,7 @@ def _verify_isolated_proxy_policy(tmp_path, endpoint_store, youtrack, valid, tag
         preparation = result.stdout.split('PLAY [Verify isolated egress]')[0]
         assert ('Validate and project each isolated endpoint hostname' in preparation) is prepared
     assert all(urlsplit(path).path in {
-        '/v1/sys/health', '/v1/auth/approle/login', PRIMARY_SECRET_PATH, SECOND_SECRET_PATH,
+        '/v1/sys/health', '/v1/auth/approle/login', PRIMARY_SECRET_PATH,
         '/v1/auth/token/lookup-self',
     } for path in store['requests'])
     assert 'fixture-password' not in result.stdout + result.stderr

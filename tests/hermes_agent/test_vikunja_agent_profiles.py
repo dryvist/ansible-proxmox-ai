@@ -11,6 +11,7 @@ NEW_PROFILES = {
     "vikunja-clerk-hermes": ("vikunja_hermes", "vikunja-clerk.soul.md"),
     "vikunja-clerk-pepper": ("vikunja_pepper", "vikunja-clerk.soul.md"),
     "vikunja-clerk-untrusted": ("vikunja_untrusted", "vikunja-clerk.soul.md"),
+    "vikunja-clerk-openhands": ("vikunja_openhands", "vikunja-clerk.soul.md"),
     "vikunja-clerk-jobs": ("vikunja_jobs", "vikunja-clerk.soul.md"),
     "vikunja-clerk-inbox": ("vikunja_inbox", "vikunja-clerk.soul.md"),
     "vikunja-triage": ("vikunja_triage", "vikunja-triage.soul.md"),
@@ -54,7 +55,7 @@ def _profiles_by_name() -> dict[str, dict]:
     }
 
 
-def test_thirteen_new_profiles_exist_once_and_keep_the_original_clerk() -> None:
+def test_fourteen_new_profiles_exist_once_and_keep_the_original_clerk() -> None:
     profiles = _defaults()["hermes_agent_profiles"]
     for name in NEW_PROFILES:
         assert sum(profile["name"] == name for profile in profiles) == 1

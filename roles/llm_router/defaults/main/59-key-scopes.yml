@@ -36,15 +36,16 @@ _llm_router_declared_virtual_keys: >-
   {%- set _grant = _policy.acceptance -%}
   {%- set _aliases = _grant.aliases | default({}) -%}
   {%- else -%}
-  {# Trust is resolved first, as in 56c and 60; only the trusted tier receives a role. #}
+  {# Trust is resolved first; public and untrusted tiers keep only their allowlisted roles. #}
   {%- set _caller = key.trust_caller | default(key.alias) -%}
   {%- set _tier = (ai_callers | default({})).get(_caller, {}).get('trust_tier', '')
        | default(agent_callers_default_tier | default(''), true) -%}
   {%- set _resolved_tier = _tier if _tier in _llm_router_trusted_caller_tiers else 'untrusted' -%}
   {%- if _resolved_tier != 'trusted' -%}
-  {# Except a public key's role in public_roles: inbox-only, as untrusted, under its own bot. #}
-  {%- set _role = _policy.key_roles.get(key.alias, '') if _resolved_tier == 'public' else '' -%}
-  {%- set _grant = _policy.roles[_role] if _role in _policy.get('public_roles', []) else _policy.outside_trusted -%}
+  {%- set _role = _policy.get('key_roles', {}).get(key.alias, '') -%}
+  {%- set _allowed_roles = _policy.get('public_roles', []) if _resolved_tier == 'public'
+       else _policy.get('untrusted_roles', []) -%}
+  {%- set _grant = _policy.roles[_role] if _role in _allowed_roles else _policy.outside_trusted -%}
   {%- set _aliases = _grant.aliases | default({}) -%}
   {%- else -%}
   {%- set _role = _policy.key_roles.get(key.alias, 'inbox') -%}

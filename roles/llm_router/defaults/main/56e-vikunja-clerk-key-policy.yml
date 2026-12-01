@@ -18,6 +18,9 @@ _llm_router_vikunja_clerk_roles:
   pepper:
     aliases: {agent-vikunja-clerk: agent-vikunja-clerk-pepper}
     models: [agent-vikunja-clerk-pepper]
+  openhands:
+    aliases: {agent-vikunja-clerk: agent-vikunja-clerk-openhands}
+    models: [agent-vikunja-clerk-openhands]
   untrusted:
     aliases: {agent-vikunja-clerk: agent-vikunja-clerk-untrusted}
     models: [agent-vikunja-clerk-untrusted]
@@ -27,8 +30,10 @@ _llm_router_vikunja_clerk_roles:
   inbox:
     aliases: {agent-vikunja-clerk: agent-vikunja-clerk-inbox}
     models: [agent-vikunja-clerk-inbox]
-# Roles a public-tier key may keep from key_roles; each files only to the inbox, the untrusted grant's scope.
+# Roles a public-tier key may keep from key_roles; each grants only its own narrow bot.
 _llm_router_vikunja_clerk_public_roles: [inbox]
+# Roles an untrusted-tier key may keep from key_roles; each grants only its own narrow bot.
+_llm_router_vikunja_clerk_untrusted_roles: [openhands]
 _llm_router_vikunja_clerk_key_roles:
   hermes-default: hermes
   # This shared local proxy cannot distinguish its clients, so keep it inbox-only.
@@ -36,6 +41,7 @@ _llm_router_vikunja_clerk_key_roles:
   claude-code: workstation
   codex: workstation
   pepper: pepper
+  openhands: openhands
 _llm_router_vikunja_clerk_acceptance:
   key_alias: evals
   aliases:
@@ -53,7 +59,6 @@ _llm_router_vikunja_clerk_excluded_key_aliases:
   - github-actions-ci-fix
   - github-actions-pr-review
   - github-actions-oss
-  - openhands
 llm_router_vikunja_clerk_key_policy: >-
   {{ {'enabled': llm_router_hermes_vikunja_clerk_variants_enabled | bool,
       'default_aliases': _llm_router_vikunja_clerk_default_key_aliases,
@@ -61,6 +66,7 @@ llm_router_vikunja_clerk_key_policy: >-
       'roles': _llm_router_vikunja_clerk_roles,
       'key_roles': _llm_router_vikunja_clerk_key_roles,
       'public_roles': _llm_router_vikunja_clerk_public_roles,
+      'untrusted_roles': _llm_router_vikunja_clerk_untrusted_roles,
       'acceptance': _llm_router_vikunja_clerk_acceptance,
       'excluded_key_aliases': _llm_router_vikunja_clerk_excluded_key_aliases} }}
 # Every clerk model that a role grant, the acceptance grant or the default map names.

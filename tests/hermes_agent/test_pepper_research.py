@@ -64,7 +64,7 @@ def test_the_switch_changes_nothing_for_other_identities(identity):
 def test_research_on_turns_every_client_input_off():
     context = dict(
         hermes_agent_id='pepper', hermes_agent_research_enabled=True,
-        hermes_agent_bao={'YOUTRACK_MCP_URL': 'fixture-url', 'YOUTRACK_MCP_TOKEN': 'fixture-token',
+        hermes_agent_bao={'YOUTRACK_MAIN_URL': 'fixture-url', 'YOUTRACK_PEPPER_RW_API_TOKEN': 'fixture-token',
                           'PEPPER_VAULT_REPO_URL': 'fixture-repository'},
         environment={'PEPPER_VAULT_ROLE_ID': 'fixture-role', 'PEPPER_VAULT_SECRET_ID': 'fixture-secret'},
         hermes_agent_pepper_vault_bao_addr='https://secrets.example.test',

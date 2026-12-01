@@ -3,7 +3,7 @@
 # tools. The Vikunja entity tools multiplex read and write subcommands, so the
 # read tier relies on its app-scoped token to deny writes.
 llm_router_vikunja_clerk_bot_roles:
-  [workstation, hermes, pepper, untrusted, jobs, inbox, triage, nightly, windows, acceptance]
+  [workstation, hermes, pepper, openhands, untrusted, jobs, inbox, triage, nightly, windows, acceptance]
 llm_router_vikunja_agent_tool_names:
   - tasks_list
   - tasks_read
@@ -25,6 +25,10 @@ llm_router_vikunja_agent_tool_names:
 llm_router_vikunja_agent_narrow_roles: [jobs, windows]
 llm_router_vikunja_agent_narrow_dropped_tools:
   [labels_read, task_comments_read, task_assignees_list, task_assignees_create]
+llm_router_vikunja_agent_tools_by_role:
+  untrusted: [tasks_create]
+  inbox: [tasks_create]
+  openhands: [tasks_read, task_comments_create]
 
 llm_router_app_agent_apps:
   vikunja:
@@ -169,11 +173,12 @@ llm_router_app_agent_tiers:
 llm_router_vikunja_clerk_app_tiers: >-
   {%- set ns = namespace(rows=[]) -%}
   {%- for role in llm_router_vikunja_clerk_bot_roles -%}
-  {%- set tools = ['tasks_create'] if role in ['untrusted', 'inbox']
-        else (llm_router_vikunja_agent_tool_names
-              | reject('in', llm_router_vikunja_agent_narrow_dropped_tools) | list
-              if role in llm_router_vikunja_agent_narrow_roles
-              else llm_router_vikunja_agent_tool_names) -%}
+  {%- set _default_tools = llm_router_vikunja_agent_tool_names -%}
+  {%- if role in llm_router_vikunja_agent_narrow_roles -%}
+  {%- set _default_tools = llm_router_vikunja_agent_tool_names
+        | reject('in', llm_router_vikunja_agent_narrow_dropped_tools) | list -%}
+  {%- endif -%}
+  {%- set tools = llm_router_vikunja_agent_tools_by_role.get(role, _default_tools) -%}
   {%- set ns.rows = ns.rows + [{
         'id': 'vikunja-' ~ role,
         'app': 'vikunja-native',

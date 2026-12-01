@@ -1,0 +1,26 @@
+---
+# The commits that branch-tracking git collections in requirements.yml resolve to, for cache keys:
+# requirements.yml stays the same when such a branch moves, so its hash alone keeps a stale copy.
+name: Galaxy git requirement commits
+description: Resolve each git collection in requirements.yml whose version is not a full commit.
+
+outputs:
+  refs:
+    description: The first 12 characters of each resolved commit, joined by "-".
+    value: ${{ steps.refs.outputs.refs }}
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve branch-tracking requirement commits
+      id: refs
+      shell: bash
+      run: |
+        # An unknown ref fails ls-remote, and pipefail fails the step.
+        refs=$(yq -r '.collections[] | select(.type == "git") | select(.version | test("^[0-9a-f]{40}$") | not)
+                      | (.name | sub("#.*"; "")) + " " + .version' requirements.yml |
+          while read -r url ref; do
+            git ls-remote --exit-code "$url" "$ref" | awk 'NR == 1 { print substr($1, 1, 12) }'
+          done |
+          paste -sd- -)
+        echo "refs=$refs" >> "$GITHUB_OUTPUT"

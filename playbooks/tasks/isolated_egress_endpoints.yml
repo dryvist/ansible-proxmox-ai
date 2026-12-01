@@ -24,8 +24,8 @@
           run_once: true
       vars:
         ansible_become: false
-        # Each identity reads the roster leaf its runtime reads
-        # (ai/<identity>, inventory/group_vars/all/openbao_secrets/11-roster-domains.yml).
+        # Each identity reads the shared YouTrack URL leaf through its own AppRole. A config
+        # path has no zone, so no arrangement read is needed.
         openbao_secrets_domains: >-
           {%- set domains = [] -%}
           {%- for identity in _isolated_egress_clients -%}
@@ -34,7 +34,8 @@
                   'name': identity,
                   'role_id_env': env_name ~ '_ROLE_ID',
                   'secret_id_env': env_name ~ '_SECRET_ID',
-                  'paths': ['ai/' ~ identity],
+                  'paths': [{'mount': openbao_secrets_youtrack_url_path | dryvist.homelab.secret_path(form='mount'),
+                             'path': openbao_secrets_youtrack_url_path | dryvist.homelab.secret_path(form='path')}],
                   'required': true}) -%}
           {%- endfor -%}
           {{ domains }}
@@ -54,7 +55,9 @@
           {%- for identity in _isolated_egress_clients -%}
             {%- set domain = _isolated_egress_domains.get(identity, {}) -%}
             {%- set _ = by_identity.update({identity: {'hermes_agent_isolated_youtrack_host':
-                  domain.get('YOUTRACK_MCP_URL', '') | ansible.builtin.urlsplit('hostname')}}) -%}
+                  domain.get(openbao_secrets_youtrack_url_path | combine({'setting': 'URL'})
+                             | dryvist.homelab.secret_path(form='field'), '')
+                  | ansible.builtin.urlsplit('hostname')}}) -%}
           {%- endfor -%}
           {{ by_identity }}
       vars:

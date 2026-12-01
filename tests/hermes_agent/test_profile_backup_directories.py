@@ -29,7 +29,7 @@ def test_profile_config_backup_directories_follow_profile_defaults() -> None:
         if include_file(task) == "profiles.yml"
     )
     assert defaults["hermes_agent_profiles"]
-    assert profile_include["loop"] == "{{ hermes_agent_profiles }}"
+    assert profile_include["loop"] == "{{ hermes_agent_profiles_selected }}"
     assert "{{ item.name }}" in file_task["path"]
     assert task["loop"] == ["backups", "backups/config"]
     assert task["loop_control"]["loop_var"] == "hermes_agent_profile_backup_directory"

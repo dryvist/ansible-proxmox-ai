@@ -10,7 +10,9 @@ from _isolated_egress_shared import (
     ROOT,
     _verify_isolated_proxy_policy,
     endpoint_store,
+    roster_domains,
 )
+from _pepper_identity_shared import _secret_path_filter
 
 @pytest.mark.parametrize('tags,limit,prepared,rendered', [
     ([tag], '', True, True) for tag in yaml.safe_load((ROOT / 'playbooks/agent-egress.yml').read_text())[1]['tags']
@@ -39,12 +41,16 @@ def test_unavailable_client_endpoint_refuses_the_proxy_render(tmp_path, endpoint
     assert read['ansible.builtin.include_role']['apply']['become'] is False
     assert 'delegate_to' not in read and 'become' not in read
     assert read['vars']['ansible_become'] is False
-    # Each isolated identity logs in with its own AppRole and reads only its roster leaf.
-    domains = NativeEnvironment().from_string(read['vars']['openbao_secrets_domains']).render(
-        _isolated_egress_clients=['example-tracker', 'example-isolated'])
+    # Each isolated identity logs in with its own AppRole and reads only the shared URL leaf.
+    jinja = NativeEnvironment()
+    jinja.filters['dryvist.homelab.secret_path'] = _secret_path_filter()
+    domains = jinja.from_string(read['vars']['openbao_secrets_domains']).render(
+        _isolated_egress_clients=['example-tracker', 'example-isolated'],
+        openbao_secrets_youtrack_url_path=roster_domains()['openbao_secrets_youtrack_url_path'])
     assert domains == [
         {'name': name, 'role_id_env': f'OPENBAO_APPROLE_{env}_ROLE_ID',
-         'secret_id_env': f'OPENBAO_APPROLE_{env}_SECRET_ID', 'paths': [f'ai/{name}'], 'required': True}
+         'secret_id_env': f'OPENBAO_APPROLE_{env}_SECRET_ID',
+         'paths': [{'mount': 'config', 'path': 'youtrack/main'}], 'required': True}
         for name, env in [('example-tracker', 'EXAMPLE_TRACKER'), ('example-isolated', 'EXAMPLE_ISOLATED')]
     ]
     assert 'openbao_secrets_domain_groups' in read['vars']['openbao_secrets_active_groups']

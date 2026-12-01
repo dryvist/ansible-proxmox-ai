@@ -46,6 +46,7 @@ def test_pepper_secret_domain_is_selected_only_for_its_runtime(identities, run_t
                    ai_agent_owner={}, ai_callers={}, openbao_app_agent_tier_reader_domains=[],
                    ansible_play_hosts_all=identities, ansible_run_tags=run_tags, ansible_skip_tags=skip_tags,
                    openbao_secrets_kv_mount=seed_vars['openbao_secrets_kv_mount'],
+                   openbao_secrets_youtrack_url_path=roster['openbao_secrets_youtrack_url_path'],
                    hostvars={identity: {'hermes_agent_identity': identity} for identity in identities})
     env = NativeEnvironment(undefined=StrictUndefined)
     env.filters.update(intersect=lambda a, b: list(set(a) & set(b)),
@@ -59,8 +60,10 @@ def test_pepper_secret_domain_is_selected_only_for_its_runtime(identities, run_t
     domains = env.from_string(roster['openbao_secrets_domains']).render(context)
     pepper = [d for d in domains if d['name'] == 'pepper']
     expected_paths = [
-        {'mount': 'secrets-external', 'path': 'slack/pepper/rw'},
-        {'mount': seed_vars['openbao_secrets_kv_mount'], 'path': 'youtrack/pepper/rw'},
+        {'service': 'slack', 'instance': 'pepper', 'access': 'rw'},
+        {'service': 'youtrack', 'instance': 'pepper', 'access': 'rw'},
+        {'config': True, 'service': 'youtrack', 'instance': 'main'},
+        {'service': 'firecrawl', 'instance': 'pepper', 'access': 'ro'},
         {'mount': seed_vars['openbao_secrets_kv_mount'], 'path': 'apps/pepper'},
     ]
     assert pepper == ([{'name': 'pepper', 'paths': expected_paths, 'required': True}]
