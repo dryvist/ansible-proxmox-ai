@@ -133,10 +133,12 @@ _llm_router_drift_role_report: >-
   {%- set row = rows | selectattr('model_name', 'equalto', role.role)
         | selectattr('model_info.db_model', 'equalto', true) | first -%}
   {%- set live_model = row.litellm_params.model | default('') -%}
-  {%- set seed_model = _llm_router_role_params[role.model].model -%}
+  {%- set seed_model = (_llm_router_role_params.get(role.model) or {}).get('model', '') -%}
   {%- set live_window = row.model_info.max_input_tokens | default(-1) | int -%}
-  {%- set seed_window = _llm_router_role_model_info[role.model].max_input_tokens | default(-1) | int -%}
-  {%- if live_model != seed_model -%}
+  {%- set seed_window = (_llm_router_role_model_info.get(role.model) or {}).get('max_input_tokens', -1) | int -%}
+  {%- if role.model not in _llm_router_role_params -%}
+  {%- set ns.out = ns.out + ['role ' ~ role.role ~ ' seeds ' ~ role.model ~ ', which the catalog does not carry'] -%}
+  {%- elif live_model != seed_model -%}
   {%- set ns.out = ns.out + ['role ' ~ role.role ~ ' targets ' ~ live_model ~ '; seed ' ~ seed_model] -%}
   {%- elif live_window != seed_window -%}
   {%- set ns.out = ns.out + ['role ' ~ role.role ~ ' advertises max_input_tokens ' ~ live_window
