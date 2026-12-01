@@ -20,7 +20,7 @@ LOCKED_TOOLSETS = {
     "homeassistant", "spotify",
 }
 # Clerks whose switch is on in the inventory. Every other locked profile stays off.
-ENABLED_CLERKS = {"vikunja-clerk", "youtrack-clerk", "zammad-clerk"}
+ENABLED_CLERKS = {"vikunja-clerk", "youtrack-clerk"}
 LOCKED_PROFILE_KEYS = {
     "name", "description", "mcp", "locked", "feature_gate", "soul_standalone_file"
 }
