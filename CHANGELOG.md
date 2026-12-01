@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.108.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.108.0...v2.108.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **inventory:** keep the zammad-clerk profile off until its AppRole exists ([#3123](https://github.com/dryvist/ansible-proxmox-ai/issues/3123)) ([34d1fc7](https://github.com/dryvist/ansible-proxmox-ai/commit/34d1fc7eb758e4a40650c15841c0dea912cd60e4))
+
 ## [2.108.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.107.1...v2.108.0) (2026-12-01)
 
 
