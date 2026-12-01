@@ -130,3 +130,25 @@
         _ci_fix: "{{ llm_router_virtual_keys | selectattr('alias', 'equalto', 'github-actions-ci-fix') | first }}"
         _pr_review: "{{ llm_router_virtual_keys | selectattr('alias', 'equalto', 'github-actions-pr-review') | first }}"
         _openhands: "{{ llm_router_virtual_keys | selectattr('alias', 'equalto', 'openhands') | first }}"
+
+    # LiteLLM checks a key's models against its team's allowlist, so a tier team
+    # must admit the caller-specific clerk model a member key holds, and only then.
+    # set_fact outranks the role defaults loaded by include_vars; this play ends here.
+    - name: Model a tier-1 member key that holds the OpenHands clerk model
+      ansible.builtin.set_fact:
+        _llm_router_virtual_keys_without_values:
+          - {alias: openhands, team_id: tier-1, models: [medium, agent-vikunja-clerk-openhands]}
+          - {alias: other, team_id: tier-2, models: [medium]}
+
+    - name: A tier team admits the clerk model its member key holds and no other team does
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - "'agent-vikunja-clerk-openhands' in _models['tier-1']"
+          - "'agent-vikunja-clerk-openhands' in _models['tier-1-public']"
+          - "'agent-vikunja-clerk-openhands' not in _models['tier-2']"
+          - "'agent-vikunja-clerk-workstation' not in (_models.values() | flatten)"
+        fail_msg: "teams={{ _teams | map(attribute='team_id') | list }}"
+      vars:
+        _teams: "{{ llm_router_priority_team_settings }}"
+        _models: "{{ dict(_teams | map(attribute='team_id') | zip(_teams | map(attribute='models'))) }}"
