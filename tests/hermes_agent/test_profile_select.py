@@ -82,6 +82,40 @@ def test_profile_select_defaults_to_all_and_filters_one_profile() -> None:
     assert _selected_profile_names([]) == [profile["name"] for profile in profiles]
 
 
+def _render_default(name: str, **context: Any) -> Any:
+    expression = _defaults()[name].strip()
+    env = Environment()
+    env.filters["regex_replace"] = lambda value, pattern, replacement: re.sub(pattern, replacement, value)
+    return env.compile_expression(expression[2:-2].strip())(**context)
+
+
+def test_plugin_deploy_follows_the_profile_selection() -> None:
+    home = "/var/lib/hermes"
+    homes = [home, f"{home}/profiles/homelab-admin", f"{home}/profiles/eval"]
+    plugins = [{"name": "dryvist-guardrails"}]
+
+    def selected(selection: list[str]) -> tuple[list[str], list[dict[str, str]]]:
+        chosen = list(_render_default(
+            "hermes_agent_plugin_homes_selected",
+            hermes_agent_plugin_homes=homes,
+            hermes_agent_profile_select=selection,
+            hermes_agent_hermes_home=home,
+        ))
+        return chosen, list(_render_default(
+            "hermes_agent_plugins_selected",
+            hermes_agent_plugins=plugins,
+            hermes_agent_plugin_homes_selected=chosen,
+        ))
+
+    assert selected([]) == (homes, plugins)
+    assert selected(["eval"]) == ([f"{home}/profiles/eval"], plugins)
+    # A locked profile has no plugin home, so selecting only it deploys no plugin anywhere.
+    assert selected(["youtrack-clerk"]) == ([], [])
+    main = (TASKS_ROOT / "main.yml").read_text()
+    assert 'hermes_runtime_plugins: "{{ hermes_agent_plugins_selected }}"' in main
+    assert 'hermes_runtime_plugin_homes: "{{ hermes_agent_plugin_homes_selected }}"' in main
+
+
 def test_profile_env_loops_use_the_selected_profiles_or_documented_exceptions() -> None:
     allowed_full_profile_loops = {
         ("finalize.yml", "Stat the profile input files the gateway serves"),
