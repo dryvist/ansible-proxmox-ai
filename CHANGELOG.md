@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.108.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.108.1...v2.108.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **llm_router:** disable go-beam-free, which the provider no longer lists ([#3127](https://github.com/dryvist/ansible-proxmox-ai/issues/3127)) ([14e0fce](https://github.com/dryvist/ansible-proxmox-ai/commit/14e0fce37d1f0e54514e21dfd1575d7dbed15bf2))
+
 ## [2.108.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.108.0...v2.108.1) (2026-12-01)
 
 
