@@ -61,10 +61,13 @@ page continues with the variable surface.
 | `hermes_agent_slack_reaction_triggers` | `true` | route emoji reactions on bot posts to the agent as `reaction:added:<emoji>` |
 | `hermes_agent_splunk_memory_bank_id` | agent bank on the splunk owner, else `<id>-splunk` | Hindsight bank for the `splunk-admin` profile |
 
-The six narrow tracker agents' memory banks sit behind
-`hermes_agent_tracker_memory_banks_enabled`, which is off by default. When enabled
-with the hindsight provider, the role reads each tracker bank
-(`<id>-<agent>`), creates it when it is missing, sets its values from `hermes_agent_tracker_memory_banks` —
+The tracker memory banks sit behind `hermes_agent_tracker_memory_banks_enabled`,
+which is on by default. Every trusted Vikunja profile (the clerk and its trusted
+variants, `vikunja-pm`, `-triage`, `-nightly` and `-windows`) shares one bank,
+`hermes_agent_vikunja_memory_bank_id` (`<id>-vikunja`); `youtrack-clerk` and
+`zammad-clerk` each own `<id>-<agent>`. The untrusted, inbox, openhands and
+acceptance profiles have no bank. With the hindsight provider, the role reads each
+tracker bank, creates it when it is missing, sets its values from `hermes_agent_tracker_memory_banks` —
 the conventions-only `retain_mission` from
 `hermes_agent_tracker_memory_retain_mission` and `mcp_enabled_tools` of `recall`
 and `retain` — only where a value drifts from the current override, then reads

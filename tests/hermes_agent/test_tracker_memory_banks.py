@@ -13,10 +13,7 @@ from _shell_harness_shared import defaults_of  # noqa: E402
 
 DEFAULTS = defaults_of("hermes_agent")
 AGENTS = [
-    "vikunja-clerk",
-    "vikunja-triage",
-    "vikunja-nightly",
-    "vikunja-windows",
+    "vikunja",
     "youtrack-clerk",
     "zammad-clerk",
 ]
@@ -29,7 +26,8 @@ def test_one_bank_row_per_tracker_agent() -> None:
     for row in rows:
         assert set(row) == {"agent", "bank_id", "updates"}
         assert row["agent"] in row["bank_id"]
-        assert "hermes_agent_memory_bank_id" in row["bank_id"]
+        assert "hermes_agent_memory_bank_id" in row["bank_id"] or row["agent"] == "vikunja"
+    assert DEFAULTS["hermes_agent_vikunja_memory_bank_id"] == "{{ hermes_agent_memory_bank_id ~ '-vikunja' }}"
 
 
 def test_every_bank_keeps_conventions_only_and_two_tools() -> None:
@@ -46,8 +44,8 @@ def test_every_bank_keeps_conventions_only_and_two_tools() -> None:
         assert "hermes_agent_tracker_memory_retain_mission" in updates["retain_mission"]
 
 
-def test_bank_settings_are_off_by_default_and_looped_from_one_file() -> None:
-    assert DEFAULTS["hermes_agent_tracker_memory_banks_enabled"] is False
+def test_bank_settings_are_on_and_looped_from_one_file() -> None:
+    assert DEFAULTS["hermes_agent_tracker_memory_banks_enabled"] is True
     assert DEFAULTS["hermes_agent_tracker_memory_max_observations_per_scope"] == 100
     main = (TASKS / "config_and_content.yml").read_text(encoding="utf-8")
     assert "tracker_memory_bank.yml" in main
