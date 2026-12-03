@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.108.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.108.2...v2.108.3) (2026-12-03)
+
+
+### Bug Fixes
+
+* **hermes_agent:** keep the Splunk health review silent when healthy ([#3131](https://github.com/dryvist/ansible-proxmox-ai/issues/3131)) ([40b7770](https://github.com/dryvist/ansible-proxmox-ai/commit/40b7770f6cfb7bc94f8414beff91fb200abfd6b4))
+
 ## [2.108.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.108.1...v2.108.2) (2026-12-02)
 
 

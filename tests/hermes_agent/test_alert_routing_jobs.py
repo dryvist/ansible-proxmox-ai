@@ -107,7 +107,9 @@ def test_the_fabric_status_job_carries_the_outcome_split() -> None:
     assert ctx["hermes_agent_slack_noise_channel"] == ctx["hermes_agent_slack_hermes_all_channel"]
     others = [j for j in DEFAULTS["hermes_agent_direct_cron_jobs"]
               if j is not job and "channel_when_healthy" in j]
-    assert others == []
+    # splunk-health stays silent when healthy in its own channel.
+    assert [j["name"] for j in others] == ["{{ hermes_agent_splunk_health_cron_name }}"]
+    assert all(j["channel_when_healthy"] == j["deliver"] for j in others)
 
 
 def test_the_footer_task_picks_the_catalog_footer_by_outcome_split() -> None:
