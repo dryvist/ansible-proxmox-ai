@@ -63,6 +63,8 @@ def test_engine_rule_table_is_fact_keyed_and_contains_no_model_ids() -> None:
                 ("safetensors", "modelopt_nvfp4", "qwen3_5", False, "vllm"),
                 ("gguf", "*", "qwen4exp", True, "llama_cpp"),
                 ("gguf", "*", "qwen4exp", False, "llama_cpp"),
+                ("gguf", "*", "qwen4_moe", True, "llama_cpp"),
+                ("gguf", "*", "qwen4_moe", False, "llama_cpp"),
             }
     assert not any("/" in value for item in rules for value in item.values() if isinstance(value, str))
     assert rules[0]["flags"]["speculative_config"] == {
@@ -99,6 +101,20 @@ def test_unsloth_gguf_fixture_selects_llama_cpp_and_matching_mtp() -> None:
     assert len(selected["weight_files"]) == 3
     assert all("UD-IQ3_XXS" in item["path"] and "/MTP/" not in item["path"]
                for item in selected["weight_files"])
+
+
+@pytest.mark.parametrize("mtp_head", [True, False])
+def test_qwen4_moe_routes_to_llama_cpp_with_or_without_mtp(mtp_head: bool) -> None:
+    data = fixture("unsloth-qwen38-gguf.json")
+    data["info"]["gguf"]["architecture"] = "qwen4_moe"
+    if not mtp_head:
+        data["tree"] = [item for item in data["tree"] if not item["path"].startswith("MTP/")]
+
+    selected = select(data)
+
+    assert selected["engine"] == "llama_cpp"
+    assert selected["architecture"] == "qwen4_moe"
+    assert selected["mtp_head"] is mtp_head
 
 
 def test_incomplete_gguf_shards_are_rejected() -> None:
