@@ -111,20 +111,25 @@
       {%- set _ = limits.values.update({field: target[field]}) -%}
       {%- endif -%}
       {%- endfor -%}
-      {%- if model.tier | default('') == 'gpu'
+      {%- set catalog_input_context = model.tier | default('') == 'gpu'
             and model.context_window is not defined
             and limits.values.context_window is defined
             and limits.values.max_output_tokens is defined -%}
+      {%- if catalog_input_context -%}
       {%- set _ = limits.values.update({
             'context_window': limits.values.context_window | int
                              - limits.values.max_output_tokens | int
           }) -%}
       {%- endif -%}
-      {%- set projected = limits.values | combine({
+      {%- set projection_metadata = {
         'catalog_model_name': target.name,
         'catalog_profile_name': profile_name,
         'max_parallel_source': 'registry' if model.max_parallel_requests is defined else 'catalog'
-      }) -%}
+      } -%}
+      {%- if catalog_input_context -%}
+      {%- set _ = projection_metadata.update({'context_window_projection': 'catalog-minus-output'}) -%}
+      {%- endif -%}
+      {%- set projected = limits.values | combine(projection_metadata) -%}
       {%- if model.max_parallel_requests is defined -%}
       {%- set projected = projected | combine({
             'max_parallel_requests': model.max_parallel_requests | int
