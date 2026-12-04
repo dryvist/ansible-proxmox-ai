@@ -32,7 +32,8 @@ llm_router_review_oss_chain: >-
                    or _chain[-1] not in llm_router_external_terminal_rungs)
                else []) }}
 llm_router_review_private_chain: >-
-  {{ llm_router_review_local_fallback_groups + llm_router_ci_luna_groups }}
+  {{ (llm_router_review_local_fallback_groups + llm_router_studio_model_names
+      + llm_router_ci_luna_groups) | unique | list }}
 llm_router_review_local_chain: >-
   {{ llm_router_review_local_fallback_groups }}
 
@@ -159,7 +160,8 @@ llm_router_fallback_map: "{{ _llm_router_m_fallback_map }}"
 llm_router_review_key_fallbacks: >-
   {%- set ns = namespace(private=[], oss=[]) -%}
   {%- set _primary = llm_router_primary_model -%}
-  {%- set _local = _llm_router_m_d1_rungs_by_class['local'] -%}
+  {%- set _local = (_llm_router_m_d1_rungs_by_class['local']
+      + llm_router_studio_model_names) | unique | list -%}
   {%- set _private = llm_router_review_private_chain -%}
   {%- set _oss = llm_router_review_oss_chain -%}
   {#- Keep the virtual-key projection on the pre-role map. Adding declared
