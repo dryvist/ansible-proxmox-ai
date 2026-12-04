@@ -55,6 +55,10 @@
         name: llm_gpu_serving
         tasks_from: load-artifacts.yml
 
+    - name: Save the registered artifacts for explicit seed selections
+      ansible.builtin.set_fact:
+        _llm_model_store_seed_registered_artifacts: "{{ llm_gpu_serving_model_artifacts }}"
+
     - name: Select the registry-declared model-store artifacts
       ansible.builtin.set_fact:
         _llm_model_store_seed_catalog_artifacts: >-
@@ -63,10 +67,10 @@
              | selectattr('model_store', 'equalto', true)
              | list }}
 
-    - name: Select requested model-store artifacts, or the full catalog by default
+    - name: Select requested artifacts, or the model-store catalog by default
       ansible.builtin.set_fact:
         llm_model_store_seed_artifacts: >-
-          {{ (_llm_model_store_seed_catalog_artifacts
+          {{ (_llm_model_store_seed_registered_artifacts
               | selectattr('artifact_id', 'in', llm_model_store_seed_artifact_ids | default([], true))
               | list)
              if (llm_model_store_seed_artifact_ids | default([], true) | length > 0)
@@ -82,7 +86,7 @@
             == (llm_model_store_seed_artifact_ids | default([], true) | length)
           - >-
             (llm_model_store_seed_artifact_ids | default([], true)
-             | difference(_llm_model_store_seed_catalog_artifacts | map(attribute='artifact_id') | list)
+             | difference(_llm_model_store_seed_registered_artifacts | map(attribute='artifact_id') | list)
              | length) == 0
           - >-
             (llm_model_store_seed_artifact_ids | default([], true) | length == 0)
@@ -90,7 +94,7 @@
                 == (llm_model_store_seed_artifact_ids | sort))
           - llm_model_store_seed_artifacts | length > 0
         fail_msg: >-
-          Every requested model-store artifact must be unique and registered for model-store seeding.
+          Every requested artifact must be unique and registered for model-store seeding.
         quiet: true
 
     - name: Require the complete model-store profile and engine coverage
@@ -139,6 +143,11 @@
       loop_control:
         loop_var: nvidia_gpu_guest_model_store_verify_repo
         label: "{{ nvidia_gpu_guest_model_store_verify_repo }}"
+      vars:
+        nvidia_gpu_guest_model_store_verify_artifact_ids: >-
+          {{ llm_model_store_seed_artifacts
+             | selectattr('hf_repo', 'equalto', nvidia_gpu_guest_model_store_verify_repo)
+             | map(attribute='artifact_id') | list }}
 
     - name: Report completed model-store artifact and repository counts
       ansible.builtin.debug:
