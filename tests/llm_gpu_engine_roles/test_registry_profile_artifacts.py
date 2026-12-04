@@ -89,3 +89,35 @@ def test_best_liked_mid_flash_next_quant_is_revision_pinned():
     assert artifact["include_globs"] == ["UD-Q3_K_XL/*"]
     assert re.fullmatch(r"[0-9a-f]{40}", artifact["revision"])
     assert artifact["use"] == "benchmark-only"
+
+
+def test_qwen4_gguf_quants_and_sidecars_are_pinned_for_benchmark_cache_sync():
+    artifacts = {artifact["artifact_id"]: artifact for artifact in _artifacts()}
+    quantizations = {
+        "qwen4-35b-a3b-ud-q3-k-xl": "UD-Q3_K_XL",
+        "qwen4-35b-a3b-ud-q4-k-xl": "UD-Q4_K_XL",
+        "qwen4-35b-a3b-ud-q5-k-xl": "UD-Q5_K_XL",
+        "qwen4-35b-a3b-ud-q6-k-xl": "UD-Q6_K_XL",
+        "qwen4-35b-a3b-q8-0": "Q8_0",
+    }
+    revision = "85a51187d937d87d799be9a10fa30732ee31432c"
+
+    for artifact_id, quantization in quantizations.items():
+        artifact = artifacts[artifact_id]
+        assert artifact["revision"] == revision
+        assert artifact["include_globs"] == [f"{quantization}/*"]
+        assert artifact["format"] == "GGUF"
+        assert artifact["quantization"] == quantization
+        assert artifact["engines"] == ["llama_cpp"]
+        assert artifact["use"] == "benchmark-only"
+
+    sidecars = ["qwen4-35b-a3b-mtp-q8-0", "qwen4-35b-a3b-mmproj-f16"]
+    assert len({artifacts[a]["hf_repo"] for a in [*quantizations, *sidecars]}) == 1
+    assert artifacts["qwen4-35b-a3b-ud-q4-k-xl"]["required_artifact_ids"] == [
+        "qwen4-35b-a3b-mtp-q8-0",
+        "qwen4-35b-a3b-mmproj-f16",
+    ]
+    assert artifacts["qwen4-35b-a3b-mtp-q8-0"]["include_globs"] == [
+        "MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf"
+    ]
+    assert artifacts["qwen4-35b-a3b-mmproj-f16"]["include_globs"] == ["mmproj-F16.gguf"]

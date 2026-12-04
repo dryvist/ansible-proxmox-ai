@@ -3,8 +3,12 @@
   ansible.builtin.set_fact:
     nvidia_gpu_guest_model_store_verify_artifacts: >-
       {{ nvidia_gpu_guest_model_artifacts
-         | selectattr('model_store', 'defined')
-         | selectattr('model_store', 'equalto', true)
+         | selectattr('artifact_id', 'in',
+             nvidia_gpu_guest_model_store_verify_artifact_ids
+             | default(nvidia_gpu_guest_model_artifacts
+               | selectattr('model_store', 'defined')
+               | selectattr('model_store', 'equalto', true)
+               | map(attribute='artifact_id') | list, true))
          | selectattr('hf_repo', 'equalto', nvidia_gpu_guest_model_store_verify_repo)
          | list }}
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.110.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.109.0...v2.110.0) (2026-12-04)
+
+
+### Features
+
+* **llm-model-trial:** register Qwen4 GGUF quants for llama.cpp benchmarks ([#3146](https://github.com/dryvist/ansible-proxmox-ai/issues/3146)) ([f6dab4c](https://github.com/dryvist/ansible-proxmox-ai/commit/f6dab4c3b45aa7bbf5c5266c547530f2714a5d78))
+
+
+### Bug Fixes
+
+* **llm-model-trial:** re-pin Qwen4 GGUF artifacts to the live upstream revision ([#3151](https://github.com/dryvist/ansible-proxmox-ai/issues/3151)) ([7777303](https://github.com/dryvist/ansible-proxmox-ai/commit/7777303afcf3725b3f81965ee9e5980c6c8c5d5d))
+* point homelab-contracts references at jpe-ansible ([#3148](https://github.com/dryvist/ansible-proxmox-ai/issues/3148)) ([113c62b](https://github.com/dryvist/ansible-proxmox-ai/commit/113c62bab1184833dbf5efaffcbf1116b5cd226b))
+
 ## [2.109.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.108.3...v2.109.0) (2026-12-04)
 
 
