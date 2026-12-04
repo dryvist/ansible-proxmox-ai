@@ -44,14 +44,17 @@
     that:
       - item.memory_bank_id is string and item.memory_bank_id | trim | length > 0
       - item.memory_bank_id != hermes_agent_memory_bank_id
-      # Role variants of one agent render the same soul file and share that agent's bank.
+      # Role variants of one agent render the same soul file and share that agent's bank;
+      # every trusted Vikunja profile shares the one Vikunja bank.
       - >-
-        (_bank_profiles | length == 1)
+        item.memory_bank_id == hermes_agent_vikunja_memory_bank_id
+        or (_bank_profiles | length == 1)
         or (_bank_profiles | map(attribute='soul_standalone_file', default='') | unique | list
             == [item.soul_standalone_file | default(none)])
     fail_msg: >-
       Locked profile {{ item.name }} memory_bank_id must be a non-empty string that differs from
-      hermes_agent_memory_bank_id and is shared only with profiles that render the same soul file.
+      hermes_agent_memory_bank_id and is shared only with profiles that render the same soul file, or be
+      hermes_agent_vikunja_memory_bank_id.
   vars:
     _bank_profiles: >-
       {{ hermes_agent_profiles | selectattr('memory_bank_id', 'defined')
