@@ -100,7 +100,7 @@ def test_qwen4_gguf_quants_and_sidecars_are_pinned_for_benchmark_cache_sync():
         "qwen4-35b-a3b-ud-q6-k-xl": "UD-Q6_K_XL",
         "qwen4-35b-a3b-q8-0": "Q8_0",
     }
-    revision = "baa46a43ed24a6d0a8f058087cab2cae7f4e84cd"
+    revision = "85a51187d937d87d799be9a10fa30732ee31432c"
 
     for artifact_id, quantization in quantizations.items():
         artifact = artifacts[artifact_id]
