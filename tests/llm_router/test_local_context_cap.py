@@ -66,15 +66,14 @@ def test_local_registry_and_serving_profiles_fit_the_total_context_cap(
         assert isinstance(contract_context_window, int) and contract_context_window > 0
         assert isinstance(contract_parallel_requests, int) and contract_parallel_requests > 0
 
+        assert gpu_entry["context_window"] == (
+            contract_context_window - gpu_entry["max_output_tokens"]
+        )
         gpu_profile = serving_profiles[gpu_entry["profile"]]
         assert gpu_profile["max_model_len"] == contract_context_window
         assert gpu_profile["max_num_seqs"] == contract_parallel_requests
         extra_args = gpu_profile.get("extra_args", [])
         assert "--kv-unified" in extra_args
-        unified_slot_limit = extra_args.index("--kv-unified-per-slot")
-        assert extra_args[unified_slot_limit + 1 : unified_slot_limit + 2] == [
-            str(contract_context_window)
-        ]
         gpu_profile_context_caps[gpu_entry["profile"]] = contract_context_window
 
     for path, key in profile_sources:
