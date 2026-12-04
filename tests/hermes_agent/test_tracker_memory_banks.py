@@ -78,3 +78,25 @@ def test_only_the_trusted_vikunja_profiles_use_the_shared_bank() -> None:
     tasks = yaml.safe_load((TASKS / "skills_and_profiles.yml").read_text(encoding="utf-8"))
     guard = next(t for t in tasks if t.get("name") == "Keep the shared Vikunja memory bank to its trusted profiles")
     assert "hermes_agent_vikunja_memory_bank_profiles" in guard["ansible.builtin.assert"]["that"][0]
+
+
+def test_bank_guard_passes_a_trusted_subset_and_refuses_an_untrusted_user() -> None:
+    from ansible.plugins.filter.mathstuff import FilterModule
+    from jinja2 import Environment
+
+    tasks = yaml.safe_load((TASKS / "skills_and_profiles.yml").read_text(encoding="utf-8"))
+    guard = next(t for t in tasks if t.get("name") == "Keep the shared Vikunja memory bank to its trusted profiles")
+    env = Environment()
+    env.filters.update(FilterModule().filters())
+    check = env.compile_expression(guard["ansible.builtin.assert"]["that"][0])
+
+    def passes(profiles: list[dict]) -> bool:
+        return check(
+            hermes_agent_profiles=profiles,
+            hermes_agent_vikunja_memory_bank_id="b-vikunja",
+            hermes_agent_vikunja_memory_bank_profiles=["vikunja-clerk", "vikunja-pm"],
+        )
+
+    assert passes([])  # an identity that runs no profiles
+    assert passes([{"name": "vikunja-clerk", "memory_bank_id": "b-vikunja"}, {"name": "other"}])
+    assert not passes([{"name": "vikunja-clerk-untrusted", "memory_bank_id": "b-vikunja"}])
