@@ -22,9 +22,7 @@ NEW_PROFILES = {
     "vikunja-nightly-acceptance": ("vikunja_acceptance", "vikunja-nightly.soul.md"),
     "vikunja-windows-acceptance": ("vikunja_acceptance", "vikunja-windows.soul.md"),
 }
-# Trusted tracker profiles keep conventions in a bank: the clerk variants share one, the others own
-# one. The untrusted, inbox and acceptance profiles have none.
-# The trusted new profiles share the one Vikunja bank.
+# The trusted new profiles share the one Vikunja bank; the untrusted, inbox and acceptance profiles have none.
 BANKED = {
     "vikunja-clerk-workstation",
     "vikunja-clerk-hermes",
