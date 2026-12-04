@@ -14,6 +14,9 @@
   --alias {{ lc_alias }} \
   --ctx-size {{ lc_profile.kv_total_tokens | default(lc_profile.max_model_len | int * lc_profile.max_num_seqs | int) | int }} \
   --parallel {{ lc_profile.max_num_seqs }} \
+{% if '--kv-unified' in (lc_profile.extra_args | default([])) %}
+  --kv-unified-per-slot {{ lc_profile.max_model_len | int }} \
+{% endif %}
   --n-gpu-layers {{ lc_profile.gpu_layers | default(99) }} \
 {% if lc_profile.flash_attention | default(true) %}
   --flash-attn on \

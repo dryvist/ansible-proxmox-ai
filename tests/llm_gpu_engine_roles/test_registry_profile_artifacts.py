@@ -7,9 +7,12 @@ import yaml
 from test_engine_profiles import (
     LEGACY_ROOT,
     _artifacts,
+    _catalog_model,
+    _exec_start,
     _registry_entries,
     _registry_profiles,
 )
+from test_legacy_vllm_sweep_profiles import _render_legacy
 from test_sglang_profiles import _all_profiles
 
 
@@ -144,8 +147,11 @@ def test_qwen4_medium_profile_uses_no_mmap_for_the_cpu_ram_ngram_table():
         (LEGACY_ROOT / "defaults/main/10-profiles.yml").read_text(encoding="utf-8")
     )["llm_profiles"]
     profile = profiles["qwen4-35b-a3b-ud-q6-k-xl"]
+    registered = _registry_profiles()["qwen4-35b-a3b-ud-q6-k-xl"]
+    catalog_model = _catalog_model(registered["client_model_id"])
     assert profile["engine"] == "llama_cpp"
-    assert (profile["max_model_len"], profile["max_num_seqs"]) == (1048576, 16)
+    assert profile["max_model_len"] == catalog_model["context_window"]
+    assert profile["max_num_seqs"] == catalog_model["max_parallel_requests"]
     assert profile["kv_total_tokens"] == 5564416
     assert profile["flash_attention"] is True
     assert profile["gpu_layers"] == 99
@@ -156,8 +162,6 @@ def test_qwen4_medium_profile_uses_no_mmap_for_the_cpu_ram_ngram_table():
         "-ot",
         "per_layer_token_embd=CPU",
         "--kv-unified",
-        "--kv-unified-per-slot",
-        "1048576",
         "--ctx-checkpoints",
         "32",
         "--spec-type",
@@ -169,6 +173,10 @@ def test_qwen4_medium_profile_uses_no_mmap_for_the_cpu_ram_ngram_table():
         "-ctvd",
         "q8_0",
     ]
+    rendered = " ".join(
+        _exec_start(_render_legacy("qwen4-35b-a3b-ud-q6-k-xl", profile)).split()
+    )
+    assert f"--kv-unified-per-slot {profile['max_model_len']}" in rendered
     assert profile["floor"] == {
         "concurrency": 1,
         "input_len": 4096,
