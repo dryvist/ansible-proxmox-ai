@@ -68,3 +68,13 @@ def test_splunk_bank_block_is_unchanged() -> None:
     main = (TASKS / "config_and_content.yml").read_text(encoding="utf-8")
     assert "Set the Splunk memory bank extraction mode" in main
     assert DEFAULTS["hermes_agent_splunk_memory_retain_extraction_mode"] == "chunks"
+
+
+def test_only_the_trusted_vikunja_profiles_use_the_shared_bank() -> None:
+    shared = "{{ hermes_agent_vikunja_memory_bank_id }}"
+    users = sorted(p["name"] for p in DEFAULTS["hermes_agent_profiles"] if p.get("memory_bank_id") == shared)
+    assert users == sorted(DEFAULTS["hermes_agent_vikunja_memory_bank_profiles"])
+    assert not [name for name in users if any(word in name for word in ("untrusted", "inbox", "openhands", "acceptance"))]
+    tasks = yaml.safe_load((TASKS / "skills_and_profiles.yml").read_text(encoding="utf-8"))
+    guard = next(t for t in tasks if t.get("name") == "Keep the shared Vikunja memory bank to its trusted profiles")
+    assert "hermes_agent_vikunja_memory_bank_profiles" in guard["ansible.builtin.assert"]["that"][0]
