@@ -13,10 +13,7 @@ from _shell_harness_shared import defaults_of  # noqa: E402
 
 DEFAULTS = defaults_of("hermes_agent")
 AGENTS = [
-    "vikunja-clerk",
-    "vikunja-triage",
-    "vikunja-nightly",
-    "vikunja-windows",
+    "vikunja",
     "youtrack-clerk",
     "zammad-clerk",
 ]
@@ -29,7 +26,8 @@ def test_one_bank_row_per_tracker_agent() -> None:
     for row in rows:
         assert set(row) == {"agent", "bank_id", "updates"}
         assert row["agent"] in row["bank_id"]
-        assert "hermes_agent_memory_bank_id" in row["bank_id"]
+        assert "hermes_agent_memory_bank_id" in row["bank_id"] or row["agent"] == "vikunja"
+    assert DEFAULTS["hermes_agent_vikunja_memory_bank_id"] == "{{ hermes_agent_memory_bank_id ~ '-vikunja' }}"
 
 
 def test_every_bank_keeps_conventions_only_and_two_tools() -> None:
@@ -46,8 +44,8 @@ def test_every_bank_keeps_conventions_only_and_two_tools() -> None:
         assert "hermes_agent_tracker_memory_retain_mission" in updates["retain_mission"]
 
 
-def test_bank_settings_are_off_by_default_and_looped_from_one_file() -> None:
-    assert DEFAULTS["hermes_agent_tracker_memory_banks_enabled"] is False
+def test_bank_settings_are_on_and_looped_from_one_file() -> None:
+    assert DEFAULTS["hermes_agent_tracker_memory_banks_enabled"] is True
     assert DEFAULTS["hermes_agent_tracker_memory_max_observations_per_scope"] == 100
     main = (TASKS / "config_and_content.yml").read_text(encoding="utf-8")
     assert "tracker_memory_bank.yml" in main
@@ -70,3 +68,35 @@ def test_splunk_bank_block_is_unchanged() -> None:
     main = (TASKS / "config_and_content.yml").read_text(encoding="utf-8")
     assert "Set the Splunk memory bank extraction mode" in main
     assert DEFAULTS["hermes_agent_splunk_memory_retain_extraction_mode"] == "chunks"
+
+
+def test_only_the_trusted_vikunja_profiles_use_the_shared_bank() -> None:
+    shared = "{{ hermes_agent_vikunja_memory_bank_id }}"
+    users = sorted(p["name"] for p in DEFAULTS["hermes_agent_profiles"] if p.get("memory_bank_id") == shared)
+    assert users == sorted(DEFAULTS["hermes_agent_vikunja_memory_bank_profiles"])
+    assert not [name for name in users if any(word in name for word in ("untrusted", "inbox", "openhands", "acceptance"))]
+    tasks = yaml.safe_load((TASKS / "skills_and_profiles.yml").read_text(encoding="utf-8"))
+    guard = next(t for t in tasks if t.get("name") == "Keep the shared Vikunja memory bank to its trusted profiles")
+    assert "hermes_agent_vikunja_memory_bank_profiles" in guard["ansible.builtin.assert"]["that"][0]
+
+
+def test_bank_guard_passes_a_trusted_subset_and_refuses_an_untrusted_user() -> None:
+    from ansible.plugins.filter.mathstuff import FilterModule
+    from jinja2 import Environment
+
+    tasks = yaml.safe_load((TASKS / "skills_and_profiles.yml").read_text(encoding="utf-8"))
+    guard = next(t for t in tasks if t.get("name") == "Keep the shared Vikunja memory bank to its trusted profiles")
+    env = Environment()
+    env.filters.update(FilterModule().filters())
+    check = env.compile_expression(guard["ansible.builtin.assert"]["that"][0])
+
+    def passes(profiles: list[dict]) -> bool:
+        return check(
+            hermes_agent_profiles=profiles,
+            hermes_agent_vikunja_memory_bank_id="b-vikunja",
+            hermes_agent_vikunja_memory_bank_profiles=["vikunja-clerk", "vikunja-pm"],
+        )
+
+    assert passes([])  # an identity that runs no profiles
+    assert passes([{"name": "vikunja-clerk", "memory_bank_id": "b-vikunja"}, {"name": "other"}])
+    assert not passes([{"name": "vikunja-clerk-untrusted", "memory_bank_id": "b-vikunja"}])

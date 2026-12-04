@@ -75,6 +75,19 @@
 # BEFORE the Kanban enqueuer crons are reconciled (so a card's --assignee and
 # --skill always resolve against a profile that already exists on first
 # converge, never a race between the two).
+- name: Keep the shared Vikunja memory bank to its trusted profiles
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - >-
+        hermes_agent_profiles | selectattr('memory_bank_id', 'defined')
+        | selectattr('memory_bank_id', 'equalto', hermes_agent_vikunja_memory_bank_id)
+        | map(attribute='name') | difference(hermes_agent_vikunja_memory_bank_profiles) | length == 0
+    fail_msg: >-
+      Only the profiles in hermes_agent_vikunja_memory_bank_profiles may use
+      hermes_agent_vikunja_memory_bank_id.
+  tags: hermes_profiles_env
+
 - name: Reconcile named Hermes operating profiles
   ansible.builtin.include_tasks:
     file: profiles.yml

@@ -138,14 +138,17 @@ def test_tracker_clerks_have_distinct_memory_banks_and_semaphore_has_none() -> N
     assert set(clerks) == {"vikunja-clerk", "youtrack-clerk", "zammad-clerk"}
 
     environment = Environment()
+    vikunja_bank = environment.from_string(_defaults()["hermes_agent_vikunja_memory_bank_id"]).render(
+        hermes_agent_memory_bank_id="agent-main"
+    )
     banks = {
         name: environment.from_string(profile["memory_bank_id"]).render(
-            hermes_agent_memory_bank_id="agent-main"
+            hermes_agent_memory_bank_id="agent-main", hermes_agent_vikunja_memory_bank_id=vikunja_bank
         )
         for name, profile in clerks.items()
     }
     assert banks == {
-        "vikunja-clerk": "agent-main-vikunja-clerk",
+        "vikunja-clerk": "agent-main-vikunja",
         "youtrack-clerk": "agent-main-youtrack-clerk",
         "zammad-clerk": "agent-main-zammad-clerk",
     }
