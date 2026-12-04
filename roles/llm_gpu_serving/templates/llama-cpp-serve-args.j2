@@ -1,9 +1,10 @@
 {# Shared llama-server flags for a GGUF profile; the caller sets lc_profile,
    lc_artifact, lc_alias, lc_model_dir and lc_host. Every line but the last
    ends in a continuation, so the caller's ExecStart stays one command. The
-   shared context is the per-agent context times the slot count, one slot per
-   concurrent agent. Tool calls are template-driven (--jinja); llama.cpp has
-   no tool-call parser flag. #}
+   shared pool defaults to per-slot context times slot count; a unified profile
+   may set kv_total_tokens for the total pool while max_model_len remains its
+   per-slot limit. Tool calls are template-driven (--jinja); llama.cpp has no
+   tool-call parser flag. #}
   --model {{ lc_model_dir }}/{{ lc_artifact.gguf_file }} \
 {% if lc_artifact.mmproj_file is defined %}
   --mmproj {{ lc_model_dir }}/{{ lc_artifact.mmproj_file }} \
@@ -11,7 +12,7 @@
   --host {{ lc_host }} \
   --port {{ lc_profile.port }} \
   --alias {{ lc_alias }} \
-  --ctx-size {{ lc_profile.max_model_len | int * lc_profile.max_num_seqs | int }} \
+  --ctx-size {{ lc_profile.kv_total_tokens | default(lc_profile.max_model_len | int * lc_profile.max_num_seqs | int) | int }} \
   --parallel {{ lc_profile.max_num_seqs }} \
   --n-gpu-layers {{ lc_profile.gpu_layers | default(99) }} \
 {% if lc_profile.flash_attention | default(true) %}

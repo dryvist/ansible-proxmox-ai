@@ -123,8 +123,10 @@ automatic tool-choice flag, parser defaults, and API port; the selected
 artifact supplies model-specific parsers when present. A llama.cpp profile
 carries `max_model_len` (the per-agent context), `max_num_seqs` (parallel
 slots), `gpu_layers`, `flash_attention`, and the API port. Its unit passes
-`--ctx-size` as `max_model_len` times `max_num_seqs`, `--parallel` as
-`max_num_seqs`, the model as `<cache>/<repository>/<gguf_file>`, and `--jinja`
+`--ctx-size` as `max_model_len` times `max_num_seqs` by default; a profile with
+`kv_total_tokens` passes that total shared KV pool size instead. `--parallel`
+uses `max_num_seqs`, and `--kv-unified-per-slot` can set a per-slot limit. The
+unit passes the model as `<cache>/<repository>/<gguf_file>` and enables `--jinja`
 (tool calls are template-driven; llama.cpp has no tool-call parser flag).
 Optional `kv_cache_dtype` becomes `--cache-type-k`/`--cache-type-v`,
 `reasoning_format` becomes `--reasoning-format`, and `extra_args` is appended

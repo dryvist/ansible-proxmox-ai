@@ -145,7 +145,8 @@ def test_qwen4_medium_profile_uses_no_mmap_for_the_cpu_ram_ngram_table():
     )["llm_profiles"]
     profile = profiles["qwen4-35b-a3b-ud-q6-k-xl"]
     assert profile["engine"] == "llama_cpp"
-    assert (profile["max_model_len"], profile["max_num_seqs"]) == (327680, 16)
+    assert (profile["max_model_len"], profile["max_num_seqs"]) == (1048576, 16)
+    assert profile["kv_total_tokens"] == 3564544
     assert profile["flash_attention"] is True
     assert profile["gpu_layers"] == 99
     assert profile["kv_cache_dtype"] == "q8_0"
@@ -154,6 +155,7 @@ def test_qwen4_medium_profile_uses_no_mmap_for_the_cpu_ram_ngram_table():
         "--no-mmap",
         "-ot",
         "per_layer_token_embd=CPU",
+        "--kv-unified",
         "--kv-unified-per-slot",
         "1048576",
         "--ctx-checkpoints",

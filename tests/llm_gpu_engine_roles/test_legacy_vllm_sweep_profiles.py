@@ -144,17 +144,20 @@ def test_qwen4_medium_profile_renders_cuda_paths_and_llamacpp_flags():
         (LEGACY_ROOT / "defaults/main/10-profiles.yml").read_text(encoding="utf-8")
     )["llm_profiles"]
     profile_name = "qwen4-35b-a3b-ud-q6-k-xl"
-    unit = _render_legacy(profile_name, profiles[profile_name])
+    profile = profiles[profile_name]
+    unit = _render_legacy(profile_name, profile)
     exec_start = " ".join(_exec_start(unit).split())
 
     assert "Environment=LD_LIBRARY_PATH=/opt/llm-gpu-serving/llama.cpp/bin:/opt/llm-gpu-serving/llama.cpp/cudart" in unit
-    assert "--ctx-size 5242880" in exec_start
+    assert f"--ctx-size {profile['kv_total_tokens']}" in exec_start
+    assert profile["kv_total_tokens"] != profile["max_model_len"] * profile["max_num_seqs"]
     assert "--parallel 16" in exec_start
     assert "--n-gpu-layers 99" in exec_start
     assert "--flash-attn on" in exec_start
     assert "--cache-type-k q8_0 --cache-type-v q8_0" in exec_start
     assert "--no-mmap" in exec_start
     assert "-ot per_layer_token_embd=CPU" in exec_start
+    assert "--kv-unified" in exec_start
     assert "--kv-unified-per-slot 1048576" in exec_start
     assert "--cache-ram 16384" in exec_start
     assert "--ctx-checkpoints 32" in exec_start
