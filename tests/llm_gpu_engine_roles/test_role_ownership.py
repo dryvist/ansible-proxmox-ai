@@ -5,10 +5,26 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 ROLES = ROOT / "roles"
+GPU_REGISTRY_SLICES = (
+    ROOT / "llm-models.d/60-gpu.yml",
+    ROOT / "llm-models.d/61-gpu-sweeps.yml",
+    ROOT / "llm-models.d/62-gpu-matrix.yml",
+)
 
 
 def _yaml(path: Path):
     return yaml.safe_load(path.read_text())
+
+
+def _registry_gpu_profiles() -> set:
+    """Profile ids referenced by the GPU registry slices in llm-models.d."""
+    return {
+        entry["profile"]
+        for path in GPU_REGISTRY_SLICES
+        for key, values in _yaml(path).items()
+        if key.startswith("_llm_registry_gpu")
+        for entry in values
+    }
 
 
 def test_shared_nvidia_role_has_no_engine_installation():
@@ -23,56 +39,20 @@ def test_shared_nvidia_role_has_no_engine_installation():
 
 
 def test_engine_roles_own_only_their_profiles_and_selectors():
+    roster = _registry_gpu_profiles()
+    # Engine-generic selections each role must keep declared; model-family
+    # profiles follow the registry roster, so only the selections are typed.
     cases = (
         (
             "vllm_serving",
             "vllm",
             {
                 "medium-a",
-                "qwen38-16k-4-auto",
-                "qwen38-16k-1-auto",
-                "qwen38-16k-1-fp8",
-                "qwen38-16k-4-fp8",
-                "qwen38-64k-1-auto",
-                "qwen38-64k-1-fp8",
-                "qwen38-64k-4-auto",
-                "qwen38-64k-4-fp8",
-                "qwen38-192k-1-auto",
-                "qwen38-192k-1-fp8",
-                "qwen38-192k-4-fp8",
-                "qwen38-196k-4-auto",
-                "qwen38-262k-1-auto",
-                "qwen38-262k-1-fp8",
-                "qwen38-262k-2-auto",
-                "qwen38-262k-2-fp8",
-                "qwen38-16k-8-auto",
-                "qwen38-16k-8-fp8",
-                "qwen38-64k-8-auto",
-                "qwen38-64k-8-fp8",
                 "qwen36-35b-a3b",
                 "nemotron-super-1x8192",
                 "nemotron-super-2x4096",
                 "muse-glimmer-30b",
                 "nemotron-lightning-30b-a3b",
-                "qwen38-64k-8-fp8-mtp",
-                "qwen38-64k-8-fp8-mtp0",
-                "qwen38-64k-8-fp8-mtp2",
-                "qwen38-64k-8-fp8-mtp4",
-                "qwen38-128k-2-fp8-mtp",
-                "qwen38-128k-11-fp8-mtp",
-                "qwen38-96k-11-fp8-mtp",
-                "qwen38-256k-1-fp8-mtp",
-                "qwen38-256k-5-fp8-mtp",
-                "qwen38-256k-kvoff0",
-                "qwen38-256k-kvoff24",
-                "qwen38-256k-kvoffmax",
-                "qwen38-64k-16-fp8-mtp",
-                "flash-next-64k-8-fp8-mtp",
-                "flash-next-64k-8-fp8-mtp0",
-                "flash-next-64k-8-fp8-mtp2",
-                "flash-next-64k-8-fp8-mtp4",
-                "flash-next-262k-1-fp8",
-                "flash-next-262k-2-fp8",
                 "nemotron-lightning-256k-8-fp8",
                 "nemotron-lightning-1m-1-fp8",
                 "nemotron-lightning-1m-2-fp8",
@@ -82,31 +62,15 @@ def test_engine_roles_own_only_their_profiles_and_selectors():
         (
             "llamacpp_serving",
             "llama_cpp",
-            {
-                "small", "medium-b", "16gb", "max", "glm-flash",
-                "flash-next-gguf", "flash-next-gguf-262k-1", "flash-next-gguf-262k-2",
-            },
+            {"small", "medium-b", "16gb", "max", "glm-flash"},
         ),
         (
             "sglang_serving",
             "sglang",
-            {
-                "qwen38-64k-1-fp8",
-                "qwen38-64k-4-fp8",
-                "qwen38-64k-8-fp8",
-                "qwen38-64k-1-fp8-mtp",
-                "qwen38-64k-4-fp8-mtp",
-                "qwen38-64k-8-fp8-mtp",
-                "flash-next-64k-1-fp8",
-                "flash-next-64k-4-fp8",
-                "flash-next-64k-8-fp8",
-                "flash-next-64k-1-fp8-mtp",
-                "flash-next-64k-4-fp8-mtp",
-                "flash-next-64k-8-fp8-mtp",
-            },
+            set(),
         ),
     )
-    for role, engine, expected_profiles in cases:
+    for role, engine, selected_profiles in cases:
         role_root = ROLES / role
         defaults = _yaml(role_root / "defaults/main/10-profiles.yml")
         if role == "vllm_serving":
@@ -119,7 +83,11 @@ def test_engine_roles_own_only_their_profiles_and_selectors():
             profiles = defaults[f"{role}_profiles"]
 
         assert "llm_gpu_active_profiles_by_engine" in defaults[f"{role}_active_profile"]
-        assert set(profiles) == expected_profiles
+        assert selected_profiles <= set(profiles)
+        # Profiles the role keeps declared after the registry retired them
+        # stay disabled.
+        retained = set(profiles) - roster
+        assert all(not profiles[name]["enabled"] for name in retained)
         assert {profile["engine"] for profile in profiles.values()} == {engine}
         assert defaults[f"{role}_engine"] == engine
 

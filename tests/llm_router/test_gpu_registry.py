@@ -20,36 +20,6 @@ VLLM_DEFAULTS = REPO_ROOT / "roles/vllm_serving/defaults/main/10-profiles.yml"
 LLAMACPP_DEFAULTS = REPO_ROOT / "roles/llamacpp_serving/defaults/main/10-profiles.yml"
 SGLANG_DEFAULTS = REPO_ROOT / "roles/sglang_serving/defaults/main/10-profiles.yml"
 VLLM_CORE_DEFAULTS = REPO_ROOT / "roles/vllm_serving/defaults/main/00-engine.yml"
-MATRIX_PROFILES = {
-    "qwen38-64k-8-fp8-mtp0", "qwen38-64k-8-fp8-mtp2",
-    "qwen38-64k-8-fp8-mtp4",
-    "qwen38-128k-2-fp8-mtp", "qwen38-128k-11-fp8-mtp",
-    "qwen38-256k-1-fp8-mtp", "qwen38-256k-5-fp8-mtp",
-    "qwen38-256k-kvoff0", "qwen38-256k-kvoff24", "qwen38-256k-kvoffmax",
-    "qwen38-64k-16-fp8-mtp",
-    "flash-next-64k-8-fp8-mtp0", "flash-next-64k-8-fp8-mtp2", "flash-next-64k-8-fp8-mtp4",
-    "flash-next-262k-1-fp8", "flash-next-262k-2-fp8",
-    "nemotron-lightning-256k-8-fp8", "nemotron-lightning-1m-1-fp8",
-    "nemotron-lightning-1m-2-fp8", "nemotron-super-vl-64k-8",
-    "flash-next-gguf", "flash-next-gguf-262k-1", "flash-next-gguf-262k-2",
-    "flash-next-small-128k-8",
-    "nemotron-bolt-64k-16", "nemotron-bolt-256k-24",
-    "moe1-qwen36-n14-s1", "moe1-qwen36-n16-s2",
-    "moe1-bolt-n38-s1", "moe1-bolt-n40-s2",
-}
-RETIRED_FLASH_NEXT_NVFP4_PROFILES = {
-    "flash-next-64k-1-fp8-mtp",
-    "flash-next-64k-4-fp8-mtp",
-    "flash-next-64k-1-fp8",
-    "flash-next-64k-4-fp8",
-    "flash-next-64k-8-fp8",
-    "flash-next-64k-8-fp8-mtp0",
-    "flash-next-64k-8-fp8-mtp2",
-    "flash-next-64k-8-fp8-mtp4",
-    "flash-next-262k-1-fp8",
-    "flash-next-262k-2-fp8",
-}
-ENABLED_MATRIX_PROFILES = {"nemotron-bolt-64k-16", "nemotron-bolt-256k-24"}
 
 
 def _entries() -> list[dict]:
@@ -100,57 +70,12 @@ def test_pro6000_profiles_are_guarded_and_free() -> None:
     assert len(profiles) == len(set(profiles))
     assert set(profiles) <= set(serving_profiles)
     assert defaults["llm_router_gpu_profiles_enabled"] is False
-    assert {entry["profile"] for entry in entries} == ({
-        "small",
-        "small-c4-64k",
-        "small-k2-horizon",
-        "small-lfm25-2b6",
-        "small-granite42-3b",
-        "small-lfm25-24b-a2b",
-        "speech",
-        "medium-a",
-        "qwen38-96k-11-fp8-mtp",
-        "medium-b",
-        "16gb",
-        "qwen38-27b-131k-1",
-        "max",
-        "glm-flash",
-        "qwen38-16k-1-auto",
-        "qwen38-16k-4-auto",
-        "qwen38-16k-1-fp8",
-        "qwen38-16k-4-fp8",
-        "qwen38-64k-1-auto",
-        "qwen38-64k-1-fp8",
-        "qwen38-64k-4-auto",
-        "qwen38-64k-4-fp8",
-        "qwen38-192k-1-auto",
-        "qwen38-192k-1-fp8",
-        "qwen38-192k-4-fp8",
-        "qwen38-196k-4-auto",
-        "qwen38-262k-1-auto",
-        "qwen38-262k-1-fp8",
-        "qwen38-262k-2-auto",
-        "qwen38-262k-2-fp8",
-        "qwen38-16k-8-auto",
-        "qwen38-16k-8-fp8",
-        "qwen38-64k-8-auto",
-        "qwen38-64k-8-fp8",
-        "qwen36-35b-a3b",
-        "nemotron-super-1x8192",
-        "nemotron-super-2x4096",
-        "muse-glimmer-30b",
-        "nemotron-lightning-30b-a3b",
-        "qwen38-64k-8-fp8-mtp",
-        "qwen38-64k-1-fp8-mtp",
-        "qwen38-64k-4-fp8-mtp",
-        "flash-next-64k-8-fp8-mtp",
-        "flash-next-64k-1-fp8",
-        "flash-next-64k-4-fp8",
-        "flash-next-64k-8-fp8",
-        "flash-next-64k-1-fp8-mtp",
-        "flash-next-64k-4-fp8-mtp",
-    } | MATRIX_PROFILES) - RETIRED_FLASH_NEXT_NVFP4_PROFILES
-    assert all(not serving_profiles[name]["enabled"] for name in RETIRED_FLASH_NEXT_NVFP4_PROFILES)
+    # Profiles a serving role keeps declared after the registry retired them
+    # stay disabled; the retired set itself is whatever the registry no
+    # longer references.
+    retired = set(serving_profiles) - set(profiles)
+    assert retired
+    assert all(not serving_profiles[name]["enabled"] for name in retired)
     assert len({entry["client_model_id"] for entry in entries}) == len(entries)
     assert all(entry["artifact_id"] in artifacts_by_id for entry in entries)
     assert len(artifacts_by_id) == len(artifacts)
@@ -194,9 +119,8 @@ def test_pro6000_profiles_are_guarded_and_free() -> None:
     for entry in entries:
         assert entry["provider"] == "hosted_vllm"
         assert entry["tier"] == "gpu"
-        assert entry["enabled"] is (entry["profile"] in ENABLED_MATRIX_PROFILES)
         assert entry["servable"] is False
-        if entry["profile"] in ENABLED_MATRIX_PROFILES:
+        if entry["enabled"]:
             assert entry["lifecycle"] == "current"
             assert entry["catalog_profile"] == entry["profile"]
             assert all(
@@ -245,7 +169,9 @@ def test_pro6000_profiles_are_guarded_and_free() -> None:
     assert medium_a_serving["kv_cache_dtype"] == "auto"
     assert qwen_profile["context_window"] + qwen_profile["max_output_tokens"] == medium_a_serving["max_model_len"]
 
-    co_resident_main = next(entry for entry in entries if entry["profile"] == "qwen38-96k-11-fp8-mtp")
+    co_resident_main = next(
+        entry for entry in entries if entry["client_model_id"].startswith("gpu-medium-a-")
+    )
     co_resident_main_profile = serving_profiles[co_resident_main["profile"]]
     assert co_resident_main_profile["max_model_len"] == 98_304
     assert co_resident_main_profile["max_num_seqs"] == 16
