@@ -57,9 +57,12 @@ llm_router_hermes_local_fallback_models: >-
 llm_router_local_fallback_groups: >-
   {%- set ns = namespace(groups=[]) -%}
   {%- for m in _llm_router_m_hermes_local_fallback_models -%}
-  {%- set group = m.fallback_group | default(m.route_group | default(m.client_model_id)) -%}
+  {%- set group = m.route_group | default(m.client_model_id) -%}
   {%- if group not in ns.groups -%}
   {%- set ns.groups = ns.groups + [group] -%}
+  {%- endif -%}
+  {%- if m.fallback_group is defined and m.fallback_group not in ns.groups -%}
+  {%- set ns.groups = ns.groups + [m.fallback_group] -%}
   {%- endif -%}
   {%- endfor -%}
   {{ ns.groups }}
@@ -148,12 +151,17 @@ llm_router_hermes_primary_context_window: >-
 llm_router_hermes_local_narrow_groups: >-
   {%- set ns = namespace(groups=[]) -%}
   {%- for m in _llm_router_m_hermes_local_fallback_models -%}
-  {%- set group = m.fallback_group | default(m.route_group | default(m.client_model_id)) -%}
+  {%- set groups = [m.route_group | default(m.client_model_id)] -%}
+  {%- if m.fallback_group is defined and m.fallback_group not in groups -%}
+  {%- set groups = groups + [m.fallback_group] -%}
+  {%- endif -%}
+  {%- for group in groups -%}
   {%- if (m.context_window | default(0) | int)
-         < (_llm_router_m_hermes_primary_context_window | int)
-     and group not in ns.groups -%}
+        < (_llm_router_m_hermes_primary_context_window | int)
+        and group not in ns.groups -%}
   {%- set ns.groups = ns.groups + [group] -%}
   {%- endif -%}
+  {%- endfor -%}
   {%- endfor -%}
   {{ ns.groups }}
 
