@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.109.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.108.3...v2.109.0) (2026-12-04)
+
+
+### Features
+
+* **hermes_agent:** share one memory bank across the trusted Vikunja profiles ([#3135](https://github.com/dryvist/ansible-proxmox-ai/issues/3135)) ([afb2555](https://github.com/dryvist/ansible-proxmox-ai/commit/afb25554a431a8f4aa1b8d4891a5b303fdf21f45))
+
+
+### Bug Fixes
+
+* **hermes_agent:** let only the trusted profiles use the shared Vikunja bank ([#3140](https://github.com/dryvist/ansible-proxmox-ai/issues/3140)) ([238a88d](https://github.com/dryvist/ansible-proxmox-ai/commit/238a88daeb94110b4d5555033f78d0cccc16cbdb))
+* **hermes_agent:** read a tracker memory bank through its config path ([#3139](https://github.com/dryvist/ansible-proxmox-ai/issues/3139)) ([37a0fc0](https://github.com/dryvist/ansible-proxmox-ai/commit/37a0fc0895993e92890f00066a544e746240ef6f))
+
 ## [2.108.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.108.2...v2.108.3) (2026-12-03)
 
 
