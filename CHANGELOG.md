@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.111.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.110.0...v2.111.0) (2026-12-04)
+
+
+### Features
+
+* **agent:** zcode run j-eb39799e3fc70d55 ([b2dae10](https://github.com/dryvist/ansible-proxmox-ai/commit/b2dae10f59dfe8618d92234682c3dad8c7d0fb28))
+
 ## [2.110.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.109.0...v2.110.0) (2026-12-04)
 
 
