@@ -29,6 +29,8 @@ def test_native_reconciliation(tmp_path, scenario):
     if scenario in {"role", "cpu-role"}:
         if scenario == "cpu-role":
             registry = yaml.safe_load((ROOT / "llm-models.d/25-cpu-pool.yml").read_text())
+        else:
+            registry = yaml.safe_load((ROOT / "llm-models.d/60-gpu.yml").read_text())
         model = next(alias for rows in registry.values() for row in rows
                      for alias in row.get("stable_aliases", []))
     elif scenario == "unknown-model":
