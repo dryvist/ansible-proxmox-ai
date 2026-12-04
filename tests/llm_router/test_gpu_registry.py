@@ -110,7 +110,15 @@ def test_pro6000_profiles_are_guarded_and_free(llm_model_catalog: list[dict]) ->
     assert qwen4_projected["max_parallel_requests"] == serving_profiles[
         qwen4["profile"]
     ]["max_num_seqs"]
-    assert qwen4["stable_aliases"] == [
+    assert qwen4.get("stable_aliases", []) == []
+    studio_entries = yaml.safe_load(
+        (REPO_ROOT / "llm-models.d/10-large.yml").read_text(encoding="utf-8")
+    )["_llm_registry_large"]
+    studio_primary = next(
+        entry for entry in studio_entries if entry.get("serving_role") == "primary"
+    )
+    assert studio_primary["route_group"] == "medium"
+    assert studio_primary["stable_aliases"] == [
         "subagent",
         "review-oss",
         "review-private",

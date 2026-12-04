@@ -3,7 +3,7 @@
 import yaml
 
 from _gpu_registry_small_alternatives import SMALL_CANDIDATES
-from test_gpu_registry import REGISTRY_DEFAULTS, REGISTRY_TASKS, _entries
+from test_gpu_registry import REPO_ROOT, REGISTRY_DEFAULTS, REGISTRY_TASKS, _entries
 
 
 def test_router_consumes_the_shared_gpu_profile_projection() -> None:
@@ -24,7 +24,16 @@ def test_router_consumes_the_shared_gpu_profile_projection() -> None:
         entry["profile"]: entry.get("stable_aliases", []) for entry in entries
     }
     qwen4_profile = "qwen4-35b-a3b-ud-q6-k-xl"
-    qwen4_aliases = [
+    assert aliases_by_profile[qwen4_profile] == []
+    assert all(not aliases for aliases in aliases_by_profile.values())
+
+    studio_entries = yaml.safe_load(
+        (REPO_ROOT / "llm-models.d/10-large.yml").read_text(encoding="utf-8")
+    )["_llm_registry_large"]
+    studio_primary = next(
+        entry for entry in studio_entries if entry.get("serving_role") == "primary"
+    )
+    studio_aliases = [
         "subagent",
         "review-oss",
         "review-private",
@@ -38,11 +47,8 @@ def test_router_consumes_the_shared_gpu_profile_projection() -> None:
         "long",
         "best",
     ]
-    assert aliases_by_profile[qwen4_profile] == qwen4_aliases
-    assert all(
-        not aliases for profile, aliases in aliases_by_profile.items()
-        if profile != qwen4_profile
-    )
+    assert studio_primary["route_group"] == "medium"
+    assert studio_primary["stable_aliases"] == studio_aliases
     assert {entry["profile"]: entry.get("route_group") for entry in entries} == {
         "small": "small",
         "small-c4-64k": "small",
