@@ -181,6 +181,10 @@ def test_registry_entries_stay_inactive_while_every_profile_is_selectable():
         for entry in values
     ]
     for entry in entries:
+        if entry["profile"] == "qwen4-35b-a3b-ud-q6-k-xl":
+            assert entry["enabled"] is True
+            assert entry["servable"] is True
+            continue
         assert entry["enabled"] is (
             entry["profile"] in {"nemotron-bolt-64k-16", "nemotron-bolt-256k-24"}
         )

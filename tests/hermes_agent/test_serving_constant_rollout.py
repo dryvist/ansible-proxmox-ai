@@ -97,6 +97,7 @@ def test_medium_lane_slots_match_published_concurrency_and_other_profiles_declar
         }
     )
     for path, key in (
+        (REPO_ROOT / "roles/llm_gpu_serving/defaults/main/10-profiles.yml", "llm_profiles"),
         (REPO_ROOT / "roles/llamacpp_serving/defaults/main/10-profiles.yml", "llamacpp_serving_profiles"),
         (
             REPO_ROOT / "roles/sglang_serving/defaults/main/10-profiles.yml",

@@ -80,6 +80,31 @@ def test_pro6000_profiles_are_guarded_and_free() -> None:
     assert all(entry["artifact_id"] in artifacts_by_id for entry in entries)
     assert len(artifacts_by_id) == len(artifacts)
     assert all("upstream_model_id" not in entry for entry in entries)
+    qwen4_entries = [entry for entry in entries if entry["profile"] == "qwen4-35b-a3b-ud-q6-k-xl"]
+    assert len(qwen4_entries) == 1
+    assert [entry["profile"] for entry in entries if entry.get("servable") is True] == [
+        "qwen4-35b-a3b-ud-q6-k-xl"
+    ]
+    qwen4 = qwen4_entries[0]
+    assert qwen4["client_model_id"] == qwen4["profile"].removesuffix("-ud-q6-k-xl")
+    assert qwen4["artifact_id"] == "qwen4-35b-a3b-ud-q6-k-xl"
+    assert qwen4["enabled"] is True
+    assert qwen4["route_group"] == "medium"
+    assert qwen4["max_parallel_requests"] == 16
+    assert qwen4["stable_aliases"] == [
+        "subagent",
+        "review-oss",
+        "review-private",
+        "review-local",
+        "hermes-default",
+        "default",
+        "auto",
+        "coding",
+        "standard",
+        "critical",
+        "long",
+        "best",
+    ]
 
     small = next(entry for entry in entries if entry["profile"] == "small")
     small_artifact = artifacts_by_id[small["artifact_id"]]
@@ -119,6 +144,11 @@ def test_pro6000_profiles_are_guarded_and_free() -> None:
     for entry in entries:
         assert entry["provider"] == "hosted_vllm"
         assert entry["tier"] == "gpu"
+        if entry["profile"] == "qwen4-35b-a3b-ud-q6-k-xl":
+            assert entry["servable"] is True
+            assert serving_profiles[entry["profile"]]["max_num_seqs"] == 16
+            assert serving_profiles[entry["profile"]]["floor"]["concurrency"] == 1
+            continue
         assert entry["servable"] is False
         if entry["enabled"]:
             assert entry["lifecycle"] == "current"

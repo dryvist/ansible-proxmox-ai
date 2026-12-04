@@ -3,12 +3,13 @@
 # Regular limits follow max_num_seqs; medium-a/sweeps admit 64 and queue in-engine.
 # The active profile and selected co-resident profiles render. test_gpu_registry.py checks admission limits.
 _llm_registry_gpu:
-  - <<: &gpu_registry_defaults
-      provider: hosted_vllm
-      tier: gpu
+  - <<: &gpu_registry_disabled_defaults
+      <<: &gpu_registry_defaults
+        provider: hosted_vllm
+        tier: gpu
+        num_retries: 0
       enabled: false
       servable: false
-      num_retries: 0
     client_model_id: gpu-small
     artifact_id: qwen35-9b-q4-k-m
     profile: small
@@ -28,7 +29,7 @@ _llm_registry_gpu:
       best_for: [judge, classification, quick-review]
       caveats: [benchmark-provisional]
 
-  - <<: *gpu_registry_defaults
+  - <<: *gpu_registry_disabled_defaults
     client_model_id: gpu-small-c4-64k
     artifact_id: qwen35-9b-q4-k-m
     profile: small-c4-64k
@@ -47,7 +48,7 @@ _llm_registry_gpu:
       quality: routine
       best_for: [judge, classification, quick-review]
 
-  - <<: *gpu_registry_defaults
+  - <<: *gpu_registry_disabled_defaults
     client_model_id: gpu-small-lfm25-2b6
     artifact_id: lfm25-2b6-q4-k-m
     profile: small-lfm25-2b6
@@ -65,7 +66,7 @@ _llm_registry_gpu:
       quality: routine
       best_for: [judge, classification, quick-review]
 
-  - <<: *gpu_registry_defaults
+  - <<: *gpu_registry_disabled_defaults
     client_model_id: gpu-small-granite42-3b
     artifact_id: granite42-3b-q4-k-m
     profile: small-granite42-3b
@@ -83,7 +84,7 @@ _llm_registry_gpu:
       quality: routine
       best_for: [judge, classification, quick-review]
 
-  - <<: *gpu_registry_defaults
+  - <<: *gpu_registry_disabled_defaults
     client_model_id: qwen3-asr-1-7b
     artifact_id: qwen3-asr-1-7b-q8-0
     profile: speech
@@ -95,7 +96,7 @@ _llm_registry_gpu:
         catalog_profile: speech
         mode: audio_speech
 
-  - <<: *gpu_registry_defaults
+  - <<: *gpu_registry_disabled_defaults
     client_model_id: gpu-small-lfm25-24b-a2b
     artifact_id: lfm25-24b-a2b-q4-k-m
     profile: small-lfm25-24b-a2b
@@ -113,8 +114,39 @@ _llm_registry_gpu:
       quality: routine
       best_for: [judge, classification, quick-review]
 
-  # Archived model: do not add new uses.
+  # Current Qwen4 medium profile; the measured serving floor lives with the profile.
   - <<: *gpu_registry_defaults
+    client_model_id: qwen4-35b-a3b
+    artifact_id: qwen4-35b-a3b-ud-q6-k-xl
+    profile: qwen4-35b-a3b-ud-q6-k-xl
+    enabled: true
+    servable: true
+    catalog_limit_overrides: [context_window, max_output_tokens, max_parallel_requests, num_retries]
+    direct_route_aliases: [pro6000-direct]
+    route_group: medium
+    stable_aliases:
+      - subagent
+      - review-oss
+      - review-private
+      - review-local
+      - hermes-default
+      - default
+      - auto
+      - coding
+      - standard
+      - critical
+      - long
+      - best
+    order: 1
+    context_window: 24576
+    max_output_tokens: 8192
+    max_parallel_requests: 16
+    hints:
+      speed: moderate
+      quality: strong
+      best_for: [subagent, coding, tool-use, review, reasoning]
+
+  - <<: *gpu_registry_disabled_defaults
     client_model_id: gpu-medium-a
     artifact_id: qwen38-27b-nvfp4
     profile: medium-a
@@ -132,7 +164,7 @@ _llm_registry_gpu:
       best_for: [review, reasoning, deliberate-edit]
 
   # Archived model: do not add new uses.
-  - <<: *gpu_registry_defaults
+  - <<: *gpu_registry_disabled_defaults
     client_model_id: gpu-medium-a-c11-96k
     artifact_id: qwen38-27b-nvfp4
     profile: qwen38-96k-11-fp8-mtp
@@ -149,7 +181,7 @@ _llm_registry_gpu:
       best_for: [review, reasoning, deliberate-edit]
 
   # Archived model: do not add new uses.
-  - <<: *gpu_registry_defaults
+  - <<: *gpu_registry_disabled_defaults
     client_model_id: gpu-medium-b
     artifact_id: qwen38-27b-ud-q4-k-m
     profile: medium-b
@@ -166,7 +198,7 @@ _llm_registry_gpu:
   # A catalogued 16 GB llama.cpp candidate; inventory and router selection
   # stay unchanged until the guest moves to the shared engine role.
   # Archived model: do not add new uses.
-  - <<: *gpu_registry_defaults
+  - <<: *gpu_registry_disabled_defaults
     client_model_id: gpu-16gb
     artifact_id: qwen38-27b-ud-iq3-xxs
     profile: 16gb
@@ -176,7 +208,7 @@ _llm_registry_gpu:
     max_parallel_requests: 1
 
   # Archived model: do not add new uses.
-  - <<: *gpu_registry_defaults
+  - <<: *gpu_registry_disabled_defaults
     client_model_id: gpu-qwen38-27b-131k-1
     artifact_id: qwen38-27b-ud-iq3-xxs
     profile: qwen38-27b-131k-1
@@ -189,7 +221,7 @@ _llm_registry_gpu:
     max_parallel_requests: 1
 
   # Archived model: do not add new uses.
-  - <<: *gpu_registry_defaults
+  - <<: *gpu_registry_disabled_defaults
     client_model_id: gpu-max
     artifact_id: flash-next-iq3-s
     profile: max
@@ -201,7 +233,7 @@ _llm_registry_gpu:
       quality: frontier
       best_for: [long-context, agentic-multi-turn, hard-problems]
 
-  - <<: *gpu_registry_defaults
+  - <<: *gpu_registry_disabled_defaults
     client_model_id: gpu-glm-flash
     artifact_id: glm53-flash-ud-iq1-s
     profile: glm-flash

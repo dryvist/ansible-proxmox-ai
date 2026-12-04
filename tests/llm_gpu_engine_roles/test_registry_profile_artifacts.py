@@ -91,7 +91,7 @@ def test_best_liked_mid_flash_next_quant_is_revision_pinned():
     assert artifact["use"] == "benchmark-only"
 
 
-def test_qwen4_gguf_quants_and_sidecars_are_pinned_for_benchmark_cache_sync():
+def test_qwen4_gguf_quants_and_embedded_mtp_head_are_pinned_with_q6_serving():
     artifacts = {artifact["artifact_id"]: artifact for artifact in _artifacts()}
     quantizations = {
         "qwen4-35b-a3b-ud-q3-k-xl": "UD-Q3_K_XL",
@@ -109,15 +109,73 @@ def test_qwen4_gguf_quants_and_sidecars_are_pinned_for_benchmark_cache_sync():
         assert artifact["format"] == "GGUF"
         assert artifact["quantization"] == quantization
         assert artifact["engines"] == ["llama_cpp"]
-        assert artifact["use"] == "benchmark-only"
+        assert artifact["use"] == (
+            "serving" if artifact_id == "qwen4-35b-a3b-ud-q6-k-xl" else "benchmark-only"
+        )
 
-    sidecars = ["qwen4-35b-a3b-mtp-q8-0", "qwen4-35b-a3b-mmproj-f16"]
+    q6 = artifacts["qwen4-35b-a3b-ud-q6-k-xl"]
+    assert q6["model_store_size_bytes"] == 52211487008
+    assert q6["gpu_resident_size_bytes"] == 30450999392
+    assert q6["gguf_file"] == "UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf"
+    assert q6["mmproj_file"] == "mmproj-F16.gguf"
+    assert q6["required_artifact_ids"] == ["qwen4-35b-a3b-mmproj-f16"]
+
+    assert "qwen4-35b-a3b-mtp-q8-0" not in artifacts
+    qwen4_artifacts = {
+        artifact_id: artifact
+        for artifact_id, artifact in artifacts.items()
+        if artifact_id.startswith("qwen4-35b-a3b-")
+    }
+    assert all(
+        "MTP/mtp-" not in selector
+        for artifact in qwen4_artifacts.values()
+        for selector in artifact.get("include_globs", [])
+    )
+    sidecars = ["qwen4-35b-a3b-mmproj-f16"]
     assert len({artifacts[a]["hf_repo"] for a in [*quantizations, *sidecars]}) == 1
     assert artifacts["qwen4-35b-a3b-ud-q4-k-xl"]["required_artifact_ids"] == [
-        "qwen4-35b-a3b-mtp-q8-0",
-        "qwen4-35b-a3b-mmproj-f16",
-    ]
-    assert artifacts["qwen4-35b-a3b-mtp-q8-0"]["include_globs"] == [
-        "MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf"
+        "qwen4-35b-a3b-mmproj-f16"
     ]
     assert artifacts["qwen4-35b-a3b-mmproj-f16"]["include_globs"] == ["mmproj-F16.gguf"]
+
+
+def test_qwen4_medium_profile_uses_no_mmap_for_the_cpu_ram_ngram_table():
+    profiles = yaml.safe_load(
+        (LEGACY_ROOT / "defaults/main/10-profiles.yml").read_text(encoding="utf-8")
+    )["llm_profiles"]
+    profile = profiles["qwen4-35b-a3b-ud-q6-k-xl"]
+    assert profile["engine"] == "llama_cpp"
+    assert (profile["max_model_len"], profile["max_num_seqs"]) == (327680, 16)
+    assert profile["flash_attention"] is True
+    assert profile["gpu_layers"] == 99
+    assert profile["kv_cache_dtype"] == "q8_0"
+    assert profile["llamacpp_cache_ram_mib"] == 16384
+    assert profile["extra_args"] == [
+        "--no-mmap",
+        "-ot",
+        "per_layer_token_embd=CPU",
+        "--kv-unified-per-slot",
+        "1048576",
+        "--ctx-checkpoints",
+        "32",
+        "--spec-type",
+        "draft-mtp",
+        "--spec-draft-n-max",
+        "2",
+        "-ctkd",
+        "q8_0",
+        "-ctvd",
+        "q8_0",
+    ]
+    assert profile["floor"] == {
+        "concurrency": 1,
+        "input_len": 4096,
+        "output_len": 128,
+        "min_tok_s_per_agent": 150,
+        "max_ttft_p90_ms": 2500,
+        "evidence": (
+            "2026-12-04 llama-bench b12969, RTX PRO 6000, UD-Q6_K_XL, -ngl 99 -fa 1 -lm none, "
+            "2 passes x 3 repeats: pp4096 2070-2366 t/s, tg128 173-176 t/s "
+            "(dryvist/ansible-proxmox-ai#3146); TTFT bound derived from pp4096; replaced by suite results"
+        ),
+    }

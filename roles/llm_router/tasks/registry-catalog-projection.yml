@@ -16,7 +16,9 @@
       {%- endif -%}
       {%- set artifact = llm_router_model_artifacts_by_id.get(model.artifact_id | default(''), {}) -%}
       {%- set overrides = model.catalog_limit_overrides | default([]) -%}
-      {%- set allowed_overrides = ['context_window', 'max_output_tokens'] -%}
+      {%- set allowed_overrides = [
+            'context_window', 'max_output_tokens', 'max_parallel_requests', 'num_retries'
+          ] -%}
       {%- set invalid_overrides = overrides | difference(allowed_overrides) -%}
       {%- set missing_overrides = overrides | reject('in', model.keys() | list) | list -%}
       {%- if invalid_overrides | length > 0 or missing_overrides | length > 0 -%}

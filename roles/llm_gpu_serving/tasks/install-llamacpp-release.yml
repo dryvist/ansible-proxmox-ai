@@ -67,11 +67,14 @@
 
         - name: Create the llama.cpp install directory
           ansible.builtin.file:
-            path: "{{ llm_gpu_serving_llamacpp_install_dir }}"
+            path: "{{ item }}"
             state: directory
             owner: "{{ llm_gpu_serving_user }}"
             group: "{{ llm_gpu_serving_group }}"
             mode: "0750"
+          loop:
+            - "{{ llm_gpu_serving_llamacpp_bin_dir }}"
+            - "{{ llm_gpu_serving_llamacpp_cudart_dir }}"
 
         - name: Install llama.cpp binaries, shared libraries and the CUDA runtime
           ansible.builtin.command:
@@ -81,11 +84,13 @@
               # Unlink before writing: a running llama-server keeps the old
               # inode until its restart, instead of failing "Text file busy".
               - --remove-destination
-              - "{{ item }}/."
-              - "{{ llm_gpu_serving_llamacpp_install_dir }}/"
+              - "{{ item.source }}/."
+              - "{{ item.destination }}/"
           loop:
-            - "{{ llm_gpu_serving_llamacpp_server_find.files[0].path | dirname }}"
-            - "{{ llm_gpu_serving_llamacpp_cudart_find.files[0].path | dirname }}"
+            - source: "{{ llm_gpu_serving_llamacpp_server_find.files[0].path | dirname }}"
+              destination: "{{ llm_gpu_serving_llamacpp_bin_dir }}"
+            - source: "{{ llm_gpu_serving_llamacpp_cudart_find.files[0].path | dirname }}"
+              destination: "{{ llm_gpu_serving_llamacpp_cudart_dir }}"
           changed_when: true
           notify:
             - Stop every other GPU serving profile before switching

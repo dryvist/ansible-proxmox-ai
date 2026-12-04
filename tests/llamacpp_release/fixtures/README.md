@@ -22,6 +22,12 @@ captured on 2026-11-21. Stable v0.9.0 maps to b12110 through
 `stable-release-v0.9.0-nightly-tag.txt`, captured from
 <https://github.com/ggml-org/llama.cpp/releases/download/v0.9.0/nightly-tag.txt>.
 
+`github-release-b12977.json` preserves the same five assets from
+<https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12977>,
+captured on 2026-12-04. Stable v1.1.1 maps to b12977 through
+`stable-release-v1.1.1-nightly-tag.txt`, captured from
+<https://github.com/ggml-org/llama.cpp/releases/download/v1.1.1/nightly-tag.txt>.
+
 `hf-2.5.0-update-check.txt` preserves the pinned CLI's complete native
 `_check_cli_update` function, captured from
 <https://raw.githubusercontent.com/huggingface/huggingface_hub/v2.5.0/src/huggingface_hub/cli/_cli_utils.py>.

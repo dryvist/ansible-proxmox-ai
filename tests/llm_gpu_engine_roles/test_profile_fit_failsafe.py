@@ -73,6 +73,17 @@ def test_qwen38_131k_profile_fits_the_4080_guest_weight_admission():
     assert facts["nvidia_gpu_guest_fit_cpu_weights_bytes"] == 0
 
 
+def test_qwen4_gpu_weights_and_cpu_ngram_table_fit_the_96gb_gpu_and_64gb_guest():
+    facts, results = _evaluate_facts(
+        "qwen4-35b-a3b-ud-q6-k-xl", gpu_memory_mib=98304, guest_memory_mb=65536
+    )
+    assert all(results), (facts, results)
+    assert facts["nvidia_gpu_guest_fit_weights_bytes"] == 52211487008
+    assert facts["nvidia_gpu_guest_fit_gpu_weights_bytes"] == 30450999392
+    assert facts["nvidia_gpu_guest_fit_cpu_weights_bytes"] == 21760487616
+    assert facts["nvidia_gpu_guest_fit_guest_budget_bytes"] == int(65536 * 1048576 * 0.9)
+
+
 def test_moe1_profile_weight_splits_fit_the_4080_guest_weight_admission():
     expected = {
         "moe1-qwen36-n14-s1": (15_322_979_296, 6_811_549_696),
@@ -122,7 +133,9 @@ def test_moe1_shared_units_render_the_registered_cpu_offload_flags():
             llm_gpu_serving_profile_registry_model=registry,
             llm_gpu_serving_profile_model_dir=f"/cache/models/{registry['artifact']['hf_repo']}",
             llm_gpu_serving_llamacpp_install_dir="/opt/llm-gpu-serving/llama.cpp",
-            llm_gpu_serving_llamacpp_server_bin="/opt/llm-gpu-serving/llama.cpp/llama-server",
+            llm_gpu_serving_llamacpp_bin_dir="/opt/llm-gpu-serving/llama.cpp/bin",
+            llm_gpu_serving_llamacpp_cudart_dir="/opt/llm-gpu-serving/llama.cpp/cudart",
+            llm_gpu_serving_llamacpp_server_bin="/opt/llm-gpu-serving/llama.cpp/bin/llama-server",
         )
         command = unit.split("ExecStart=", maxsplit=1)[1].split("\n\n[Install]", maxsplit=1)[0]
         command = " ".join(command.replace("\\\n", " ").split())
