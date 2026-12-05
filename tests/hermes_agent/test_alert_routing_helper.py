@@ -26,10 +26,8 @@ pytest.
 
 from __future__ import annotations
 
-import re
-
 from _alert_routing_shared import ROLE, _ENV
-from _role_files import role_tasks
+from _role_files import role_defaults, role_tasks
 
 
 def _load_route_helper(marker: str = "[ISSUES]"):
@@ -139,13 +137,9 @@ def test_a_missing_or_garbage_streak_counts_as_the_first_failure() -> None:
         assert "failure_deliver" not in routed
 
 
-def test_the_cron_delivery_wrapper_is_off_in_the_rendered_config() -> None:
-    # The header/footer upstream wraps around every delivered run is a native
-    # knob, not a patch; the template must keep it off.
-    from _role_files import template_text
-
-    text = template_text(ROLE, "config.yaml.j2")
-    assert re.search(r"^cron:\n(?:  .*\n)*?  wrap_response: false$", text, re.MULTILINE)
+def test_the_cron_delivery_wrapper_is_off_in_the_managed_config() -> None:
+    managed = role_defaults(ROLE)["hermes_agent_managed_config"]
+    assert managed["cron"]["wrap_response"] is False
 
 
 if __name__ == "__main__":

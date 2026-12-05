@@ -35,6 +35,7 @@ def test_config_deploy_leaves_restart_to_input_digest():
     final_tasks = _tasks(ROLE / "tasks" / "finalize.yml")
     stat = next(task for task in final_tasks if task["name"] == "Stat the gateway input files")
     assert "{{ hermes_agent_hermes_home }}/config.yaml" in stat["loop"]
+    assert "/etc/hermes/config.yaml" in stat["loop"]
 
 
 def test_hermes_home_mode_matches_runtime_enforcement():
@@ -47,8 +48,9 @@ def test_real_ansible_restart_decision_tracks_config_digest(tmp_path: Path):
     env_file = tmp_path / ".env"
     config_file = tmp_path / "config.yaml"
     unit_file = tmp_path / "hermes-gateway.service"
+    managed_config_file = tmp_path / "managed-config.yaml"
     marker = tmp_path / "gateway-restart.marker"
-    paths = [env_file, config_file, unit_file]
+    paths = [env_file, config_file, unit_file, managed_config_file]
     for path in paths:
         path.write_text("old input\n")
     old_digest = _digest(paths)

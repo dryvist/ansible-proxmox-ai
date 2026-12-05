@@ -144,6 +144,25 @@
     mode: "0640"
   # finalize.yml restarts on config digest changes; Hermes rewrites this at runtime.
 
+- name: Ensure the Hermes managed config directory exists
+  ansible.builtin.file:
+    path: /etc/hermes
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy the Hermes managed config overlay
+  ansible.builtin.copy:
+    content: "{{ hermes_agent_managed_config | to_nice_yaml }}"
+    dest: /etc/hermes/config.yaml
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Restart hermes-gateway
+    - Restart hermes-gateway-public
+
 # SOUL.md = the persona/behavior surface upstream loads FRESH on every message
 # (no restart needed) — the role the AGENTS.md chain plays for Claude Code.
 # The bundle composes it at BUILD time from the ai-llm-prompts flake input:
