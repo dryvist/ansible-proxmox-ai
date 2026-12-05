@@ -8,7 +8,7 @@ from _role_files import role_defaults
 from test_context_limits import _render
 
 ROLE = Path(__file__).resolve().parents[2] / "roles" / "hermes_agent"
-TASKS = ROLE / "tasks" / "config_and_content.yml"
+TASKS = ROLE / "tasks" / "managed_config.yml"
 
 
 def test_managed_config_defaults_pin_slack_display_and_cron_delivery():
