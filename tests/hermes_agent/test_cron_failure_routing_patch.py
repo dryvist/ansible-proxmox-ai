@@ -130,7 +130,7 @@ def test_preflight_accepts_only_wholly_original_or_patched_routing() -> None:
         "    for_failure=not d.success,\n"
         "    d.unresolved_origin = (\n"
         '        _normalize_deliver_value(_delivery_lane_value(job, for_failure=not d.success)) == "origin"\n'
-        "        and not _resolve_delivery_targets(job, for_failure=not d.success)\n"
+        "        and not _resolve_delivery_targets(job, for_failure=not d.success, skipped=(skipped := [])) and not skipped\n"
         "    )\n"
     )
     pristine_bookkeeping = (
