@@ -163,14 +163,25 @@ model_list:
   # physical local model, so callers other than hermes-default never inherit
   # paid egress.
 {% for m in _llm_router_m_hermes_cloud_models_credentialed %}
+{% set _is_chatgpt_relay = (m.provider == 'chatgpt'
+      and m.review_private_only is not defined
+      and not (llm_router_chatgpt_auth_file_present | default(false) | bool)
+      and (llm_router_chatgpt_relay_ready | default(false) | bool)) %}
   - model_name: {{ m.route_group }}
     litellm_params:
+{% if _is_chatgpt_relay %}
+      model: openai/{{ m.route_group }}
+{% else %}
       model: {{ litellm_model(m) }}
+{% endif %}
       tags: {{ deployment_tags(m) }}
-{% if m.provider != 'chatgpt' %}
+{% if _is_chatgpt_relay %}
+      api_key: os.environ/{{ llm_router_chatgpt_relay_key_env }}
+      api_base: {{ llm_router_chatgpt_relay_api_base }}
+{% elif m.provider != 'chatgpt' %}
       api_key: os.environ/{{ m.credential_env }}
 {% endif %}
-{% if m.api_base is defined %}
+{% if not _is_chatgpt_relay and m.api_base is defined %}
       api_base: {{ m.api_base }}
 {% endif %}
 {% set _plan_credit_metadata = m.model_info is defined and
@@ -202,7 +213,7 @@ model_list:
       # A group with several cloud members retries onto the next member; a
       # single-member group hands over to its chain at once (38-zero-retry-groups.yml).
       num_retries: {{ llm_router_cloud_group_retries if m.route_group in llm_router_multi_member_cloud_groups else 0 }}
-{% if m.reasoning_effort is defined %}
+{% if m.reasoning_effort is defined and not _is_chatgpt_relay %}
       reasoning_effort: {{ m.reasoning_effort }}
 {% endif %}
       order: 1
@@ -232,7 +243,7 @@ model_list:
     model_info:
       accelerator: {{ llm_router_cloud_accelerator }}
       allow_fail_open: false
-      mode: {{ m.mode | default('chat') }}
+      mode: {{ 'chat' if _is_chatgpt_relay else (m.mode | default('chat')) }}
       # Real requests prove liveness; probes spend the cloud rung's rate limit.
       disable_background_health_check: true
       max_input_tokens: {{ m.context_window }}

@@ -1,12 +1,13 @@
 ---
 # The chatgpt/ provider's login is a PER-NODE file the proxy owns: it rewrites
-# auth.json on every token refresh (litellm 1.98.0 llms/chatgpt/
-# authenticator.py `_write_auth_file`, plain open+json.dump, no lock), and the
-# provider rotates refresh tokens single-use, so a copied file breaks the
-# moment another node refreshes. The converge therefore creates only the
-# directory, never the file, and records whether this node holds a login so
-# the subscription rung renders only where it can answer. The login itself is
-# a one-time device-code flow per node, announced in the proxy log.
+# auth.json on every token refresh (litellm llms/chatgpt/authenticator.py
+# `_write_auth_file`, plain open+json.dump, no lock), and the provider rotates
+# refresh tokens single-use, so a copied file breaks the moment another node
+# refreshes. Exactly one router node (llm_router_chatgpt_holder) holds the
+# login; every other router node forwards its subscription rung to the holder.
+# LiteLLM 1.106.9 refuses to start the device-code flow inside the running
+# proxy, so sign-in runs outside the proxy via the authenticator (on request
+# with `-e llm_router_chatgpt_login=true` on the holder, or manually).
 - name: Ensure the per-node ChatGPT token directory exists
   ansible.builtin.file:
     path: "{{ llm_router_chatgpt_token_dir }}"
@@ -15,11 +16,28 @@
     group: "{{ llm_router_group }}"
     mode: "0700"
 
-- name: Check whether this node already holds a ChatGPT login
+- name: Check whether the holder node already holds a ChatGPT login
   ansible.builtin.stat:
     path: "{{ llm_router_chatgpt_token_dir }}/auth.json"
   register: llm_router_chatgpt_auth_stat
+  when: inventory_hostname == llm_router_chatgpt_holder
 
 - name: Record whether the subscription rung is credentialed on this node
   ansible.builtin.set_fact:
-    llm_router_chatgpt_auth_file_present: "{{ llm_router_chatgpt_auth_stat.stat.exists }}"
+    llm_router_chatgpt_auth_file_present: >-
+      {{ (inventory_hostname == llm_router_chatgpt_holder)
+         and (llm_router_chatgpt_auth_stat.stat.exists | default(false) | bool) }}
+
+- name: Check whether the ChatGPT holder node has a login
+  ansible.builtin.stat:
+    path: "{{ llm_router_chatgpt_token_dir }}/auth.json"
+  delegate_to: "{{ llm_router_chatgpt_holder }}"
+  register: _llm_router_chatgpt_holder_auth_stat
+  when: inventory_hostname != llm_router_chatgpt_holder
+
+- name: Record whether this non-holder can relay to the ChatGPT holder
+  ansible.builtin.set_fact:
+    llm_router_chatgpt_relay_ready: >-
+      {{ (inventory_hostname != llm_router_chatgpt_holder)
+         and (_llm_router_chatgpt_holder_auth_stat.stat.exists | default(false) | bool)
+         and (llm_router_chatgpt_relay_key | length > 0) }}

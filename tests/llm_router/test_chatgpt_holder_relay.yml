@@ -1,0 +1,157 @@
+---
+# Verify the ChatGPT holder/relay split and litellm-local-chatgpt-relay key.
+# Run: ansible-playbook tests/llm_router/test_chatgpt_holder_relay.yml -i localhost, -c local
+- name: Verify ChatGPT holder rendering, non-holder relay, and relay key scope
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - policy_fixture.yml
+    - ../../inventory/group_vars/all/02-gpu-accelerator.yml
+  vars:
+    _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
+    tofu_data:
+      constants:
+        service_ports:
+          llm_router_api: 4000
+          llm_fast_api: 10434
+          ollama_api: 11434
+          otel_traces_http: 4318
+          redis_default: 6379
+    bao_apps_secrets:
+      litellm_local_chatgpt_relay_llm_router_key: sk-fixture-chatgpt-relay
+    ai_default_model: "{{ llm_router_primary_model }}"
+    llm_large_serving_host: llm-large
+    llm_router_subdomain: pve.example.test
+    llm_router_master_key: sk-test-master
+    llm_router_llm_large_bearer: test-bearer-token
+    llm_router_mcp_zammad_url: https://zammad.example.test
+    llm_router_mcp_zammad_http_token: test-zammad-token
+    ai_orchestration_otel_endpoint: http://otel.example.test:4318
+    ai_router_request_timeout_seconds: 2400
+    ai_stream_read_timeout_seconds: 1800
+    ai_router_retry_after_seconds: 2
+    ai_ingress_response_header_timeout_seconds: 120
+    hermes_brain_model: "{{ llm_router_primary_model }}"
+    hindsight_retain_model: "{{ llm_router_small_model }}"
+    hermes_goal_judge_model: "{{ llm_router_small_model }}"
+    bao_local_llm_secrets:
+      OPENROUTER_API_KEY: sk-or-fixture
+      OPENROUTER_HERMES_KEY: sk-orh-fixture
+      OPENAI_API_KEY: sk-oa-fixture
+      GEMINI_API_KEY: sk-gemini-fixture
+      DASHSCOPE_API_KEY: sk-dash-fixture
+      OPENCODE_API_KEY: sk-opencode-fixture
+      CHATGPT_LOGIN_FILE: "   "
+  tasks:
+    - name: Register synthetic holder host in inventory hostvars
+      ansible.builtin.add_host:
+        name: llm-router-1
+        container_ip: 192.0.2.10
+
+    - name: Load the shared Vikunja MCP package pin for app-agent projections
+      ansible.builtin.include_role:
+        name: llm_router
+        tasks_from: load-app-agent-package-pin.yml
+
+    - name: Prepare shared credentialed router setup
+      ansible.builtin.import_tasks: tasks/credentialed_render_setup.yml
+
+    - name: Model the trusted callers these projections assume
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/tasks/trust_fixture_callers.yml"
+
+    - name: Derive the non-CI ChatGPT subscription route group from the registry
+      ansible.builtin.set_fact:
+        _sub_group: >-
+          {{ (llm_router_registry_enabled
+              | selectattr('provider', 'equalto', 'chatgpt')
+              | rejectattr('review_private_only', 'defined')
+              | map(attribute='route_group') | list) | first }}
+
+    # (a) Holder with a login renders chatgpt/ for the subscription route group.
+    - name: Model holder with a ChatGPT login
+      ansible.builtin.set_fact:
+        llm_router_chatgpt_auth_file_present: true
+        llm_router_chatgpt_relay_ready: false
+
+    - name: Refresh router projections for holder-with-login
+      ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
+
+    - name: Render holder config and assert chatgpt/ deployment
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _holder_sub | length == 1
+          - _holder_sub[0].litellm_params.model == 'chatgpt/' ~ llm_router_chatgpt_model
+          - _holder_sub[0].litellm_params.reasoning_effort == 'xhigh'
+          - _holder_sub[0].model_info.mode == 'responses'
+          - "'api_base' not in _holder_sub[0].litellm_params"
+          - "'api_key' not in _holder_sub[0].litellm_params"
+          - _relay_key.models == [_sub_group]
+          - _relay_key.allowed_classes == ['sub']
+          - _relay_key.models_authoritative | bool
+          - _relay_key.sensitivity_tag == '&sensitivity:public'
+          - "'trust_caller' not in _relay_key"
+        fail_msg: "holder_sub={{ _holder_sub }} relay_key={{ _relay_key }}"
+      vars:
+        _holder_config: "{{ lookup('template', _role_dir ~ '/templates/config.yaml.j2') | from_yaml }}"
+        _holder_sub: >-
+          {{ _holder_config.model_list | selectattr('model_name', 'equalto', _sub_group) | list }}
+        _relay_key: >-
+          {{ llm_router_virtual_keys | selectattr('alias', 'equalto', 'litellm-local-chatgpt-relay') | first }}
+
+    # (b) Non-holder with llm_router_chatgpt_relay_ready true renders openai/ to holder, no chatgpt/.
+    - name: Model relay-ready non-holder
+      ansible.builtin.set_fact:
+        llm_router_chatgpt_auth_file_present: false
+        llm_router_chatgpt_relay_ready: true
+
+    - name: Refresh router projections for relay-ready non-holder
+      ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
+
+    - name: Render non-holder config and env, and assert openai/ relay deployment
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _relay_sub | length == 1
+          - _relay_sub[0].litellm_params.model == 'openai/' ~ _sub_group
+          - _relay_sub[0].litellm_params.api_base == 'http://192.0.2.10:4000/v1'
+          - llm_router_subdomain not in _relay_sub[0].litellm_params.api_base
+          - _relay_sub[0].litellm_params.api_key == 'os.environ/' ~ llm_router_chatgpt_relay_key_env
+          - "'reasoning_effort' not in _relay_sub[0].litellm_params"
+          - _relay_sub[0].model_info.mode == 'chat'
+          - _chatgpt_deployments | length == 0
+          - llm_router_chatgpt_relay_key_env ~ '=sk-fixture-chatgpt-relay' in _relay_env
+        fail_msg: "relay_sub={{ _relay_sub }} chatgpt={{ _chatgpt_deployments }}"
+      vars:
+        _relay_config: "{{ lookup('template', _role_dir ~ '/templates/config.yaml.j2') | from_yaml }}"
+        _relay_env: "{{ lookup('template', _role_dir ~ '/templates/litellm.env.j2') }}"
+        _relay_sub: "{{ _relay_config.model_list | selectattr('model_name', 'equalto', _sub_group) | list }}"
+        _chatgpt_deployments: >-
+          {{ _relay_config.model_list
+             | selectattr('litellm_params.model', 'match', '^chatgpt/') | list }}
+
+    # (c) Non-holder with empty relay key or holder without login renders no subscription.
+    - name: Model uncredentialed non-holder (empty relay key)
+      ansible.builtin.set_fact:
+        llm_router_chatgpt_auth_file_present: false
+        llm_router_chatgpt_relay_ready: false
+        bao_apps_secrets: {}
+
+    - name: Refresh router projections for uncredentialed fixture
+      ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
+
+    - name: Assert no subscription deployment renders without login or relay readiness
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _bare_sub | length == 0
+          - _chatgpt_deployments | length == 0
+          - llm_router_chatgpt_relay_key_env ~ '=' not in _bare_env
+        fail_msg: "bare_sub={{ _bare_sub }} chatgpt={{ _chatgpt_deployments }}"
+      vars:
+        _bare_config: "{{ lookup('template', _role_dir ~ '/templates/config.yaml.j2') | from_yaml }}"
+        _bare_env: "{{ lookup('template', _role_dir ~ '/templates/litellm.env.j2') }}"
+        _bare_sub: "{{ _bare_config.model_list | selectattr('model_name', 'equalto', _sub_group) | list }}"
+        _chatgpt_deployments: >-
+          {{ _bare_config.model_list
+             | selectattr('litellm_params.model', 'match', '^chatgpt/') | list }}
