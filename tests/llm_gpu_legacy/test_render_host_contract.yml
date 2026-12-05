@@ -7,7 +7,8 @@
       constants:
         service_ports:
           llm_fast_api: 10434
-    llm_gpu_serving_host_vllm_bin: /usr/bin/vllm
+    llm_gpu_serving_host_llamacpp_bin: /opt/llama.cpp/llama-server
+    llm_active_profile: qwen4-35b-a3b-ud-q6-k-xl
 
   tasks:
     - name: Create temporary contract output directory
@@ -50,14 +51,13 @@
               - _host_contract_data.pve_host_systemd_units_contracts[0].state == 'stopped'
               - _host_contract_data.pve_host_systemd_units_contracts[0].enabled is false
               - _host_contract_data.pve_host_systemd_units_contracts[0].enabled | type_debug == 'bool'
+              - "'--alias ' ~ llm_gpu_serving_host_registry_model.upstream_model_id in _host_unit_text"
               - >-
-                _host_contract_data.pve_host_systemd_units_contracts[0].python_virtualenv ==
-                (llm_gpu_serving_host_vllm_bin | dirname | dirname)
+                ('--parallel ' ~ llm_gpu_serving_host_profile.max_num_seqs)
+                in _host_unit_text
               - >-
-                _host_contract_data.pve_host_systemd_units_contracts[0].python_packages ==
-                llm_gpu_serving_host_profile.python_packages
-              - "'--served-model-name ' ~ llm_gpu_serving_host_registry_model.upstream_model_id in _host_unit_text"
-              - "'--max-model-len ' ~ llm_gpu_serving_host_profile.max_model_len in _host_unit_text"
+                ('--ctx-size ' ~ llm_gpu_serving_host_profile.kv_total_tokens)
+                in _host_unit_text
               - >-
                 (_host_contract_data.pve_host_systemd_units_contracts[0].content | trim) ==
                 (_host_unit_text | trim)

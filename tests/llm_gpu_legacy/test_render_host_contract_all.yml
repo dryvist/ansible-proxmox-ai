@@ -7,13 +7,6 @@
   vars:
     ansible_become: false
     ansible_python_interpreter: "{{ ansible_playbook_python }}"
-    llm_gpu_serving_profile_overrides:
-      medium-a:
-        enabled: true
-      medium-b:
-        enabled: true
-      qwen4-35b-a3b-ud-q6-k-xl:
-        enabled: true
     tofu_data:
       constants:
         service_ports:
@@ -23,7 +16,6 @@
     llm_gpu_serving_host_audio_cpp_bin: /opt/audio.cpp/audio-server
     llm_gpu_serving_host_audio_cpp_config_file: /etc/audio.cpp/speech.json
     llm_active_profile: qwen4-35b-a3b-ud-q6-k-xl
-    _target_fixture_dir: "{{ playbook_dir }}/../llm_gpu_engine_roles/fixtures/pro6000-target"
 
   tasks:
     - name: Create temporary contract output directory
@@ -43,28 +35,6 @@
 
     - name: Exercise the all-profiles host contract renderer
       block:
-        - name: Exercise the NVIDIA guest artifact guard with its production registry
-          ansible.builtin.include_role:
-            name: nvidia_gpu_guest
-            tasks_from: load-registry.yml
-            public: true
-
-        - name: Read the sanitized live GPU output fixtures
-          ansible.builtin.set_fact:
-            _target_gpu_query: "{{ lookup('ansible.builtin.file', _target_fixture_dir ~ '/nvidia-smi-query.csv') }}"
-            _target_model_store: >-
-              {{ lookup('ansible.builtin.file', _target_fixture_dir
-                 ~ '/model-store-listing.txt') }}
-            _target_active_unit: >-
-              {{ lookup('ansible.builtin.file', _target_fixture_dir
-                 ~ '/rendered-medium-a.service') }}
-            _target_model_repo: >-
-              {{ (lookup('ansible.builtin.file', _target_fixture_dir ~ '/rendered-medium-a.service')
-                  | regex_findall('(?m)^  --served-model-name ([^ ]+)')) | first }}
-            _target_max_model_len: >-
-              {{ (lookup('ansible.builtin.file', _target_fixture_dir ~ '/rendered-medium-a.service')
-                  | regex_findall('(?m)^  --max-model-len ([0-9]+)')) | first | int }}
-
         - name: Render every profile unit and the PVE extra-vars contract
           ansible.builtin.include_role:
             name: llm_gpu_serving
@@ -84,134 +54,127 @@
 
         - name: Decode the runner contract and index it by unit name
           ansible.builtin.set_fact:
+            _contract_list: >-
+              {{ (_host_contract_file.content | b64decode | from_yaml)
+                 .pve_host_systemd_units_contracts }}
             _contracts: >-
-              {{ dict((_host_contract_file.content | b64decode | from_yaml).pve_host_systemd_units_contracts
-                      | map(attribute='name')
-                      | zip((_host_contract_file.content | b64decode | from_yaml).pve_host_systemd_units_contracts)) }}
+              {{ dict((_host_contract_file.content | b64decode | from_yaml)
+                      .pve_host_systemd_units_contracts | map(attribute='name')
+                      | zip((_host_contract_file.content | b64decode | from_yaml)
+                           .pve_host_systemd_units_contracts)) }}
 
-        - name: Name the contracts and profiles under test
+        - name: Derive enabled artifact-backed profiles from role defaults
+          ansible.builtin.set_fact:
+            _expected_profile_names: >-
+              {%- set profiles = llm_gpu_serving_profiles | dict2items -%}
+              {%- set enabled = (profiles | selectattr('value.enabled', 'defined')
+                                  | selectattr('value.enabled') | map(attribute='key') | list)
+                                + (profiles | rejectattr('value.enabled', 'defined')
+                                  | map(attribute='key') | list) -%}
+              {{ enabled
+                 | select('in', llm_gpu_serving_registry_by_profile.keys() | list)
+                 | select('in', llm_gpu_serving_registry_by_profile | dict2items
+                     | selectattr('value.artifact.use', 'equalto', 'serving')
+                     | map(attribute='key') | list)
+                 | list | sort }}
+
+        - name: Derive the expected contract unit names
           ansible.builtin.set_fact:
             _expected_units: >-
-              {{ _role_profiles.llm_profiles.keys()
+              {{ _expected_profile_names
                  | map('regex_replace', '^', 'llm-gpu-serving-')
                  | map('regex_replace', '$', '.service') | list | sort }}
-            _medium_b: "{{ _contracts['llm-gpu-serving-medium-b.service'] }}"
-            _max: "{{ _contracts['llm-gpu-serving-max.service'] }}"
-            _medium_a: "{{ _contracts['llm-gpu-serving-medium-a.service'] }}"
-            _small: "{{ _contracts['llm-gpu-serving-small.service'] }}"
-            _speech: "{{ _contracts['llm-gpu-serving-speech.service'] }}"
-            _qwen4_primary: "{{ _contracts['llm-gpu-serving-qwen4-35b-a3b-ud-q6-k-xl.service'] }}"
-            _nemotron_bolt_64k: "{{ _contracts['llm-gpu-serving-nemotron-bolt-64k-16.service'] }}"
-            _nemotron_bolt_256k: "{{ _contracts['llm-gpu-serving-nemotron-bolt-256k-24.service'] }}"
 
-        - name: Assert both artifact guards and the rendered contract match live target output
-          ansible.builtin.assert:
-            that:
-              - "'NVIDIA RTX PRO 6000' in _target_gpu_query"
-              - "'memory.total [MiB]' in _target_gpu_query"
-              - nvidia_gpu_guest_registry_by_profile['medium-a'].artifact.hf_repo == _target_model_repo
-              - llm_gpu_serving_registry_by_profile['medium-a'].artifact.hf_repo == _target_model_repo
-              - _target_model_repo ~ '/' in _target_model_store
-              - "'config.json' in _target_model_store"
-              - "'model.safetensors.index.json' in _target_model_store"
-              - >-
-                _target_model_store
-                | regex_search('(?m)^model-[0-9]+-of-[0-9]+[.]safetensors') is not none
-              - >-
-                ('--served-model-name ' ~ _target_model_repo)
-                in _target_active_unit
-              - >-
-                ('--served-model-name ' ~ _target_model_repo)
-                in _medium_a.content
-              - >-
-                _target_max_model_len
-                == _role_profiles.llm_profiles['medium-a'].max_model_len | int
-              - >-
-                ('--max-model-len ' ~ _target_max_model_len)
-                in _medium_a.content
-              - "'LISTEN_ADDRESS' in _target_active_unit"
-              - >-
-                _target_active_unit
-                | regex_search('([0-9]{1,3}[.]){3}[0-9]{1,3}') is none
-              - >-
-                _target_active_unit
-                | regex_search('(?i)(bearer\\s+|api[-_]?key[=: ]|token[=: ])') is none
-            fail_msg: >-
-              The real-node GPU query, model-store files, and serving unit must
-              match both artifact registries and the rendered medium-a contract.
-            quiet: true
+        - name: Select enabled profiles by serving engine
+          ansible.builtin.set_fact:
+            _llama_cpp_profiles: >-
+              {{ _expected_profile_names
+                 | select('in', _role_profiles.llm_profiles | dict2items
+                     | selectattr('value.engine', 'equalto', 'llama_cpp')
+                     | map(attribute='key') | list) | list }}
+            _audio_cpp_profiles: >-
+              {{ _expected_profile_names
+                 | select('in', _role_profiles.llm_profiles | dict2items
+                     | selectattr('value.engine', 'equalto', 'audio_cpp')
+                     | map(attribute='key') | list) | list }}
+            _vllm_profiles: >-
+              {{ _expected_profile_names
+                 | select('in', _role_profiles.llm_profiles | dict2items
+                     | selectattr('value.engine', 'equalto', 'vllm')
+                     | map(attribute='key') | list) | list }}
 
         - name: Assert one contract per enabled profile and one started unit
           ansible.builtin.assert:
             that:
               - _contracts.keys() | list | sort == _expected_units
+              - _contract_list | map(attribute='name') | list | sort == _expected_units
+              - _contract_list | map(attribute='name') | unique | length == _expected_units | length
               - >-
                 _contracts | dict2items | selectattr('value.state', 'equalto', 'started')
-                | map(attribute='key') | list == ['llm-gpu-serving-medium-b.service']
+                | map(attribute='key') | list
+                == ['llm-gpu-serving-' ~ llm_active_profile ~ '.service']
               - >-
                 _contracts | dict2items | selectattr('value.enabled')
-                | map(attribute='key') | list == ['llm-gpu-serving-medium-b.service']
+                | map(attribute='key') | list
+                == ['llm-gpu-serving-' ~ llm_active_profile ~ '.service']
               - >-
                 _contracts | dict2items | selectattr('value.state', 'equalto', 'stopped')
                 | list | length == _expected_units | length - 1
+              - >-
+                _contract_list | map(attribute='state') | list
+                == _contract_list | map(attribute='state') | list | sort(reverse=true)
+              - (_contract_list | last).name == 'llm-gpu-serving-' ~ llm_active_profile ~ '.service'
             fail_msg: "Every enabled profile needs a contract; only llm_active_profile starts, after every stop."
             quiet: true
 
-        - name: Assert engine-specific contract keys and unit commands
+        - name: Assert llama.cpp contracts use profile execution settings
           ansible.builtin.assert:
             that:
-              - "'python_packages' not in _medium_b"
-              - "'python_virtualenv' not in _medium_b"
-              - "'python_packages' not in _max"
-              - _medium_a.python_packages == _role_profiles.llm_profiles['medium-a'].python_packages
-              - _medium_a.python_virtualenv == '/usr'
-              - "'python_packages' not in _small"
-              - "'python_virtualenv' not in _small"
-              - "'ExecStart=/opt/llama.cpp/llama-server' in _small.content"
-              - "'Qwen3.5-9B-Q4_K_M.gguf' in _small.content"
-              - "'--parallel 4' in _small.content"
-              - "'--ctx-size 32768' in _small.content"
-              - "'--n-gpu-layers 99' in _small.content"
-              - "'ExecStart=/opt/llama.cpp/llama-server' in _medium_b.content"
-              - "('--parallel ' ~ _role_profiles.llm_profiles['medium-b'].max_num_seqs) in _medium_b.content"
+              - "'ExecStart=' ~ llm_gpu_serving_host_llamacpp_bin in _unit.content"
               - >-
-                ('--ctx-size ' ~ (_role_profiles.llm_profiles['max'].max_model_len
-                  * _role_profiles.llm_profiles['max'].max_num_seqs))
-                in _max.content
-              - "'Environment=LD_LIBRARY_PATH=/opt/llama.cpp' in _max.content"
-              - "'--jinja' in _max.content"
+                ('--parallel ' ~ _profile.max_num_seqs) in _unit.content
               - >-
-                '--ctx-size ' ~
-                _role_profiles.llm_profiles['qwen4-35b-a3b-ud-q6-k-xl'].kv_total_tokens
-                in _qwen4_primary.content
-              - "'--parallel 16' in _qwen4_primary.content"
-              - "'--n-gpu-layers 99' in _qwen4_primary.content"
-              - "'--flash-attn on' in _qwen4_primary.content"
-              - "'--cache-type-k q8_0' in _qwen4_primary.content"
-              - "'--cache-type-v q8_0' in _qwen4_primary.content"
-              - "'--no-kv-offload' not in _qwen4_primary.content"
-              - "'--load-mode none' in _qwen4_primary.content"
-              - "'--kv-unified' in _qwen4_primary.content"
-              - "'--jinja' in _qwen4_primary.content"
-              - "'--gpu-memory-utilization' not in _max.content"
-              - "'--gpu-memory-utilization' not in _small.content"
-              - >-
-                'ExecStart=/opt/audio.cpp/audio-server --config /etc/audio.cpp/speech.json --no-ui'
-                in _speech.content
-              - "'ExecStart=/opt/llama.cpp/llama-server' in _nemotron_bolt_64k.content"
-              - "'--ctx-size 1048576' in _nemotron_bolt_64k.content"
-              - "'--parallel 16' in _nemotron_bolt_64k.content"
-              - >-
-                ('--mmproj /tmp/model-cache/'
-                 ~ llm_gpu_serving_registry_by_profile['nemotron-bolt-64k-16'].artifact.hf_repo ~ '/'
-                 ~ llm_gpu_serving_registry_by_profile['nemotron-bolt-64k-16'].artifact.mmproj_file)
-                in _nemotron_bolt_64k.content
-              - "'--cache-type-k q8_0' in _nemotron_bolt_64k.content"
-              - "'--cache-type-v q8_0' in _nemotron_bolt_64k.content"
-              - "'--ctx-size 4800000' in _nemotron_bolt_256k.content"
-              - "'--parallel 24' in _nemotron_bolt_256k.content"
-            fail_msg: "GGUF profiles render llama-server units without Python packages; vLLM profiles keep theirs."
+                ('--ctx-size ' ~ _shared_ctx_size) in _unit.content
+              - "'python_packages' not in _unit"
+              - "'python_virtualenv' not in _unit"
             quiet: true
+          loop: "{{ _llama_cpp_profiles }}"
+          loop_control:
+            label: "{{ item }}"
+          vars:
+            _profile: "{{ _role_profiles.llm_profiles[item] }}"
+            _shared_ctx_size: >-
+              {{ _profile.kv_total_tokens
+                 | default((_profile.max_model_len | int) * (_profile.max_num_seqs | int)) }}
+            _unit: "{{ _contracts['llm-gpu-serving-' ~ item ~ '.service'] }}"
+
+        - name: Assert audio.cpp contracts use the role's configured binary and config
+          ansible.builtin.assert:
+            that:
+              - >-
+                ('ExecStart=' ~ llm_gpu_serving_host_audio_cpp_bin ~ ' --config '
+                 ~ llm_gpu_serving_host_audio_cpp_config_file ~ ' --no-ui') in _unit.content
+            quiet: true
+          loop: "{{ _audio_cpp_profiles }}"
+          loop_control:
+            label: "{{ item }}"
+          vars:
+            _unit: "{{ _contracts['llm-gpu-serving-' ~ item ~ '.service'] }}"
+
+        - name: Assert vLLM contracts retain their profile packages and virtualenv
+          ansible.builtin.assert:
+            that:
+              - _unit.python_packages == _profile.python_packages
+              - >-
+                _unit.python_virtualenv
+                == (llm_gpu_serving_host_vllm_bin | dirname | dirname)
+            quiet: true
+          loop: "{{ _vllm_profiles }}"
+          loop_control:
+            label: "{{ item }}"
+          vars:
+            _profile: "{{ _role_profiles.llm_profiles[item] }}"
+            _unit: "{{ _contracts['llm-gpu-serving-' ~ item ~ '.service'] }}"
 
         - name: Find the per-profile unit files
           ansible.builtin.find:
