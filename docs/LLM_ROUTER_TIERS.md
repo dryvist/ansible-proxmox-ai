@@ -10,6 +10,7 @@ a physical ID or a stable role from `llm_router_model_group_aliases`.
 | Disabled `gpu-*` candidates | first `llm_gpu_group` host from tofu tag `llm-gpu`; set by the router group vars once a host exists | none |
 | OpenRouter allowlisted ids | OpenRouter (paid-SaaS egress) | one provider key |
 | `hermes-default` | local complexity router with credential-gated provider fallbacks | one key per API provider |
+| `fusion` | complexity router: simple and medium tiers local, complex and reasoning on the first subscription rung | `litellm-local-fusion` only |
 
 Each light model id is registered as a CPU `llm-light` deployment, and as a second
 same-`model_name` GPU `llm-fast` deployment **only when `llm_router_llm_fast_enabled`
