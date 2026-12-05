@@ -95,10 +95,10 @@ def test_each_engine_profile_and_router_alias_follow_the_single_tofu_selector():
     assert profile("llama_cpp", all_engines) == "qwen4-35b-a3b-ud-q6-k-xl"
     assert profile("vllm", all_engines) == "flash-next-64k-8-fp8-mtp"
     assert profile("sglang", all_engines) == profiles_by_engine["sglang"]
-    assert profile("strata", all_engines) == profiles_by_engine["llama_cpp"]
+    assert profile("strata", all_engines) == profiles_by_engine["vllm"]
     # Preserve the legacy profile if the selected engine guest is absent.
-    assert profile("sglang", {"llama_cpp", "vllm"}) == profiles_by_engine["llama_cpp"]
-    assert profile(None, set()) == profiles_by_engine["llama_cpp"]
+    assert profile("sglang", {"llama_cpp", "vllm"}) == profiles_by_engine["vllm"]
+    assert profile(None, set()) == profiles_by_engine["vllm"]
 
 
 def test_shared_llama_cpp_profiles_use_the_shared_serving_role_and_selector():
