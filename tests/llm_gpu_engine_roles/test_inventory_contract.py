@@ -52,7 +52,7 @@ def test_site_reaches_the_serving_playbook_without_a_tag_filter():
 def test_each_engine_profile_and_router_alias_follow_the_single_tofu_selector():
     all_vars = load_group_vars_all()
     profiles_by_engine = all_vars["llm_gpu_active_profiles_by_engine"]
-    assert profiles_by_engine["llama_cpp"] == "medium-b"
+    assert profiles_by_engine["llama_cpp"] == "qwen4-35b-a3b-ud-q6-k-xl"
     llama_cpp_group = _load(
         REPO_ROOT / "inventory/group_vars/llm_gpu_serving_llama_cpp_group.yml"
     )
@@ -73,7 +73,7 @@ def test_each_engine_profile_and_router_alias_follow_the_single_tofu_selector():
             key: flash_next[key]
             for key in ("engine", "flash_attention", "gpu_layers", "kv_cache_dtype")
         }
-    assert profiles_by_engine["vllm"] == "qwen38-96k-11-fp8-mtp"
+    assert profiles_by_engine["vllm"] == "medium-a"
     sglang_profiles = _load(REPO_ROOT / "roles/sglang_serving/defaults/main/10-profiles.yml")[
         "sglang_serving_profiles"
     ]
@@ -92,8 +92,8 @@ def test_each_engine_profile_and_router_alias_follow_the_single_tofu_selector():
         )
 
     all_engines = {"llama_cpp", "vllm", "sglang", "strata"}
-    assert profile("llama_cpp", all_engines) == "medium-b"
-    assert profile("vllm", all_engines) == "qwen38-96k-11-fp8-mtp"
+    assert profile("llama_cpp", all_engines) == "qwen4-35b-a3b-ud-q6-k-xl"
+    assert profile("vllm", all_engines) == "medium-a"
     assert profile("sglang", all_engines) == profiles_by_engine["sglang"]
     assert profile("strata", all_engines) == "medium-a"
     # Preserve the legacy profile if the selected engine guest is absent.
@@ -135,7 +135,7 @@ def test_shared_llama_cpp_profiles_use_the_shared_serving_role_and_selector():
     assert llamacpp_play["vars"][shared_profiles] == [
         "nemotron-bolt-64k-16",
         "nemotron-bolt-256k-24",
-        "qwen38-27b-131k-1",
+        "qwen4-35b-a3b-ud-q6-k-xl",
         "moe1-qwen36-n14-s1",
         "moe1-qwen36-n16-s2",
         "moe1-bolt-n38-s1",
@@ -237,7 +237,7 @@ def test_qwen131k_routes_only_unassigned_vllm_tagged_guests_to_llama_cpp_profile
     loader = yaml.safe_dump(_load(REPO_ROOT / "inventory/load_tofu/add_lxc_hosts.yml"))
     environment = jinja2.Environment()
 
-    def selected(tags: list[str], identity: str | None, profile: str, controller: str = "medium-b") -> bool:
+    def selected(tags: list[str], identity: str | None, profile: str, controller: str = "medium-a") -> bool:
         # The task runs on localhost: `controller` is localhost's own profile and must
         # never decide a guest's group; only the guest's hostvars entry may.
         context = {
@@ -249,11 +249,11 @@ def test_qwen131k_routes_only_unassigned_vllm_tagged_guests_to_llama_cpp_profile
 
     assert add_host["groups"] == "llm_gpu_serving_llama_cpp_group"
     assert "add_profile_guest_groups.yml" in loader
-    assert selected(["nvidia-gpu", "llm-vllm"], "", "qwen38-27b-131k-1")
-    assert selected(["nvidia-gpu", "llm-vllm"], None, "qwen38-27b-131k-1")
-    assert not selected(["nvidia-gpu", "llm-vllm"], "vllm", "qwen38-27b-131k-1")
+    assert selected(["nvidia-gpu", "llm-vllm"], "", "qwen4-35b-a3b-ud-q6-k-xl")
+    assert selected(["nvidia-gpu", "llm-vllm"], None, "qwen4-35b-a3b-ud-q6-k-xl")
+    assert not selected(["nvidia-gpu", "llm-vllm"], "vllm", "qwen4-35b-a3b-ud-q6-k-xl")
     assert not selected(["nvidia-gpu", "llm-vllm"], "", "")
-    assert not selected(["nvidia-gpu", "llm-vllm"], "", "", controller="qwen38-27b-131k-1")
+    assert not selected(["nvidia-gpu", "llm-vllm"], "", "", controller="qwen4-35b-a3b-ud-q6-k-xl")
 
 
 def test_every_gpu_serving_play_is_engine_specific_and_before_the_router():

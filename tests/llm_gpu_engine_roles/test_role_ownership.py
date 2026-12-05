@@ -62,7 +62,7 @@ def test_engine_roles_own_only_their_profiles_and_selectors():
         (
             "llamacpp_serving",
             "llama_cpp",
-            {"small", "medium-b", "16gb", "max", "glm-flash"},
+            {"small", "max", "glm-flash"},
         ),
         (
             "sglang_serving",

@@ -15,7 +15,11 @@ GPU_PROFILES = REPO_ROOT / "roles/llm_router/defaults/main/21-gpu-profiles.yml"
 PRIMARY_LABEL = group_var("llm_gpu_accelerator")
 LEGACY_LABEL = group_var("llm_gpu_accelerator", group="llm_gpu_legacy_group")
 MEMBERS = [
-    {"host": "primary-gpu-fixture", "active": "medium-a", "co_resident": ["small-c4-64k"]},
+    {
+        "host": "primary-gpu-fixture",
+        "active": "qwen4-35b-a3b-ud-q6-k-xl",
+        "co_resident": ["small-c4-64k"],
+    },
     {"host": "legacy-gpu-fixture", "active": "small", "co_resident": []},
 ]
 
@@ -36,7 +40,7 @@ def test_each_profile_takes_its_members_guest_variable():
         "legacy-gpu-fixture": {"llm_gpu_accelerator": LEGACY_LABEL},
     }
     assert _mapping(MEMBERS, hostvars) == {
-        "medium-a": PRIMARY_LABEL,
+        "qwen4-35b-a3b-ud-q6-k-xl": PRIMARY_LABEL,
         "small-c4-64k": PRIMARY_LABEL,
         "small": LEGACY_LABEL,
     }
@@ -46,7 +50,7 @@ def test_group_membership_does_not_change_the_label():
     hostvars = {"primary-gpu-fixture": {"llm_gpu_accelerator": PRIMARY_LABEL}}
     groups = {"llm_gpu_legacy_group": ["primary-gpu-fixture"]}
     assert _mapping(MEMBERS[:1], hostvars, groups) == {
-        "medium-a": PRIMARY_LABEL,
+        "qwen4-35b-a3b-ud-q6-k-xl": PRIMARY_LABEL,
         "small-c4-64k": PRIMARY_LABEL,
     }
 
@@ -54,6 +58,6 @@ def test_group_membership_does_not_change_the_label():
 def test_a_declared_value_passes_through_unchanged():
     hostvars = {"primary-gpu-fixture": {"llm_gpu_accelerator": "gpu-fixture-lane"}}
     assert _mapping(MEMBERS[:1], hostvars) == {
-        "medium-a": "gpu-fixture-lane",
+        "qwen4-35b-a3b-ud-q6-k-xl": "gpu-fixture-lane",
         "small-c4-64k": "gpu-fixture-lane",
     }

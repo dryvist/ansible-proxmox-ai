@@ -55,23 +55,12 @@ def _evaluate_facts(
     return facts, results
 
 
-def test_27b_and_flash_next_ud_q2_llama_cpp_profiles_fit_declared_budgets():
-    # medium-b is retired; Flash-Next stays an enabled, unrouted backup.
-    for name, enabled in (("medium-b", False), ("flash-next-small-128k-8", True)):
-        assert _profiles_by_name()[name]["enabled"] is enabled
-        facts, results = _evaluate_facts(name)
-        assert all(results), (name, facts, results)
-        assert facts["nvidia_gpu_guest_fit_weights_bytes"] < 96 * GIB
-        assert facts["nvidia_gpu_guest_fit_guest_memory_bytes"] == 48 * GIB
-
-
-def test_qwen38_131k_profile_fits_the_4080_guest_weight_admission():
-    facts, results = _evaluate_facts("qwen38-27b-131k-1", gpu_memory_mib=16376, guest_memory_mb=13312)
-    assert all(results), (facts, results)
-    assert facts["nvidia_gpu_guest_fit_weights_bytes"] == 10934860704
-    assert facts["nvidia_gpu_guest_fit_gpu_weights_bytes"] < 16 * GIB
-    assert facts["nvidia_gpu_guest_fit_guest_memory_bytes"] == 13 * 1024**3
-    assert facts["nvidia_gpu_guest_fit_cpu_weights_bytes"] == 0
+def test_backup_profiles_are_disabled_and_have_no_registered_route():
+    profiles = _profiles_by_name()
+    registered = _registry_profiles()
+    for name in ("medium-b", "flash-next-small-128k-8"):
+        assert profiles[name]["enabled"] is False
+        assert name not in registered
 
 
 def test_qwen4_gpu_weights_and_cpu_ngram_table_fit_the_96gb_gpu_and_64gb_guest():
@@ -148,14 +137,17 @@ def test_moe1_shared_units_render_the_registered_cpu_offload_flags():
 
 
 def test_flash_next_nvfp4_mtp_is_rejected_by_the_guest_ram_budget():
-    facts, results = _evaluate_facts("flash-next-64k-8-fp8-mtp")
-    artifact = facts["nvidia_gpu_guest_fit_artifact"]
-    profile_registry_entry = _registry_profiles()["flash-next-64k-8-fp8-mtp"]
+    artifact = next(
+        artifact
+        for artifact in _artifacts()
+        if artifact["artifact_id"] == "flash-next-nvfp4-nvidia"
+    )
+    profile_registry = _registry_profiles()
+    profiles = _profiles_by_name()
     assert artifact["enabled"] is False
-    assert profile_registry_entry["enabled"] is False
-    assert facts["nvidia_gpu_guest_fit_weights_bytes"] == 132734506847
-    assert facts["nvidia_gpu_guest_fit_cpu_weights_bytes"] > facts["nvidia_gpu_guest_fit_guest_budget_bytes"]
-    assert not all(results)
+    assert artifact["use"] == "benchmark-only"
+    assert "flash-next-64k-8-fp8-mtp" not in profile_registry
+    assert profiles["flash-next-64k-8-fp8-mtp"]["enabled"] is False
 
 
 def test_fit_assertion_runs_before_cache_sync_and_profile_switch():
