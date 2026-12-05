@@ -93,6 +93,19 @@ llm_router_d1_auto_reasoning_group: >-
      else (_llm_router_m_d1_rungs_by_class['local'] | select('equalto', 'medium') | first
         | default(_llm_router_m_d1_rungs_by_class['paid-zdr'] | last
         | default(llm_router_primary_model, true), true)) }}
+# Tiers of the registry's complexity router (llm-models.d/15-auto-router.yml).
+# SIMPLE and MEDIUM stay on the local initial group. COMPLEX and REASONING use
+# the first rendered subscription rung, which exists only on a node holding its
+# login; without one they keep the local choices above.
+llm_router_d1_auto_router_tiers:
+  SIMPLE: "{{ llm_router_d1_auto_initial_group }}"
+  MEDIUM: "{{ llm_router_d1_auto_initial_group }}"
+  COMPLEX: >-
+    {{ llm_router_external_subscription_rungs | first
+       | default(llm_router_d1_auto_complex_group, true) }}
+  REASONING: >-
+    {{ llm_router_external_subscription_rungs | first
+       | default(llm_router_d1_auto_reasoning_group, true) }}
 
 # ZDR entry points use the same class order, restricted to names backed by
 # positive ZDR evidence. This keeps a non-ZDR subscription (sub + retains)

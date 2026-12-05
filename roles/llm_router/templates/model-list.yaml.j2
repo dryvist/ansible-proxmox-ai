@@ -61,6 +61,27 @@
 {% endmacro %}
 model_list:
 {% include 'model-list-hermes-agents.yaml.j2' %}
+  # --- complexity router: picks a tier group per request, never answers ---
+{% for m in llm_router_auto_router_models %}
+  - model_name: {{ m.client_model_id }}
+    litellm_params:
+      model: {{ litellm_model(m) }}
+      tags: {{ deployment_tags(m) }}
+      complexity_router_config:
+        classifier_type: heuristic
+        tiers: {{ llm_router_d1_auto_router_tiers | to_json }}
+        default_model: {{ llm_router_d1_auto_initial_group | to_json }}
+        # Raises the tier when the caller's recent tool calls repeat or fail.
+        stall_escalation_enabled: true
+    model_info:
+      accelerator: {{ llm_router_cloud_accelerator }}
+      allow_fail_open: false
+      # A probe is a real completion on a tier group, which may be a subscription.
+      disable_background_health_check: true
+      mode: chat
+      max_input_tokens: {{ m.context_window }}
+      max_tokens: {{ m.max_output_tokens }}
+{% endfor %}
 
   # --- large tier: one deployment each, bearer-authed to llm-large ---
   # Exact tuned model names take precedence over the optional wildcard.
