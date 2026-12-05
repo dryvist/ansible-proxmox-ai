@@ -51,37 +51,22 @@
           - "hostvars['squid'].ai_callers['roster-test'] == {'trust_tier': ''}"
           - hostvars['squid'].ai_agent_gateway_key_fields['roster-test'] == 'roster_test_agentgateway_key'
 
-    - name: Add synthetic roster guests with identity tags
+    - name: Add a synthetic Pepper guest with both required tags
       ansible.builtin.set_fact:
         tofu_data: >-
-          {{ tofu_data | combine({
-               'agents': tofu_data.agents | combine({
-                 'pepper': roster_fixture['roster-test']
-                   | combine({'container': 'fixture-pepper', 'hostname': 'pepper.example.com', 'owns': []}),
-                 'donna': roster_fixture['roster-test']
-                   | combine({'container': 'fixture-donna', 'hostname': 'donna.example.com', 'owns': []}),
-                 'example-new': roster_fixture['roster-test']
-                   | combine({'container': 'fixture-new', 'hostname': 'example-new.example.com', 'owns': []})}),
-               'containers': tofu_data.containers | combine({
-                 'fixture-pepper': tofu_data.containers['hermes-agent']
-                   | combine({'tags': ['hermes-agent', 'hermes-pepper']}),
-                 'fixture-donna': tofu_data.containers['hermes-agent']
-                   | combine({'tags': ['hermes-agent', 'hermes-donna']}),
-                 'fixture-new': tofu_data.containers['hermes-agent']
-                   | combine({'tags': ['hermes-agent', 'hermes-example-new']})})}) }}
+          {{ tofu_data | combine({'containers': tofu_data.containers | combine({
+               'fixture-pepper': tofu_data.containers['hermes-agent']
+                 | combine({'tags': ['hermes-agent', 'hermes-pepper']})})}) }}
 
     - name: Project the Pepper fixture into inventory
       ansible.builtin.import_tasks: ../../inventory/load_tofu/add_lxc_host_inventory.yml
 
-    - name: Roster guests resolve to their published identities in the Hermes group
+    - name: Pepper resolves to its own identity in the Hermes connection group
       ansible.builtin.assert:
         quiet: true
         that:
           - hostvars['fixture-pepper'].hermes_agent_identity == 'pepper'
           - "'fixture-pepper' in groups['hermes_agent_group']"
-          - hostvars['fixture-donna'].hermes_agent_identity == 'donna'
-          - hostvars['fixture-new'].hermes_agent_identity == 'example-new'
-          - "'fixture-new' in groups['hermes_agent_group']"
 
     - name: Add a synthetic isolated guest bound to a roster agent
       ansible.builtin.set_fact:

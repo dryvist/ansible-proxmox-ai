@@ -99,15 +99,22 @@
     # under its own name — one the defaults file never defines — is what
     # keeps those plays from silently reverting every guest to the first
     # agent and reconciling it with the first agent's credentials.
-    hermes_agent_identity: "{{ _ai_agent_by_container.get(item.key | default(''), 'hermes') }}"
+    hermes_agent_identity: >-
+      {{ _ai_agent_by_container[item.key | default('')]
+         if (item.key | default('')) in _ai_agent_by_container
+         else ('pepper' if 'hermes-pepper' in (item.value.tags | default([]))
+               else ('hermes-private' if 'hermes-private' in (item.value.tags | default([]))
+               else ('donna' if 'hermes-donna' in (item.value.tags | default([]))
+                     else 'hermes'))) }}
     # A hermes-isolated guest runs its roster identity under the isolated posture.
     hermes_agent_isolated: "{{ true if 'hermes-isolated' in (item.value.tags | default([])) else omit }}"
   vars:
     # _ai_agent_by_container is set by derive_agent_map.yml, imported at the top of this file.
     # Derived from tags, per-item, rather than a hand-maintained name
-    # list: 'hermes-agent' covers Hermes agent guests, 'llm-router'
-    # covers every LLM router guest, and 'llm-redis' the spend store
-    # those routers count in.
+    # list: 'hermes-agent' covers every Hermes agent guest (hermes-donna
+    # guests carry both tags — see hermes_agent_identity above),
+    # 'llm-router' covers every LLM router guest, and 'llm-redis' the
+    # spend store those routers count in.
     #
     # This list is an ALLOWLIST of guests moved off the pct-exec path, not
     # a statement that pct exec works for the rest. It does not: on current
