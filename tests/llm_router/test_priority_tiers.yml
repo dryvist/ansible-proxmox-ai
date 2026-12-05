@@ -154,10 +154,15 @@
           {%- for d in _members -%}
           {%- set p = d.litellm_params -%}
           {%- set _sources = namespace(timeouts=[]) -%}
-          {%- for m in llm_router_capability_members -%}
-          {%- if m.route_group == d.model_name
+          {%- for m in (llm_router_capability_members
+                + (llm_router_direct_gpu_models | default([]))
+                + (llm_router_direct_local_gpu_models | default([]))
+                + (llm_router_direct_studio_models | default([]))) -%}
+          {%- if (m.route_group == d.model_name
+                or d.model_name in (m.direct_route_aliases | default([])))
                 and (m.litellm_model_name | default(m.provider ~ '/' ~ m.upstream_model_id)) == p.model
-                and (m.profile | default(none)) == d.get('model_info', {}).get('profile') -%}
+                and (m.profile | default(none))
+                    == d.get('model_info', {}).get('profile', m.profile | default(none)) -%}
           {%- set _source_timeout = ([m.request_timeout | int,
                 llm_router_local_request_timeout_seconds | int] | min)
                 if m.request_timeout is defined else llm_router_tier_2_timeout_seconds | int -%}
