@@ -1,5 +1,6 @@
 """Offline Pepper boundary regressions using the shipped inventory expressions."""
 import json
+import re
 
 import pytest
 import yaml
@@ -105,25 +106,56 @@ def test_pepper_cron_ownership_and_schedules_preserve_existing_identities():
     assert 'default(false)' in pepper[0]['enabled']
 
 
-def test_identity_mapping_and_conflicting_tag_rejection():
+def test_roster_identity_mapping_and_conflicting_tag_rejection():
     tasks = yaml.safe_load((ROOT / 'inventory/load_tofu/add_lxc_host_inventory.yml').read_text())
     mapping = next(t['ansible.builtin.add_host']['hermes_agent_identity'] for t in tasks
                    if 'ansible.builtin.add_host' in t)
-    guards = next(t['ansible.builtin.assert']['that'] for t in yaml.safe_load(
+    guard = next(t for t in yaml.safe_load(
         (ROOT / 'inventory/load_tofu/assert_hermes_identity.yml').read_text())
                   if t['name'] == 'Reject conflicting or unrecognized Hermes identity markers')
-    env = Environment(undefined=StrictUndefined)
-    env.filters.update(difference=lambda a, b: list(set(a) - set(b)),
-                       intersect=lambda a, b: list(set(a) & set(b)))
-    tags = ['hermes-agent', 'hermes-pepper']
-    context = dict(item={'key': 'fixture', 'value': {'tags': tags}},
-                   _ai_agent_by_container={})
-    assert env.from_string(mapping).render(context) == 'pepper'
-    for markers, valid in [(tags, True), (tags + ['hermes-donna'], False),
-                           (['hermes-pepper'], False), (['hermes-agent', 'hermes-unknown'], False)]:
-        context['identity_markers'] = markers
-        assert all(env.from_string('{{ ' + expr + ' }}').render(context) == 'True'
-                   for expr in guards) == valid
+    env = NativeEnvironment(undefined=StrictUndefined)
+    env.filters.update(
+        difference=lambda values, rejected: [value for value in values if value not in rejected],
+        intersect=lambda values, candidates: [value for value in values if value in candidates],
+        regex_replace=lambda value, pattern, replacement='': re.sub(pattern, replacement, str(value)),
+    )
+    env.tests['match'] = lambda value, pattern: re.match(pattern, str(value)) is not None
+    roster_fixture = {
+        'pepper': {'container': 'fixture-pepper'},
+        'donna': {'container': 'fixture-donna'},
+        'example-new': {'container': 'fixture-new'},
+        'hermes-private': {'container': 'fixture-private'},
+    }
+    agent_by_container = {
+        agent['container']: name for name, agent in roster_fixture.items()
+        if 'container' in agent
+    }
+
+    def guard_passes(container, tags):
+        context = dict(
+            item={'key': container, 'value': {'tags': tags}},
+            _ai_agent_by_container=agent_by_container,
+        )
+        for name, expression in guard.get('vars', {}).items():
+            context[name] = env.from_string(expression).render(context)
+        return all(bool(env.from_string('{{ ' + expression + ' }}').render(context))
+                   for expression in guard['ansible.builtin.assert']['that'])
+
+    for container, identity in agent_by_container.items():
+        context = dict(item={'key': container, 'value': {'tags': []}},
+                       _ai_agent_by_container=agent_by_container)
+        assert env.from_string(mapping).render(context) == identity
+
+    cases = [
+        ('fixture-pepper', ['hermes-agent', 'hermes-pepper'], True),
+        ('fixture-new', ['hermes-agent', 'hermes-example-new'], True),
+        ('fixture-private', ['hermes-agent', 'hermes-private'], True),
+        ('fixture-pepper', ['hermes-agent', 'hermes-pepper', 'hermes-donna'], False),
+        ('fixture-pepper', ['hermes-pepper'], False),
+        ('fixture-unknown', ['hermes-agent', 'hermes-unknown'], False),
+    ]
+    for container, markers, valid in cases:
+        assert guard_passes(container, markers) is valid
 
 
 def test_missing_youtrack_token_fails_the_converge_assertion():

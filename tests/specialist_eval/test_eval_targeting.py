@@ -36,10 +36,10 @@ PRODUCTION_HOSTS = [
 ]
 
 
-def groups_for(name: str, tags: list[str]) -> set[str]:
+def groups_for(name: str, tags: list[str], agent_by_container: dict | None = None) -> set[str]:
     variables = {
         "item": {"key": name, "value": {"tags": tags}},
-        "_ai_agent_by_container": {},
+        "_ai_agent_by_container": agent_by_container or {},
         "_llm_cpu_pool_tags": ["llm-cpu-pool"],
         "_llm_cpu_moe_tag": "llm-cpu-moe",
         "_llm_cpu_9b_tag": "llm-cpu-9b",
@@ -83,6 +83,12 @@ def test_production_host_never_joins_an_evaluation_group(name: str, tags: list[s
 
 def test_inventory_maps_each_evaluation_tag_to_exactly_one_group() -> None:
     assert groups_for("one-eval-fixture", ["sim-eval"]) & EVAL_GROUPS == {"sim_eval_group"}
+
+
+def test_roster_agent_joins_the_hermes_group_without_a_named_tag() -> None:
+    groups = groups_for("fixture-new", [], {"fixture-new": "example-new"})
+
+    assert "hermes_agent_group" in groups
 
 
 def _playbook_text(path: str) -> str:
