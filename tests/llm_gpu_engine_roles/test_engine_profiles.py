@@ -210,7 +210,13 @@ def test_named_profiles_carry_the_serving_contract():
     assert {
         name for name, profile in profiles.items() if profile.get("enabled", True)
     } <= set(_registry_profiles())
-    assert all(profile["enabled"] is True for name, profile in profiles.items() if not name.startswith("flash-next-"))
+    # The Qwen3.8-27B profiles are retired; Flash-Next profiles are unrouted backups.
+    retired = {"medium-a", "medium-b", "16gb"}
+    assert all(
+        profile["enabled"] is (name not in retired)
+        for name, profile in profiles.items()
+        if not name.startswith("flash-next-")
+    )
     assert all("artifact_id" not in profile and "quant" not in profile for profile in profiles.values())
     assert all("model_id" not in profile and "served_model_name" not in profile for profile in profiles.values())
     assert [profiles[name]["max_num_seqs"] for name in ("medium-a", "medium-b", "16gb", "max")] == [8, 8, 1, 1]

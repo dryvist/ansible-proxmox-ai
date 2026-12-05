@@ -56,8 +56,9 @@ def _evaluate_facts(
 
 
 def test_27b_and_flash_next_ud_q2_llama_cpp_profiles_fit_declared_budgets():
-    for name in ("medium-b", "flash-next-small-128k-8"):
-        assert _profiles_by_name()[name]["enabled"] is True
+    # medium-b is retired; Flash-Next stays an enabled, unrouted backup.
+    for name, enabled in (("medium-b", False), ("flash-next-small-128k-8", True)):
+        assert _profiles_by_name()[name]["enabled"] is enabled
         facts, results = _evaluate_facts(name)
         assert all(results), (name, facts, results)
         assert facts["nvidia_gpu_guest_fit_weights_bytes"] < 96 * GIB
