@@ -59,16 +59,18 @@ def test_chat_call_to_a_review_role_gets_thinking_off_at_top_level(handler, alia
 
 
 @pytest.mark.parametrize("alias", KEYS)
-def test_chat_call_to_the_medium_capability_gets_thinking_off_at_top_level(handler, alias):
-    out = call(handler, alias, {"model": "medium", "messages": []})
-    assert out == {"model": "medium", "messages": [], "chat_template_kwargs": THINKING_OFF}
+@pytest.mark.parametrize("model", ["medium", "standard", "critical"])
+def test_chat_call_to_a_medium_capability_alias_gets_thinking_off_at_top_level(handler, alias, model):
+    out = call(handler, alias, {"model": model, "messages": []})
+    assert out == {"model": model, "messages": [], "chat_template_kwargs": THINKING_OFF}
 
 
 @pytest.mark.parametrize("alias", KEYS)
 @pytest.mark.parametrize("enabled", [True, False])
-def test_client_choice_in_extra_body_is_kept_and_not_duplicated(handler, alias, enabled):
+@pytest.mark.parametrize("model", [LOCAL, "standard", "critical"])
+def test_client_choice_in_extra_body_is_kept_and_not_duplicated(handler, alias, enabled, model):
     extra = {"chat_template_kwargs": {"enable_thinking": enabled}}
-    out = call(handler, alias, {"model": LOCAL, "extra_body": copy.deepcopy(extra)})
+    out = call(handler, alias, {"model": model, "extra_body": copy.deepcopy(extra)})
     assert out["extra_body"] == extra
     assert "chat_template_kwargs" not in out
 

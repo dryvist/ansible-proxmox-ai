@@ -5,7 +5,7 @@ import logging
 from litellm.integrations.custom_logger import CustomLogger
 
 _CI_KEY_ALIASES = frozenset({"github-actions", "github-actions-oss", "github-actions-oss-interim"})
-_THINKING_OFF_MODELS = frozenset({"medium", "review-local", "review-private", "review-oss"})
+_THINKING_OFF_MODELS = frozenset({"medium", "standard", "critical", "review-local", "review-private", "review-oss"})
 _SERVED_CALL_TYPES = frozenset(
     {
         "completion",
