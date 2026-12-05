@@ -17,17 +17,13 @@
   loop_control:
     label: "{{ item.key }}"
   vars:
-    _eval_guard_forbidden_tags:
-      - managed-secrets
-      - clickhouse
-      - ai-proxied
-      - dify
-      - langflow
-      - next-ai-drawio
-      - sim
-      - llm-gpu-classify
-      - hermes-agent
-      - hermes-donna
+    # The fixed production tags plus one Hermes identity tag per roster agent with a guest.
+    _eval_guard_forbidden_tags: >-
+      {{ ['managed-secrets', 'clickhouse', 'ai-proxied', 'dify', 'langflow', 'next-ai-drawio', 'sim',
+          'llm-gpu-classify', 'hermes-agent']
+         + ((tofu_data | default({})).agents | default({}) | dict2items
+            | selectattr('value.container', 'defined') | map(attribute='key')
+            | map('regex_replace', '^(?!hermes-)', 'hermes-') | list) }}
   when:
     - tofu_data.containers is defined
     - tofu_data.containers | length > 0

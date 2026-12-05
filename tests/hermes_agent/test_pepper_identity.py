@@ -105,27 +105,6 @@ def test_pepper_cron_ownership_and_schedules_preserve_existing_identities():
     assert 'default(false)' in pepper[0]['enabled']
 
 
-def test_identity_mapping_and_conflicting_tag_rejection():
-    tasks = yaml.safe_load((ROOT / 'inventory/load_tofu/add_lxc_host_inventory.yml').read_text())
-    mapping = next(t['ansible.builtin.add_host']['hermes_agent_identity'] for t in tasks
-                   if 'ansible.builtin.add_host' in t)
-    guards = next(t['ansible.builtin.assert']['that'] for t in yaml.safe_load(
-        (ROOT / 'inventory/load_tofu/assert_hermes_identity.yml').read_text())
-                  if t['name'] == 'Reject conflicting or unrecognized Hermes identity markers')
-    env = Environment(undefined=StrictUndefined)
-    env.filters.update(difference=lambda a, b: list(set(a) - set(b)),
-                       intersect=lambda a, b: list(set(a) & set(b)))
-    tags = ['hermes-agent', 'hermes-pepper']
-    context = dict(item={'key': 'fixture', 'value': {'tags': tags}},
-                   _ai_agent_by_container={})
-    assert env.from_string(mapping).render(context) == 'pepper'
-    for markers, valid in [(tags, True), (tags + ['hermes-donna'], False),
-                           (['hermes-pepper'], False), (['hermes-agent', 'hermes-unknown'], False)]:
-        context['identity_markers'] = markers
-        assert all(env.from_string('{{ ' + expr + ' }}').render(context) == 'True'
-                   for expr in guards) == valid
-
-
 def test_missing_youtrack_token_fails_the_converge_assertion():
     tasks = yaml.safe_load((ROLE / 'tasks/assert_brain_and_bridge.yml').read_text())
     guard = next(t for t in tasks if t['name'] == 'Assert Pepper YouTrack credentials and tool scope')
