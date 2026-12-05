@@ -122,13 +122,15 @@ llm_profiles: # noqa var-naming[no-role-prefix]
     # Follow the shared catalog's per-slot cap across 16 slots.
     max_model_len: 1048576
     max_num_seqs: 16
-    # Unified KV pool: (95e9 - 30,450,999,392 GPU-resident weight bytes - 4e9
-    # compute reserve) / 10,880 bytes per q8_0 token, rounded down to 1,024.
-    kv_total_tokens: 5564416
+    # Unified KV pool measured on the 96 GB card: each pool token costs about
+    # 44,200 GPU bytes across the main and MTP draft contexts (q8_0 KV, the
+    # sparse-attention indexer cache and the prompt compute buffers), so
+    # 1,523,712 tokens leave about 2 GiB of the card free.
+    kv_total_tokens: 1523712
     flash_attention: true
     gpu_layers: 99
     kv_cache_dtype: q8_0
-    llamacpp_cache_ram_mib: 16384
+    llamacpp_cache_ram_mib: 8192
     extra_args:
       - --load-mode
       - none

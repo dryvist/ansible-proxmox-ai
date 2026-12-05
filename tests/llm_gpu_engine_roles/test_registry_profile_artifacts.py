@@ -155,11 +155,11 @@ def test_qwen4_medium_profile_uses_no_mmap_for_the_cpu_ram_ngram_table():
     assert profile["engine"] == "llama_cpp"
     assert profile["max_model_len"] == catalog_model["context_window"]
     assert profile["max_num_seqs"] == catalog_model["max_parallel_requests"]
-    assert profile["kv_total_tokens"] == 5564416
+    assert profile["kv_total_tokens"] == 1523712
     assert profile["flash_attention"] is True
     assert profile["gpu_layers"] == 99
     assert profile["kv_cache_dtype"] == "q8_0"
-    assert profile["llamacpp_cache_ram_mib"] == 16384
+    assert profile["llamacpp_cache_ram_mib"] == 8192
     assert profile["extra_args"] == [
         "--load-mode",
         "none",
