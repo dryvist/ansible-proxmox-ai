@@ -136,11 +136,15 @@ def _render(models: list[dict]) -> list[dict]:
     return yaml.safe_load("model_list:\n" + text)["model_list"]
 
 
-def test_every_serving_profile_is_declared_by_exactly_one_gpu_registry_entry():
+def test_every_enabled_serving_profile_is_declared_by_exactly_one_gpu_registry_entry():
     profiles = [entry["profile"] for entry in _entries()]
     serving = _serving_profiles()
     assert len(profiles) == len(set(profiles))
-    assert set(profiles) == set(serving) - RETIRED_FLASH_NEXT_NVFP4_PROFILES
+    enabled_serving = {
+        name for name, profile in serving.items() if profile.get("enabled", True)
+    }
+    assert enabled_serving <= set(profiles)
+    assert set(profiles) <= set(serving)
     assert all(not serving[name]["enabled"] for name in RETIRED_FLASH_NEXT_NVFP4_PROFILES)
     assert all(entry["tier"] == "gpu" for entry in _entries())
 

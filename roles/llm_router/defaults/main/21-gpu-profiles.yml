@@ -70,7 +70,8 @@ llm_router_gpu_profile_accelerators: >-
   {{ ns.out }}
 llm_router_vllm_medium_registry_entry: >-
   {{ llm_router_model_registry | selectattr('tier', 'equalto', 'gpu')
-     | selectattr('profile', 'equalto', 'medium-a') | first }}
+     | selectattr('route_group', 'defined')
+     | selectattr('route_group', 'equalto', 'medium') | first }}
 llm_router_vllm_medium_model: "{{ llm_router_vllm_medium_registry_entry.client_model_id }}"
 llm_router_vllm_medium_route_alias: >-
   {{ llm_router_vllm_medium_registry_entry.route_group }}
@@ -102,7 +103,7 @@ llm_router_gpu_small_model: >-
   {{ (llm_router_gpu_models | selectattr('route_group', 'equalto', 'small')
       | sort(attribute='order') | map(attribute='route_group') | first)
      | default(llm_router_routine_model) }}
-llm_router_gpu_medium_a_model: "{{ llm_router_gpu_model_aliases_by_profile.get('medium-a', llm_router_primary_model) }}"
+llm_router_gpu_medium_model: "{{ llm_router_primary_model }}"
 llm_router_gpu_medium_b_model: "{{ llm_router_gpu_model_aliases_by_profile.get('medium-b', llm_router_small_model) }}"
 # The complexity router targets tagged physical deployments. Stable aliases are
 # for callers that select a profile directly; LiteLLM's auto-router needs each
@@ -110,4 +111,4 @@ llm_router_gpu_medium_b_model: "{{ llm_router_gpu_model_aliases_by_profile.get('
 llm_router_hermes_gpu_fast_target: >-
   {{ llm_router_gpu_small_model }}
 llm_router_hermes_gpu_medium_target: >-
-  {{ llm_router_gpu_model_aliases_by_profile.get('medium-a', llm_router_primary_model) }}
+  {{ llm_router_gpu_medium_model }}
