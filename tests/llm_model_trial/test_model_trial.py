@@ -73,13 +73,13 @@ def test_engine_rule_table_is_fact_keyed_and_contains_no_model_ids() -> None:
 
 
 def test_nvidia_modelopt_fixture_selects_vllm_with_mtp() -> None:
-    selected = select(fixture("nvidia-qwen38.json"))
+    selected = select(fixture("nvidia-modelopt-nvfp4.json"))
     assert selected["rule_version"] == 1
     assert selected["engine"] == "vllm"
     assert selected["quantization"] == "modelopt_nvfp4"
     assert selected["architecture"] == "qwen3_5"
     assert selected["mtp_head"] is True
-    assert selected["resolved_sha"] == "482ca0f3832238542f8f5295dde86b5f22711d80"
+    assert selected["resolved_sha"] == "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     assert selected["release_date"] == "2026-10-01"
     assert selected["upstream_id"] == "example/base"
     assert [item["path"] for item in selected["weight_files"]] == [
@@ -91,7 +91,7 @@ def test_nvidia_modelopt_fixture_selects_vllm_with_mtp() -> None:
 
 
 def test_unsloth_gguf_fixture_selects_llama_cpp_and_matching_mtp() -> None:
-    selected = select(fixture("unsloth-qwen38-gguf.json"))
+    selected = select(fixture("unsloth-mtp-gguf.json"))
     assert selected["engine"] == "llama_cpp"
     assert selected["format"] == "gguf"
     assert selected["quantization"] == "UD-IQ3_XXS"
@@ -105,7 +105,7 @@ def test_unsloth_gguf_fixture_selects_llama_cpp_and_matching_mtp() -> None:
 
 @pytest.mark.parametrize("mtp_head", [True, False])
 def test_qwen4_moe_routes_to_llama_cpp_with_or_without_mtp(mtp_head: bool) -> None:
-    data = fixture("unsloth-qwen38-gguf.json")
+    data = fixture("unsloth-mtp-gguf.json")
     data["info"]["gguf"]["architecture"] = "qwen4_moe"
     if not mtp_head:
         data["tree"] = [item for item in data["tree"] if not item["path"].startswith("MTP/")]
@@ -118,7 +118,7 @@ def test_qwen4_moe_routes_to_llama_cpp_with_or_without_mtp(mtp_head: bool) -> No
 
 
 def test_incomplete_gguf_shards_are_rejected() -> None:
-    data = fixture("unsloth-qwen38-gguf.json")
+    data = fixture("unsloth-mtp-gguf.json")
     data["tree"] = [item for item in data["tree"]
                     if item["path"] != "UD-IQ3_XXS/model-00003-of-00003.gguf"]
     with pytest.raises(ValueError, match="no complete GGUF quantization"):
@@ -127,21 +127,21 @@ def test_incomplete_gguf_shards_are_rejected() -> None:
 
 @pytest.mark.parametrize(("likes", "downloads"), [(100, 9999), (99, 10000), (99, 9999)])
 def test_untrusted_repo_requires_both_popularity_thresholds(likes: int, downloads: int) -> None:
-    data = fixture("nvidia-qwen38.json")
+    data = fixture("nvidia-modelopt-nvfp4.json")
     data["info"].update(author="unlisted", likes=likes, downloads=downloads)
     with pytest.raises(ValueError, match="allowlist or popularity threshold"):
         select(data)
 
 
 def test_unlisted_author_at_both_popularity_thresholds_is_admitted() -> None:
-    data = fixture("nvidia-qwen38.json")
+    data = fixture("nvidia-modelopt-nvfp4.json")
     data["info"].update(author="community", likes=100, downloads=10000)
     assert select(data)["engine"] == "vllm"
 
 
 def test_context_above_card_and_config_maximum_is_rejected() -> None:
     with pytest.raises(ValueError, match="exceeds the validated maximum"):
-        select(fixture("nvidia-qwen38.json"), requested_context=262145)
+        select(fixture("nvidia-modelopt-nvfp4.json"), requested_context=262145)
 
 
 def test_trial_unit_template_renders_vllm_mtp_and_llama_cpp() -> None:

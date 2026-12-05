@@ -85,12 +85,22 @@ def _exec_start(unit: str) -> str:
     return " ".join(start.replace("\\\n", " ").split())
 
 
-def test_every_gguf_profile_renders_a_llama_server_command_from_profile_and_registry_fields():
-    assert set(_llama_profiles()) == {
-        "small", "medium-b", "16gb", "max", "glm-flash",
+def test_every_registered_gguf_profile_renders_a_llama_server_command_from_profile_and_registry_fields():
+    profiles = _llama_profiles()
+    assert set(profiles) == {
+        "small", "max", "glm-flash",
         "flash-next-gguf", "flash-next-gguf-262k-1", "flash-next-gguf-262k-2",
     }
-    for name, profile in _llama_profiles().items():
+    registry_profiles = {
+        entry["profile"]
+        for path in REGISTRY_FILES
+        for key, values in yaml.safe_load(path.read_text(encoding="utf-8")).items()
+        if key.startswith("_llm_registry_gpu")
+        for entry in values
+    } & set(profiles)
+    assert registry_profiles == {"small", "max", "glm-flash"}
+    for name in registry_profiles:
+        profile = profiles[name]
         unit = _render(name, profile)
         exec_start = _exec_start(unit)
         registry = _registry(name)
@@ -118,50 +128,71 @@ def test_every_gguf_profile_renders_a_llama_server_command_from_profile_and_regi
 
 
 def test_total_context_is_per_agent_context_times_parallel_slots():
+    registry_profiles = {"small", "max", "glm-flash"}
     contexts = {
         name: int(_exec_start(_render(name, profile)).split("--ctx-size ")[1].split()[0])
         for name, profile in _llama_profiles().items()
+        if name in registry_profiles
     }
     expected = {
         name: profile["max_model_len"] * profile["max_num_seqs"] for name, profile in _llama_profiles().items()
+        if name in registry_profiles
     }
     assert contexts == expected
-    assert contexts["medium-b"] == 8 * _profiles()["medium-b"]["max_model_len"]
-    assert contexts["16gb"] == 32768
+    assert contexts["small"] == 32768
+    assert contexts["max"] == 131072
 
 
 def test_optional_profile_fields_become_flags():
-    profile = {**_llama_profiles()["medium-b"], "kv_cache_dtype": "q8_0", "reasoning_format": "none"}
-    exec_start = _exec_start(_render("medium-b", profile))
+    profile = {**_llama_profiles()["small"], "kv_cache_dtype": "q8_0", "reasoning_format": "none"}
+    exec_start = _exec_start(_render("small", profile))
     assert "--cache-type-k q8_0 --cache-type-v q8_0" in exec_start
     assert "--reasoning-format none" in exec_start
     assert "--flash-attn on" in exec_start
-    off = _exec_start(_render("medium-b", {**profile, "flash_attention": False}))
+    off = _exec_start(_render("small", {**profile, "flash_attention": False}))
     assert "--flash-attn" not in off
     extra = _exec_start(_render("max", _llama_profiles()["max"]))
     assert "-lm mmap -lzm on" in extra
 
 
-def test_flash_next_gguf_uses_the_pinned_mtp_head_within_native_context():
+def test_flash_next_backup_keeps_its_artifact_metadata_without_a_serving_route():
     profiles = _llama_profiles()
-    speculative = _exec_start(_render("flash-next-gguf", profiles["flash-next-gguf"]))
-    artifact = _registry("flash-next-gguf")["artifact"]
-    draft_path = f"/cache/models/{artifact['hf_repo']}/{artifact['gguf_draft_file']}"
-    assert f"--model-draft {draft_path}" in speculative
-    assert "--spec-type draft-mtp --spec-draft-n-max 2" in speculative
-    assert "--metrics" in speculative
-    assert "--perf" in speculative
-    for name in ("flash-next-gguf-262k-1", "flash-next-gguf-262k-2"):
-        profile = profiles[name]
-        command = _exec_start(_render(name, profile))
-        assert profile["max_model_len"] == 200000
-        assert "--rope-scaling" not in command
-        assert "--model-draft" not in command
+    artifact = next(
+        artifact
+        for artifact in _artifacts()
+        if artifact["artifact_id"] == "flash-next-unsloth-gguf"
+    )
+    entries = [
+        entry
+        for path in REGISTRY_FILES
+        for key, values in yaml.safe_load(path.read_text(encoding="utf-8")).items()
+        if key.startswith("_llm_registry_gpu")
+        for entry in values
+    ]
+
+    assert profiles["flash-next-gguf"]["enabled"] is False
+    assert artifact["format"] == "GGUF"
+    assert artifact["gguf_draft_file"].endswith(".gguf")
+    assert artifact["use"] == "benchmark-only"
+    assert "serving_profile" not in artifact
+    assert all(entry["profile"] != "flash-next-gguf" for entry in entries)
 
 
 def test_each_served_gguf_artifact_names_one_literal_file_its_selector_downloads():
-    for name in _llama_profiles():
-        artifact = _registry(name)["artifact"]
+    registry_profiles = {
+        entry["profile"]
+        for path in REGISTRY_FILES
+        for key, values in yaml.safe_load(path.read_text(encoding="utf-8")).items()
+        if key.startswith("_llm_registry_gpu")
+        for entry in values
+    }
+    for name, profile in _llama_profiles().items():
+        if not profile["enabled"] or name not in registry_profiles:
+            continue
+        registry = _registry(name)
+        if not registry["enabled"] or not registry["servable"]:
+            continue
+        artifact = registry["artifact"]
         assert artifact["format"] == "GGUF"
         assert "llama_cpp" in artifact["engines"]
         assert artifact["use"] == "serving"
@@ -172,9 +203,13 @@ def test_each_served_gguf_artifact_names_one_literal_file_its_selector_downloads
 
 
 def test_registry_entries_stay_inactive_while_every_profile_is_selectable():
-    # medium-b and 16gb are the retired Qwen3.8-27B profiles.
-    retired = {"medium-b", "16gb"}
-    assert all(profile["enabled"] is (name not in retired) for name, profile in _profiles().items())
+    profiles = _profiles()
+    assert {"small", "max", "glm-flash"} <= set(profiles)
+    assert all(
+        profile["enabled"] is False
+        for name, profile in profiles.items()
+        if name.startswith("flash-next-")
+    )
     entries = [
         entry
         for path in REGISTRY_FILES
@@ -187,13 +222,14 @@ def test_registry_entries_stay_inactive_while_every_profile_is_selectable():
             assert entry["enabled"] is True
             assert entry["servable"] is True
             continue
-        assert entry["enabled"] is (
-            entry["profile"] in {"nemotron-bolt-64k-16", "nemotron-bolt-256k-24"}
-        )
-        assert entry["servable"] is False
         if entry["profile"].startswith("nemotron-bolt-"):
+            assert entry["enabled"] is True
+            assert entry["servable"] is False
             assert entry["catalog_profile"] == entry["profile"]
             assert entry["lifecycle"] == "current"
+            continue
+        assert entry["enabled"] is False
+        assert entry["servable"] is False
 
 
 def test_role_validation_requires_a_literal_gguf_file_for_llama_cpp_profiles():

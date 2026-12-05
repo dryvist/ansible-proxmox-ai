@@ -23,17 +23,13 @@ def test_vllm_profiles_render_optional_runtime_flags():
             assert "--no-enable-flashinfer-autotune" in exec_start
 
 
-def test_high_concurrency_qwen_profile_renders_capacity_arguments():
-    profile = _profiles()["qwen38-96k-11-fp8-mtp"]
-    exec_start = _exec_start(_render("qwen38-96k-11-fp8-mtp", profile))
+def test_qwen36_vllm_profile_renders_capacity_arguments():
+    profile = _profiles()["qwen36-35b-a3b"]
+    exec_start = _exec_start(_render("qwen36-35b-a3b", profile))
 
     assert "--scheduling-policy priority" in exec_start
-    assert "--max-model-len 98304" in exec_start
-    assert "--max-num-seqs 16" in exec_start
-    assert "--max-num-batched-tokens 8192" in exec_start
-    assert "--enable-chunked-prefill" in exec_start
-    assert "--gpu-memory-utilization 0.75" in exec_start
-    assert "--kv-cache-dtype fp8" in exec_start
-    assert "--quantization modelopt" in exec_start
-    rendered = json.loads(exec_start.split("--speculative-config '", 1)[1].split("'", 1)[0])
-    assert rendered == {"method": "mtp", "num_speculative_tokens": 3}
+    assert "--max-model-len 32768" in exec_start
+    assert "--max-num-seqs 4" in exec_start
+    assert "--gpu-memory-utilization 0.85" in exec_start
+    assert "--kv-cache-dtype auto" in exec_start
+    assert "--quantization" not in exec_start
