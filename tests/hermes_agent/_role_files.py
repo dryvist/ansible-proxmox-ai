@@ -265,37 +265,6 @@ def role_tasks(role_root: Path, entry: str = "main.yml") -> list:
     return flat
 
 
-def role_tasks_with_sources(role_root: Path, entry: str = "main.yml") -> list[tuple[dict, str]]:
-    """Resolve a role task entry like :func:`role_tasks`, retaining each task's file.
-
-    Keep ``role_tasks`` as the canonical flat task sequence and assert this
-    source-aware walk produces the same sequence. Compatibility checks that
-    need to identify a failing imported task can then report its owning YAML
-    file without silently diverging from the existing helper's import order.
-    """
-    sourced: list[tuple[dict, str]] = []
-
-    def walk(filename: str) -> None:
-        raw = yaml.safe_load((role_root / "tasks" / filename).read_text()) or []
-        for item in raw:
-            target = None
-            for key in _INCLUDE_KEYS:
-                include_target = include_file(item, key)
-                if isinstance(include_target, str) and include_target.endswith(".yml"):
-                    target = include_target
-                    break
-            if target:
-                walk(target)
-            else:
-                sourced.append((item, filename))
-
-    walk(entry)
-    assert [task for task, _ in sourced] == role_tasks(role_root, entry), (
-        f"{entry}: source-aware task walk differs from role_tasks()"
-    )
-    return sourced
-
-
 def _split_top_level_items(text: str) -> list[str]:
     """Split a tasks-file's raw text into one chunk per top-level `- name:`
     list item (plus its own trailing comments/blank lines), preserving exact

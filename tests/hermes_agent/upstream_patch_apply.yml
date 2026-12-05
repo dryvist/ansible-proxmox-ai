@@ -1,0 +1,36 @@
+---
+# Applies the role's pinned-source patches, unchanged, to an upstream Hermes
+# Agent checkout of the pinned tag. CI runs it twice: the first run must pass
+# every preflight, patch and verify task; the second must report changed=0.
+# The restart handler is notified but skips: it needs facts only finalize.yml
+# sets.
+#
+# Run locally against a disposable copy of the checkout:
+#   ansible-playbook tests/hermes_agent/upstream_patch_apply.yml \
+#     -i inventory/hosts.yml -i tests/hermes_agent/upstream_patch_inventory.yml \
+#     -e hermes_agent_install_dir=<checkout> -e hermes_agent_venv=<checkout>/.no-venv
+
+- name: Apply the role's pinned patches to an upstream checkout
+  hosts: hermes_agent_group
+  gather_facts: false
+  pre_tasks:
+    - name: Read the checkout's exact tag
+      ansible.builtin.command:
+        argv: [git, -C, "{{ hermes_agent_install_dir }}", describe, --tags, --exact-match]
+      register: upstream_patch_apply_tag
+      changed_when: false
+
+    - name: Refuse a checkout that is not the pinned release
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - upstream_patch_apply_tag.stdout == 'v' ~ hermes_agent_version
+        fail_msg: >-
+          The checkout is {{ upstream_patch_apply_tag.stdout }}, but the role pins
+          v{{ hermes_agent_version }}.
+
+  tasks:
+    - name: Apply the pinned-source patches
+      ansible.builtin.import_role:
+        name: hermes_agent
+        tasks_from: pinned_patches.yml

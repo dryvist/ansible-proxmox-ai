@@ -53,23 +53,16 @@ def _replace_task(name: str) -> dict[str, str]:
     return _task(name)["ansible.builtin.replace"]
 
 
-def _apply_runtime_patch(
-    name: str,
-    source: str,
-    *,
-    allow_already_upstream: bool = False,
-    rendered_replacement: str | None = None,
-    return_count: bool = False,
-) -> str | tuple[str, int]:
+def _apply_runtime_patch(name: str, source: str) -> str:
     config = _replace_task(name)
-    replacement = config["replace"] if rendered_replacement is None else rendered_replacement
-    patched, count = re.subn(config["regexp"], replacement, source, flags=re.MULTILINE)
-    if allow_already_upstream:
-        # Ansible's replace rewrites every match, so a real upstream file needs at least one.
-        assert count >= 1 or replacement in source, f"{name}: expected a replacement, found {count}"
-    else:
-        assert count == 1, f"{name}: expected one replacement, found {count}"
-    return (patched, count) if return_count else patched
+    patched, count = re.subn(
+        config["regexp"],
+        config["replace"],
+        source,
+        flags=re.MULTILINE,
+    )
+    assert count == 1, f"{name}: expected one replacement, found {count}"
+    return patched
 
 
 def _apply_rendered_runtime_patch(name: str, source: str) -> str:

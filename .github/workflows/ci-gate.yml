@@ -279,10 +279,24 @@ jobs:
           VERSION="$(python -c "import yaml; from pathlib import Path; print(yaml.safe_load(Path('roles/hermes_agent/defaults/main/10-installer-and-bundles.yml').read_text())['hermes_agent_version'])")"
           git clone --depth 1 --branch "v$VERSION" https://github.com/NousResearch/hermes-agent "$RUNNER_TEMP/hermes-agent"
 
-      - name: Verify role patches apply to the pinned upstream release
+      - name: Apply the role's patches to the pinned upstream release
         env:
-          HERMES_UPSTREAM_SRC: ${{ runner.temp }}/hermes-agent
-        run: python -m pytest tests/hermes_agent/test_patches_apply_to_pinned_upstream.py -q
+          ANSIBLE_INVENTORY: inventory/hosts.yml,tests/hermes_agent/upstream_patch_inventory.yml
+          UPSTREAM: ${{ runner.temp }}/hermes-agent
+        run: >-
+          ansible-playbook tests/hermes_agent/upstream_patch_apply.yml
+          -e hermes_agent_install_dir="$UPSTREAM" -e hermes_agent_venv="$UPSTREAM/.no-venv"
+
+      # The patches are idempotent: a second run must succeed and change nothing.
+      - name: Apply the patches again and require no change
+        env:
+          ANSIBLE_INVENTORY: inventory/hosts.yml,tests/hermes_agent/upstream_patch_inventory.yml
+          UPSTREAM: ${{ runner.temp }}/hermes-agent
+        run: >-
+          ansible-playbook tests/hermes_agent/upstream_patch_apply.yml
+          -e hermes_agent_install_dir="$UPSTREAM" -e hermes_agent_venv="$UPSTREAM/.no-venv"
+          | tee "$RUNNER_TEMP/upstream-idempotence.log"
+          && grep -Eq 'changed=0 +unreachable=0 +failed=0 ' "$RUNNER_TEMP/upstream-idempotence.log"
 
   # Pushes run full contract validation; pull requests use focused selection.
   data-contract:
