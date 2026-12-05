@@ -59,7 +59,7 @@ def llm_lane_contract() -> dict[str, list[str]]:
             f"expected string lists for vocabulary and pending. {INSTALL_HINT}",
             pytrace=False,
         )
-    return lanes
+        return lanes
 
 
 @pytest.fixture(scope="session")
