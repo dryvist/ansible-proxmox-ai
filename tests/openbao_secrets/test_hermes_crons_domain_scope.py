@@ -18,7 +18,11 @@ ROSTER = yaml.safe_load((DIRECTORY / "11-roster-domains.yml").read_text(encoding
 IDENTITIES = yaml.safe_load((DIRECTORY / "10-domains-identities.yml").read_text(encoding="utf-8"))
 FLEET = yaml.safe_load((DIRECTORY / "10-domains.yml").read_text(encoding="utf-8"))
 SEED = yaml.safe_load((DIRECTORY / "00-seed-vars.yml").read_text(encoding="utf-8"))
-AGENTS = {"hermes-x": {"container": "hermes-x", "owns": []}, "mcp-owner": {"owns": ["github"]}}
+AGENTS = {
+    "hermes-x": {"container": "hermes-x", "owns": []},
+    "pepper": {"container": "pepper", "owns": []},
+    "mcp-owner": {"owns": ["github"]},
+}
 HERMES = "hermes_agent_group"
 NOT_READ_BY_CRONS = [
     "apps", "ai-public", "ai-runner", "clickhouse", "clickhouse-wall", "llm-router-agent-keys",
@@ -38,7 +42,7 @@ def _render(name, context):
     return _env().from_string(ROSTER[name]).render(context)
 
 
-def _domains(play, run_tags, skip_tags=(), pepper_selected=False):
+def _domains(play, run_tags, skip_tags=()):
     """Play is a list of (host, hermes identity or None, group). Returns the domain names."""
     hostvars = {host: ({"hermes_agent_identity": identity} if identity else {})
                 for host, identity, _ in play}
@@ -50,8 +54,6 @@ def _domains(play, run_tags, skip_tags=(), pepper_selected=False):
                                          + IDENTITIES["_openbao_secrets_static_domains_identities"]),
         openbao_app_agent_tier_reader_domains=IDENTITIES["openbao_app_agent_tier_reader_domains"],
         openbao_agent_tier_mount=SEED["openbao_agent_tier_mount"],
-        openbao_secrets_pepper_paths=[],
-        hermes_agent_pepper_runtime_selected=pepper_selected,
         ai_agents=AGENTS, ai_agent_owner={"github": "mcp-owner"},
         ai_agent_gateway_key_fields={
             name: f"{name.replace('-', '_')}_agentgateway_key" for name in AGENTS
@@ -87,8 +89,8 @@ def test_crons_only_run_keeps_each_host_identity_domain_and_local_llm(play, kept
     assert not set(NOT_READ_BY_CRONS) & set(domains)
 
 
-def test_crons_only_run_keeps_the_pepper_domain_only_when_its_runtime_is_selected():
-    assert set(_domains([_hermes("pepper")], CRONS, pepper_selected=True)) == {"pepper", "local-llm"}
+def test_crons_only_run_keeps_the_pepper_roster_identity_domain():
+    assert set(_domains([_hermes("pepper")], CRONS)) == {"pepper", "local-llm"}
 
 
 def test_profiles_env_run_keeps_apps_local_llm_and_each_host_identity_domain():
