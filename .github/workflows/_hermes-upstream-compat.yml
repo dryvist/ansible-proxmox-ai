@@ -1,0 +1,88 @@
+---
+# Applies the role's Hermes source patches, unchanged, to the pinned upstream
+# release: on a pull request that changes the pin, a patch or the Hermes
+# tests, and on every pull request to main.
+
+name: Hermes Upstream Patch Compatibility
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  select:
+    name: Select
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      hermes: ${{ steps.filter.outputs.hermes }}
+    steps:
+      - name: Detect Hermes patch changes
+        id: filter
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          filters: |
+            hermes:
+              - 'roles/hermes_agent/defaults/main/10-installer-and-bundles.yml'
+              - 'roles/hermes_agent/tasks/patches_*.yml'
+              - 'roles/hermes_agent/tasks/pinned_patches.yml'
+              - 'tests/hermes_agent/**'
+              - '.github/workflows/_hermes-upstream-compat.yml'
+
+  apply:
+    name: Apply patches to the pinned release
+    needs: select
+    if: >-
+      needs.select.outputs.hermes == 'true' ||
+      github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      ANSIBLE_INVENTORY: inventory/hosts.yml,tests/hermes_agent/upstream_patch_inventory.yml
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: .github/requirements-ci.txt
+
+      - name: Install pinned test dependencies
+        run: python -m pip install --disable-pip-version-check -r .github/requirements-ci.txt
+
+      - name: Clone the pinned Hermes Agent release
+        env:
+          UPSTREAM: ${{ runner.temp }}/hermes-agent
+        run: |
+          VERSION="$(python -c "import yaml; from pathlib import Path; print(yaml.safe_load(Path('roles/hermes_agent/defaults/main/10-installer-and-bundles.yml').read_text())['hermes_agent_version'])")"
+          git clone --depth 1 --branch "v$VERSION" https://github.com/NousResearch/hermes-agent "$UPSTREAM"
+
+      - name: Apply the role's patches to the pinned upstream release
+        env:
+          UPSTREAM: ${{ runner.temp }}/hermes-agent
+        run: >-
+          ansible-playbook tests/hermes_agent/upstream_patch_apply.yml
+          -e hermes_agent_install_dir="$UPSTREAM" -e hermes_agent_venv="$UPSTREAM/.no-venv"
+
+      # The patches are idempotent: a second run must succeed and change nothing.
+      - name: Apply the patches again and require no change
+        env:
+          UPSTREAM: ${{ runner.temp }}/hermes-agent
+        run: >-
+          ansible-playbook tests/hermes_agent/upstream_patch_apply.yml
+          -e hermes_agent_install_dir="$UPSTREAM" -e hermes_agent_venv="$UPSTREAM/.no-venv"
+          | tee "$RUNNER_TEMP/upstream-idempotence.log"
+          && grep -Eq 'changed=0 +unreachable=0 +failed=0 ' "$RUNNER_TEMP/upstream-idempotence.log"
