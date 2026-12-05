@@ -155,11 +155,11 @@ def test_qwen4_medium_profile_renders_cuda_paths_and_llamacpp_flags():
     assert "--n-gpu-layers 99" in exec_start
     assert "--flash-attn on" in exec_start
     assert "--cache-type-k q8_0 --cache-type-v q8_0" in exec_start
-    assert "--no-mmap" in exec_start
+    assert "--load-mode none" in exec_start
     assert "-ot per_layer_token_embd=CPU" in exec_start
     assert "--kv-unified" in exec_start
     assert f"--kv-unified-per-slot {profile['max_model_len']}" in exec_start
-    assert "--cache-ram 16384" in exec_start
+    assert "--cache-ram 8192" in exec_start
     assert "--ctx-checkpoints 32" in exec_start
     assert "--spec-type draft-mtp" in exec_start
     assert "--spec-draft-n-max 2" in exec_start
