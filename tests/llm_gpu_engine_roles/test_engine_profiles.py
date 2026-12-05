@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import configparser
 import json
+import os
 from pathlib import Path
 
 import jinja2
@@ -19,6 +21,9 @@ REGISTRY_FILES = (
     REPO_ROOT / "llm-models.d/62-gpu-matrix.yml",
 )
 ARTIFACT_FILES = tuple(sorted((REPO_ROOT / "llm-models.d").glob("*artifacts*.yml")))
+MODEL_CATALOG_RELATIVE_PATH = Path(
+    "ansible_collections/dryvist/homelab/roles/llm_model_catalog/files/model-catalog.json"
+)
 
 
 def _vllm_profiles() -> dict:
@@ -47,6 +52,41 @@ def _artifacts() -> list[dict]:
         if key.startswith("_llm_model_artifacts") or key.endswith("_artifacts")
         for artifact in entries
     ]
+
+
+def _catalog_model(model_name: str) -> dict:
+    configured_paths = os.environ.get("ANSIBLE_COLLECTIONS_PATH") or os.environ.get(
+        "ANSIBLE_COLLECTIONS_PATHS"
+    )
+    if configured_paths is None:
+        config = configparser.ConfigParser()
+        config.read(REPO_ROOT / "ansible.cfg")
+        configured_paths = config.get("defaults", "collections_path", fallback="")
+    roots = [Path(path).expanduser() for path in configured_paths.split(os.pathsep) if path]
+    if not roots:
+        roots = [
+            Path.home() / ".ansible/collections",
+            Path("/usr/share/ansible/collections"),
+        ]
+    catalog_path = next(
+        (
+            root / MODEL_CATALOG_RELATIVE_PATH
+            for root in roots
+            if (root / MODEL_CATALOG_RELATIVE_PATH).is_file()
+        ),
+        None,
+    )
+    assert catalog_path is not None, (
+        "Install homelab-contracts before checking GPU catalog limits."
+    )
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    matches = [
+        model
+        for model in catalog["llm_model_catalog_models"]
+        if model["name"] == model_name
+    ]
+    assert len(matches) == 1, f"Expected one homelab-contracts catalog model named {model_name}."
+    return matches[0]
 
 
 def _registry_entries() -> list[dict]:
@@ -94,6 +134,7 @@ def _render(profile_name: str, profile: dict) -> str:
         **profile,
         "port": env.from_string(str(profile["port"])).render(
             nvidia_gpu_guest_api_port=10434,
+            llm_gpu_serving_api_port=10434,
             llm_gpu_serving_co_resident_api_port=10435,
         ),
     }
@@ -169,7 +210,13 @@ def test_named_profiles_carry_the_serving_contract():
     assert {
         name for name, profile in profiles.items() if profile.get("enabled", True)
     } <= set(_registry_profiles())
-    assert all(profile["enabled"] is True for name, profile in profiles.items() if not name.startswith("flash-next-"))
+    # The Qwen3.8-27B profiles are retired; Flash-Next profiles are unrouted backups.
+    retired = {"medium-a", "medium-b", "16gb"}
+    assert all(
+        profile["enabled"] is (name not in retired)
+        for name, profile in profiles.items()
+        if not name.startswith("flash-next-")
+    )
     assert all("artifact_id" not in profile and "quant" not in profile for profile in profiles.values())
     assert all("model_id" not in profile and "served_model_name" not in profile for profile in profiles.values())
     assert [profiles[name]["max_num_seqs"] for name in ("medium-a", "medium-b", "16gb", "max")] == [8, 8, 1, 1]

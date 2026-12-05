@@ -87,7 +87,7 @@ llm_profiles: # noqa var-naming[no-role-prefix]
     port: "{{ llm_gpu_serving_co_resident_api_port }}"
   medium-a:
     primary: true
-    enabled: true
+    enabled: false
     engine: vllm
     linear_backend: b12x
     moe_backend: auto
@@ -107,7 +107,7 @@ llm_profiles: # noqa var-naming[no-role-prefix]
   # registry (gguf_file), never from here. Tool-call parsing is template-driven
   # (--jinja), so these profiles carry no parser fields.
   medium-b:
-    enabled: true
+    enabled: false
     engine: llama_cpp
     # Eight concurrent agents, like medium-a; the same 262,144-token shared
     # context as four 65,536-token slots.
@@ -116,13 +116,53 @@ llm_profiles: # noqa var-naming[no-role-prefix]
     flash_attention: true
     gpu_layers: 99
     port: "{{ llm_gpu_serving_api_port }}"
+  qwen4-35b-a3b-ud-q6-k-xl:
+    enabled: true
+    engine: llama_cpp
+    # Follow the shared catalog's per-slot cap across 16 slots.
+    max_model_len: 1048576
+    max_num_seqs: 16
+    # Unified KV pool: (95e9 - 30,450,999,392 GPU-resident weight bytes - 4e9
+    # compute reserve) / 10,880 bytes per q8_0 token, rounded down to 1,024.
+    kv_total_tokens: 5564416
+    flash_attention: true
+    gpu_layers: 99
+    kv_cache_dtype: q8_0
+    llamacpp_cache_ram_mib: 16384
+    extra_args:
+      - --no-mmap
+      - -ot
+      - per_layer_token_embd=CPU
+      - --kv-unified
+      - --ctx-checkpoints
+      - "32"
+      - --spec-type
+      - draft-mtp
+      - --spec-draft-n-max
+      - "2"
+      - -ctkd
+      - q8_0
+      - -ctvd
+      - q8_0
+    floor:
+      concurrency: 1
+      input_len: 4096
+      output_len: 128
+      min_tok_s_per_agent: 150
+      max_ttft_p90_ms: 2500
+      evidence: >-
+        2026-12-04 llama-bench b12969, RTX PRO 6000, UD-Q6_K_XL, -ngl 99 -fa 1 -lm none,
+        2 passes x 3 repeats: pp4096 2070-2366 t/s, tg128 173-176 t/s
+        (dryvist/ansible-proxmox-ai#3146); TTFT bound derived from pp4096;
+        replaced by suite results
+    port: "{{ llm_gpu_serving_api_port }}"
   # The 10.18 GiB GGUF leaves about 5.8 GiB of a 16 GiB card for compute
   # buffers and overhead. Q4_0 KV is about 18 KiB/token, or 2.25 GiB at
   # 131,072 tokens, so it stays in VRAM; llama.cpp's default --fit trims
   # unset arguments if buffers run short. mmap/lazy loading keeps
   # file-backed weight pages reclaimable on the host.
   qwen38-27b-131k-1:
-    enabled: true
+    enabled: false
     engine: llama_cpp
     max_model_len: 131072
     max_num_seqs: 1

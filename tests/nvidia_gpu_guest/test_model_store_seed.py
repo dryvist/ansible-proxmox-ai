@@ -102,7 +102,7 @@ def test_seed_filter_selects_only_the_requested_registered_artifact(tmp_path):
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_seed_can_select_benchmark_only_qwen4_artifacts(tmp_path):
+def test_seed_can_select_benchmark_only_qwen4_quant_and_projector_artifacts(tmp_path):
     seed = yaml.safe_load((REPO_ROOT / "playbooks/llm-model-store-seed.yml").read_text())[1]
     tasks = seed["pre_tasks"][3:]
     for task in tasks:
@@ -110,15 +110,14 @@ def test_seed_can_select_benchmark_only_qwen4_artifacts(tmp_path):
         if include:
             include["file"] = include["file"].replace("{{ playbook_dir }}/..", str(REPO_ROOT))
     tasks.append({
-        "name": "Require the selected Qwen4 quant and sidecar artifacts",
+        "name": "Require the selected Qwen4 quant and projector artifacts",
         "ansible.builtin.assert": {
             "that": [
                 (
                     "llm_model_store_seed_artifacts | map(attribute='artifact_id') | list "
-                    "== ['qwen4-35b-a3b-ud-q4-k-xl', 'qwen4-35b-a3b-mtp-q8-0', "
-                    "'qwen4-35b-a3b-mmproj-f16']"
+                    "== ['qwen4-35b-a3b-ud-q4-k-xl', 'qwen4-35b-a3b-mmproj-f16']"
                 ),
-                "llm_model_store_seed_artifacts | selectattr('use', 'equalto', 'benchmark-only') | list | length == 3",
+                "llm_model_store_seed_artifacts | selectattr('use', 'equalto', 'benchmark-only') | list | length == 2",
             ],
         },
     })
@@ -134,7 +133,7 @@ def test_seed_can_select_benchmark_only_qwen4_artifacts(tmp_path):
             "ansible-playbook", "-i", "localhost,", "-c", "local", str(playbook),
             "--extra-vars",
             '{"llm_model_store_seed_artifact_ids":["qwen4-35b-a3b-ud-q4-k-xl",'
-            '"qwen4-35b-a3b-mtp-q8-0","qwen4-35b-a3b-mmproj-f16"]}',
+            '"qwen4-35b-a3b-mmproj-f16"]}',
         ],
         cwd=REPO_ROOT,
         capture_output=True,

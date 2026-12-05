@@ -1,5 +1,6 @@
 ---
-# Qwen4 GGUF files are pinned for explicit benchmark cache requests only.
+# Qwen4 GGUF files are pinned for benchmark cache requests; UD-Q6_K_XL is also
+# selected for llama.cpp serving on the medium GPU lane.
 _llm_model_artifacts_qwen4:
   - artifact_id: qwen4-35b-a3b-ud-q3-k-xl
     hf_repo: unsloth/Qwen4-35B-A3B-GGUF
@@ -8,7 +9,7 @@ _llm_model_artifacts_qwen4:
     format: GGUF
     quantization: UD-Q3_K_XL
     context_window_tokens: 1000000
-    required_artifact_ids: [qwen4-35b-a3b-mtp-q8-0, qwen4-35b-a3b-mmproj-f16]
+    required_artifact_ids: [qwen4-35b-a3b-mmproj-f16]
     engines: [llama_cpp]
     use: benchmark-only
 
@@ -19,7 +20,7 @@ _llm_model_artifacts_qwen4:
     format: GGUF
     quantization: UD-Q4_K_XL
     context_window_tokens: 1000000
-    required_artifact_ids: [qwen4-35b-a3b-mtp-q8-0, qwen4-35b-a3b-mmproj-f16]
+    required_artifact_ids: [qwen4-35b-a3b-mmproj-f16]
     engines: [llama_cpp]
     use: benchmark-only
 
@@ -30,20 +31,29 @@ _llm_model_artifacts_qwen4:
     format: GGUF
     quantization: UD-Q5_K_XL
     context_window_tokens: 1000000
-    required_artifact_ids: [qwen4-35b-a3b-mtp-q8-0, qwen4-35b-a3b-mmproj-f16]
+    required_artifact_ids: [qwen4-35b-a3b-mmproj-f16]
     engines: [llama_cpp]
     use: benchmark-only
 
   - artifact_id: qwen4-35b-a3b-ud-q6-k-xl
     hf_repo: unsloth/Qwen4-35B-A3B-GGUF
     revision: 85a51187d937d87d799be9a10fa30732ee31432c
-    include_globs: [UD-Q6_K_XL/*]
+    include_globs:
+      - UD-Q6_K_XL/*
+      - mmproj-F16.gguf
     format: GGUF
     quantization: UD-Q6_K_XL
+    serving_profile: qwen4-35b-a3b-ud-q6-k-xl
+    model_store: true
+    model_store_profile: qwen4-35b-a3b-ud-q6-k-xl
+    model_store_size_bytes: 52211487008
+    gpu_resident_size_bytes: 30450999392
     context_window_tokens: 1000000
-    required_artifact_ids: [qwen4-35b-a3b-mtp-q8-0, qwen4-35b-a3b-mmproj-f16]
+    required_artifact_ids: [qwen4-35b-a3b-mmproj-f16]
+    gguf_file: UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf
+    mmproj_file: mmproj-F16.gguf
     engines: [llama_cpp]
-    use: benchmark-only
+    use: serving
 
   - artifact_id: qwen4-35b-a3b-q8-0
     hf_repo: unsloth/Qwen4-35B-A3B-GGUF
@@ -52,16 +62,7 @@ _llm_model_artifacts_qwen4:
     format: GGUF
     quantization: Q8_0
     context_window_tokens: 1000000
-    required_artifact_ids: [qwen4-35b-a3b-mtp-q8-0, qwen4-35b-a3b-mmproj-f16]
-    engines: [llama_cpp]
-    use: benchmark-only
-
-  - artifact_id: qwen4-35b-a3b-mtp-q8-0
-    hf_repo: unsloth/Qwen4-35B-A3B-GGUF
-    revision: 85a51187d937d87d799be9a10fa30732ee31432c
-    include_globs: [MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf]
-    format: GGUF
-    quantization: Q8_0 MTP sidecar
+    required_artifact_ids: [qwen4-35b-a3b-mmproj-f16]
     engines: [llama_cpp]
     use: benchmark-only
 

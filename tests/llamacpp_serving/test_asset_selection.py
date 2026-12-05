@@ -26,7 +26,7 @@ def _release_defaults() -> dict:
 def test_selects_the_pinned_cuda_binary_archive() -> None:
     defaults = _release_defaults()
     role_defaults = yaml.safe_load(CORE_DEFAULTS.read_text(encoding="utf-8"))
-    expected_asset = f"llama-{defaults['llamacpp_release_tag']}-bin-ubuntu-cuda-13.4-x64.tar.gz"
+    expected_asset = f"llama-{defaults['llamacpp_release_tag']}-bin-ubuntu-cuda-13.5-x64.tar.gz"
 
     assert role_defaults["llamacpp_serving_asset_name"] == "{{ llamacpp_release_cuda_asset }}"
     assert defaults["llamacpp_release_cuda_asset"] == expected_asset

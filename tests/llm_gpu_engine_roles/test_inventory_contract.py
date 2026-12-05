@@ -175,11 +175,12 @@ def test_ada_small_profile_keeps_the_light_lane_and_selects_its_cache():
     assert "'llm-gpu' not in (item.value.tags | default([]))" in groups
 
 
-def test_co_resident_gpu_host_selects_the_16_slot_main_and_small_profile():
+def test_medium_gpu_host_selects_qwen4_llamacpp_without_a_co_resident_profile():
     host_vars = _load(REPO_ROOT / "inventory/host_vars/llm-blackwell-7-96GB-medium.yml")
 
-    assert host_vars["llm_active_profile"] == "qwen38-96k-11-fp8-mtp"
-    assert host_vars["llm_gpu_serving_co_resident_profiles"] == ["small-c4-64k"]
+    assert host_vars["llm_active_profile"] == "qwen4-35b-a3b-ud-q6-k-xl"
+    assert host_vars["llm_lane"] == "medium"
+    assert "llm_gpu_serving_co_resident_profiles" not in host_vars
 
 
 def test_shared_llamacpp_group_uses_inventory_cache_or_existing_root_cache():

@@ -42,10 +42,20 @@ def _render_config(profile: dict[str, Any], memory_provider: str) -> dict[str, A
 def test_eval_completion_and_auxiliary_models_stay_within_the_key_grant() -> None:
     # Use the registry's local review alias, without retyping a serving name.
     repo = ROLE_ROOT.parents[1]
-    registry = yaml.safe_load((repo / "llm-models.d/10-large.yml").read_text())
+    registry_files = (
+        repo / "llm-models.d/10-large.yml",
+        repo / "llm-models.d/60-gpu.yml",
+    )
+    entries = [
+        entry
+        for path in registry_files
+        for key, values in yaml.safe_load(path.read_text()).items()
+        if key.startswith("_llm_registry_")
+        for entry in values
+    ]
     model = next(
         alias
-        for entry in registry["_llm_registry_large"]
+        for entry in entries
         for alias in entry.get("stable_aliases", [])
         if alias.startswith("review-") and alias.endswith("local")
     )

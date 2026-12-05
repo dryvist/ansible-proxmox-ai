@@ -144,7 +144,8 @@
       {%- endfor -%}
       {%- if (rung_wins | select('>=', pw | int) | list | length == 0)
             and not_upstream | length > 0
-            and n not in llm_router_context_window_no_wider_entry_points -%}
+            and n not in llm_router_context_window_no_wider_entry_points
+            and n not in _private_only_escape_entry_points -%}
       {%- set ns.bad = ns.bad + [n ~ ' (' ~ pw ~ '; widest rung ' ~ (rung_wins | max | default('none'))
             ~ '; wider, never ahead of it: ' ~ (not_upstream | join(', ')) ~ ')'] -%}
       {%- endif -%}
@@ -167,6 +168,24 @@
       {%- endif -%}
       {%- endfor -%}
       {{ ns.bad | sort }}
+  vars:
+    # A private-only entry point may stop at its widest private rung.
+    _review_private_only_groups: >-
+      {{ llm_router_model_registry
+         | selectattr('review_private_only', 'defined')
+         | selectattr('review_private_only', 'equalto', true)
+         | selectattr('route_group', 'defined')
+         | map(attribute='route_group') | unique | list }}
+    _private_only_escape_entry_points: >-
+      {%- set ns = namespace(names=[]) -%}
+      {%- for name in llm_router_entry_point_names -%}
+      {%- set targets = _routing.rungs.get(name, {}).get('context_window', []) -%}
+      {%- if targets | length > 0
+            and targets | difference(_review_private_only_groups) | length == 0 -%}
+      {%- set ns.names = ns.names + [name] -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {{ ns.names | unique | list }}
 
 - name: Every routable name has a served fallback ladder that reaches a wide-enough rung
   ansible.builtin.assert:

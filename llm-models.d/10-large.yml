@@ -39,17 +39,30 @@ _llm_registry_large:
     upstream_model_id: mlx-community/Qwen3.8-27B-4bit
     provider: openai
     tier: local-large
-    enabled: true
-    servable: true
-    # Mirrors this host's effectiveConcurrency (nix-ai) as of 2026-09-02:
-    # every resident large-tier worker runs --decode-concurrency 1
-    # --prompt-concurrency 1 (roles/llm_router/defaults/main/60-ops.yml).
-    serving_role: primary
+    enabled: false
+    lifecycle: old
     route_group: medium
     order: 2
     # A cold request measured 15.3 s end to end; allow time for its first response.
     first_byte_timeout: 60
     direct_route_aliases: [studio-direct, inkling-2-mini]
+    hints:
+      speed: slow
+      quality: strong
+      best_for: [review, reasoning, deliberate-edit]
+      caveats: [long-prefill]
+      measured: { tok_s: 17.7, date: 2026-08-30, source: mlx-benchmarks }
+
+  # Workstation medium fallback while the GPU profile is unavailable.
+  - client_model_id: mlx-community/Qwen4-35B-A3B-oQ6e-mtp
+    upstream_model_id: mlx-community/Qwen4-35B-A3B-oQ6e-mtp
+    provider: openai
+    tier: local-large
+    enabled: true
+    servable: true
+    serving_role: primary
+    catalog_profile: mlx
+    route_group: medium
     stable_aliases:
       - subagent
       - review-oss
@@ -59,19 +72,13 @@ _llm_registry_large:
       - default
       - auto
       - coding
-      # Lane vocabulary (standard, critical, long) and its legacy synonym
-      # (best -> critical). critical and long have no larger or
-      # long-context model than this one today.
       - standard
       - critical
       - long
       - best
-    hints:
-      speed: slow
-      quality: strong
-      best_for: [review, reasoning, deliberate-edit]
-      caveats: [long-prefill]
-      measured: { tok_s: 17.7, date: 2026-08-30, source: mlx-benchmarks }
+    order: 2
+    first_byte_timeout: 60
+    direct_route_aliases: [studio-direct, inkling-2-mini]
 
   - client_model_id: mlx-community/K2-Horizon-7B-4bit
     upstream_model_id: mlx-community/K2-Horizon-7B-4bit

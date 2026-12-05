@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.112.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.111.1...v2.112.0) (2026-12-05)
+
+
+### Features
+
+* **llm-gpu:** serve Qwen4-35B-A3B on llama.cpp v1.1.1 and retire Qwen3.8 ([#3157](https://github.com/dryvist/ansible-proxmox-ai/issues/3157)) ([a6d40f4](https://github.com/dryvist/ansible-proxmox-ai/commit/a6d40f432eea76844b9b521e65a43bff32b15778))
+
 ## [2.111.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.111.0...v2.111.1) (2026-12-05)
 
 

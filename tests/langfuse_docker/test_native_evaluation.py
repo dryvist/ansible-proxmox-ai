@@ -29,7 +29,12 @@ def test_native_reconciliation(tmp_path, scenario):
     if scenario in {"role", "cpu-role"}:
         if scenario == "cpu-role":
             registry = yaml.safe_load((ROOT / "llm-models.d/25-cpu-pool.yml").read_text())
-        model = next(alias for rows in registry.values() for row in rows
+            entries = [row for rows in registry.values() for row in rows]
+        else:
+            registry = yaml.safe_load((ROOT / "llm-models.d/10-large.yml").read_text())
+            entries = registry["_llm_registry_large"]
+        model = next(alias for row in entries
+                     if scenario == "cpu-role" or row.get("serving_role") == "primary"
                      for alias in row.get("stable_aliases", []))
     elif scenario == "unknown-model":
         model = "fixture-unregistered"
