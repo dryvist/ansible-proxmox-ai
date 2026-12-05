@@ -149,6 +149,8 @@ def test_pepper_receives_no_github_approle_inputs_from_polluted_environment():
     env.filters['bool'] = bool
     context = dict(hermes_agent_identity='pepper', hermes_agent_isolated=True,
                    hermes_agent_github_vault_env_prefix='HERMES_')
+    context['hermes_agent_github_private_boundary'] = NativeEnvironment().from_string(
+        group['hermes_agent_github_private_boundary']).render(context)
     for boundary in group['hermes_agent_github_identity_approles'].values():
         for expression in boundary.values():
             assert env.from_string(expression).render(context) == ''
