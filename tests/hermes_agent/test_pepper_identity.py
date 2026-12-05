@@ -127,10 +127,11 @@ def test_identity_mapping_and_conflicting_tag_rejection():
 
 
 def test_both_profile_loaders_exclude_pepper():
-    for path, guard in [
-            ('roles/hermes_agent/tasks/main.yml', "== 'hermes-private'\n    or (hermes_agent_isolated | default(false) | bool)"),
-            ('playbooks/tasks/load_hermes_profiles.yml', "in ['hermes-private', 'pepper']")]:
-        assert guard in (ROOT / path).read_text()
+    for path in ['roles/hermes_agent/tasks/main.yml', 'playbooks/tasks/load_hermes_profiles.yml']:
+        assert '.operational_profiles | default(true) | bool' in (ROOT / path).read_text()
+    table = role_defaults(ROLE)['hermes_agent_capabilities_by_identity']
+    assert {name for name, caps in table.items() if caps.get('operational_profiles') is False} == {
+        'hermes-private', 'pepper'}
     for path in ['playbooks/agents.yml', 'playbooks/recover-hermes-queue.yml']:
         assert 'codex_runner' not in (ROOT / path).read_text()
 

@@ -17,7 +17,9 @@
 - name: Publish hermes_agent_profiles to this play
   ansible.builtin.set_fact:
     hermes_agent_profiles: >-
-      {%- if (hermes_agent_identity | default(hermes_agent_id | default('hermes'))) in ['hermes-private', 'pepper']
+      {%- if not ((hermes_agent_capabilities_by_identity | default({}))
+                    .get(hermes_agent_identity | default(hermes_agent_id | default('hermes'), true), {})
+                    .operational_profiles | default(true) | bool)
             or hermes_agent_isolated | default(false) | bool -%}
       {{ [] }}
       {%- else -%}
