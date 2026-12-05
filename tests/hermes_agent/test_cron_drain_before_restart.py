@@ -90,6 +90,20 @@ def test_the_pause_is_lifted_even_when_the_wait_expires(tmp_path, fleet, systemc
     assert not list(fleet.rglob("ESTOP"))
 
 
+def test_an_expired_drain_names_the_runs_it_interrupts(tmp_path, fleet, systemctl,
+                                                      capsys) -> None:
+    """The bound can be overridden below the per-run ceiling, so the line claims only what it knows."""
+    store(fleet / "profiles" / "homelab-admin", claim_age_seconds=CLAIM_TTL / 2)
+    module = load(tmp_path, fleet, drain_timeout=0)
+
+    assert module.main() == 0
+
+    expired = [ln for ln in capsys.readouterr().out.splitlines() if "expired" in ln]
+    assert len(expired) == 1
+    assert "interrupts: homelab-admin/some-job" in expired[0]
+    assert "ceiling" not in expired[0]
+
+
 def test_the_pause_is_lifted_when_the_restart_fails(tmp_path, fleet, systemctl,
                                                     monkeypatch) -> None:
     """The `finally` covers the restart itself, not just the wait."""
