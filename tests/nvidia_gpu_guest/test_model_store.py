@@ -48,15 +48,9 @@ def test_model_store_registry_pins_every_artifact_and_covers_each_profile():
     assert all(len(artifact["revision"]) == 40 for artifact in model_store)
     assert all(set(artifact["revision"]) <= set("0123456789abcdef") for artifact in model_store)
     assert {
-        "qwen38-27b-mlx-4bit",
-        "qwen38-27b-nvfp4",
         "flash-next-nvfp4-nvidia",
-        "qwen38-27b-ud-q4-k-m",
         "flash-next-iq3-s",
     } <= {artifact["artifact_id"] for artifact in model_store if artifact.get("model_size")}
-    assert "qwen38-27b-mlx-4bit" in {
-        artifact["artifact_id"] for artifact in model_store if artifact.get("model_size")
-    }
     model_store_ids = {artifact["artifact_id"] for artifact in model_store}
     assert "qwen4-35b-a3b-ud-q6-k-xl" in model_store_ids
     assert "qwen35-9b-q4-k-m" in model_store_ids

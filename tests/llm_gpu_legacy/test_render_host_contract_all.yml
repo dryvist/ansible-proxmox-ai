@@ -12,7 +12,7 @@
         enabled: true
       medium-b:
         enabled: true
-      qwen38-27b-131k-1:
+      qwen4-35b-a3b-ud-q6-k-xl:
         enabled: true
     tofu_data:
       constants:
@@ -22,7 +22,7 @@
     llm_gpu_serving_host_llamacpp_bin: /opt/llama.cpp/llama-server
     llm_gpu_serving_host_audio_cpp_bin: /opt/audio.cpp/audio-server
     llm_gpu_serving_host_audio_cpp_config_file: /etc/audio.cpp/speech.json
-    llm_active_profile: medium-b
+    llm_active_profile: qwen4-35b-a3b-ud-q6-k-xl
     _target_fixture_dir: "{{ playbook_dir }}/../llm_gpu_engine_roles/fixtures/pro6000-target"
 
   tasks:
@@ -100,7 +100,7 @@
             _medium_a: "{{ _contracts['llm-gpu-serving-medium-a.service'] }}"
             _small: "{{ _contracts['llm-gpu-serving-small.service'] }}"
             _speech: "{{ _contracts['llm-gpu-serving-speech.service'] }}"
-            _qwen38_131k: "{{ _contracts['llm-gpu-serving-qwen38-27b-131k-1.service'] }}"
+            _qwen4_primary: "{{ _contracts['llm-gpu-serving-qwen4-35b-a3b-ud-q6-k-xl.service'] }}"
             _nemotron_bolt_64k: "{{ _contracts['llm-gpu-serving-nemotron-bolt-64k-16.service'] }}"
             _nemotron_bolt_256k: "{{ _contracts['llm-gpu-serving-nemotron-bolt-256k-24.service'] }}"
 
@@ -180,16 +180,19 @@
                 in _max.content
               - "'Environment=LD_LIBRARY_PATH=/opt/llama.cpp' in _max.content"
               - "'--jinja' in _max.content"
-              - "'--ctx-size 131072' in _qwen38_131k.content"
-              - "'--parallel 1' in _qwen38_131k.content"
-              - "'--n-gpu-layers 99' in _qwen38_131k.content"
-              - "'--flash-attn on' in _qwen38_131k.content"
-              - "'--cache-type-k q4_0' in _qwen38_131k.content"
-              - "'--cache-type-v q4_0' in _qwen38_131k.content"
-              - "'--no-kv-offload' not in _qwen38_131k.content"
-              - "'--load-mode' in _qwen38_131k.content and 'mmap' in _qwen38_131k.content"
-              - "'--lazy-mode' in _qwen38_131k.content"
-              - "'--jinja' in _qwen38_131k.content"
+              - >-
+                '--ctx-size ' ~
+                _role_profiles.llm_profiles['qwen4-35b-a3b-ud-q6-k-xl'].kv_total_tokens
+                in _qwen4_primary.content
+              - "'--parallel 16' in _qwen4_primary.content"
+              - "'--n-gpu-layers 99' in _qwen4_primary.content"
+              - "'--flash-attn on' in _qwen4_primary.content"
+              - "'--cache-type-k q8_0' in _qwen4_primary.content"
+              - "'--cache-type-v q8_0' in _qwen4_primary.content"
+              - "'--no-kv-offload' not in _qwen4_primary.content"
+              - "'--load-mode none' in _qwen4_primary.content"
+              - "'--kv-unified' in _qwen4_primary.content"
+              - "'--jinja' in _qwen4_primary.content"
               - "'--gpu-memory-utilization' not in _max.content"
               - "'--gpu-memory-utilization' not in _small.content"
               - >-

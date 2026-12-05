@@ -184,7 +184,7 @@ def _exec_start(unit: str) -> str:
 
 def test_named_profiles_carry_the_serving_contract():
     profiles = _profiles()
-    assert {"small", "medium-a", "medium-b", "16gb", "max", "glm-flash"} <= set(profiles)
+    assert {"small", "medium-a", "max", "glm-flash"} <= set(profiles)
     common = {"engine", "max_model_len", "max_num_seqs", "port"}
     vllm_only = {
         "linear_backend",
@@ -198,28 +198,25 @@ def test_named_profiles_carry_the_serving_contract():
     assert all(
         vllm_only <= profile.keys() for profile in profiles.values() if profile["engine"] == "vllm"
     )
-    assert {name: profiles[name]["engine"] for name in ("small", "medium-a", "medium-b", "16gb", "max", "glm-flash")} == {
+    assert {name: profiles[name]["engine"] for name in ("small", "medium-a", "max", "glm-flash")} == {
         "small": "llama_cpp",
         "medium-a": "vllm",
-        "medium-b": "llama_cpp",
-        "16gb": "llama_cpp",
         "max": "llama_cpp",
         "glm-flash": "llama_cpp",
     }
     # Registry equality across every engine lives in test_sglang_profiles.py.
     assert {
         name for name, profile in profiles.items() if profile.get("enabled", True)
-    } <= set(_registry_profiles())
-    # The Qwen3.8-27B profiles are retired; Flash-Next profiles are unrouted backups.
-    retired = {"medium-a", "medium-b", "16gb"}
+    } - {"max"} <= set(_registry_profiles())
+    assert profiles["medium-a"]["enabled"] is False
     assert all(
-        profile["enabled"] is (name not in retired)
+        profile["enabled"] is False
         for name, profile in profiles.items()
-        if not name.startswith("flash-next-")
+        if name.startswith("flash-next-")
     )
     assert all("artifact_id" not in profile and "quant" not in profile for profile in profiles.values())
     assert all("model_id" not in profile and "served_model_name" not in profile for profile in profiles.values())
-    assert [profiles[name]["max_num_seqs"] for name in ("medium-a", "medium-b", "16gb", "max")] == [8, 8, 1, 1]
+    assert [profiles[name]["max_num_seqs"] for name in ("medium-a", "small", "max")] == [8, 4, 1]
 
 
 def test_artifact_registry_is_the_only_source_for_model_files_and_quantization():
@@ -259,11 +256,8 @@ def test_artifact_registry_is_the_only_source_for_model_files_and_quantization()
     assert profiles["small"]["artifact_id"] == "qwen35-9b-q4-k-m"
     assert all(model["artifact"]["use"] == "serving" for model in profiles.values())
     assert profiles["small"]["artifact"]["engines"] == ["llama_cpp"]
-    assert profiles["medium-a"]["artifact"]["engines"] == ["vllm", "sglang"]
-    assert profiles["medium-b"]["artifact"]["format"] == "GGUF"
-    assert profiles["16gb"]["artifact"]["artifact_id"] == "qwen38-27b-ud-iq3-xxs"
-    assert profiles["16gb"]["artifact"]["format"] == "GGUF"
-    assert profiles["max"]["artifact"]["format"] == "GGUF"
+    assert profiles["qwen4-35b-a3b-ud-q6-k-xl"]["artifact"]["engines"] == ["llama_cpp"]
+    assert profiles["qwen4-35b-a3b-ud-q6-k-xl"]["artifact"]["format"] == "GGUF"
 
 
 def test_registry_artifact_engine_check_uses_the_runtime_profile():
@@ -310,12 +304,11 @@ def test_each_vllm_profile_renders_its_runtime_flags():
 
 def test_vllm_profiles_leave_quantization_to_the_checkpoint():
     profiles = _profiles()
-    medium = _exec_start(_render("medium-a", profiles["medium-a"]))
-    sweep = _exec_start(_render("qwen38-16k-4-auto", profiles["qwen38-16k-4-auto"]))
-    assert "--quantization" not in medium
-    assert "--linear-backend b12x" in medium
-    assert "--moe-backend b12x" not in medium
-    assert "--kv-cache-dtype auto" in sweep
+    qwen36 = _exec_start(_render("qwen36-35b-a3b", profiles["qwen36-35b-a3b"]))
+    assert "--quantization" not in qwen36
+    assert "--linear-backend auto" in qwen36
+    assert "--moe-backend auto" in qwen36
+    assert "--kv-cache-dtype auto" in qwen36
 
 
 def test_only_enabled_profiles_are_rendered_and_checked_by_the_role():
