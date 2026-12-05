@@ -92,6 +92,12 @@
       ansible.builtin.meta: end_host
       tags: hermes_delivery_probe
 
+# A run that installs the Hermes runtime may change a host only after every
+# earlier eligible Hermes host has written a proof for the version pinned here.
+- name: Gate on completed Hermes converge waves
+  ansible.builtin.import_tasks: wave_gate.yml
+  tags: hermes_runtime_install
+
 # Installed before any task below can notify "Restart hermes-gateway". A
 # notification queued before a failure in this block still flushes at play end
 # when that failure is rescued, so the wrapper must already be on the guest.
