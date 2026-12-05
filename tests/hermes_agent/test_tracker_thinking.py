@@ -8,6 +8,7 @@ import pytest
 import yaml
 
 from test_cron_job_provider_labels import _projection
+from test_context_limits import _render, _sample_limits
 from test_profile_contract import _defaults
 from test_vikunja_agent_profile_config import _render_profile
 
@@ -37,7 +38,7 @@ TRACKER_PROFILE_NAMES = frozenset(
 )
 THINKING_OFF = {"chat_template_kwargs": {"enable_thinking": False}}
 # Exact render of splunk-admin from origin/develop with the fixture job list.
-NON_TRACKER_BASELINE_SHA256 = "25a3ea2ed665ce950e8e283f3a4ab03bff98c224cba27e5f97b7cbbad7e1386c"
+NON_TRACKER_BASELINE_SHA256 = "2336af9ebf541868d660f33144c16f43330d9163dd5bb7459d5659d802ed409e"
 CRON_JOB_NAME = "vikunja-triage-sweep"
 
 
@@ -70,6 +71,26 @@ def test_tracker_profiles_declare_thinking_false_once() -> None:
     )
 
 
+def test_config_templates_render_supported_reasoning_effort() -> None:
+    limits = _sample_limits()
+    _, gateway_config = _render("config.yaml.j2", limits)
+    assert gateway_config["agent"]["reasoning_effort"] == "high"
+
+    profiles = _profiles_by_name()
+    thinking_profile = dict(profiles["splunk-admin"], thinking=True)
+    _, thinking_config = _render(
+        "config-profile.yaml.j2", limits, hermes_agent_profile=thinking_profile
+    )
+    assert thinking_config["agent"]["reasoning_effort"] == "high"
+
+    _, no_thinking_config = _render(
+        "config-profile.yaml.j2",
+        limits,
+        hermes_agent_profile=profiles["tracker-reporter"],
+    )
+    assert no_thinking_config["agent"]["reasoning_effort"] == "none"
+
+
 @pytest.mark.parametrize("profile_name", sorted(TRACKER_PROFILE_NAMES))
 def test_tracker_profile_requests_disable_thinking_in_every_provider(profile_name: str) -> None:
     profile = _profiles_by_name()[profile_name]
@@ -94,7 +115,7 @@ def test_non_tracker_profile_render_matches_origin_develop_baseline() -> None:
     config = yaml.safe_load(rendered)
     providers = {provider["name"]: provider for provider in config["custom_providers"]}
 
-    assert "reasoning_effort" not in config["agent"]
+    assert config["agent"]["reasoning_effort"] == "high"
     assert "extra_body" not in providers["hermes-shared"]
     cron_provider_name = telemetry[CRON_JOB_NAME]["provider"]
     assert providers[cron_provider_name]["extra_body"] == {
