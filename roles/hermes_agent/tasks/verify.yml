@@ -246,6 +246,43 @@
         - hermes_profiles_env
       when: hermes_agent_soul_base is defined
 
+    # Read back the executable referenced by hermes_agent_gateway_cmd so this
+    # checks the same Hermes CLI the gateway runs. The runtime install role
+    # validates its --version output as `Hermes Agent v<version> (`.
+    - name: Gate — the installed Hermes version reads back from the gateway CLI
+      ansible.builtin.command:
+        argv:
+          - "{{ hermes_agent_bin }}"
+          - --version
+      become: true
+      become_user: "{{ hermes_agent_user }}"
+      environment:
+        HERMES_HOME: "{{ hermes_agent_hermes_home }}"
+      register: hermes_agent_installed_version_cli
+      changed_when: false
+      # Read-only; a check run needs the live value to preview the readback.
+      check_mode: false
+
+    - name: Gate — resolve the installed version for the pin comparison
+      ansible.builtin.set_fact:
+        hermes_agent_installed_version: >-
+          {{ hermes_agent_installed_version_cli.stdout
+             | regex_search('Hermes Agent v(\S+)', '\1') | default([''], true) | first }}
+      changed_when: false
+
+    - name: Gate — the installed Hermes version equals the pinned version
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - hermes_agent_installed_version == hermes_agent_version
+        fail_msg: >-
+          The Hermes install reports version '{{ hermes_agent_installed_version }}'
+          but this role pins {{ hermes_agent_version }} — the runtime is not at
+          the pin (wrong checkout, or overwritten after install). Re-converge
+          with the hermes_runtime_install tag to restore the pin.
+        success_msg: "Installed Hermes version matches the pin ({{ hermes_agent_version }})."
+      changed_when: false
+
   rescue:
     - name: Verification gate failed — fail loudly with a rollback recipe
       ansible.builtin.fail:
