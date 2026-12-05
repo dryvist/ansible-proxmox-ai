@@ -33,8 +33,8 @@
 # target. Its gate requires the orchestrator profile's Slack delivery wiring.
 hermes_agent_vikunja_backlog_review_enabled: >-
   {{ hermes_agent_id == 'hermes' and llm_router_hermes_vikunja_pm_key_enabled | default(false) | bool }}
-# The opening of this prompt is identical for every project, so the ten jobs
-# share one catalog prompt; only the trailing PROJECT: line differs.
+# The prompt body is shared across projects. Each prompt_tail supplies the
+# trailing PROJECT: line; the two slowest projects also narrow their run scope.
 hermes_agent_vikunja_backlog_review_cron_prompt_file: hermes-vikunja-backlog-review.md
 hermes_agent_session_followups_cron_prompt_file: hermes-session-followups.md
 hermes_agent_orchestrator_stale_work_cron_prompt_file: hermes-orchestrator-stale-work.md
@@ -82,7 +82,10 @@ hermes_agent_direct_cron_jobs_vikunja_backlog:
   - name: vikunja-backlog-network
     schedule: "51 1,5,9,13,17,21 * * *"
     prompt_var: hermes_agent_vikunja_backlog_review_cron_prompt
-    prompt_tail: "PROJECT: 46 (network)"
+    prompt_tail: >-
+      SCOPE: Request only open tasks changed in the last 14 days, oldest first.
+      Limit this run to at most 4 tasks; leave remaining eligible tasks for later runs.
+      PROJECT: 46 (network)
     deliver: local
     failure_deliver: local
     hermes_home: "{{ hermes_agent_hermes_home }}/profiles/vikunja-pm"
@@ -114,7 +117,10 @@ hermes_agent_direct_cron_jobs_vikunja_backlog:
   - name: vikunja-backlog-secrets-security
     schedule: "55 1,5,9,13,17,21 * * *"
     prompt_var: hermes_agent_vikunja_backlog_review_cron_prompt
-    prompt_tail: "PROJECT: 71 (secrets-security)"
+    prompt_tail: >-
+      SCOPE: Request only open tasks changed in the last 14 days, oldest first.
+      Limit this run to at most 4 tasks; leave remaining eligible tasks for later runs.
+      PROJECT: 71 (secrets-security)
     deliver: local
     failure_deliver: local
     hermes_home: "{{ hermes_agent_hermes_home }}/profiles/vikunja-pm"
