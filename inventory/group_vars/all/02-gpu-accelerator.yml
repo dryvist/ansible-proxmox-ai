@@ -6,3 +6,24 @@
 llm_gpu_accelerator_primary: gpu-primary
 llm_gpu_accelerator_secondary: gpu-secondary
 llm_gpu_accelerator: "{{ llm_gpu_accelerator_primary }}"
+
+# The Tofu engine selector chooses the active model/context profile.
+# Without a matching engine group the fallback is the disabled vLLM entry, so a
+# legacy GPU guest never joins the llama.cpp serving group from this default.
+llm_gpu_active_profiles_by_engine:
+  llama_cpp: qwen4-35b-a3b-ud-q6-k-xl
+  vllm: flash-next-64k-8-fp8-mtp
+  sglang: flash-next-64k-8-fp8-mtp
+llm_active_profile: >-
+  {{ llm_gpu_active_profiles_by_engine.get(
+       (hostvars['localhost']['tofu_data'] | default({})).get('llm_gpu_engine', 'llama_cpp'),
+       llm_gpu_active_profiles_by_engine.vllm
+     )
+     if groups.get(
+          'llm_gpu_engine_' ~
+          (hostvars['localhost']['tofu_data'] | default({})).get('llm_gpu_engine', 'llama_cpp') ~
+          '_group', []) | length > 0
+     else llm_gpu_active_profiles_by_engine.vllm }}
+
+# Shared by the legacy and per-engine GPU serving roles for declared stress windows.
+llm_gpu_serving_paused: false

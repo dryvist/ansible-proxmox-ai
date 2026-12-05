@@ -8,11 +8,14 @@ from _pepper_identity_shared import ROLE, resolve
 from _role_files import role_defaults
 
 
-@pytest.mark.parametrize(('identity', 'prefix'), [('pepper', 'PEPPER'), ('donna', 'DONNA')])
-def test_pepper_and_donna_read_shared_slack_fields_from_their_identity_view(identity, prefix):
+@pytest.mark.parametrize(('identity', 'prefix', 'isolated'), [
+    ('pepper', 'PEPPER', True), ('donna', 'DONNA', False),
+])
+def test_pepper_and_donna_read_shared_slack_fields_from_their_identity_view(identity, prefix, isolated):
     context = dict(
         hermes_agent_id=identity,
         hermes_agent_identity=identity,
+        hermes_agent_isolated=isolated,
         hermes_agent_env_prefix=prefix,
         hermes_agent_bao={
             'SLACK_BOT_TOKEN': f'{identity}-identity-bot',

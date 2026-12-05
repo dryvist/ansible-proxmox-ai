@@ -1,4 +1,5 @@
 """Shared inventory expression resolver for offline Pepper identity tests."""
+import ast
 import importlib.util
 import os
 import re
@@ -43,12 +44,11 @@ def resolve(name, context):
                        regex_replace=lambda x, pattern, replacement='': re.sub(pattern, replacement, str(x)))
     env.globals['lookup'] = lambda kind, key: context.get('environment', {}).get(key, '')
 
-    # Resolve dependencies explicitly without evaluating unrelated defaults
-    # that require live infrastructure.
-    def evaluate(key, stack=()):
-        if key in context:
-            return context[key]
-        value = values[key]
+    def render(value, key, stack):
+        if isinstance(value, dict):
+            return {k: render(v, key, stack) for k, v in value.items()}
+        if isinstance(value, list):
+            return [render(v, key, stack) for v in value]
         if not isinstance(value, str) or '{{' not in value:
             return value
         deps = set(re.findall(r'\b(?:hermes_agent_|openbao_secrets_youtrack_)\w+', value)) - {key}
@@ -56,7 +56,23 @@ def resolve(name, context):
         ctx = dict(context)
         for dep in deps:
             if dep not in stack and dep in values:
-                ctx[dep] = evaluate(dep, (*stack, key))
+                ctx[dep] = as_object(evaluate(dep, (*stack, key)))
         return env.from_string(value).render(ctx)
+
+    # Ansible turns a rendered dict or list literal back into the object it names.
+    def as_object(rendered):
+        if isinstance(rendered, str) and rendered.strip()[:1] in ('{', '['):
+            try:
+                return ast.literal_eval(rendered.strip())
+            except (ValueError, SyntaxError):
+                pass
+        return rendered
+
+    # Resolve dependencies explicitly without evaluating unrelated defaults
+    # that require live infrastructure.
+    def evaluate(key, stack=()):
+        if key in context:
+            return context[key]
+        return render(values[key], key, stack)
 
     return evaluate(name)

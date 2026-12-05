@@ -146,9 +146,9 @@ def _render_schedule(jobs: dict[str, dict]) -> dict[str, str]:
 
 
 def test_private_local_jobs_reconcile_without_slack_configuration() -> None:
-    runs = Environment(autoescape=False).from_string(
-        DEFAULTS["hermes_agent_direct_cron_reconcile_runs"]
-    )
+    env = Environment(autoescape=False)
+    env.filters["bool"] = lambda value: value if isinstance(value, bool) else str(value).lower() in ("true", "yes", "on", "1")
+    runs = env.from_string(DEFAULTS["hermes_agent_direct_cron_reconcile_runs"])
     no_slack = {
         "hermes_agent_digest_slack_channel": "",
         "hermes_agent_slack_bot_token": "",
@@ -161,7 +161,8 @@ def test_private_local_jobs_reconcile_without_slack_configuration() -> None:
         ("pepper", "True"),
         ("hermes", "False"),
     ):
-        context = dict(DEFAULTS, hermes_agent_id=identity, **no_slack)
+        capabilities = DEFAULTS["hermes_agent_capabilities_by_identity"].get(identity, {})
+        context = dict(DEFAULTS, hermes_agent_id=identity, hermes_agent_capabilities=capabilities, **no_slack)
         assert runs.render(**context).strip() == expected
 
 

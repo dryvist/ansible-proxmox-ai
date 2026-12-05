@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.115.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.114.0...v2.115.0) (2026-12-05)
+
+
+### Features
+
+* **llm_router:** add the fusion complexity router entry point ([#3213](https://github.com/dryvist/ansible-proxmox-ai/issues/3213)) ([09f7c6f](https://github.com/dryvist/ansible-proxmox-ai/commit/09f7c6f5f5f0e8ce0e678d48e3d214f45b0e5305))
+* **llm_router:** default thinking off for the standard and critical CI aliases ([#3227](https://github.com/dryvist/ansible-proxmox-ai/issues/3227)) ([83fe2a9](https://github.com/dryvist/ansible-proxmox-ai/commit/83fe2a96d2af76f4f4c627edf77e109aea9621a3))
+
+
+### Bug Fixes
+
+* **deps:** pin ansible-ai-agents to v1.3.5 ([#3226](https://github.com/dryvist/ansible-proxmox-ai/issues/3226)) ([c4ff2b8](https://github.com/dryvist/ansible-proxmox-ai/commit/c4ff2b873aafb958fbddc9a3cc87f434b489a9d5))
+* **inventory:** derive Hermes identity markers from the agent roster ([#3224](https://github.com/dryvist/ansible-proxmox-ai/issues/3224)) ([839393d](https://github.com/dryvist/ansible-proxmox-ai/commit/839393d73aadd60a10b48c43514be2c01ea64ed2))
+* **langgraph_docker:** build the prompt catalog at its major version tag ([#3215](https://github.com/dryvist/ansible-proxmox-ai/issues/3215)) ([f3b7afb](https://github.com/dryvist/ansible-proxmox-ai/commit/f3b7afb99beeccc44d4069864431a52bbcd3c61e))
+* **openbao_secrets:** build every roster agent's secret domain in one loop ([#3223](https://github.com/dryvist/ansible-proxmox-ai/issues/3223)) ([89fe7c1](https://github.com/dryvist/ansible-proxmox-ai/commit/89fe7c142554302ebb29af2cb8c02490235af454))
+
 ## [2.114.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.113.0...v2.114.0) (2026-12-05)
 
 

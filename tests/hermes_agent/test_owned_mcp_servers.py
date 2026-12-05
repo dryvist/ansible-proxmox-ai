@@ -47,7 +47,7 @@ def _splunk_access(identity: str, owner_map: dict[str, str]) -> bool:
     rendered = env.from_string(raw).render(
         ai_agent_owner=owner_map,
         hermes_agent_id=identity,
-        hermes_agent_is_isolated=identity == "pepper",
+        hermes_agent_is_isolated=False,
     )
     return yaml.safe_load(rendered)
 

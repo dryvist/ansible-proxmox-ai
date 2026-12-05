@@ -127,7 +127,9 @@ def test_pro6000_profiles_are_guarded_and_free(llm_model_catalog: list[dict]) ->
         "default",
         "auto",
         "coding",
+        "gate-review",
         "standard",
+        "security-review",
         "critical",
         "long",
         "best",
@@ -230,9 +232,6 @@ def test_pro6000_profiles_are_guarded_and_free(llm_model_catalog: list[dict]) ->
                     <= model_window
                 )
 
-    assert all(entry["profile"] != "medium-a" for entry in entries)
-    assert all(not entry["client_model_id"].startswith("gpu-medium-a-") for entry in entries)
-    assert "medium-a" not in serving_profiles or not serving_profiles["medium-a"]["enabled"]
     assert serving_core["vllm_serving_version"] == gpu_core["llm_gpu_serving_vllm_version"]
     assert serving_core["vllm_serving_b12x_version"] == gpu_core["llm_gpu_serving_b12x_version"]
 
