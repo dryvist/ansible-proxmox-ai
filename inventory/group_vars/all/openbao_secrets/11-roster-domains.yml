@@ -2,33 +2,6 @@
 # The YouTrack URL leaf every YouTrack client reads, named by service.
 openbao_secrets_youtrack_url_path: {config: true, service: youtrack, instance: main}
 
-# Named paths resolve their zone from the published secrets arrangement. apps/pepper holds the
-# router key, which the router reads from the same leaf.
-openbao_secrets_pepper_paths: >-
-  {{ [
-       {'service': 'slack', 'instance': 'pepper', 'access': 'rw'},
-       {'service': 'youtrack', 'instance': 'pepper', 'access': 'rw'},
-       openbao_secrets_youtrack_url_path,
-       {'service': 'firecrawl', 'instance': 'pepper', 'access': 'ro'},
-       {'mount': openbao_secrets_kv_mount, 'path': 'apps/pepper'}
-     ] }}
-
-# Match the runtime play and task tags before its always-tagged prerequisites run.
-hermes_agent_pepper_play_tags: ['hermes_agent', 'agent', 'ai', 'llm']
-hermes_agent_pepper_runtime_selected: >-
-  {%- set play_tags = hermes_agent_pepper_play_tags -%}
-  {%- set task_tags = ['hermes_runtime_install', 'hermes_content_scripts', 'hermes_profiles_env',
-        'hermes_patches', 'hermes_crons', 'hermes_units_gateways', 'hermes_agent_logging',
-        'hermes_delivery_probe'] -%}
-  {#- never-tagged entry points: they run only when a launch names them, never under all -#}
-  {%- set never_tags = ['hermes_cron_doctor', 'hermes_soul_drill'] -%}
-  {%- set run_tags = ansible_run_tags | default(['all']) -%}
-  {%- set skip_tags = ansible_skip_tags | default([]) -%}
-  {%- set selected_tasks = task_tags | difference(skip_tags) -%}
-  {{ (skip_tags | intersect(['all', 'tagged'] + play_tags) | length == 0)
-     and ((run_tags | intersect(['all', 'tagged'] + play_tags) | length > 0 and selected_tasks | length > 0)
-          or run_tags | intersect(selected_tasks + never_tags | difference(skip_tags)) | length > 0) }}
-
 # These variables narrow mapped Hermes component-tag runs to their shared domains;
 # any other tag or host keeps every domain. tags_required, which the *-tags templates
 # always pass to their refusal play, selects no secret read and is ignored.
@@ -107,14 +80,6 @@ openbao_secrets_domains: >-
     {%- set _ = legacy_domain.update({'paths': paths}) -%}
     {%- set _ = domains.append(legacy_domain) -%}
   {%- endfor -%}
-  {#- Pepper's domain is required only for its runtime, never for the proxy policy. -#}
-  {%- for host in ansible_play_hosts_all | default([]) -%}
-    {%- if hostvars[host].hermes_agent_identity | default('') == 'pepper'
-           and hermes_agent_pepper_runtime_selected | bool
-           and 'pepper' not in domains | map(attribute='name') | list -%}
-      {%- set _ = domains.append({'name': 'pepper', 'paths': openbao_secrets_pepper_paths, 'required': true}) -%}
-    {%- endif -%}
-  {%- endfor -%}
   {%- for reader in openbao_app_agent_tier_reader_domains -%}
     {%- set _ = domains.append({'name': reader.name, 'paths': [
         {'mount': openbao_agent_tier_mount, 'path': reader.path, 'optional': true}]}) -%}
@@ -122,7 +87,7 @@ openbao_secrets_domains: >-
   {%- set agents = ai_agents | default({}) -%}
   {%- set router_paths = [] -%}
   {%- set gateway_paths = [] -%}
-  {%- for agent_name, agent in agents.items() if agent_name != 'pepper' -%}
+  {%- for agent_name, agent in agents.items() -%}
     {#- Only a guest-backed agent's runtime reads ai/<agent> (hermes_agent_group settings). Every
         field it reads there is optional and no roster seed creates the leaf, so a 404 is not fatal. -#}
     {%- set paths = ([{'path': 'ai/' ~ agent_name, 'optional': true}] if agent.container | default(none) else [])

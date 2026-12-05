@@ -13,6 +13,7 @@ ROSTER_DEFAULTS = REPO_ROOT / "inventory/group_vars/all/openbao_secrets/11-roste
 AGENT_ROSTER_DEFAULTS = REPO_ROOT / "inventory/group_vars/all/01-agent-roster.yml"
 IDENTITY_DEFAULTS = REPO_ROOT / "inventory/group_vars/all/openbao_secrets/10-domains-identities.yml"
 AGENT_DEFAULTS = REPO_ROOT / "inventory/group_vars/hermes_agent_group/00-agent-settings.yml"
+AGENTS_PLAY = REPO_ROOT / "playbooks/agents.yml"
 ROSTER = {"splunk-heimdall": {"container": "splunk-heimdall", "owns": ["splunk"]}}
 TWO_AGENT_ROSTER = {"a-x": {"owns": []}, "b-y": {"owns": []}}
 READER_DOMAIN_NAMES = {"llm-router-agent-keys", "agentgateway-agent-keys"}
@@ -98,6 +99,41 @@ def test_roster_agent_gets_its_paths_and_owned_mcp_paths():
             "required": True,
         }
     ]
+
+
+def test_pepper_roster_domain_uses_the_shared_agent_paths():
+    agent = {"container": "pepper-container", "owns": ["splunk"]}
+    pepper_domains = _render_domains({"pepper": agent})
+    standard_domains = _render_domains({"standard-agent": agent})
+    (pepper,) = [domain for domain in pepper_domains if domain["name"] == "pepper"]
+    (standard,) = [domain for domain in standard_domains if domain["name"] == "standard-agent"]
+
+    def normalized_paths(domain):
+        return [
+            path.replace(domain["name"], "<agent>")
+            if isinstance(path, str)
+            else {**path, "path": path["path"].replace(domain["name"], "<agent>")}
+            for path in domain["paths"]
+        ]
+
+    assert pepper["required"] == standard["required"]
+    assert normalized_paths(pepper) == normalized_paths(standard)
+    assert pepper["paths"] == [
+        {"path": "ai/pepper", "optional": True},
+        "apps/pepper",
+        {"path": "apps/pepper-gw", "optional": True},
+        "ai/mcp/splunk",
+    ]
+
+
+def test_agents_play_imports_hermes_role_without_an_identity_condition():
+    play = yaml.safe_load(AGENTS_PLAY.read_text(encoding="utf-8"))[0]
+    runtime = next(
+        task for task in play["tasks"][0]["block"] if task["name"] == "Include hermes_agent role"
+    )
+
+    assert runtime["ansible.builtin.import_role"]["name"] == "hermes_agent"
+    assert "when" not in runtime
 
 
 def test_container_less_agent_that_owns_nothing_gets_no_domain_of_its_own():
