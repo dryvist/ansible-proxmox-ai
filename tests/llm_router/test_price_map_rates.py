@@ -118,6 +118,7 @@ def _render_model_list(entries: list[dict], rates: dict) -> list[dict]:
 
     empty_lists = {
         "llm_router_studio_shared_models": [],
+        "llm_router_auto_router_models": [],
         "llm_router_opencode_models": [],
         "llm_router_vllm_models": [],
         "llm_router_hermes_local_models": [],

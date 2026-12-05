@@ -89,10 +89,10 @@ scripts/run-ansible.sh playbooks/llm-serving-gpu-engines.yml -i inventory/hosts.
 
 ## Profiles
 
-The original `llm_profiles` entries are `small`, `medium-a`, `medium-b`, `max`,
-and `glm-flash`. `glm-flash` is a separate llama.cpp profile for the pinned
-GLM-5.3-Flash UD-IQ1_S artifact; its router entry remains disabled until it is
-validated.
+The active GPU primary is `qwen4-35b-a3b-ud-q6-k-xl`, a llama.cpp profile.
+The `small` and `max` llama.cpp profiles remain available, alongside the
+`medium-a` vLLM profile and the separate `glm-flash` candidate. The GLM router
+entry remains disabled until it is validated.
 Runtime serving settings live here; model bytes, Hub repository, include
 globs, file format, quantization, engine support, GGUF file name, and use are
 defined once in `llm-models.d/65-gpu-artifacts.yml`,
@@ -102,9 +102,8 @@ defined once in `llm-models.d/65-gpu-artifacts.yml`,
 `llm-models.d/69-gpu-artifacts-matrix.yml` and
 `llm-models.d/70-gpu-artifacts-small-alternatives.yml`. The router profile
 registry links to those records by `artifact_id` and stays `enabled: false`,
-`servable: false` until a serving floor is measured. The shared GPU registry
-also contains the `16gb` llama.cpp candidate owned by `llamacpp_serving`; this
-legacy role indexes only its own profiles.
+`servable: false` until a serving floor is measured. This legacy role indexes
+only its own profiles.
 
 An `audio_cpp` profile reads its list of `{id, family, path, task}` models from
 the resolved profile registry's `audio_cpp_models` field. The loader supplies
@@ -165,23 +164,13 @@ artifact straight into the local cache and verifies it there. Callers that only 
 
 ### Co-resident small GPU profile
 
-The legacy GPU serving role can run a second llama.cpp profile beside the main
-vLLM profile. Set `llm_gpu_serving_co_resident_profiles: [small-c4-64k]` in a
-single guest's host vars to opt in; the host selects
-`qwen38-96k-11-fp8-mtp` as its eleven-slot main profile. The role downloads the
-pinned Qwen3.5-9B Q4_K_M artifact through its existing cache-sync task, then
-starts `llm-gpu-serving-small-c4-64k.service` on the next port after
-`service_ports.llm_fast_api`. It probes `/v1/models` on both services before
-the router renders the GPU deployment at order 1; the CPU small-pool member
-remains order 4.
-
-The main vLLM profile uses 75% of the device, leaving about 24 GiB outside its
-allocation; the small engine requires 20 GiB of it. Its 98,304-token maximum includes an 8,192-token
-output budget, so the registry advertises 90,112 input tokens. Eleven slots
-consume 1,081,344 KV tokens, leaving about 84,000 tokens (roughly 7%) in the
-estimated 1.165M-token pool after reducing utilization from 85%; twelve slots
-exceed the estimate. The profile also carries a 12 GiB vLLM runtime reserve.
-This estimate is a configuration screen, not measured live acceptance.
+The legacy GPU serving role can run a second llama.cpp profile beside the
+selected main profile. Set `llm_gpu_serving_co_resident_profiles: [small-c4-64k]`
+in a single guest's host vars to opt in. The role resolves the co-resident
+profile's artifact through the existing cache-sync task, starts its unit on the
+next configured GPU listener, and probes `/v1/models` on both services before
+the router renders the GPU deployment. Profile-fit checks apply to the active
+and selected co-resident profiles.
 
 ### Co-resident speech profile
 

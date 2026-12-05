@@ -29,7 +29,6 @@
           - _hermes_fallback == _expected_hermes_fallback
           - _primary_members | length == _active_primary_members | length * llm_router_priority_tiers | length
           - _primary_orders == _expected_primary_orders
-          - _complexity_router_rows | length == 0
           - llm_router_d1_rungs_by_class['retains'] == []
           # Precondition: the ordering below reads the first paid rung, so an empty class must fail here by name.
           - llm_router_d1_rungs_by_class['paid-zdr'] | length > 0
@@ -63,9 +62,6 @@
         _expected_primary_orders: >-
           {{ ((_active_primary_members | map(attribute='order') | map('int') | list)
               * (llm_router_priority_tiers | length)) | sort }}
-        _complexity_router_rows: >-
-          {{ _config.model_list
-             | selectattr('litellm_params.complexity_router_config', 'defined') | list }}
         _all_rung_groups: "{{ llm_router_d1_ladder_groups }}"
         _sub_rows: >-
           {{ _config.model_list

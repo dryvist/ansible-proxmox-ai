@@ -92,3 +92,19 @@
 - name: Verify the brain wiring end-to-end after converge
   ansible.builtin.import_tasks: verify.yml
   tags: hermes_units_gateways
+
+# One summary line per host for unattended runs: what version the install
+# reports, what this role pins, the gateway state and the soul manifest that
+# shipped. Each value defaults to 'unknown' because verify.yml is skipped in
+# check mode or when hermes_agent_verify_enabled is false, leaving its
+# registers undefined. Pure reporting — it changes nothing.
+- name: Print the hermes readback summary
+  tags: always
+  ansible.builtin.debug:
+    msg: >-
+      hermes readback: host={{ inventory_hostname }}
+      version={{ hermes_agent_installed_version | default('unknown') }}
+      pin={{ hermes_agent_version | default('unknown') }}
+      gateway={{ ((hermes_agent_gateway_state | default({})).status | default({})).ActiveState | default('unknown') }}
+      soul_manifest={{ (hermes_agent_profile_soul_manifest_sha256 | default('unknown'))[:12] }}
+  changed_when: false

@@ -17,7 +17,7 @@ from test_model_trial import PLUGIN, ROOT, fixture, select
 
 
 def test_original_model_uses_created_at_without_modification_date_fallback() -> None:
-    data = fixture("nvidia-qwen38.json")
+    data = fixture("nvidia-modelopt-nvfp4.json")
     data["info"]["cardData"] = {}
     data["info"]["createdAt"] = "2026-10-01T00:00:00Z"
     data["policy"]["models"][0]["upstream_id"] = data["info"]["id"]
@@ -29,14 +29,14 @@ def test_original_model_uses_created_at_without_modification_date_fallback() -> 
 
 @pytest.mark.parametrize("created", [None, "", "not-a-date"])
 def test_undated_or_invalid_base_fails_closed(created) -> None:
-    data = fixture("unsloth-qwen38-gguf.json")
+    data = fixture("unsloth-mtp-gguf.json")
     data["upstreams"]["example/base"]["createdAt"] = created
     with pytest.raises(ValueError):
         select(data)
 
 
 def test_recent_quantization_inherits_old_base_and_is_rejected() -> None:
-    data = fixture("unsloth-qwen38-gguf.json")
+    data = fixture("unsloth-mtp-gguf.json")
     data["upstreams"]["example/base"]["createdAt"] = "2025-01-01T00:00:00Z"
     # Even a recent policy entry cannot override the fetched upstream date.
     with pytest.raises(ValueError, match="old"):
@@ -45,7 +45,7 @@ def test_recent_quantization_inherits_old_base_and_is_rejected() -> None:
 
 @pytest.mark.parametrize("record", [False, True])
 def test_denied_artifact_is_rejected(record: bool) -> None:
-    data = fixture("nvidia-qwen38.json")
+    data = fixture("nvidia-modelopt-nvfp4.json")
     denied = data["info"]["id"]
     data["policy"]["deny"] = [{"id": denied, "reason": "fixture"} if record else denied]
     with pytest.raises(ValueError, match="denied"):
@@ -53,11 +53,11 @@ def test_denied_artifact_is_rejected(record: bool) -> None:
 
 
 def test_missing_and_cyclic_ancestry_fail_closed() -> None:
-    data = fixture("nvidia-qwen38.json")
+    data = fixture("nvidia-modelopt-nvfp4.json")
     data["upstreams"].pop("example/base")
     with pytest.raises(ValueError, match="unresolved"):
         select(data)
-    data = fixture("nvidia-qwen38.json")
+    data = fixture("nvidia-modelopt-nvfp4.json")
     data["upstreams"]["example/base"]["cardData"] = {"base_model": "example/quantized"}
     data["upstreams"]["example/quantized"] = data["info"]
     with pytest.raises(ValueError, match="cyclic"):
@@ -69,7 +69,7 @@ def test_missing_and_cyclic_ancestry_fail_closed() -> None:
     {"upstream_id": "example/other"}, {"upstream_id": None}, {"dossier": ""},
 ])
 def test_trial_policy_requires_matching_dated_upstream_and_dossier(change: dict) -> None:
-    data = fixture("nvidia-qwen38.json")
+    data = fixture("nvidia-modelopt-nvfp4.json")
     data["policy"]["models"][0].update(change)
     with pytest.raises(ValueError):
         select(data)
@@ -77,7 +77,7 @@ def test_trial_policy_requires_matching_dated_upstream_and_dossier(change: dict)
 
 @pytest.mark.parametrize("age,allowed", [(365, True), (366, False), (-1, False)])
 def test_registry_policy_age_boundary(age: int, allowed: bool) -> None:
-    policy = fixture("nvidia-qwen38.json")["policy"]
+    policy = fixture("nvidia-modelopt-nvfp4.json")["policy"]
     policy["models"][0]["upstream_created"] = (
         datetime.now(timezone.utc).date() - timedelta(days=age)
     ).isoformat()
@@ -87,7 +87,7 @@ def test_registry_policy_age_boundary(age: int, allowed: bool) -> None:
 
 @pytest.mark.parametrize("case", ["old", "undated", "denied", "unknown", "no-dossier"])
 def test_registry_projection_excludes_ineligible_models(case: str) -> None:
-    policy = fixture("nvidia-qwen38.json")["policy"]
+    policy = fixture("nvidia-modelopt-nvfp4.json")["policy"]
     model = {"client_model_id": "example/client", "upstream_model_id": "example/quantized",
              "tier": "test", "enabled": True}
     if case == "old":
@@ -110,7 +110,7 @@ def test_registry_projection_excludes_ineligible_models(case: str) -> None:
     eligible = deepcopy(model)
     eligible.pop("lifecycle", None)
     inputs.update(llm_router_model_registry=[eligible],
-                  llm_model_trial_policy_data=fixture("nvidia-qwen38.json")["policy"])
+                  llm_model_trial_policy_data=fixture("nvidia-modelopt-nvfp4.json")["policy"])
     assert "example/client" in template.render(**inputs)
 
 
@@ -119,7 +119,7 @@ def test_registry_projection_excludes_ineligible_models(case: str) -> None:
     {"as_of": None}, {"deny": [{}]},
 ])
 def test_invalid_shared_policy_fails_closed(change: dict) -> None:
-    data = fixture("nvidia-qwen38.json")
+    data = fixture("nvidia-modelopt-nvfp4.json")
     data["policy"].update(change)
     with pytest.raises(ValueError):
         select(data)
@@ -130,7 +130,7 @@ def test_invalid_shared_policy_fails_closed(change: dict) -> None:
 
 
 def test_registry_matches_only_the_actual_upstream_artifact() -> None:
-    policy = fixture("nvidia-qwen38.json")["policy"]
+    policy = fixture("nvidia-modelopt-nvfp4.json")["policy"]
     model = {"client_model_id": "example/quantized", "upstream_model_id": "example/unlisted"}
     assert not PLUGIN._POLICY.registry_policy_allowed(model, policy)
     model["upstream_model_id"] = policy["models"][0]["id"]
@@ -146,7 +146,7 @@ def test_registry_matches_only_the_actual_upstream_artifact() -> None:
 def test_policy_loader_prefers_explicit_input_and_defaults_to_collection(
     tmp_path: Path, installed: bool, use_collection: bool, denied: bool
 ) -> None:
-    policy = fixture("nvidia-qwen38.json")["policy"]
+    policy = fixture("nvidia-modelopt-nvfp4.json")["policy"]
     if installed:
         policy["deny"] = [policy["models"][0]["id"]] if denied else []
         path = tmp_path / "ansible_collections/dryvist/homelab/roles/llm_model_catalog/files/model-policy.json"
