@@ -59,3 +59,23 @@ def test_finalize_ends_with_the_readback_summary_line():
     # Pure reporting: no state change, no handler notification.
     assert summary["changed_when"] is False
     assert summary.get("notify") is None
+
+
+def test_gateway_must_start_after_its_source_was_written():
+    gate = _gate_block()
+    find = next(
+        task for task in gate
+        if task.get("ansible.builtin.command", {}).get("argv", [None])[0] == "find"
+    )
+    argv = find["ansible.builtin.command"]["argv"]
+    assert argv[argv.index("-newermt") + 1] == (
+        "{{ hermes_agent_gateway_state.status.ExecMainStartTimestamp }}"
+    )
+    assert argv[argv.index("-path") + 1] == "{{ hermes_agent_venv }}"
+    assert find["changed_when"] is False
+    register = find["register"]
+    assert any(
+        f"{register}.stdout | length == 0" in that
+        for task in gate if "ansible.builtin.assert" in task
+        for that in task["ansible.builtin.assert"]["that"]
+    )

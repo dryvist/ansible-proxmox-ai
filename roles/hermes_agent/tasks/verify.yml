@@ -260,8 +260,6 @@
         HERMES_HOME: "{{ hermes_agent_hermes_home }}"
       register: hermes_agent_installed_version_cli
       changed_when: false
-      # Read-only; a check run needs the live value to preview the readback.
-      check_mode: false
 
     - name: Gate — resolve the installed version for the pin comparison
       ansible.builtin.set_fact:
@@ -281,6 +279,38 @@
           the pin (wrong checkout, or overwritten after install). Re-converge
           with the hermes_runtime_install tag to restore the pin.
         success_msg: "Installed Hermes version matches the pin ({{ hermes_agent_version }})."
+      changed_when: false
+
+    # --version reads the checkout on disk. The running gateway runs that code
+    # only if it started after the newest source file was written.
+    - name: Gate — find source files written after the gateway started
+      ansible.builtin.command:
+        argv:
+          - find
+          - "{{ hermes_agent_install_dir }}"
+          - -path
+          - "{{ hermes_agent_venv }}"
+          - -prune
+          - -o
+          - -name
+          - "*.py"
+          - -newermt
+          - "{{ hermes_agent_gateway_state.status.ExecMainStartTimestamp }}"
+          - -print
+          - -quit
+      register: hermes_agent_source_newer_than_gateway
+      changed_when: false
+
+    - name: Gate — the running gateway started after its source last changed
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - hermes_agent_source_newer_than_gateway.stdout | length == 0
+        fail_msg: >-
+          {{ hermes_agent_source_newer_than_gateway.stdout }} was written after
+          hermes-gateway started ({{ hermes_agent_gateway_state.status.ExecMainStartTimestamp }}),
+          so the running gateway does not run the installed code. Restart
+          hermes-gateway, then re-run the converge.
       changed_when: false
 
   rescue:
