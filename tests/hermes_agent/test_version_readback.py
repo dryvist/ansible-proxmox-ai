@@ -24,9 +24,10 @@ def test_version_readback_tasks_never_report_changed():
     commands = [task for task in _gate_block() if "ansible.builtin.command" in task]
     cli = next(
         task for task in commands
-        if task["ansible.builtin.command"].get("argv", [None])[-1] == "--version"
+        if "'--version'" in str(task["ansible.builtin.command"].get("argv", ""))
     )
-    assert cli["ansible.builtin.command"]["argv"][0] == "{{ hermes_agent_bin }}"
+    # The profile pin itself is checked by test_satellite_profile_pin.py.
+    assert "[hermes_agent_bin] + hermes_agent_cli_profile_args" in cli["ansible.builtin.command"]["argv"]
     assert cli["changed_when"] is False
     # A CLI that cannot report its version fails the gate.
     assert "failed_when" not in cli
