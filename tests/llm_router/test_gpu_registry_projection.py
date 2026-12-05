@@ -56,20 +56,15 @@ def test_router_consumes_the_shared_gpu_profile_projection() -> None:
         **{profile_name: "small" for profile_name in SMALL_CANDIDATES},
         "medium-a": "medium",
         qwen4_profile: "medium",
-        "qwen38-96k-11-fp8-mtp": "medium",
-        "qwen38-27b-131k-1": "agent-long-context",
         **{entry["profile"]: None for entry in entries
            if entry["profile"] not in ({"small", "small-c4-64k", "medium-a",
-                                        qwen4_profile, "qwen38-96k-11-fp8-mtp", "small-k2-horizon",
-                                        "qwen38-27b-131k-1"}
+                                        qwen4_profile, "small-k2-horizon"}
                                       | set(SMALL_CANDIDATES))},
     }
 
-    agent_lane = next(
-        entry for entry in entries if entry["profile"] == "qwen38-27b-131k-1"
+    qwen4_entry = next(
+        entry for entry in entries if entry["profile"] == qwen4_profile
     )
-    assert agent_lane["tags"] == ["agent-only"]
-    assert agent_lane["order"] == 99
-    assert agent_lane["max_parallel_requests"] == 1
-    assert "stable_aliases" not in agent_lane
-    assert "fallback_group" not in agent_lane
+    assert qwen4_entry["enabled"] is True
+    assert qwen4_entry["servable"] is True
+    assert qwen4_entry["route_group"] == "medium"

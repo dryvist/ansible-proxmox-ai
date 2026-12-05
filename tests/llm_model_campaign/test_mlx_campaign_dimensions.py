@@ -42,15 +42,6 @@ def test_mlx_text_candidates_are_revision_pinned_for_256k_campaigns():
     ]
     expected = [
         (
-            "orcarouter-qwen38-27b-mlx-4bit",
-            "34c32b5b1b2c24181e121a5cba3df8924fa66bce",
-        ),
-        ("qwen38-27b-optiq-4bit", "a97e1450285cb818b0572a3515f0fc59b8cd7228"),
-        (
-            "qwen38-27b-uncensored-optiq-4bit",
-            "c8e325be5c198bf210d55285bbf05a2e651df38a",
-        ),
-        (
             "mimo-v26-distill-qwen-9b-optiq-4bit",
             "60061fc7499d25ce238e0687154557e504ea690a",
         ),

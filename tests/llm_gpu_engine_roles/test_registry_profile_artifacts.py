@@ -53,31 +53,27 @@ def test_artifact_registry_is_the_only_source_for_model_files_and_quantization()
     assert profiles["small"]["artifact_id"] == "qwen35-9b-q4-k-m"
     assert all(model["artifact"]["use"] == "serving" for model in profiles.values())
     assert profiles["small"]["artifact"]["engines"] == ["llama_cpp"]
-    assert profiles["medium-a"]["artifact"]["engines"] == ["vllm", "sglang"]
-    assert profiles["medium-b"]["artifact"]["format"] == "GGUF"
-    assert profiles["16gb"]["artifact"]["artifact_id"] == "qwen38-27b-ud-iq3-xxs"
-    assert profiles["16gb"]["artifact"]["format"] == "GGUF"
-    assert profiles["qwen38-27b-131k-1"]["artifact_id"] == "qwen38-27b-ud-iq3-xxs"
-    assert profiles["qwen38-27b-131k-1"]["catalog_profile"] == "qwen38-27b-131k-1"
-    assert profiles["max"]["artifact"]["format"] == "GGUF"
+    primary = profiles["qwen4-35b-a3b-ud-q6-k-xl"]
+    assert primary["artifact_id"] == "qwen4-35b-a3b-ud-q6-k-xl"
+    assert primary["artifact"]["format"] == "GGUF"
 
 
-def test_legacy_128k_eight_slot_profile_uses_the_registered_small_quant():
+def test_flash_next_backup_artifact_has_no_serving_profile():
     defaults = yaml.safe_load(
         (LEGACY_ROOT / "defaults/main/10-profiles.yml").read_text(encoding="utf-8")
     )
     profile_name = "flash-next-small-128k-8"
     profile = defaults["llm_profiles"][profile_name]
-    registered = _registry_profiles()[profile_name]
-    artifact = registered["artifact"]
+    artifact = next(
+        artifact
+        for artifact in _artifacts()
+        if artifact["artifact_id"] == "flash-next-unsloth-gguf"
+    )
 
-    assert (profile["max_model_len"], profile["max_num_seqs"]) == (131072, 8)
-    assert profile["engine"] == "llama_cpp"
-    assert profile["flash_attention"] is True
-    assert profile["gpu_layers"] == 99
-    assert profile["kv_cache_dtype"] == "q8_0"
-    assert registered["artifact_id"] == "flash-next-unsloth-gguf"
-    assert artifact["quantization"] == "UD-Q2_K_XL"
+    assert profile["enabled"] is False
+    assert profile_name not in _registry_profiles()
+    assert "serving_profile" not in artifact
+    assert artifact["use"] == "benchmark-only"
     assert re.fullmatch(r"[0-9a-f]{40}", artifact["revision"])
 
 

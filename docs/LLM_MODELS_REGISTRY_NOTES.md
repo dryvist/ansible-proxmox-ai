@@ -8,50 +8,11 @@ reading five unrelated write-ups first. The schema doc says what a **field**
 means; this one says why an **entry** looks the way it does. Add the note here
 and leave a one-line pointer at the entry — never the reverse.
 
-## The primary (`mlx-community/Qwen3.8-27B-4bit`)
+## Current Mac primary (`mlx-community/Qwen4-35B-A3B-oQ6e-mtp`)
 
-### Thinking is configured serving-side, not here
-
-The catalog starts this worker with
-`--chat-template-args {"reasoning_effort":"medium"}` and the registry does not
-restate it. That is deliberate: sampling and serving posture belong to whoever
-launches the worker, and a second spelling in the registry is exactly the drift
-this file exists to remove.
-
-Leaving it unset is not neutral. The model's own chat template then defaults the
-effort to `xhigh`, which **measured 0 answer characters on 3 of 3 runs** —
-it thinks until it runs out of budget and emits nothing. `medium` answers and
-finishes.
-
-`reasoning_effort` is a prompt string, not a token budget, so responses on this
-tier are longer and slower than the 35B's. That is the point of a deliberate
-tier rather than a regression, and the router's own request budget already
-covers minutes-long answers (`ai_router_request_timeout_seconds` 2400,
-`ai_stream_read_timeout_seconds` 1800). Do not shorten either one to make this
-tier look faster.
-
-### The `65536` window trails the catalog's `131072` (open, not urgent)
-
-Noted 2026-08-30, unresolved on purpose. The registry advertises
-`context_window: 65536` for this entry. nix-ai's catalog entry for the same
-physical id declares `contextWindowTokens = 131072`, with its own note that the
-model supports a native 262,144 and that production roles deliberately sit at
-131,072 so the remaining range stays available for separately managed 200K
-feasibility work.
-
-Both numbers are defensible and the gap is **direction-safe**, so nothing
-changes yet: this field guards against over-advertising, and under-advertising
-only truncates early, costing usable context rather than correctness.
-
-It still conflicts with this file's rule that `context_window` is the catalog's
-real serving window, not a round number: `65536` was that figure when written,
-and the catalog has since moved without the registry following.
-
-Do not simply raise it. Widening what the router advertises changes live
-behavior, and the resident profile — not the entry's declared maximum — is what
-the worker actually admits. Before changing it, confirm from the worker's own
-command line what window the running process was started with, then set this to
-that number. If they now agree at 131,072, this note goes away with the edit.
+The large-model registry marks this MLX model as the local primary. Its stable
+consumer aliases and `serving_role: primary` are declared on the registry entry;
+the Mac serving catalog supplies runtime limits.
 
 ## The canonical role map (`dryvist.homelab.llm_roles`)
 
@@ -67,32 +28,14 @@ home-lab serving tiers, `zdr` adds rungs with an asserted ZDR flag (or rungs a
 `zdr_only` key holding the role never carries). The `recorder` role is
 `estate`: the GPU rung, then the Studio fast model, message logging off.
 `goal-judge` remains a synonym alias for one release; the judge is the `judge`
-role. The two sections below describe the retired Qwen models and are history.
+role. The Mac and GPU primary entries each use the Qwen4 model for their local serving tier.
 
-## The routine tier (`mlx-community/Qwen3.6-35B-A3B-4bit`)
+## GPU primary (`qwen4-35b-a3b-ud-q6-k-xl`)
 
-The second warm model, resident beside the primary rather than swapping
-against it (nix-darwin `maxResidentWorkers = 2`). The 27B now carries
-`serving_role: primary` and the three consumer aliases; this entry stays
-servable because it is: the host serves it,
-verified from the worker's own command line at converge. It carries a
-`serving_role` rather than none so the registry's real invariant still holds —
-servable if and only if the entry names the role it serves in. Its `65536`
-window is the same resident profile figure as the primary's.
-
-**It is also the universal judge (2026-08-15).** `goal-judge` moved here from
-the 9B for one reason: residency. This model is pinned resident (`ttl=0`) and
-cannot be evicted, so a judge call costs no cold load — where the 9B is
-swap-class (`ttl=900`) with a measured ~79s cold load, and at the 2-3 goal
-cards/hour this fabric drains it evicts between nearly every card, so almost
-every judge call paid that tax in full. Residency was always the real fix; it
-arrived with `maxResidentWorkers = 2` rather than with a timeout raise.
-
-It stays cross-generation to the worker (Qwen3.6 judging Qwen3.8), which is
-what the no-self-preference rule actually requires, and thinking is off here so
-a verdict does not pay the primary's deliberation cost. The judge and the
-worker are separate resident workers with their own serving slots, so they no
-longer serialize against each other either.
+The GPU registry routes this model on the `llama_cpp` engine through the
+`qwen4-35b-a3b-ud-q6-k-xl` profile. The registry keeps the public model ID,
+artifact, route group, and serving state; the role profile carries runtime
+limits and the artifact registry carries model bytes and quantization.
 
 ## The small tier (`mlx-community/Qwen3.5-9B-MLX-4bit`)
 
