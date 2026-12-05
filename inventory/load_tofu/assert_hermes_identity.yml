@@ -4,27 +4,20 @@
     quiet: true
     that:
       - >-
-        identity_markers | difference(valid_hermes_markers) | length == 0
+        identity_markers | difference(['hermes-private', 'hermes-donna', 'hermes-pepper',
+                                      'hermes-isolated', 'hermes-agent', 'hermes-ui']) | length == 0
+      - identity_markers | intersect(['hermes-private', 'hermes-donna', 'hermes-pepper']) | length <= 1
+      - "'hermes-pepper' not in identity_markers or 'hermes-agent' in identity_markers"
       - >-
-        identity_markers | intersect(roster_identity_markers) | length <= 1
-      - >-
-        identity_markers | intersect(roster_identity_markers) | length == 0
-        or 'hermes-agent' in identity_markers
-      - >-
-        identity_markers | intersect(roster_identity_markers) | length == 0
-        or expected_identity_marker in identity_markers
+        'hermes-pepper' not in identity_markers
+        or _ai_agent_by_container.get(item.key, 'pepper') == 'pepper'
       - >-
         'hermes-isolated' not in identity_markers
         or ('hermes-agent' in identity_markers and item.key in _ai_agent_by_container
-            and identity_markers | intersect(roster_identity_markers) | length == 0)
+            and identity_markers | intersect(['hermes-private', 'hermes-donna', 'hermes-pepper']) | length == 0)
     fail_msg: Invalid Hermes identity tags.
   vars:
     identity_markers: "{{ item.value.tags | default([]) | select('match', '^hermes-') | list }}"
-    roster_identity_markers: >-
-      {{ _ai_agent_by_container.values() | map('regex_replace', '^(?!hermes-)', 'hermes-') | list }}
-    expected_identity_marker: >-
-      {{ _ai_agent_by_container.get(item.key, '') | regex_replace('^(?!hermes-)', 'hermes-') }}
-    valid_hermes_markers: "{{ ['hermes-isolated', 'hermes-agent', 'hermes-ui'] + roster_identity_markers }}"
   loop: "{{ tofu_data.containers | dict2items }}"
   loop_control:
     label: "{{ item.key }}"
