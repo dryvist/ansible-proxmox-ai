@@ -4,7 +4,7 @@ The rows live in 45-tracker-agent-cron-jobs.yml and reach the gateway through
 the ``hermes_agent_direct_cron_jobs`` join in 43-direct-cron-jobs-core.yml.
 What is pinned here is the part the generic fleet tests cannot express for
 three specific rows: each row runs inside its own profile with no model
-override and no per-job toolset list, delivers to its profile's Slack route,
+override and the profile's locked toolsets, delivers to its profile's Slack route,
 is gated on one shared readiness value plus that route, keeps its schedule
 off the quarter-hour ticks and at least four minutes from the others, and
 takes its prompt from a prompt catalog file.
@@ -78,9 +78,10 @@ def test_the_three_rows_use_their_profile_and_keep_their_prompt_schedule() -> No
         )
         # No model override: the profile's own model runs the job.
         assert "model" not in row
-        # No per-job list: Hermes reads an explicit [] as zero toolsets, MCP
-        # included, so the profile's cron toolsets must apply instead.
-        assert "enabled_toolsets" not in row
+        # The locked API surface: todo plus the profile's one MCP server. An
+        # empty list would be zero toolsets, and no list would fall back to
+        # Hermes' broad cron default, since locked profiles render no cron line.
+        assert row["enabled_toolsets"] == ["todo", expected["profile"].replace("-", "_")]
         assert row["skill"] == ""
         assert row["deliver"] == (
             "{{ hermes_agent_slack_profile_deliver_targets.get('"

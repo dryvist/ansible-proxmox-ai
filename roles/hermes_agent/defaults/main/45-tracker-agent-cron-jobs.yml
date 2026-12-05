@@ -1,7 +1,9 @@
 ---
 # --- Tracker profile schedules: one fixed-prompt cron per profile ------------
-# Each row runs inside its own locked Hermes profile (hermes_home), so the run
-# uses that profile's model and its cron toolsets, MCP servers included.
+# Each row runs inside its own locked Hermes profile (hermes_home) with that
+# profile's model. Its per-job toolset list repeats the profile's locked API
+# surface, todo plus its one MCP server: a locked profile renders no cron
+# toolset line, and Hermes falls back to its broad cron default without one.
 # Like the other profile-homed jobs (zammad-review in
 # 120-docs-and-review-crons.yml), a row delivers to its profile's Slack route
 # and is enabled only while that route exists: without one, Hermes cron
@@ -30,6 +32,7 @@ hermes_agent_tracker_cron_jobs:
     prompt_var: hermes_agent_tracker_triage_cron_prompt
     skill: ""
     hermes_home: "{{ hermes_agent_hermes_home }}/profiles/vikunja-triage"
+    enabled_toolsets: [todo, vikunja_triage]
     deliver: "{{ hermes_agent_slack_profile_deliver_targets.get('vikunja-triage', '') }}"
     enabled: >-
       {{ hermes_agent_tracker_cron_ready | bool
@@ -39,6 +42,7 @@ hermes_agent_tracker_cron_jobs:
     prompt_var: hermes_agent_tracker_nightly_cron_prompt
     skill: ""
     hermes_home: "{{ hermes_agent_hermes_home }}/profiles/vikunja-nightly"
+    enabled_toolsets: [todo, vikunja_nightly]
     deliver: "{{ hermes_agent_slack_profile_deliver_targets.get('vikunja-nightly', '') }}"
     enabled: >-
       {{ hermes_agent_tracker_cron_ready | bool
@@ -48,6 +52,7 @@ hermes_agent_tracker_cron_jobs:
     prompt_var: hermes_agent_tracker_windows_cron_prompt
     skill: ""
     hermes_home: "{{ hermes_agent_hermes_home }}/profiles/vikunja-windows"
+    enabled_toolsets: [todo, vikunja_windows]
     deliver: "{{ hermes_agent_slack_profile_deliver_targets.get('vikunja-windows', '') }}"
     enabled: >-
       {{ hermes_agent_tracker_cron_ready | bool
