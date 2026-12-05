@@ -132,50 +132,57 @@ def test_inputs_are_statted_with_sha256_and_missing_files_are_allowed():
     stat = next(task for task in _tasks() if task["name"] == "Stat the gateway input files")
     assert stat["ansible.builtin.stat"]["get_checksum"] is True
     assert stat["ansible.builtin.stat"]["checksum_algorithm"] == "sha256"
+    assert _input_paths()[-1] == "/etc/hermes/config.yaml"
     assert "failed_when" not in stat
 
 
 def test_missing_marker_restarts_the_gateway():
-    assert _changed(False, "", ["env", "config", "unit"])
+    assert _changed(False, "", ["env", "config", "unit", "managed"])
 
 
 def test_empty_old_format_marker_restarts_the_gateway():
-    assert _changed(True, "", ["env", "config", "unit"])
+    assert _changed(True, "", ["env", "config", "unit", "managed"])
 
 
 def test_matching_digest_does_not_restart_the_gateway():
-    checksums = ["env", "config", "unit"]
+    checksums = ["env", "config", "unit", "managed"]
     assert not _changed(True, _digest(checksums), checksums)
 
 
 def test_digest_includes_each_input_path():
-    checksums = ["env", "config", "unit"]
+    checksums = ["env", "config", "unit", "managed"]
     paths = _input_paths()
     swapped_path = ["/srv/hermes/renamed.env", *paths[1:]]
     assert _digest(checksums, paths) != _digest(checksums, swapped_path)
 
 
 def test_changed_input_checksum_restarts_the_gateway():
-    before = ["env", "config", "unit"]
-    after = ["env", "changed-config", "unit"]
+    before = ["env", "config", "unit", "managed"]
+    after = ["env", "changed-config", "unit", "managed"]
+    assert _changed(True, _digest(before), after)
+
+
+def test_managed_config_change_restarts_the_gateway():
+    before = ["env", "config", "unit", "managed-v1"]
+    after = ["env", "config", "unit", "managed-v2"]
     assert _changed(True, _digest(before), after)
 
 
 def test_identical_content_with_newer_mtimes_does_not_restart():
-    checksums = ["env", "config", "unit"]
+    checksums = ["env", "config", "unit", "managed"]
     assert not _changed(
         True,
         _digest(checksums),
         checksums,
-        mtimes=[101.0, 102.0, 103.0],
+        mtimes=[101.0, 102.0, 103.0, 104.0],
     )
 
 
 def test_handler_digest_makes_the_second_pass_unchanged():
-    checksums = ["env", "config", "unit"]
+    checksums = ["env", "config", "unit", "managed"]
     digest = _digest(checksums)
     assert _changed(False, "", checksums)
-    assert not _changed(True, digest, checksums, mtimes=[110.0, 111.0, 112.0])
+    assert not _changed(True, digest, checksums, mtimes=[110.0, 111.0, 112.0, 113.0])
     handlers = yaml.safe_load((ROLE / "handlers" / "main.yml").read_text())
     stamp = next(handler for handler in handlers if handler["name"] == "Record the gateway restart")
     assert stamp["listen"] == "Restart hermes-gateway"
@@ -183,17 +190,17 @@ def test_handler_digest_makes_the_second_pass_unchanged():
 
 
 def test_missing_input_changes_digest_only_when_its_presence_changes():
-    missing = ["env", "config", None]
-    present = ["env", "config", "unit"]
-    assert _digest(missing, mtimes=[10.0, 20.0, None]) == _digest(
-        missing, mtimes=[110.0, 120.0, None]
+    missing = ["env", "config", None, "managed"]
+    present = ["env", "config", "unit", "managed"]
+    assert _digest(missing, mtimes=[10.0, 20.0, None, 30.0]) == _digest(
+        missing, mtimes=[110.0, 120.0, None, 130.0]
     )
     assert _digest(missing) != _digest(present)
-    assert not _changed(True, _digest(missing), missing, mtimes=[1.0, 2.0, None])
+    assert not _changed(True, _digest(missing), missing, mtimes=[1.0, 2.0, None, 3.0])
 
 
 def test_check_mode_reports_a_pending_restart_as_changed():
-    checksums = ["env", "config", "unit"]
+    checksums = ["env", "config", "unit", "managed"]
     assert _changed(False, "", checksums, check_mode=True)
     assert not _changed(True, _digest(checksums), checksums, check_mode=True)
 
@@ -214,7 +221,10 @@ def test_restart_marker_is_read_only_and_handler_writes_the_digest():
 def test_gateway_marker_modules_execute_with_ansible_check_mode(tmp_path):
     marker = tmp_path / "gateway-restart.marker"
     marker.write_text("old digest\n")
-    inputs = [tmp_path / name for name in ("hermes.env", "config.yaml", "gateway.service")]
+    inputs = [
+        tmp_path / name
+        for name in ("hermes.env", "config.yaml", "gateway.service", "managed-config.yaml")
+    ]
     for path in inputs:
         path.write_text("test input\n")
 
