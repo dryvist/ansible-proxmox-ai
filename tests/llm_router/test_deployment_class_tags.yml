@@ -149,8 +149,8 @@
           {%- set _class = llm_router_deployment_class_by_model[m.client_model_id] -%}
           {%- set _billing_class = 'subscription' if _class == 'sub'
                 else 'free' if _class == 'free' else 'local' if _class == 'local' else 'paid' -%}
-          {%- set _expected = ['telemetry_tier_' ~ m.tier,
-                'telemetry_billing_class_' ~ _billing_class] -%}
+          {%- set _expected = ['telemetry_tier_' ~ m.tier]
+                + ([] if m.tier == 'auto-router' else ['telemetry_billing_class_' ~ _billing_class]) -%}
           {%- set _actual = llm_router_deployment_tags_by_entry[m.client_model_id ~ '|' ~ m.tier]
                 | select('match', '^telemetry_') | list -%}
           {%- if _expected | difference(_actual) | length > 0 or _actual | difference(_expected) | length > 0 -%}
