@@ -18,14 +18,13 @@ PROFILE_DIR = REPO_ROOT / "roles/vllm_serving/defaults/main"
 GIB = 2**30
 GPU_MEMORY_GIB = 96
 HOST_MEMORY_RESERVE_GIB = 64
-# Sanitized from the production vLLM unit's non-default-args journal output on
-# 2026-10-07, with utilization lowered to share the card with the small guest;
-# paths, host and address are intentionally omitted. max_model_len tracks the
-# repo's medium-a profile between live re-captures.
-TARGET_MEDIUM_A_ARGS = {
-    "max_model_len": 200000,
+# Expected non-default serving args of the repo's active vLLM profile
+# (flash-next-64k-8-fp8-mtp), taken from its definition in
+# roles/vllm_serving/defaults/main/10-profiles.yml.
+TARGET_ACTIVE_VLLM_ARGS = {
+    "max_model_len": 65536,
     "max_num_seqs": 8,
-    "gpu_memory_utilization": 0.85,
+    "gpu_memory_utilization": 0.97,
     "linear_backend": "b12x",
 }
 
@@ -52,18 +51,21 @@ def _artifacts() -> list[dict]:
 
 def test_current_vllm_profiles_keep_their_context_and_slot_defaults():
     profiles = _profiles()
-    assert profiles["medium-a"]["max_num_seqs"] == 8
-    assert (profiles["medium-a"]["max_model_len"], profiles["medium-a"]["kv_cache_dtype"]) == (
-        200000,
-        "auto",
+    assert profiles["flash-next-64k-8-fp8-mtp"]["max_num_seqs"] == 8
+    assert (
+        profiles["flash-next-64k-8-fp8-mtp"]["max_model_len"],
+        profiles["flash-next-64k-8-fp8-mtp"]["kv_cache_dtype"],
+    ) == (
+        65536,
+        "fp8",
     )
     assert (profiles["qwen36-35b-a3b"]["max_model_len"], profiles["qwen36-35b-a3b"]["max_num_seqs"]) == (
         32768,
         4,
     )
     assert {
-        key: profiles["medium-a"][key] for key in TARGET_MEDIUM_A_ARGS
-    } == TARGET_MEDIUM_A_ARGS
+        key: profiles["flash-next-64k-8-fp8-mtp"][key] for key in TARGET_ACTIVE_VLLM_ARGS
+    } == TARGET_ACTIVE_VLLM_ARGS
 
 
 def test_candidate_profiles_fit_the_96_gib_memory_screen_and_stay_inactive():
@@ -95,7 +97,7 @@ def test_candidate_profiles_fit_the_96_gib_memory_screen_and_stay_inactive():
         assert entry["servable"] is False
         assert entry["max_parallel_requests"] == (
             64
-            if entry["client_model_id"].startswith("gpu-sweep-") or name == "medium-a"
+            if entry["client_model_id"].startswith("gpu-sweep-")
             else profile["max_num_seqs"]
         )
         assert entry["context_window"] + entry["max_output_tokens"] == profile["max_model_len"]

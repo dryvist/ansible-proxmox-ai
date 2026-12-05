@@ -85,21 +85,6 @@ llm_profiles: # noqa var-naming[no-role-prefix]
     kv_cache_dtype: q8_0
     gpu_memory_reserve_gib: 20
     port: "{{ llm_gpu_serving_co_resident_api_port }}"
-  medium-a:
-    enabled: false
-    engine: vllm
-    linear_backend: b12x
-    moe_backend: auto
-    # Installed beside vLLM in one resolver run; the version is shared with the role install.
-    python_packages:
-      - "b12x=={{ llm_gpu_serving_b12x_version }}"
-    max_model_len: 200000
-    max_num_seqs: 8
-    gpu_memory_utilization: 0.88
-    enable_auto_tool_choice: true
-    tool_call_parser: qwen3_xml
-    reasoning_parser: qwen3
-    port: "{{ llm_gpu_serving_api_port }}"
   # llama_cpp profiles: max_model_len is the per-agent context; the unit sizes
   # llama-server's shared context as max_model_len x max_num_seqs with
   # max_num_seqs parallel slots. The model file comes from the artifact
@@ -108,7 +93,7 @@ llm_profiles: # noqa var-naming[no-role-prefix]
   medium-b:
     enabled: false
     engine: llama_cpp
-    # Eight concurrent agents, like medium-a; the same 262,144-token shared
+    # Eight concurrent agents; the same 262,144-token shared
     # context as four 65,536-token slots.
     max_model_len: 32768
     max_num_seqs: 8

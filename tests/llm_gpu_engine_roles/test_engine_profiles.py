@@ -184,7 +184,7 @@ def _exec_start(unit: str) -> str:
 
 def test_named_profiles_carry_the_serving_contract():
     profiles = _profiles()
-    assert {"small", "medium-a", "max", "glm-flash"} <= set(profiles)
+    assert {"small", "flash-next-64k-8-fp8-mtp", "max", "glm-flash"} <= set(profiles)
     common = {"engine", "max_model_len", "max_num_seqs", "port"}
     vllm_only = {
         "linear_backend",
@@ -198,9 +198,9 @@ def test_named_profiles_carry_the_serving_contract():
     assert all(
         vllm_only <= profile.keys() for profile in profiles.values() if profile["engine"] == "vllm"
     )
-    assert {name: profiles[name]["engine"] for name in ("small", "medium-a", "max", "glm-flash")} == {
+    assert {name: profiles[name]["engine"] for name in ("small", "flash-next-64k-8-fp8-mtp", "max", "glm-flash")} == {
         "small": "llama_cpp",
-        "medium-a": "vllm",
+        "flash-next-64k-8-fp8-mtp": "vllm",
         "max": "llama_cpp",
         "glm-flash": "llama_cpp",
     }
@@ -208,7 +208,7 @@ def test_named_profiles_carry_the_serving_contract():
     assert {
         name for name, profile in profiles.items() if profile.get("enabled", True)
     } - {"max"} <= set(_registry_profiles())
-    assert profiles["medium-a"]["enabled"] is False
+    assert profiles["flash-next-64k-8-fp8-mtp"]["enabled"] is False
     assert all(
         profile["enabled"] is False
         for name, profile in profiles.items()
@@ -216,7 +216,7 @@ def test_named_profiles_carry_the_serving_contract():
     )
     assert all("artifact_id" not in profile and "quant" not in profile for profile in profiles.values())
     assert all("model_id" not in profile and "served_model_name" not in profile for profile in profiles.values())
-    assert [profiles[name]["max_num_seqs"] for name in ("medium-a", "small", "max")] == [8, 4, 1]
+    assert [profiles[name]["max_num_seqs"] for name in ("flash-next-64k-8-fp8-mtp", "small", "max")] == [8, 4, 1]
 
 
 def test_artifact_registry_is_the_only_source_for_model_files_and_quantization():

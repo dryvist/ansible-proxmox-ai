@@ -23,8 +23,9 @@ imports the serving playbook before the router pool. `llm_active_profile`
 defaults through the Tofu selector and shared profile map in
 `inventory/group_vars/all/`; a host variable in
 `inventory/host_vars/<inventory_hostname>.yml` overrides that selection. The
-small guest selects `small` there, while the unoverridden medium guest keeps the
-`medium-a` fallback. Cache and origin paths come from the inventory's
+small guest selects `small` there; a guest without an override keeps the
+selector's resolution, the primary `qwen4-35b-a3b-ud-q6-k-xl`. Cache and origin
+paths come from the inventory's
 `container_models_*` values. The guest carries no container engine: the
 EvalScope LiveCodeBench evaluator runs generated code in a local subprocess
 with a per-test timeout unless a recipe requests a Docker sandbox.
@@ -91,7 +92,7 @@ scripts/run-ansible.sh playbooks/llm-serving-gpu-engines.yml -i inventory/hosts.
 
 The active GPU primary is `qwen4-35b-a3b-ud-q6-k-xl`, a llama.cpp profile.
 The `small` and `max` llama.cpp profiles remain available, alongside the
-`medium-a` vLLM profile and the separate `glm-flash` candidate. The GLM router
+separate `glm-flash` candidate. The GLM router
 entry remains disabled until it is validated.
 Runtime serving settings live here; model bytes, Hub repository, include
 globs, file format, quantization, engine support, GGUF file name, and use are
@@ -116,7 +117,7 @@ The co-resident path adds the serving user to the groups that own the NVIDIA
 device nodes, never `root`.
 
 `small`, `medium-b`, `max`, and `glm-flash` run llama.cpp (GGUF) from the
-installed release binary; `medium-a` runs vLLM (safetensors). A vLLM
+installed release binary. A vLLM
 profile carries its kernel backends, max model length, max sequences, GPU memory utilization,
 automatic tool-choice flag, parser defaults, and API port; the selected
 artifact supplies model-specific parsers when present. A llama.cpp profile
