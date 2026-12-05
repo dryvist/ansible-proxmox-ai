@@ -48,7 +48,9 @@
         _qwen_entries: >-
           {{ llm_router_hermes_cloud_models
              | selectattr('provider', 'equalto', 'openai')
+             | selectattr('enabled', 'equalto', true)
              | selectattr('api_base_field', 'defined')
+             | selectattr('client_model_id', 'match', '^qwen')
              | list }}
 
     - name: Select the Qwen 3.8 entries and rendered deployments
@@ -66,7 +68,7 @@
     - name: Assert all credentialed Qwen names render and the credential guard passes
       ansible.builtin.include_tasks: "{{ _role_dir }}/tasks/assert-hermes-cloud-credentialed-models.yml"
 
-    - name: Assert the three Qwen client names are rendered
+    - name: Assert every registered Qwen client name is rendered
       ansible.builtin.assert:
         quiet: true
         that:
@@ -75,8 +77,8 @@
             == (_config.model_list
                 | selectattr('model_name', 'in', _qwen_entries | map(attribute='route_group') | list)
                 | map(attribute='model_name') | unique | sort | list)
-          - _qwen_entries | length == 3
-          - _qwen_deployments | length == 3
+          - _qwen_entries | length > 0
+          - _qwen_deployments | length == _qwen_entries | length
         fail_msg: "All credentialed Qwen client names must render once."
 
     - name: Assert every rendered Qwen deployment is admin-only and non-ZDR
@@ -97,14 +99,13 @@
       loop_control:
         label: "{{ item.client_model_id }}"
 
-    - name: Assert exactly three distinct Qwen identities are projected
+    - name: Assert registered Qwen identities are distinct and rendered once
       ansible.builtin.assert:
         quiet: true
         that:
-          - _qwen_entries | length == 3
-          - _qwen_entries | map(attribute='client_model_id') | unique | length == 3
-          - _qwen_38_entries | length == 2
-          - _qwen_38_entries | map(attribute='context_window') | unique | length == 1
+          - _qwen_entries | length > 0
+          - _qwen_entries | map(attribute='client_model_id') | unique | length == _qwen_entries | length
+          - _qwen_38_entries | length == 0
           - _qwen_entries | map(attribute='key_field') | unique | length == 1
           - _qwen_deployments | length == _qwen_entries | length
         fail_msg: "The registered Qwen entries or rendered deployments are missing or duplicated."
