@@ -33,10 +33,11 @@ def test_model_store_registry_pins_every_artifact_and_covers_each_profile():
     assert {artifact["model_store_profile"] for artifact in model_store} == {
         "small",
         "small-k2-horizon",
-        "medium-b",
+        "qwen36-35b-a3b",
         "qwen4-35b-a3b-ud-q6-k-xl",
         "max",
-        "flash-next-gguf",
+        "muse-glimmer-30b",
+        "nemotron-lightning-30b-a3b",
         "nemotron-super-vl-64k-8",
         "nemotron-bolt-64k-16",
         "moe1-qwen36-n14-s1",
