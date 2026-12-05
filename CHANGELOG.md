@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.114.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.113.0...v2.114.0) (2026-12-05)
+
+
+### Features
+
+* **hermes:** read back the installed version after each converge ([#3208](https://github.com/dryvist/ansible-proxmox-ai/issues/3208)) ([0a8ab2c](https://github.com/dryvist/ansible-proxmox-ai/commit/0a8ab2cf1af7ef00b970360c56cca0b770239f9f))
+* **inventory:** group guests by converge-wave tag ([#3211](https://github.com/dryvist/ansible-proxmox-ai/issues/3211)) ([4a2a858](https://github.com/dryvist/ansible-proxmox-ai/commit/4a2a858d5dd66e1310220e6abaa22942a981b9e2))
+* **inventory:** group guests tagged converge-manual-only ([#3204](https://github.com/dryvist/ansible-proxmox-ai/issues/3204)) ([671fea6](https://github.com/dryvist/ansible-proxmox-ai/commit/671fea6c6860136afd9d944d5214a519293e756a))
+
+
+### Bug Fixes
+
+* **llm_router:** drop the go-claude-haiku-5-5 registry entry ([#3203](https://github.com/dryvist/ansible-proxmox-ai/issues/3203)) ([532b6ff](https://github.com/dryvist/ansible-proxmox-ai/commit/532b6ffab9f9e17d3a2993489dba28fed527eed7))
+
 ## [2.113.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.112.1...v2.113.0) (2026-12-05)
 
 
