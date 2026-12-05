@@ -33,6 +33,8 @@
     path: "{{ llm_router_chatgpt_token_dir }}/auth.json"
   delegate_to: "{{ llm_router_chatgpt_holder }}"
   register: _llm_router_chatgpt_holder_auth_stat
+  ignore_unreachable: true
+  failed_when: false
   when: inventory_hostname != llm_router_chatgpt_holder
 
 - name: Record whether this non-holder can relay to the ChatGPT holder
@@ -53,18 +55,18 @@
         path: "{{ llm_router_chatgpt_token_dir }}/device-code-login.log"
         state: absent
 
+    # Runs as root and drops to the service user with runuser, so the async
+    # job file lives where async_status (also root) reads it.
     - name: Start the ChatGPT authenticator asynchronously
       ansible.builtin.shell: >-
+        runuser -u {{ llm_router_user }} --
+        env CHATGPT_TOKEN_DIR={{ llm_router_chatgpt_token_dir }}
         {{ llm_router_venv }}/bin/python -u -c
         "from litellm.llms.chatgpt.authenticator import Authenticator;
         Authenticator().get_access_token()"
         > {{ llm_router_chatgpt_token_dir }}/device-code-login.log 2>&1
       args:
         executable: /bin/sh
-      become: true
-      become_user: "{{ llm_router_user }}"
-      environment:
-        CHATGPT_TOKEN_DIR: "{{ llm_router_chatgpt_token_dir }}"
       async: 960
       poll: 0
       changed_when: true
