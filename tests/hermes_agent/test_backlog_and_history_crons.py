@@ -5,8 +5,8 @@ All three job groups are declared as data in the role's split defaults
 43-direct-cron-jobs-core.yml.
 The checks below pin the parts a later edit would silently break: the ten
 per-project backlog jobs and their minutes, the profile each one runs on, the
-advisory-only wording of the prompt, and the two list names the aggregate
-concatenation must keep naming.
+advisory-only wording of the prompt, narrow scopes for the slow projects, and
+the two list names the aggregate concatenation must keep naming.
 """
 
 from __future__ import annotations
@@ -30,6 +30,10 @@ FOLLOWUPS_LIST = "hermes_agent_direct_cron_jobs_session_followups"
 PROJECT_COUNT = 10
 # Minutes the board digest and the :00/:30 pair are avoided on.
 FORBIDDEN_MINUTES = {0, 15, 30, 45}
+SLOW_BACKLOG_PROJECTS = {
+    "vikunja-backlog-network": "46 (network)",
+    "vikunja-backlog-secrets-security": "71 (secrets-security)",
+}
 
 
 def _backlog_jobs() -> list[dict]:
@@ -103,6 +107,17 @@ def test_backlog_prompt_stays_advisory_only() -> None:
     prompt = " ".join(prompt.split())
     assert "never change any task field" in prompt
     assert "[SILENT]" in prompt
+
+
+def test_slow_backlog_projects_use_a_14_day_four_task_scope() -> None:
+    jobs = {job["name"]: job for job in _backlog_jobs()}
+    for name, project in SLOW_BACKLOG_PROJECTS.items():
+        tail = jobs[name]["prompt_tail"]
+        assert "SCOPE: Request only open tasks changed in the last 14 days" in tail
+        assert "Limit this run to at most 4 tasks" in tail
+        assert "leave remaining eligible tasks for later runs" in tail
+        assert tail.endswith(f"PROJECT: {project}")
+        assert "wall_clock_seconds" not in jobs[name]
 
 
 def test_stale_work_job_runs_read_only_on_the_orchestrator_profile() -> None:
