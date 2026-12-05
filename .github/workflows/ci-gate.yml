@@ -228,6 +228,12 @@ jobs:
           SELECT_RESULT: ${{ steps.select.outcome }}
         run: python .github/scripts/select-contract-scope.py --report
 
+  # Hermes source patches must still apply to the tagged upstream release.
+  hermes-upstream-compat:
+    name: Hermes upstream patch compatibility
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/_hermes-upstream-compat.yml
+
   # Pushes run full contract validation; pull requests use focused selection.
   data-contract:
     name: Data Contract
@@ -352,6 +358,7 @@ jobs:
       - changes
       - contract-scope
       - data-contract
+      - hermes-upstream-compat
       - lane-alias-parity
       - molecule-select
       - molecule-hosted
@@ -382,5 +389,5 @@ jobs:
             ${{ ((github.event_name == 'pull_request' &&
             github.event.pull_request.base.ref != 'main') ||
             github.event_name == 'push') &&
-            'data-contract, molecule-select, molecule-hosted, molecule-hermes-ui' || '' }}
+            'data-contract, hermes-upstream-compat, molecule-select, molecule-hosted, molecule-hermes-ui' || '' }}
         run: node .gh-shared/scripts/ci-gate-aggregate.mts
