@@ -8,7 +8,7 @@ def test_dify_120_images_follow_upstream_except_deployed_weaviate():
 
     assert defaults["dify_docker_api_image"] == "langgenius/dify-api:1.20.0"
     assert defaults["dify_docker_web_image"] == "langgenius/dify-web:1.20.0"
-    assert defaults["dify_docker_plugin_daemon_image"] == "langgenius/dify-plugin-daemon:0.6.15-local"
+    assert defaults["dify_docker_plugin_daemon_image"] == "langgenius/dify-plugin-daemon:0.6.16-local"
     # Upstream 1.20.0 still pins the code sandbox at 0.2.15.
     assert defaults["dify_docker_sandbox_image"] == "langgenius/dify-sandbox:0.2.15"
     assert defaults["dify_docker_weaviate_image"] == "cr.weaviate.io/semitechnologies/weaviate:1.40.3"
@@ -20,7 +20,7 @@ def test_existing_infrastructure_image_pins_are_unchanged():
     defaults = load_defaults()
 
     assert defaults["dify_docker_postgres_image"] == (
-        "postgres:15-alpine@sha256:a8e042598834300dfaa17a54f695b87b7f25d3490433bbbe2ef3bffbb9747f24"
+        "postgres:15-alpine@sha256:71280c83ff4f237f613c69f706729310e1ab65f70f6c06824bc53ba6b7480875"
     )
     assert defaults["dify_docker_redis_image"] == (
         "redis:8-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483"
