@@ -51,8 +51,7 @@
   # Reads hermes_agent_identity, which may be set before hermes_agent_id; keeps its own fallback.
   when: >-
     (hermes_agent_identity | default(hermes_agent_id | default('hermes'))) == 'hermes-private'
-    or (hermes_agent_isolated
-        | default((hermes_agent_identity | default(hermes_agent_id | default('hermes'))) == 'pepper') | bool)
+    or (hermes_agent_isolated | default(false) | bool)
   # Profiles guard: probe, install, config, cron, and content readers all consume the empty override.
   tags: always
 
@@ -76,8 +75,7 @@
   ansible.builtin.import_tasks: pepper_profiles.yml
   # Reads hermes_agent_identity, which may be set before hermes_agent_id; keeps its own fallback.
   when: >-
-    (hermes_agent_isolated
-     | default((hermes_agent_identity | default(hermes_agent_id | default('hermes'))) == 'pepper') | bool)
+    (hermes_agent_isolated | default(false) | bool)
   # Identity guard: must precede any component's first guest change.
   tags: always
 

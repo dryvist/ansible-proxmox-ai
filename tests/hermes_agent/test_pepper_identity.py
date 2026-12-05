@@ -128,7 +128,7 @@ def test_identity_mapping_and_conflicting_tag_rejection():
 
 def test_both_profile_loaders_exclude_pepper():
     for path, guard in [
-            ('roles/hermes_agent/tasks/main.yml', "== 'hermes-private'\n    or (hermes_agent_isolated\n        | default("),
+            ('roles/hermes_agent/tasks/main.yml', "== 'hermes-private'\n    or (hermes_agent_isolated | default(false) | bool)"),
             ('playbooks/tasks/load_hermes_profiles.yml', "in ['hermes-private', 'pepper']")]:
         assert guard in (ROOT / path).read_text()
     for path in ['playbooks/agents.yml', 'playbooks/recover-hermes-queue.yml']:
