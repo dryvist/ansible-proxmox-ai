@@ -115,3 +115,29 @@
     hermes_agent_profile_soul_content: >-
       {{ dict(hermes_agent_profile_soul_files
               | zip(hermes_agent_profile_soul_reads.results[1:] | map(attribute='content'))) }}
+
+# The shared Slack output rules come from the same pinned pack, so the managed
+# config gives every profile's Slack replies one checked copy of them.
+- name: Read the pinned Slack output rules on the controller
+  ansible.builtin.uri:
+    url: "{{ hermes_agent_profile_soul_base }}/agents/hermes/slack-output.md"
+    return_content: true
+  delegate_to: localhost
+  become: false
+  vars:
+    ansible_become: false
+  check_mode: false
+  register: hermes_agent_slack_output_read
+
+- name: Verify the Slack output rules checksum
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - >-
+        hermes_agent_slack_output_read.content | hash('sha256')
+        == hermes_agent_profile_soul_pinned['agents/hermes/slack-output.md'] | default('')
+    fail_msg: The prompt-pack Slack output rules are missing from the manifest or do not match its sha256.
+
+- name: Keep the verified Slack output rules for the managed config
+  ansible.builtin.set_fact:
+    hermes_agent_slack_output_rules: "{{ hermes_agent_slack_output_read.content }}"

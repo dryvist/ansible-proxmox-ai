@@ -27,7 +27,27 @@ def test_managed_config_defaults_pin_slack_display_and_cron_delivery():
                 }
             }
         },
+        "platform_hints": {"slack": {"append": "{{ hermes_agent_slack_output_rules }}"}},
         "cron": {"wrap_response": False},
+    }
+
+
+def test_slack_output_rules_come_checksummed_from_the_pinned_prompt_pack():
+    tasks = yaml.safe_load((ROLE / "tasks" / "fetch_profile_souls.yml").read_text())
+    by_name = {task["name"]: task for task in tasks}
+    read = by_name["Read the pinned Slack output rules on the controller"]
+    verify = by_name["Verify the Slack output rules checksum"]
+    keep = by_name["Keep the verified Slack output rules for the managed config"]
+
+    assert read["ansible.builtin.uri"]["url"] == (
+        "{{ hermes_agent_profile_soul_base }}/agents/hermes/slack-output.md"
+    )
+    assert read["check_mode"] is False
+    assert "hermes_agent_profile_soul_pinned['agents/hermes/slack-output.md']" in (
+        verify["ansible.builtin.assert"]["that"][0]
+    )
+    assert keep["ansible.builtin.set_fact"] == {
+        "hermes_agent_slack_output_rules": "{{ hermes_agent_slack_output_read.content }}"
     }
 
 
@@ -66,6 +86,8 @@ def test_per_profile_templates_leave_slack_and_cron_policy_to_managed_scope():
 if __name__ == "__main__":
     test_managed_config_defaults_pin_slack_display_and_cron_delivery()
     print("ok  test_managed_config_defaults_pin_slack_display_and_cron_delivery")
+    test_slack_output_rules_come_checksummed_from_the_pinned_prompt_pack()
+    print("ok  test_slack_output_rules_come_checksummed_from_the_pinned_prompt_pack")
     test_managed_config_directory_and_copy_task_deploy_the_native_config_file()
     print("ok  test_managed_config_directory_and_copy_task_deploy_the_native_config_file")
     test_per_profile_templates_leave_slack_and_cron_policy_to_managed_scope()
