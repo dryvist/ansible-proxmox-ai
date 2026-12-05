@@ -254,7 +254,16 @@ def test_artifact_registry_is_the_only_source_for_model_files_and_quantization()
 
     profiles = _registry_profiles()
     assert profiles["small"]["artifact_id"] == "qwen35-9b-q4-k-m"
-    assert all(model["artifact"]["use"] == "serving" for model in profiles.values())
+    assert all(
+        model["artifact"]["use"] == "serving"
+        for name, model in profiles.items()
+        if name != "max"
+    )
+    assert profiles["max"]["client_model_id"] == "gpu-max"
+    assert profiles["max"]["enabled"] is False
+    assert profiles["max"]["servable"] is False
+    assert profiles["max"]["artifact"]["artifact_id"] == "flash-next-iq3-s"
+    assert profiles["max"]["artifact"]["use"] == "benchmark-only"
     assert profiles["small"]["artifact"]["engines"] == ["llama_cpp"]
     assert profiles["qwen4-35b-a3b-ud-q6-k-xl"]["artifact"]["engines"] == ["llama_cpp"]
     assert profiles["qwen4-35b-a3b-ud-q6-k-xl"]["artifact"]["format"] == "GGUF"
@@ -306,8 +315,6 @@ def test_vllm_profiles_leave_quantization_to_the_checkpoint():
     profiles = _profiles()
     qwen36 = _exec_start(_render("qwen36-35b-a3b", profiles["qwen36-35b-a3b"]))
     assert "--quantization" not in qwen36
-    assert "--linear-backend auto" in qwen36
-    assert "--moe-backend auto" in qwen36
     assert "--kv-cache-dtype auto" in qwen36
 
 

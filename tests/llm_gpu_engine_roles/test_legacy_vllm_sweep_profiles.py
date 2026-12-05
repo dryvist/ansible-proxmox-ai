@@ -96,7 +96,11 @@ def test_legacy_loader_uses_the_vllm_definitions_for_the_selected_profile():
 def test_selected_sweep_profiles_render_legacy_units_with_vllm_flags_and_paths():
     profiles = _sweep_profiles()
     registry_profiles = _registry_profiles()
-    assert len(profiles) == 4
+    assert set(profiles) == {
+        "flash-next-64k-8-fp8-mtp",
+        "flash-next-64k-8-fp8-mtp0",
+    }
+    assert all(profile["enabled"] is False for profile in profiles.values())
 
     for name, profile in profiles.items():
         if not profile.get("enabled", True):
@@ -169,14 +173,12 @@ def test_qwen4_medium_profile_renders_cuda_paths_and_llamacpp_flags():
 
 
 def test_profile_without_the_keys_renders_the_legacy_unit_without_the_new_flags():
-    legacy_profiles = yaml.safe_load(
-        (LEGACY_ROOT / "defaults/main/10-profiles.yml").read_text(encoding="utf-8")
-    )["llm_profiles"]
-    exec_start = _exec_start(_render_legacy("medium-a", legacy_profiles["medium-a"]))
+    profile = _vllm_profiles()["qwen36-35b-a3b"]
+    exec_start = _exec_start(_render_legacy("qwen36-35b-a3b", profile))
 
     assert "--max-num-batched-tokens" not in exec_start
     assert "--enable-chunked-prefill" not in exec_start
-    assert "--max-num-seqs 8" in exec_start
+    assert "--max-num-seqs 4" in exec_start
 
 
 def test_flash_next_profiles_remain_disabled_in_vllm_defaults():

@@ -54,10 +54,9 @@ def test_router_consumes_the_shared_gpu_profile_projection() -> None:
         "small-c4-64k": "small",
         "small-k2-horizon": "small-trial-gpu",
         **{profile_name: "small" for profile_name in SMALL_CANDIDATES},
-        "medium-a": "medium",
         qwen4_profile: "medium",
         **{entry["profile"]: None for entry in entries
-           if entry["profile"] not in ({"small", "small-c4-64k", "medium-a",
+           if entry["profile"] not in ({"small", "small-c4-64k",
                                         qwen4_profile, "small-k2-horizon"}
                                       | set(SMALL_CANDIDATES))},
     }

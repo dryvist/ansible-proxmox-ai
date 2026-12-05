@@ -10,7 +10,7 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-@pytest.mark.parametrize(("missing_profile", "expected_rc"), [(None, 0), ("16gb", 2)])
+@pytest.mark.parametrize(("missing_profile", "expected_rc"), [(None, 0), ("medium-b", 2)])
 def test_seed_coverage_accepts_the_catalog_and_rejects_a_missing_profile(tmp_path, missing_profile, expected_rc):
     seed = yaml.safe_load((REPO_ROOT / "playbooks/llm-model-store-seed.yml").read_text())[1]
     tasks = seed["pre_tasks"][3:]

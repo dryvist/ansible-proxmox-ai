@@ -189,7 +189,10 @@ def test_each_served_gguf_artifact_names_one_literal_file_its_selector_downloads
     for name, profile in _llama_profiles().items():
         if not profile["enabled"] or name not in registry_profiles:
             continue
-        artifact = _registry(name)["artifact"]
+        registry = _registry(name)
+        if not registry["enabled"] or not registry["servable"]:
+            continue
+        artifact = registry["artifact"]
         assert artifact["format"] == "GGUF"
         assert "llama_cpp" in artifact["engines"]
         assert artifact["use"] == "serving"
@@ -219,11 +222,14 @@ def test_registry_entries_stay_inactive_while_every_profile_is_selectable():
             assert entry["enabled"] is True
             assert entry["servable"] is True
             continue
-        assert entry["enabled"] is False
-        assert entry["servable"] is False
         if entry["profile"].startswith("nemotron-bolt-"):
+            assert entry["enabled"] is True
+            assert entry["servable"] is False
             assert entry["catalog_profile"] == entry["profile"]
             assert entry["lifecycle"] == "current"
+            continue
+        assert entry["enabled"] is False
+        assert entry["servable"] is False
 
 
 def test_role_validation_requires_a_literal_gguf_file_for_llama_cpp_profiles():

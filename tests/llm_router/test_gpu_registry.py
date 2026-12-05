@@ -227,30 +227,11 @@ def test_pro6000_profiles_are_guarded_and_free(llm_model_catalog: list[dict]) ->
                     <= model_window
                 )
 
-    # The standalone medium-a profile keeps its eight-slot settings outside the sweep matrix.
-    qwen_profile = next(entry for entry in entries if entry["profile"] == "medium-a")
-    qwen_artifact = artifacts_by_id[qwen_profile["artifact_id"]]
-    medium_a_serving = serving_profiles[qwen_profile["profile"]]
+    assert all(entry["profile"] != "medium-a" for entry in entries)
+    assert all(not entry["client_model_id"].startswith("gpu-medium-a-") for entry in entries)
+    assert "medium-a" not in serving_profiles or not serving_profiles["medium-a"]["enabled"]
     assert serving_core["vllm_serving_version"] == gpu_core["llm_gpu_serving_vllm_version"]
     assert serving_core["vllm_serving_b12x_version"] == gpu_core["llm_gpu_serving_b12x_version"]
-    assert medium_a_serving["max_model_len"] == min(qwen_artifact["context_window_tokens"], 200000)
-    assert qwen_artifact["context_window_tokens"] == 262144
-    assert medium_a_serving["max_num_seqs"] == 8
-    assert medium_a_serving["kv_cache_dtype"] == "auto"
-    assert qwen_profile["context_window"] + qwen_profile["max_output_tokens"] == medium_a_serving["max_model_len"]
-
-    co_resident_main = next(
-        entry for entry in entries if entry["client_model_id"].startswith("gpu-medium-a-")
-    )
-    co_resident_main_profile = serving_profiles[co_resident_main["profile"]]
-    assert co_resident_main_profile["max_model_len"] == 98_304
-    assert co_resident_main_profile["max_num_seqs"] == 16
-    assert co_resident_main_profile["gpu_memory_utilization"] == 0.75
-    assert co_resident_main_profile["kv_cache_dtype"] == "fp8"
-    assert co_resident_main["context_window"] == 90_112
-    assert co_resident_main["max_output_tokens"] == 8_192
-    assert co_resident_main["max_parallel_requests"] == 16
-    assert co_resident_main["context_window"] + co_resident_main["max_output_tokens"] == 98_304
 
     for entry in entries:
         profile = serving_profiles[entry["profile"]]
