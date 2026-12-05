@@ -26,6 +26,8 @@ pytest.
 
 from __future__ import annotations
 
+import re
+
 from _alert_routing_shared import ROLE, _ENV
 from _role_files import role_defaults, role_tasks
 
