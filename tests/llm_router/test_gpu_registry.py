@@ -200,11 +200,14 @@ def test_pro6000_profiles_are_guarded_and_free(llm_model_catalog: list[dict]) ->
         assert isinstance(entry["max_parallel_requests"], int) and entry["max_parallel_requests"] > 0
         assert entry["num_retries"] == 0
 
-    assert artifacts_by_id[entries[0]["artifact_id"]]["use"] == "serving"
-    assert artifacts_by_id[entries[1]["artifact_id"]]["use"] == "serving"
+    benchmark_only_entry = next(entry for entry in entries if entry["profile"] == "max")
+    assert benchmark_only_entry["enabled"] is False
+    assert benchmark_only_entry["servable"] is False
+    assert artifacts_by_id[benchmark_only_entry["artifact_id"]]["use"] == "benchmark-only"
     assert all(
         artifacts_by_id[entry["artifact_id"]]["use"] == "serving"
-        for entry in entries[2:]
+        for entry in entries
+        if entry is not benchmark_only_entry
     )
     for entry in entries:
         projected_entry = (
