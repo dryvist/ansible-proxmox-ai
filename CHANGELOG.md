@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.112.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.112.0...v2.112.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **hermes:** reapply the shared managed config overlay ([#3182](https://github.com/dryvist/ansible-proxmox-ai/issues/3182)) ([85a8659](https://github.com/dryvist/ansible-proxmox-ai/commit/85a865962c40f2a380b551d4aa797a0e6ca57e09))
+* **llm-gpu:** start the Qwen4 profile on llama.cpp v1.1.1 within the card ([#3185](https://github.com/dryvist/ansible-proxmox-ai/issues/3185)) ([30dee0a](https://github.com/dryvist/ansible-proxmox-ai/commit/30dee0a7ed364126fb40df60b05fe0ee88f45b06))
+
 ## [2.112.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.111.1...v2.112.0) (2026-12-05)
 
 
