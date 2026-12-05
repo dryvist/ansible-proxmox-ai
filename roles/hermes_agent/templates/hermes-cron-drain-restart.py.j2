@@ -22,7 +22,8 @@
 #   3. Restart the unit.
 #   4. Release only the sentinels this run engaged.
 #
-# Step 4 runs from a `finally` (with SIGTERM/SIGINT mapped onto it), so an
+# Step 4 runs from a `finally` (with SIGTERM, SIGINT and SIGHUP mapped onto it;
+# SIGHUP is what a dropped SSH session with a pty delivers), so an
 # abort at any point still lifts the pause. Quiesce and un-quiesce live in ONE
 # process for exactly that reason: a play that dies before its handler flush
 # never reaches this script at all, so it cannot leave the fleet paused.
@@ -241,7 +242,7 @@ def _raise_on_signal(signum, _frame):
 
 
 def main() -> int:
-    for sig in (signal.SIGTERM, signal.SIGINT):
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         signal.signal(sig, _raise_on_signal)
 
     homes = store_homes(HERMES_HOME)

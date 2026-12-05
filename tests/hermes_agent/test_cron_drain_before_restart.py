@@ -179,3 +179,16 @@ def test_the_drain_bound_tracks_the_per_run_wall_clock_ceiling() -> None:
     assert DEFAULTS["hermes_agent_cron_drain_timeout_seconds"] == (
         "{{ hermes_agent_cron_wall_timeout_seconds }}"
     )
+
+
+def test_a_hangup_reaches_the_same_release_as_a_terminate(tmp_path, fleet, systemctl,
+                                                         monkeypatch) -> None:
+    """A dropped SSH session with a pty sends SIGHUP; it must lift the pause too."""
+    module = load(tmp_path, fleet)
+    installed = {}
+    monkeypatch.setattr(module.signal, "signal",
+                        lambda sig, handler: installed.__setitem__(sig, handler))
+
+    assert module.main() == 0
+    for sig in (module.signal.SIGTERM, module.signal.SIGINT, module.signal.SIGHUP):
+        assert installed[sig] is module._raise_on_signal
