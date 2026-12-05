@@ -7,7 +7,7 @@ import re
 from jinja2 import Environment
 import yaml
 
-from _role_files import role_defaults
+from _role_files import resolve_isolated, role_defaults
 from conftest import ROLE_ROOT
 
 
@@ -45,6 +45,17 @@ def test_legacy_identity_keeps_existing_user_home_and_display() -> None:
     assert rendered["hermes_agent_user"] == "hermes"
     assert rendered["hermes_agent_home"] == "/var/lib/hermes"
     assert rendered["hermes_agent_display_name"] == "Hermes"
+
+
+def test_isolated_posture_defaults_false_and_accepts_an_explicit_override() -> None:
+    group_vars = yaml.safe_load(
+        (ROLE_ROOT.parents[1] / "inventory/group_vars/hermes_agent_group/00-agent-settings.yml").read_text()
+    )
+    assert group_vars["hermes_agent_isolated"] is False
+    assert resolve_isolated({"hermes_agent_id": "pepper"})["hermes_agent_is_isolated"] is False
+    assert resolve_isolated(
+        {"hermes_agent_id": "pepper", "hermes_agent_isolated": True}
+    )["hermes_agent_is_isolated"] is True
 
 
 def test_roster_identity_projects_display_user_home_and_home_channel() -> None:

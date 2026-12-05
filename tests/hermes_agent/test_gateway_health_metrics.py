@@ -33,6 +33,14 @@ def test_gateway_config_exports_gateway_health_metrics_only() -> None:
     }
 
 
+def test_gateway_metrics_carry_the_guest_name_as_agent_identity() -> None:
+    # Hermes hashes service.instance.id; service.namespace keeps the guest name readable.
+    _, config = _render("config.yaml.j2", {}, inventory_hostname="hermes-example")
+    assert config["monitoring"]["gateway_health_export"]["resource_attributes"] == {
+        "service.namespace": "hermes-example",
+    }
+
+
 def test_native_endpoint_default_is_the_orchestration_endpoint() -> None:
     # Read raw: a literal here would bypass the shared OTLP endpoint every consumer reads.
     assert defaults_of("hermes_agent")["hermes_agent_otel_endpoint"] == "{{ ai_orchestration_otel_endpoint }}"

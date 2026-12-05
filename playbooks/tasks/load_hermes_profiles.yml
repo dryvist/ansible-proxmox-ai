@@ -12,12 +12,19 @@
     file: "{{ _hermes_agent_role_dir }}/defaults/main/150-fleet-health-profiles.yml"
     name: _hermes_fleet_health_defaults
 
+- name: Load Hermes' per-agent capability table
+  ansible.builtin.include_vars:
+    file: "{{ _hermes_agent_role_dir }}/defaults/main/00-agent-capabilities.yml"
+    name: _hermes_agent_capability_defaults
+
 # Only the name and the router-facing security markers cross into this play:
 # other profile fields may reference a variable only hermes_agent defines.
 - name: Publish hermes_agent_profiles to this play
   ansible.builtin.set_fact:
     hermes_agent_profiles: >-
-      {%- if (hermes_agent_identity | default(hermes_agent_id | default('hermes'))) in ['hermes-private', 'pepper']
+      {%- if not (_hermes_agent_capability_defaults.hermes_agent_capabilities_by_identity
+                    .get(hermes_agent_identity | default(hermes_agent_id | default('hermes'), true), {})
+                    .operational_profiles | default(true) | bool)
             or hermes_agent_isolated | default(false) | bool -%}
       {{ [] }}
       {%- else -%}
