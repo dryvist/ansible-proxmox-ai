@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.113.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.112.1...v2.113.0) (2026-12-05)
+
+
+### Features
+
+* **hermes:** apply the shared Slack output rules to every profile ([#3189](https://github.com/dryvist/ansible-proxmox-ai/issues/3189)) ([6723537](https://github.com/dryvist/ansible-proxmox-ai/commit/67235376304c954fe83747e49476990891581f60))
+
+
+### Bug Fixes
+
+* **hermes_agent:** re-anchor cron failure routing for Hermes v0.23.5 ([#3199](https://github.com/dryvist/ansible-proxmox-ai/issues/3199)) ([cd599e5](https://github.com/dryvist/ansible-proxmox-ai/commit/cd599e527f8f5bc0c679da6be5052cc4599897c9))
+* **hermes:** release the cron pause when the drain wrapper is hung up ([#3187](https://github.com/dryvist/ansible-proxmox-ai/issues/3187)) ([95f1ab5](https://github.com/dryvist/ansible-proxmox-ai/commit/95f1ab5621bd6c91535e12318dc37a64b9e8f6be))
+* **hermes:** say what an expired drain interrupts, not why ([#3193](https://github.com/dryvist/ansible-proxmox-ai/issues/3193)) ([6038bcf](https://github.com/dryvist/ansible-proxmox-ai/commit/6038bcf9363856e27f6c6dcac80bf4f03695088f))
+* **hermes:** send a reasoning effort the local model accepts ([#3198](https://github.com/dryvist/ansible-proxmox-ai/issues/3198)) ([0fbdbca](https://github.com/dryvist/ansible-proxmox-ai/commit/0fbdbca40a2f3b84ad5556fcb3eadd03ce49223d))
+
 ## [2.112.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.112.0...v2.112.1) (2026-12-05)
 
 

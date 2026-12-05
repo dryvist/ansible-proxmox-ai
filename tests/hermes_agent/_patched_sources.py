@@ -140,7 +140,7 @@ PATCHED_CRON_DELIVERY_SOURCE = (
         "Route unresolved_origin through the failure lane for a declared failure",
         "    d.unresolved_origin = (\n"
         '        _normalize_deliver_value(_delivery_lane_value(job, for_failure=not d.success)) == "origin"\n'
-        "        and not _resolve_delivery_targets(job, for_failure=not d.success)\n"
+        "        and not _resolve_delivery_targets(job, for_failure=not d.success, skipped=(skipped := [])) and not skipped\n"
         "    )\n",
     )
 )
