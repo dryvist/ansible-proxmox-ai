@@ -74,11 +74,12 @@ llm_router_context_window_wider_groups: >-
       + llm_router_openrouter_free_groups) | unique | list }}
 
 # Explicit entry-point overrides can intentionally stop at narrower rungs.
-# CI Luna is wider but only belongs to the private review chain, so include it
-# in the override projection without adding it to shared entry-point escapes.
+# CI Luna remains an ordinary private-review fallback, but its rendered
+# context is not a wider escape rung. Keep it out of this context-only set;
+# otherwise a private chain with no genuinely wider target gets a partial
+# context_window_fallbacks map and dead-ends on oversized requests.
 llm_router_context_window_override_wider_groups: >-
-  {{ (llm_router_context_window_wider_groups + llm_router_ci_luna_groups)
-     | unique | list }}
+  {{ llm_router_context_window_wider_groups | unique | list }}
 llm_router_small_alias_local_zdr_entrypoint: >-
   {{ llm_router_small_capability_name in llm_router_model_group_aliases
      and llm_router_model_group_aliases.get(llm_router_small_capability_name)
