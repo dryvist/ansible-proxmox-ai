@@ -109,13 +109,6 @@
            | map('extract', hermes_agent_profile_soul_pinned) | list
     fail_msg: A prompt-pack soul does not match its manifest sha256.
 
-- name: Keep the verified base and souls for the profile reconcile
-  ansible.builtin.set_fact:
-    hermes_agent_soul_base: "{{ hermes_agent_profile_soul_reads.results[0].content }}"
-    hermes_agent_profile_soul_content: >-
-      {{ dict(hermes_agent_profile_soul_files
-              | zip(hermes_agent_profile_soul_reads.results[1:] | map(attribute='content'))) }}
-
 # The shared Slack output rules come from the same pinned pack, so the managed
 # config gives every profile's Slack replies one checked copy of them.
 - name: Read the pinned Slack output rules on the controller
@@ -138,6 +131,10 @@
         == hermes_agent_profile_soul_pinned['agents/hermes/slack-output.md'] | default('')
     fail_msg: The prompt-pack Slack output rules are missing from the manifest or do not match its sha256.
 
-- name: Keep the verified Slack output rules for the managed config
+- name: Keep the verified base, souls and Slack rules for the profile reconcile
   ansible.builtin.set_fact:
+    hermes_agent_soul_base: "{{ hermes_agent_profile_soul_reads.results[0].content }}"
+    hermes_agent_profile_soul_content: >-
+      {{ dict(hermes_agent_profile_soul_files
+              | zip(hermes_agent_profile_soul_reads.results[1:] | map(attribute='content'))) }}
     hermes_agent_slack_output_rules: "{{ hermes_agent_slack_output_read.content }}"
