@@ -107,6 +107,7 @@ def test_orchestrator_membership_only_applies_to_materialized_profiles():
     pepper = {
         **base,
         "hermes_agent_id": "pepper",
+        "hermes_agent_isolated": True,
         "hermes_agent_profiles": [],
     }
     assert not _task_runs(assertion, pepper)

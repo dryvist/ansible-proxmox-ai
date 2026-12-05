@@ -26,6 +26,7 @@ def test_pepper_bundle_is_release_and_commit_pinned():
 
 def test_polluted_controller_cannot_supply_shared_credentials():
     context = dict(hermes_agent_identity='pepper', hermes_agent_id='pepper',
+                   hermes_agent_isolated=True,
                    hermes_agent_env_prefix='PEPPER', hermes_agent_bao={},
                    bao_local_llm_secrets={'CONTEXT7_API_KEY': 'poison'},
                    environment={key: 'poison' for key in [
@@ -41,7 +42,7 @@ def test_polluted_controller_cannot_supply_shared_credentials():
     assert resolve('hermes_agent_model_api_key', context) == 'own'
 
 
-def test_youtrack_rendering_is_pepper_only_and_uses_environment_substitution():
+def test_youtrack_rendering_uses_isolated_posture_and_environment_substitution():
     src = (ROLE / 'templates/config.yaml.j2').read_text()
     src = src[src.index('{% set _mcp_youtrack'):src.index("timezone:")]
     env = Environment(undefined=StrictUndefined)
@@ -52,12 +53,16 @@ def test_youtrack_rendering_is_pepper_only_and_uses_environment_substitution():
                    hermes_agent_youtrack_mcp_url='fixture-url', hermes_agent_youtrack_mcp_token='fixture-token',
                    hermes_agent_youtrack_mcp_tools=['get_issue', 'add_issue_comment'],
                    hermes_agent_mcp_tool_timeout_seconds=180)
-    for identity in ['pepper', 'hermes', 'donna']:
-        rendered = env.from_string(src).render(resolve_isolated({**context, 'hermes_agent_id': identity}))
+    for identity, isolated in [('tracker-x', True), ('pepper', False), ('hermes', False), ('donna', False)]:
+        rendered = env.from_string(src).render(resolve_isolated({
+            **context,
+            'hermes_agent_id': identity,
+            'hermes_agent_isolated': isolated,
+        }))
         servers = (yaml.safe_load(rendered) or {}).get('mcp_servers', {})
-        assert set(servers) == ({'youtrack', 'youtrack_intake'} if identity == 'pepper' else set())
+        assert set(servers) == ({'youtrack', 'youtrack_intake'} if isolated else set())
         assert 'fixture-token' not in rendered
-        if identity == 'pepper':
+        if isolated:
             assert servers['youtrack']['headers']['Authorization'] == 'Bearer ${YOUTRACK_MCP_TOKEN}'
             assert servers['youtrack_intake']['tools']['include'] == ['search_issues']
             assert servers['youtrack_intake']['tools']['resources'] is False
@@ -65,7 +70,11 @@ def test_youtrack_rendering_is_pepper_only_and_uses_environment_substitution():
             assert servers['youtrack_intake']['resources'] is False
             assert servers['youtrack_intake']['prompts'] is False
     context['hermes_agent_youtrack_mcp_token'] = ''
-    assert not yaml.safe_load(env.from_string(src).render(resolve_isolated({**context, 'hermes_agent_id': 'pepper'})))
+    assert not yaml.safe_load(env.from_string(src).render(resolve_isolated({
+        **context,
+        'hermes_agent_id': 'tracker-x',
+        'hermes_agent_isolated': True,
+    })))
 
 
 def test_pepper_router_policy_and_profile_exclusion():
@@ -146,17 +155,20 @@ def test_pepper_receives_no_github_approle_inputs_from_polluted_environment():
     assert env.from_string(group['hermes_agent_github_identity_sets']).render(context) == '{}'
 
 
-@pytest.mark.parametrize('identity', ['pepper', 'hermes', 'hermes-private', 'donna'])
-def test_rendered_pepper_capabilities_and_existing_identity_behavior(identity):
+@pytest.mark.parametrize(('identity', 'isolated'), [
+    ('pepper', True), ('hermes', False), ('hermes-private', False), ('donna', False),
+])
+def test_rendered_pepper_capabilities_and_existing_identity_behavior(identity, isolated):
     defaults = role_defaults(ROLE)
-    context = dict(hermes_agent_id=identity, hindsight_service_enabled=True)
+    context = dict(hermes_agent_id=identity, hermes_agent_isolated=isolated,
+                   hindsight_service_enabled=True)
     provider = resolve('hermes_agent_memory_provider', context)
     goal_mode = resolve('hermes_agent_kanban_goal_mode', context) == 'True'
     plugins = yaml.safe_load(resolve('hermes_agent_plugins', dict(
         context, hermes_agent_plugins_core=defaults['hermes_agent_plugins_core'],
         hermes_agent_langfuse_enabled=False)))
     _, config = _render(
-        'config.yaml.j2', {}, hermes_agent_id=identity,
+        'config.yaml.j2', {}, hermes_agent_id=identity, hermes_agent_isolated=isolated,
         hermes_agent_memory_provider=provider, hermes_agent_kanban_goal_mode=goal_mode,
         hermes_agent_api_server_key='fixture', hermes_agent_slack_bot_token='fixture',
         hermes_agent_api_max_concurrent_runs=1,
@@ -167,7 +179,7 @@ def test_rendered_pepper_capabilities_and_existing_identity_behavior(identity):
         hermes_agent_plugins_enabled=[p['name'] for p in plugins],
         hermes_agent_kanban_goal_judge_model='fixture-judge',
     )
-    if identity == 'pepper':
+    if isolated:
         assert provider == ''
         assert config['memory'] == {'memory_enabled': False, 'user_profile_enabled': False}
         assert 'hindsight' not in config['plugins']['enabled']
@@ -201,6 +213,7 @@ def test_rendered_pepper_capabilities_and_existing_identity_behavior(identity):
 
 def test_pepper_memory_requires_no_key_or_bank_even_with_polluted_credentials():
     context = dict(hermes_agent_id='pepper', hermes_agent_identity='pepper',
+                   hermes_agent_isolated=True,
                    hermes_agent_bao={'HINDSIGHT_API_KEY': 'poison', 'fixture': 'poison'},
                    bao_apps_secrets={}, hermes_agent_memory_gateway_key_field='fixture')
     for field in ['api_key', 'bank_id', 'gateway_key']:
@@ -230,13 +243,15 @@ def test_pepper_router_key_does_not_add_the_goal_judge_route():
                        if 'hermes_runtime_gateway_environment' in t.get('vars', {}))
     from ansible.plugins.filter.core import dict_to_list_of_dict_key_value_elements
     env.filters['dict2items'] = dict_to_list_of_dict_key_value_elements
-    for identity in ['pepper', 'hermes', 'hermes-private', 'donna']:
+    for identity, isolated in [('tracker-x', True), ('pepper', False), ('hermes', False),
+                               ('hermes-private', False), ('donna', False)]:
         entries = env.from_string(environment).render(resolve_isolated(dict(
-            hermes_agent_id=identity, hermes_agent_cron_goal_mode_jobs=['fixture-job'],
+            hermes_agent_id=identity, hermes_agent_isolated=isolated,
+            hermes_agent_cron_goal_mode_jobs=['fixture-job'],
             hermes_agent_github_app_slug='fixture', hermes_agent_github_trust_boundary_default='fixture',
             hermes_agent_kanban_goal_max_turns=8, hermes_agent_proxy_environment={})))
         jobs = next(entry['value'] for entry in entries if entry['name'] == 'HERMES_CRON_GOAL_JOBS')
-        assert jobs == ('' if identity == 'pepper' else 'fixture-job')
+        assert jobs == ('' if isolated else 'fixture-job')
 
 
 def test_pepper_intake_requests_only_bounded_metadata():

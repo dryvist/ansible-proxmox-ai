@@ -13,10 +13,10 @@ CLIENT_DENIED = ['terminal', 'code_execution', 'web', 'search', 'browser', 'file
 RESEARCH_LIFTED = {'web', 'search', 'file', 'memory', 'skills'}
 
 
-def _config(identity, research):
+def _config(identity, research, *, isolated=False):
     defaults = role_defaults(ROLE)
     _, config = _render(
-        'config.yaml.j2', {}, hermes_agent_id=identity,
+        'config.yaml.j2', {}, hermes_agent_id=identity, hermes_agent_isolated=isolated,
         hermes_agent_pepper_research_enabled=research,
         hermes_agent_memory_provider='' if identity == 'pepper' else 'hindsight',
         hermes_agent_kanban_goal_mode=identity != 'pepper',
@@ -33,7 +33,7 @@ def _config(identity, research):
 
 
 def test_research_off_keeps_the_client_lockdown():
-    defaults, config = _config('pepper', False)
+    defaults, config = _config('pepper', False, isolated=True)
     assert defaults['hermes_agent_pepper_research_enabled'] is False
     assert config['memory'] == {'memory_enabled': False, 'user_profile_enabled': False}
     assert config['platform_toolsets'] == {
@@ -42,7 +42,7 @@ def test_research_off_keeps_the_client_lockdown():
 
 
 def test_research_on_opens_research_tools_and_keeps_the_rest_denied():
-    defaults, config = _config('pepper', True)
+    defaults, config = _config('pepper', True, isolated=True)
     research = defaults['hermes_agent_pepper_research_toolsets']
     assert config['memory'] == {'memory_enabled': False, 'user_profile_enabled': False}
     assert 'provider' not in config['memory']
@@ -63,7 +63,8 @@ def test_the_switch_changes_nothing_for_other_identities(identity):
 
 def test_research_on_turns_every_client_input_off():
     context = dict(
-        hermes_agent_id='pepper', hermes_agent_research_enabled=True,
+        hermes_agent_id='pepper', hermes_agent_isolated=True,
+        hermes_agent_research_enabled=True,
         hermes_agent_bao={'YOUTRACK_MAIN_URL': 'fixture-url', 'YOUTRACK_PEPPER_RW_API_TOKEN': 'fixture-token',
                           'PEPPER_VAULT_REPO_URL': 'fixture-repository'},
         environment={'PEPPER_VAULT_ROLE_ID': 'fixture-role', 'PEPPER_VAULT_SECRET_ID': 'fixture-secret'},

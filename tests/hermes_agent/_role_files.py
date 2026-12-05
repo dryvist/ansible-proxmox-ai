@@ -68,9 +68,10 @@ def role_defaults(role_root: Path) -> dict:
 
 
 def resolve_isolated(context: dict) -> dict:
-    """Evaluate the role's own hermes_agent_is_isolated default against a test context."""
+    """Evaluate the role's isolation default with the roster's shared default."""
     from jinja2.nativetypes import NativeEnvironment
 
+    context.setdefault("hermes_agent_isolated", False)
     env = NativeEnvironment()
     env.filters["bool"] = bool
     expression = role_defaults(Path(__file__).resolve().parents[2] / "roles/hermes_agent")["hermes_agent_is_isolated"]

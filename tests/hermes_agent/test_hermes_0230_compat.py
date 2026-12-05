@@ -41,7 +41,9 @@ def test_gateway_keeps_private_browser_routing_without_private_fetch_bypass() ->
 
 
 def test_pepper_keeps_browser_access_denied_after_the_browser_tool_change() -> None:
-    _, config = _render("config.yaml.j2", {}, hermes_agent_id="pepper")
+    _, config = _render(
+        "config.yaml.j2", {}, hermes_agent_id="pepper", hermes_agent_isolated=True
+    )
     assert "browser" in config["agent"]["disabled_toolsets"]
 
 
