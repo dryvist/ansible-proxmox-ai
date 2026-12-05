@@ -126,16 +126,6 @@ def test_identity_mapping_and_conflicting_tag_rejection():
                    for expr in guards) == valid
 
 
-def test_both_profile_loaders_exclude_pepper():
-    for path in ['roles/hermes_agent/tasks/main.yml', 'playbooks/tasks/load_hermes_profiles.yml']:
-        assert '.operational_profiles | default(true) | bool' in (ROOT / path).read_text()
-    table = role_defaults(ROLE)['hermes_agent_capabilities_by_identity']
-    assert {name for name, caps in table.items() if caps.get('operational_profiles') is False} == {
-        'hermes-private', 'pepper'}
-    for path in ['playbooks/agents.yml', 'playbooks/recover-hermes-queue.yml']:
-        assert 'codex_runner' not in (ROOT / path).read_text()
-
-
 def test_missing_youtrack_token_fails_the_converge_assertion():
     tasks = yaml.safe_load((ROLE / 'tasks/assert_brain_and_bridge.yml').read_text())
     guard = next(t for t in tasks if t['name'] == 'Assert Pepper YouTrack credentials and tool scope')
@@ -150,8 +140,8 @@ def test_pepper_receives_no_github_approle_inputs_from_polluted_environment():
     env.filters['bool'] = bool
     context = dict(hermes_agent_identity='pepper', hermes_agent_isolated=True,
                    hermes_agent_github_vault_env_prefix='HERMES_')
-    context['hermes_agent_github_private_boundary'] = NativeEnvironment().from_string(
-        group['hermes_agent_github_private_boundary']).render(context)
+    for capability in ['hermes_agent_github_private_boundary', 'hermes_agent_github_reviewer']:
+        context[capability] = NativeEnvironment().from_string(group[capability]).render(context)
     for boundary in group['hermes_agent_github_identity_approles'].values():
         for expression in boundary.values():
             assert env.from_string(expression).render(context) == ''

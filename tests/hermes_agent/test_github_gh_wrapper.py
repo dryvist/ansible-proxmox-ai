@@ -86,10 +86,11 @@ def test_identity_set_mappings_and_rendered_token_sets():
     sets_env = NativeEnvironment()
     sets_env.filters["bool"] = bool
     sets = sets_env.from_string(group_vars["hermes_agent_github_identity_sets"])
-    boundary = sets_env.from_string(group_vars["hermes_agent_github_private_boundary"])
+    capabilities = {name: sets_env.from_string(group_vars[name])
+                    for name in ("hermes_agent_github_private_boundary", "hermes_agent_github_reviewer")}
 
     def render(**context):
-        return sets.render(hermes_agent_github_private_boundary=boundary.render(**context), **context)
+        return sets.render(**{name: value.render(**context) for name, value in capabilities.items()}, **context)
 
     assert render(hermes_agent_identity="hermes", hermes_agent_isolated=False) == {
         "review": {"public": "hermes-review-public"}}

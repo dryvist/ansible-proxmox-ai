@@ -53,20 +53,20 @@ hermes_agent_homeassistant_url: >-
 # An agent sets this true in its own host or roster vars to take the isolated posture.
 hermes_agent_isolated: false
 
-# Shared MCP client fields (secret/ai/mcp/*, Context7). Hermes reads them through
-# its own view; every other identity keeps the local-llm read.
+# Shared MCP client fields (secret/ai/mcp/*, Context7). An own_view_mcp or isolated agent reads
+# them through its own view; every other identity keeps the local-llm read.
 hermes_agent_mcp_bao: >-
-  {{ hermes_agent_bao if hermes_agent_id in ['hermes', 'hermes-private'] or hermes_agent_isolated | bool
+  {{ hermes_agent_bao if hermes_agent_capabilities.own_view_mcp | default(false) | bool or hermes_agent_isolated | bool
      else bao_local_llm_secrets }}
 
-# Isolated identities and Donna read their Slack fields from their own identity views: the
+# Isolated identities and own_view_slack agents read their Slack fields from their own views: the
 # field name derived from the path (dryvist.homelab.secret_path), then the shared name.
 # Other identities keep their existing field names and env fallbacks.
 hermes_agent_slack_bot_token: >-
   {{ (hermes_agent_bao[{'service': 'slack', 'instance': hermes_agent_id, 'access': 'rw', 'kind': 'BOT_TOKEN'}
                        | dryvist.homelab.secret_path(form='field')]
       | default(hermes_agent_bao.SLACK_BOT_TOKEN, true)
-      if hermes_agent_isolated | bool or hermes_agent_id == 'donna'
+      if hermes_agent_isolated | bool or hermes_agent_capabilities.own_view_slack | default(false) | bool
       else (hermes_agent_bao['SLACK_' ~ hermes_agent_env_prefix ~ '_BOT_TOKEN']
             | default(hermes_agent_bao.SLACK_BOT_TOKEN
                       if hermes_agent_id == 'hermes' else '', true)))
@@ -75,7 +75,7 @@ hermes_agent_slack_app_token: >-
   {{ (hermes_agent_bao[{'service': 'slack', 'instance': hermes_agent_id, 'access': 'rw', 'kind': 'APP_TOKEN'}
                        | dryvist.homelab.secret_path(form='field')]
       | default(hermes_agent_bao.SLACK_APP_TOKEN, true)
-      if hermes_agent_isolated | bool or hermes_agent_id == 'donna'
+      if hermes_agent_isolated | bool or hermes_agent_capabilities.own_view_slack | default(false) | bool
       else hermes_agent_bao['SLACK_' ~ hermes_agent_env_prefix ~ '_APP_TOKEN'])
      | default(lookup('env', 'SLACK_' ~ hermes_agent_env_prefix ~ '_APP_TOKEN'), true) }}
 
@@ -118,7 +118,8 @@ hermes_agent_firecrawl_api_key: >-
                       | dryvist.homelab.secret_path(form='field')]
      | default(hermes_agent_bao.FIRECRAWL_API_KEY, true)
      | default(lookup('env', (hermes_agent_env_prefix ~ '_FIRECRAWL_API_KEY')
-                             if hermes_agent_id == 'hermes-private' or hermes_agent_isolated | bool
+                             if hermes_agent_capabilities.prefixed_env | default(false) | bool
+                                or hermes_agent_isolated | bool
                              else 'FIRECRAWL_API_KEY'), true) }}
 
 # Inbound webhook receiver global HMAC secret. Bao-first (the identity's own
@@ -130,7 +131,8 @@ hermes_agent_firecrawl_api_key: >-
 hermes_agent_webhook_secret: >-
   {{ hermes_agent_bao.WEBHOOK_SECRET
      | default(lookup('env', (hermes_agent_env_prefix ~ '_WEBHOOK_SECRET')
-                             if hermes_agent_id == 'hermes-private' or hermes_agent_isolated | bool
+                             if hermes_agent_capabilities.prefixed_env | default(false) | bool
+                                or hermes_agent_isolated | bool
                              else 'WEBHOOK_SECRET'), true) }}
 
 # Inbound job-submission API bearer key. Bao-first
