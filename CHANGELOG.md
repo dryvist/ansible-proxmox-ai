@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.112.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.112.1...v2.112.2) (2026-12-05)
+
+
+### Bug Fixes
+
+* **hermes:** release the cron pause when the drain wrapper is hung up ([#3187](https://github.com/dryvist/ansible-proxmox-ai/issues/3187)) ([95f1ab5](https://github.com/dryvist/ansible-proxmox-ai/commit/95f1ab5621bd6c91535e12318dc37a64b9e8f6be))
+* **hermes:** say what an expired drain interrupts, not why ([#3193](https://github.com/dryvist/ansible-proxmox-ai/issues/3193)) ([6038bcf](https://github.com/dryvist/ansible-proxmox-ai/commit/6038bcf9363856e27f6c6dcac80bf4f03695088f))
+
 ## [2.112.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.112.0...v2.112.1) (2026-12-05)
 
 
