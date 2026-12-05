@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.111.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.111.0...v2.111.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **hermes:** keep tracker crons out of their locked profiles ([#3174](https://github.com/dryvist/ansible-proxmox-ai/issues/3174)) ([aff6094](https://github.com/dryvist/ansible-proxmox-ai/commit/aff6094ab6e4cd0e5d043835ca0ae8ba50824bd8))
+* **hermes:** narrow vikunja-backlog runs to fit their wall-clock limit ([#3166](https://github.com/dryvist/ansible-proxmox-ai/issues/3166)) ([6dd23fe](https://github.com/dryvist/ansible-proxmox-ai/commit/6dd23fef2fee43ff148ebcd498f0438336dd163e))
+* **hermes:** run tracker crons inside their own profiles ([#3170](https://github.com/dryvist/ansible-proxmox-ai/issues/3170)) ([59650e2](https://github.com/dryvist/ansible-proxmox-ai/commit/59650e2d8319f148dbd1d85d9eb7057532b85486))
+* **hermes:** share Slack display and cron delivery settings through managed scope ([#3173](https://github.com/dryvist/ansible-proxmox-ai/issues/3173)) ([ae73130](https://github.com/dryvist/ansible-proxmox-ai/commit/ae731307bb1d785712f9eca33c25d1006934fe52))
+* **requirements:** hold homelab-contracts at v5.84.0 until the Qwen4 migration ([#3172](https://github.com/dryvist/ansible-proxmox-ai/issues/3172)) ([a5fdd9e](https://github.com/dryvist/ansible-proxmox-ai/commit/a5fdd9e68f328fb1e6324c4bc25fadafd4260089))
+
 ## [2.111.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.110.0...v2.111.0) (2026-12-04)
 
 
