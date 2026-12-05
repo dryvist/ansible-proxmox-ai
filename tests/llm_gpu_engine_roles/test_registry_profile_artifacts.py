@@ -161,7 +161,8 @@ def test_qwen4_medium_profile_uses_no_mmap_for_the_cpu_ram_ngram_table():
     assert profile["kv_cache_dtype"] == "q8_0"
     assert profile["llamacpp_cache_ram_mib"] == 16384
     assert profile["extra_args"] == [
-        "--no-mmap",
+        "--load-mode",
+        "none",
         "-ot",
         "per_layer_token_embd=CPU",
         "--kv-unified",
