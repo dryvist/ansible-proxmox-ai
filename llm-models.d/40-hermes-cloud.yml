@@ -132,14 +132,17 @@ _llm_registry_hermes_cloud:
     zero_data_retention: true
 
   # SUBSCRIPTION RUNG: LiteLLM's native chatgpt/ provider (OAuth device-code
-  # login per router node into CHATGPT_TOKEN_DIR; the converge never touches
-  # that file — roles/llm_router/README.md "Subscription rung"). Sits after
+  # login held on the single holder node llm_router_chatgpt_holder into
+  # CHATGPT_TOKEN_DIR; non-holder nodes relay codex-subscription to the holder
+  # as an openai/ deployment when litellm-local-chatgpt-relay is seeded —
+  # roles/llm_router/README.md "Subscription rung"). Sits after
   # D1's target ladder places capped subscriptions before on-prem, paid ZDR,
   # and free tiers. A metered rung is reached only once this one answers with
   # the rate-limit class (any 429 — the provider raises no dedicated
   # usage-limit error). `subscription: true` agrees with `price_class` and
   # keeps this rung in the subscription segment.
-  # Rendered only on a node that holds a login. Responses-native: the proxy
+  # Rendered on the holder with a login or on a relay-ready non-holder.
+  # Responses-native on the holder: the proxy
   # bridges chat completions to it, never the reverse. The model id is ONE
   # variable (llm_router_chatgpt_model, 35-hermes-cloud.yml) — the operator's
   # "Luna" is not a chatgpt/ catalog id today (see that variable's note).
