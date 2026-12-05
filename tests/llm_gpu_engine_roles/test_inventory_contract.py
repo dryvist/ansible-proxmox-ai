@@ -73,7 +73,7 @@ def test_each_engine_profile_and_router_alias_follow_the_single_tofu_selector():
             key: flash_next[key]
             for key in ("engine", "flash_attention", "gpu_layers", "kv_cache_dtype")
         }
-    assert profiles_by_engine["vllm"] == "medium-a"
+    assert profiles_by_engine["vllm"] == "flash-next-64k-8-fp8-mtp"
     sglang_profiles = _load(REPO_ROOT / "roles/sglang_serving/defaults/main/10-profiles.yml")[
         "sglang_serving_profiles"
     ]
@@ -93,12 +93,12 @@ def test_each_engine_profile_and_router_alias_follow_the_single_tofu_selector():
 
     all_engines = {"llama_cpp", "vllm", "sglang", "strata"}
     assert profile("llama_cpp", all_engines) == "qwen4-35b-a3b-ud-q6-k-xl"
-    assert profile("vllm", all_engines) == "medium-a"
+    assert profile("vllm", all_engines) == "flash-next-64k-8-fp8-mtp"
     assert profile("sglang", all_engines) == profiles_by_engine["sglang"]
-    assert profile("strata", all_engines) == "medium-a"
+    assert profile("strata", all_engines) == profiles_by_engine["llama_cpp"]
     # Preserve the legacy profile if the selected engine guest is absent.
-    assert profile("sglang", {"llama_cpp", "vllm"}) == "medium-a"
-    assert profile(None, set()) == "medium-a"
+    assert profile("sglang", {"llama_cpp", "vllm"}) == profiles_by_engine["llama_cpp"]
+    assert profile(None, set()) == profiles_by_engine["llama_cpp"]
 
 
 def test_shared_llama_cpp_profiles_use_the_shared_serving_role_and_selector():
@@ -237,7 +237,7 @@ def test_qwen131k_routes_only_unassigned_vllm_tagged_guests_to_llama_cpp_profile
     loader = yaml.safe_dump(_load(REPO_ROOT / "inventory/load_tofu/add_lxc_hosts.yml"))
     environment = jinja2.Environment()
 
-    def selected(tags: list[str], identity: str | None, profile: str, controller: str = "medium-a") -> bool:
+    def selected(tags: list[str], identity: str | None, profile: str, controller: str = "qwen4-35b-a3b-ud-q6-k-xl") -> bool:
         # The task runs on localhost: `controller` is localhost's own profile and must
         # never decide a guest's group; only the guest's hostvars entry may.
         context = {

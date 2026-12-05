@@ -47,7 +47,7 @@ def test_engine_roles_own_only_their_profiles_and_selectors():
             "vllm_serving",
             "vllm",
             {
-                "medium-a",
+                "flash-next-64k-8-fp8-mtp",
                 "qwen36-35b-a3b",
                 "nemotron-super-1x8192",
                 "nemotron-super-2x4096",

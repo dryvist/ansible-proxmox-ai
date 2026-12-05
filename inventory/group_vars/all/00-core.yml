@@ -46,18 +46,18 @@ ai_default_model: >-
 # The Tofu engine selector chooses the active model/context profile.
 llm_gpu_active_profiles_by_engine:
   llama_cpp: qwen4-35b-a3b-ud-q6-k-xl
-  vllm: medium-a
+  vllm: flash-next-64k-8-fp8-mtp
   sglang: flash-next-64k-8-fp8-mtp
 llm_active_profile: >-
   {{ llm_gpu_active_profiles_by_engine.get(
        (hostvars['localhost']['tofu_data'] | default({})).get('llm_gpu_engine', 'llama_cpp'),
-       'medium-a'
+       llm_gpu_active_profiles_by_engine.llama_cpp
      )
      if groups.get(
           'llm_gpu_engine_' ~
           (hostvars['localhost']['tofu_data'] | default({})).get('llm_gpu_engine', 'llama_cpp') ~
           '_group', []) | length > 0
-     else 'medium-a' }}
+     else llm_gpu_active_profiles_by_engine.llama_cpp }}
 
 # Shared by the legacy and per-engine GPU serving roles for declared stress windows.
 llm_gpu_serving_paused: false

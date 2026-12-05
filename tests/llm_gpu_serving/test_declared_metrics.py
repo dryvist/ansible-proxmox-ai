@@ -18,19 +18,20 @@ from llm_gpu_serving.declared_metrics_helpers import (
     _llamacpp_context,
     _load,
     _render_publish,
+    _rendered_flag,
     _vllm_context,
     group_var,
 )
 
 
-def test_vllm_medium_profile_declares_its_slots_and_context():
+def test_vllm_active_profile_declares_its_slots_and_context():
     context = _vllm_context(legacy=False)
-    profile = context["vllm_serving_profiles"]["medium-a"]
+    profile = context["vllm_serving_profiles"]["flash-next-64k-8-fp8-mtp"]
     dest, content = _render_publish(VLLM_ROOT, "tasks/activate.yml", context)
     assert dest == f"{COLLECTOR_DIR}/{METRIC_FILE}"
     assert content == _expected(
         group_var("llm_gpu_accelerator"),
-        "medium-a",
+        "flash-next-64k-8-fp8-mtp",
         context["vllm_serving_engine"],
         profile["max_num_seqs"],
         profile["max_model_len"],
@@ -39,11 +40,11 @@ def test_vllm_medium_profile_declares_its_slots_and_context():
 
 def test_legacy_group_member_labels_the_vllm_lane_gpu_secondary():
     context = _vllm_context(legacy=True)
-    profile = context["vllm_serving_profiles"]["medium-a"]
+    profile = context["vllm_serving_profiles"]["flash-next-64k-8-fp8-mtp"]
     _, content = _render_publish(VLLM_ROOT, "tasks/activate.yml", context)
     assert content == _expected(
         group_var("llm_gpu_accelerator", LEGACY_GROUP),
-        "medium-a",
+        "flash-next-64k-8-fp8-mtp",
         context["vllm_serving_engine"],
         profile["max_num_seqs"],
         profile["max_model_len"],
@@ -136,11 +137,11 @@ def test_sglang_serving_profile_publishes_through_the_shared_task():
 
 def test_declared_metrics_match_rendered_start_flag_values():
     vllm_context = _vllm_context(legacy=False)
-    vllm_profile = vllm_context["vllm_serving_profiles"]["medium-a"]
+    vllm_profile = vllm_context["vllm_serving_profiles"]["flash-next-64k-8-fp8-mtp"]
     _, vllm_content = _render_publish(VLLM_ROOT, "tasks/activate.yml", vllm_context)
     assert vllm_content == _expected(
         group_var("llm_gpu_accelerator"),
-        "medium-a",
+        "flash-next-64k-8-fp8-mtp",
         vllm_context["vllm_serving_engine"],
         *_capacity_from_flags(
             VLLM_ROOT / "templates/vllm-serving.service.j2",
@@ -190,30 +191,25 @@ def test_declared_metrics_match_rendered_start_flag_values():
     )
     assert legacy_content == legacy_expected
 
-    gpu_vllm_context = _legacy_context("medium-a", legacy=True)
-    gpu_vllm_profile = gpu_vllm_context["llm_gpu_serving_profiles"]["medium-a"]
-    _, gpu_vllm_content = _render_publish(LEGACY_ROOT, "tasks/main.yml", gpu_vllm_context)
-    gpu_vllm_expected = _expected(
+    # The legacy group's selectable profiles are llama_cpp now. The primary
+    # profile's per-slot context is max_model_len; its --ctx-size renders the
+    # unified kv_total_tokens pool instead, so the flag oracle below pins the
+    # pool while the declared metric pins the per-slot limit.
+    gpu_primary_context = _legacy_context("qwen4-35b-a3b-ud-q6-k-xl", legacy=True)
+    gpu_primary_profile = gpu_primary_context["llm_gpu_serving_profiles"]["qwen4-35b-a3b-ud-q6-k-xl"]
+    _, gpu_primary_content = _render_publish(LEGACY_ROOT, "tasks/main.yml", gpu_primary_context)
+    assert gpu_primary_content == _expected(
         legacy_accelerator,
-        "medium-a",
-        gpu_vllm_profile["engine"],
-        *_capacity_from_flags(
-            LEGACY_ROOT / "templates/llm-gpu-serving.service.j2",
-            {"llm_gpu_serving_profile": gpu_vllm_profile},
-            "vllm",
-        ),
+        "qwen4-35b-a3b-ud-q6-k-xl",
+        gpu_primary_profile["engine"],
+        gpu_primary_profile["max_num_seqs"],
+        gpu_primary_profile["max_model_len"],
     )
-    assert gpu_vllm_content == gpu_vllm_expected
-    assert gpu_vllm_content == _expected(
-        legacy_accelerator,
-        "medium-a",
-        gpu_vllm_profile["engine"],
-        *_capacity_from_flags(
-            LEGACY_ROOT / "templates/llm-gpu-serving-host.service.j2",
-            {"llm_gpu_serving_host_profile": gpu_vllm_profile},
-            "vllm",
-        ),
-    )
+    assert _rendered_flag(
+        LEGACY_ROOT / "templates/llama-cpp-serve-args.j2",
+        {"lc_profile": gpu_primary_profile},
+        "--ctx-size",
+    ) == gpu_primary_profile["kv_total_tokens"]
 
 
 def test_a_profile_with_a_declared_maximum_publishes_it_and_others_do_not() -> None:

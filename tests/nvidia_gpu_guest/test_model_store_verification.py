@@ -42,7 +42,7 @@ def test_real_target_fixture_provenance_is_recorded_and_private_endpoints_are_re
     assert "Captured on 2026-10-07 with read-only commands in the live GPU guest" in readme
     assert "nvidia-smi --query-gpu=name,driver_version,memory.total" in readme
     assert "relative model-store listing" in readme
-    assert "systemctl cat llm-gpu-serving-medium-a.service" in readme
+    assert "systemctl cat llm-gpu-serving-qwen36-35b-a3b.service" in readme
     for removed_field in (
         "guest and node identifiers",
         "absolute model-cache mount root",
@@ -62,7 +62,7 @@ def test_real_target_fixture_provenance_is_recorded_and_private_endpoints_are_re
     allowed_dotted_tokens = set(_captured_target_files()) | {
         path.name for path in TARGET_FIXTURE.iterdir() if path.is_file()
     } | {
-        "llm-gpu-serving-medium-a.service",
+        "llm-gpu-serving-qwen36-35b-a3b.service",
         "memory.total",
         "multi-user.target",
         "network-online.target",
@@ -74,7 +74,7 @@ def test_real_target_fixture_provenance_is_recorded_and_private_endpoints_are_re
 
 def test_read_only_verifier_uses_captured_listing_for_repo_file_and_checksum_guard(tmp_path, capsys):
     target_files = _captured_target_files()
-    unit = (TARGET_FIXTURE / "rendered-medium-a.service").read_text(encoding="utf-8")
+    unit = (TARGET_FIXTURE / "rendered-qwen36-35b-a3b.service").read_text(encoding="utf-8")
     served_model = re.search(r"--served-model-name\s+(\S+)", unit)
     assert served_model is not None
     repo_id = served_model.group(1)
