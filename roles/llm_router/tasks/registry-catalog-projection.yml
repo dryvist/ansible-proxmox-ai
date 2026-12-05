@@ -111,9 +111,12 @@
       {%- set _ = limits.values.update({field: target[field]}) -%}
       {%- endif -%}
       {%- endfor -%}
-      {%- set catalog_input_context = model.tier | default('') == 'gpu'
-            and (model.context_window is not defined
-                 or model.context_window_projection | default('') == 'catalog-minus-output')
+      {# GPU entries default to input-window projection; an explicit registry marker
+         opts any catalog-backed entry into the same projection. #}
+      {%- set catalog_input_context = (
+            model.context_window_projection | default('') == 'catalog-minus-output'
+            or (model.tier | default('') == 'gpu'
+                and model.context_window is not defined))
             and limits.values.context_window is defined
             and limits.values.max_output_tokens is defined -%}
       {%- if catalog_input_context -%}
