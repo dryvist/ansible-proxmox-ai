@@ -56,6 +56,16 @@
   ],
   "packageRules": [
     {
+      "description": "Hold prisma below 0.12: LiteLLM's proxy writes the 0.11.x client's _Prisma__engine slot on every database reconnect, which later prisma releases no longer define. See roles/llm_router/files/requirements.in.",
+      "matchDatasources": [
+        "pypi"
+      ],
+      "matchPackageNames": [
+        "prisma"
+      ],
+      "allowedVersions": "<0.12.0"
+    },
+    {
       "description": [
         "Restore the nix-hermes bundle pin's own extractVersion.",
         "The shared preset carries a packageRule matching custom.regex + github-releases that force-sets extractVersion to ^v(?<version>.+)$. That is correct for upstreams whose tags are plain vX.Y.Z, and it silently breaks any whose tags are not: it OVERRIDES the extractVersionTemplate the manager declares, so nix-hermes tags (nix-hermes-vX.Y.Z) match nothing and every release is discarded before comparison. The datasource returns a populated mostRecentTimestamp alongside an EMPTY releases array, and the pin never proposes an update.",

@@ -138,6 +138,26 @@ def test_litellm_rule_holds_updates_for_at_least_seven_days():
     )
 
 
+def test_prisma_stays_on_the_client_litellm_reconnects_with():
+    """LiteLLM's reconnect writes the 0.11.x client's _Prisma__engine slot; the
+    reason is on the pin in requirements.in. The source pin, the lock and the
+    Renovate hold must all stay below 0.12, or reconnects fail again."""
+    from packaging.version import Version
+
+    source_pin = re.search(r"(?m)^prisma==(?P<version>\S+)$", PIN_FILE.read_text())
+    lock_pin = re.search(r"(?m)^prisma==(?P<version>\S+) ", LOCK_FILE.read_text())
+    assert source_pin and lock_pin, "prisma must be pinned in requirements.in and the lock"
+    assert source_pin.group("version") == lock_pin.group("version")
+    assert Version(source_pin.group("version")) < Version("0.12.0")
+
+    config = json.loads(RENOVATE_FILE.read_text())
+    holds = [
+        rule.get("allowedVersions")
+        for rule in config["packageRules"]
+        if "prisma" in rule.get("matchPackageNames", [])
+    ]
+    assert holds == ["<0.12.0"], f"Expected one Renovate hold of prisma <0.12.0, found {holds}"
+
 def test_docs_cite_no_version_number():
     offenders = [
         f"{path.relative_to(REPO_ROOT)}:{number}: {line.strip()}"

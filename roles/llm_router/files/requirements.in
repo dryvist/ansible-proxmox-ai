@@ -7,8 +7,15 @@ litellm[proxy]==1.106.9
 fastapi==0.136.3
 
 # Prisma is a direct dependency for the proxy's database-backed schema tasks.
+# Held at 0.11.0, the client LiteLLM's code is written against: the reconnect
+# path (litellm/proxy/db/prisma_client.py, _write_engine) assigns the client's
+# name-mangled _Prisma__engine slot, which only the 0.11.x generated client
+# defines. 0.12 and later moved the engine to BasePrisma._internal_engine, so
+# on them every reconnect raises "'Prisma' object has no attribute
+# '_Prisma__engine'", the proxy never regains its database, and spend-log
+# writes fail until a restart. renovate.json holds this below 0.12.
 # renovate: datasource=pypi depName=prisma
-prisma==0.15.0
+prisma==0.11.0
 
 # The proxy's migration lock and metrics callbacks need these extras.
 psycopg[binary]
