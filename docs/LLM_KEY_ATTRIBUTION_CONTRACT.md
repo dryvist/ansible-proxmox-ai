@@ -66,6 +66,7 @@ value — with one caveat noted where checked:
 | `raycast` \| `codex` \| `cursor` \| `claude-code` | full | subscription | one key per **app**, shared across every host that runs it |
 | `litellm-local` | small, medium, embed, ocr | local | one workstation's local proxy |
 | `litellm-local-workstation` | small, medium, embed, ocr | local | the primary workstation's local proxy |
+| `litellm-local-fusion` | `fusion`, its tiers, local and subscription rungs | subscription | the primary workstation's proxy, `fusion` only |
 | `hermes-<profile>` | per-profile | subscription (`default`) / local (named) | one key per Hermes operating profile |
 
 **Confirmed shared-across-device today:** `codex`, `cursor`, `raycast`,

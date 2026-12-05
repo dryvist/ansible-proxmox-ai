@@ -1,0 +1,16 @@
+---
+# Virtual entry points: LiteLLM routers that pick a model group per request and
+# never answer themselves. One slice of the model registry; see
+# docs/LLM_MODELS_SCHEMA.md.
+_llm_registry_auto_router:
+  # LiteLLM's complexity router. It classifies each request and sends it to
+  # the tier group in llm_router_d1_auto_router_tiers (57-ladder.yml). Its
+  # COMPLEX and REASONING tiers can reach a retaining subscription rung, so it
+  # asserts no zero data retention and only a key granted it by name reaches it.
+  - client_model_id: fusion
+    upstream_model_id: complexity_router
+    litellm_model_name: auto_router/complexity_router
+    provider: auto_router
+    tier: auto-router
+    enabled: true
+    zero_data_retention: false

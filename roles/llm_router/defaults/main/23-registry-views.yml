@@ -22,6 +22,13 @@ llm_router_studio_small_fallback_route: >-
   {{ (llm_router_studio_shared_models
       | selectattr('route_group', 'equalto', llm_router_primary_model)
       | map(attribute='client_model_id') | first) | default('', true) }}
+# auto-router: complexity routers (llm-models.d/15-auto-router.yml). Each picks
+# a tier group per request and is granted to a key by name only.
+llm_router_auto_router_models: >-
+  {{ llm_router_registry_enabled | selectattr('tier', 'equalto', 'auto-router')
+     | rejectattr('client_model_id', 'in', llm_router_benchmark_only_model_names) | list }}
+llm_router_auto_router_ids: >-
+  {{ llm_router_auto_router_models | map(attribute='client_model_id') | list }}
 # opencode: flat-rate $10/mo subscription tier. Sunk cost exhausted before metered API tiers.
 llm_router_opencode_models: >-
   {{ llm_router_registry_enabled | selectattr('tier', 'equalto', 'opencode') | list }}
