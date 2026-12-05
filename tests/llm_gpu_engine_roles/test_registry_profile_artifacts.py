@@ -97,18 +97,21 @@ def test_best_liked_mid_flash_next_quant_is_revision_pinned():
 def test_qwen4_gguf_quants_and_embedded_mtp_head_are_pinned_with_q6_serving():
     artifacts = {artifact["artifact_id"]: artifact for artifact in _artifacts()}
     quantizations = {
-        "qwen4-35b-a3b-ud-q3-k-xl": "UD-Q3_K_XL",
-        "qwen4-35b-a3b-ud-q4-k-xl": "UD-Q4_K_XL",
-        "qwen4-35b-a3b-ud-q5-k-xl": "UD-Q5_K_XL",
-        "qwen4-35b-a3b-ud-q6-k-xl": "UD-Q6_K_XL",
-        "qwen4-35b-a3b-q8-0": "Q8_0",
+        "qwen4-35b-a3b-ud-q3-k-xl": ("UD-Q3_K_XL", ["UD-Q3_K_XL/*"]),
+        "qwen4-35b-a3b-ud-q4-k-xl": ("UD-Q4_K_XL", ["UD-Q4_K_XL/*"]),
+        "qwen4-35b-a3b-ud-q5-k-xl": ("UD-Q5_K_XL", ["UD-Q5_K_XL/*"]),
+        "qwen4-35b-a3b-ud-q6-k-xl": (
+            "UD-Q6_K_XL",
+            ["UD-Q6_K_XL/*", "mmproj-F16.gguf"],
+        ),
+        "qwen4-35b-a3b-q8-0": ("Q8_0", ["Q8_0/*"]),
     }
     revision = "85a51187d937d87d799be9a10fa30732ee31432c"
 
-    for artifact_id, quantization in quantizations.items():
+    for artifact_id, (quantization, include_globs) in quantizations.items():
         artifact = artifacts[artifact_id]
         assert artifact["revision"] == revision
-        assert artifact["include_globs"] == [f"{quantization}/*"]
+        assert artifact["include_globs"] == include_globs
         assert artifact["format"] == "GGUF"
         assert artifact["quantization"] == quantization
         assert artifact["engines"] == ["llama_cpp"]
