@@ -20,7 +20,6 @@
     - "{{ hermes_agent_hermes_home }}/.env"
     - "{{ hermes_agent_hermes_home }}/config.yaml"
     - /etc/systemd/system/hermes-gateway.service
-    - /etc/hermes/config.yaml
   register: hermes_agent_gateway_input_stats
 
 # The gateway's API server serves every profile in-process at /p/<name>, so a
@@ -48,8 +47,6 @@
             (hermes_agent_gateway_input_stats.results[1].stat.checksum | default('missing')),
           hermes_agent_gateway_input_stats.results[2].item ~ '=' ~
             (hermes_agent_gateway_input_stats.results[2].stat.checksum | default('missing')),
-          hermes_agent_gateway_input_stats.results[3].item ~ '=' ~
-            (hermes_agent_gateway_input_stats.results[3].stat.checksum | default('missing')),
           'hermes_agent_version=' ~ (hermes_agent_version | default('')),
           'profiles=' ~ (hermes_agent_profiles | default([]) | map(attribute='name') | join(',')),
           'profile_inputs=' ~ ((hermes_agent_gateway_profile_input_stats | default({})).results | default([])

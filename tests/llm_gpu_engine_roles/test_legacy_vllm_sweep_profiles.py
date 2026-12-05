@@ -68,7 +68,9 @@ def _render_legacy(profile_name: str, profile: dict) -> str:
         "llm_gpu_serving_profile_registry_model": registry_model,
         "llm_gpu_serving_profile_model_dir": f"/cache/models/{registry_model['artifact']['hf_repo']}",
         "llm_gpu_serving_llamacpp_install_dir": "/opt/llm-gpu-serving/llama.cpp",
-        "llm_gpu_serving_llamacpp_server_bin": "/opt/llm-gpu-serving/llama.cpp/llama-server",
+        "llm_gpu_serving_llamacpp_bin_dir": "/opt/llm-gpu-serving/llama.cpp/bin",
+        "llm_gpu_serving_llamacpp_cudart_dir": "/opt/llm-gpu-serving/llama.cpp/cudart",
+        "llm_gpu_serving_llamacpp_server_bin": "/opt/llm-gpu-serving/llama.cpp/bin/llama-server",
     }
     return env.get_template("llm-gpu-serving.service.j2").render(**values)
 
@@ -135,6 +137,35 @@ def test_high_concurrency_qwen_profile_renders_capacity_arguments_through_legacy
     assert "--max-num-seqs 16" in exec_start
     assert "--max-num-batched-tokens 8192" in exec_start
     assert "--enable-chunked-prefill" in exec_start
+
+
+def test_qwen4_medium_profile_renders_cuda_paths_and_llamacpp_flags():
+    profiles = yaml.safe_load(
+        (LEGACY_ROOT / "defaults/main/10-profiles.yml").read_text(encoding="utf-8")
+    )["llm_profiles"]
+    profile_name = "qwen4-35b-a3b-ud-q6-k-xl"
+    profile = profiles[profile_name]
+    unit = _render_legacy(profile_name, profile)
+    exec_start = " ".join(_exec_start(unit).split())
+
+    assert "Environment=LD_LIBRARY_PATH=/opt/llm-gpu-serving/llama.cpp/bin:/opt/llm-gpu-serving/llama.cpp/cudart" in unit
+    assert f"--ctx-size {profile['kv_total_tokens']}" in exec_start
+    assert profile["kv_total_tokens"] != profile["max_model_len"] * profile["max_num_seqs"]
+    assert "--parallel 16" in exec_start
+    assert "--n-gpu-layers 99" in exec_start
+    assert "--flash-attn on" in exec_start
+    assert "--cache-type-k q8_0 --cache-type-v q8_0" in exec_start
+    assert "--no-mmap" in exec_start
+    assert "-ot per_layer_token_embd=CPU" in exec_start
+    assert "--kv-unified" in exec_start
+    assert f"--kv-unified-per-slot {profile['max_model_len']}" in exec_start
+    assert "--cache-ram 16384" in exec_start
+    assert "--ctx-checkpoints 32" in exec_start
+    assert "--spec-type draft-mtp" in exec_start
+    assert "--spec-draft-n-max 2" in exec_start
+    assert "-ctkd q8_0" in exec_start
+    assert "-ctvd q8_0" in exec_start
+    assert "--jinja" in exec_start
 
 
 def test_profile_without_the_keys_renders_the_legacy_unit_without_the_new_flags():

@@ -9,8 +9,9 @@
         item.context_window | default('unset') ==
         (item.context_window | default('unset')
          if 'context_window' in (item.catalog_limit_overrides | default([]))
-         else _llm_router_catalog_profile.context_window
-              | default(_llm_router_catalog_model.context_window | default('unset')))
+         else (_catalog_engine_context_window | int - item.max_output_tokens | int
+               if item.context_window_projection | default('') == 'catalog-minus-output'
+               else _catalog_engine_context_window))
       - >-
         item.max_output_tokens | default('unset') ==
         (item.max_output_tokens | default('unset')
@@ -62,6 +63,9 @@
          | selectattr('name', 'equalto', item.catalog_model_name) | first }}
     _llm_router_catalog_profile: >-
       {{ (_llm_router_catalog_model.profiles | default({})).get(item.catalog_profile_name | default(''), {}) }}
+    _catalog_engine_context_window: >-
+      {{ _llm_router_catalog_profile.context_window
+         | default(_llm_router_catalog_model.context_window | default('unset')) }}
 
 - name: Assert rendered per-model limits match the catalog projection
   ansible.builtin.set_fact:

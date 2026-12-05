@@ -31,11 +31,11 @@ def _jinja() -> jinja2.Environment:
     return env
 
 
-def test_co_resident_validation_leaves_slot_count_to_the_profile() -> None:
+def test_medium_host_does_not_select_co_resident_profiles_and_validation_leaves_slots_to_profiles() -> None:
     host_vars = yaml.safe_load(
         next((REPO_ROOT / "inventory/host_vars").glob("llm-blackwell-*-medium.yml")).read_text(encoding="utf-8")
     )
-    assert host_vars["llm_gpu_serving_co_resident_profiles"]
+    assert "llm_gpu_serving_co_resident_profiles" not in host_vars
     tasks = _load("roles/llm_gpu_serving/tasks/validate-profiles.yml")
     checks = _task(tasks, "Validate the selected co-resident GPU profiles")["ansible.builtin.assert"]["that"]
     assert not [check for check in checks if "max_num_seqs" in check]

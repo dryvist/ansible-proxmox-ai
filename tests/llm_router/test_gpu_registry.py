@@ -5,6 +5,7 @@ from pathlib import Path
 import yaml
 
 from _gpu_registry_small_alternatives import assert_small_alternatives
+from test_gpu_model_info_profile import _projected_entries
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -50,7 +51,7 @@ def _serving_profiles() -> dict:
     return {**legacy, **vllm, **llamacpp, **sglang}
 
 
-def test_pro6000_profiles_are_guarded_and_free() -> None:
+def test_pro6000_profiles_are_guarded_and_free(llm_model_catalog: list[dict]) -> None:
     entries = _entries()
     artifacts = [
         artifact
@@ -80,6 +81,57 @@ def test_pro6000_profiles_are_guarded_and_free() -> None:
     assert all(entry["artifact_id"] in artifacts_by_id for entry in entries)
     assert len(artifacts_by_id) == len(artifacts)
     assert all("upstream_model_id" not in entry for entry in entries)
+    qwen4_entries = [entry for entry in entries if entry["profile"] == "qwen4-35b-a3b-ud-q6-k-xl"]
+    assert len(qwen4_entries) == 1
+    assert [entry["profile"] for entry in entries if entry.get("servable") is True] == [
+        "qwen4-35b-a3b-ud-q6-k-xl"
+    ]
+    qwen4 = qwen4_entries[0]
+    qwen4_projected = next(
+        entry
+        for entry in _projected_entries()
+        if entry["client_model_id"] == qwen4["client_model_id"]
+    )
+    qwen4_catalog_model = next(
+        model
+        for model in llm_model_catalog
+        if model["name"] == qwen4_projected["catalog_model_name"]
+    )
+    qwen4_catalog_profile = qwen4_catalog_model.get("profiles", {}).get(
+        qwen4_projected.get("catalog_profile_name", ""), {}
+    )
+    qwen4_catalog_window = qwen4_catalog_profile.get(
+        "context_window", qwen4_catalog_model["context_window"]
+    )
+    assert qwen4["client_model_id"] == qwen4["profile"].removesuffix("-ud-q6-k-xl")
+    assert qwen4["artifact_id"] == "qwen4-35b-a3b-ud-q6-k-xl"
+    assert qwen4["enabled"] is True
+    assert qwen4["route_group"] == "medium"
+    assert qwen4_projected["max_parallel_requests"] == serving_profiles[
+        qwen4["profile"]
+    ]["max_num_seqs"]
+    assert qwen4.get("stable_aliases", []) == []
+    studio_entries = yaml.safe_load(
+        (REPO_ROOT / "llm-models.d/10-large.yml").read_text(encoding="utf-8")
+    )["_llm_registry_large"]
+    studio_primary = next(
+        entry for entry in studio_entries if entry.get("serving_role") == "primary"
+    )
+    assert studio_primary["route_group"] == "medium"
+    assert studio_primary["stable_aliases"] == [
+        "subagent",
+        "review-oss",
+        "review-private",
+        "review-local",
+        "hermes-default",
+        "default",
+        "auto",
+        "coding",
+        "standard",
+        "critical",
+        "long",
+        "best",
+    ]
 
     small = next(entry for entry in entries if entry["profile"] == "small")
     small_artifact = artifacts_by_id[small["artifact_id"]]
@@ -119,6 +171,11 @@ def test_pro6000_profiles_are_guarded_and_free() -> None:
     for entry in entries:
         assert entry["provider"] == "hosted_vllm"
         assert entry["tier"] == "gpu"
+        if entry["profile"] == "qwen4-35b-a3b-ud-q6-k-xl":
+            assert entry["servable"] is True
+            assert serving_profiles[entry["profile"]]["max_num_seqs"] == 16
+            assert serving_profiles[entry["profile"]]["floor"]["concurrency"] == 1
+            continue
         assert entry["servable"] is False
         if entry["enabled"]:
             assert entry["lifecycle"] == "current"
@@ -150,12 +207,25 @@ def test_pro6000_profiles_are_guarded_and_free() -> None:
         for entry in entries[2:]
     )
     for entry in entries:
-        model_window = artifacts_by_id[entry["artifact_id"]].get("context_window_tokens")
+        projected_entry = (
+            qwen4_projected
+            if entry["profile"] == qwen4["profile"]
+            else entry
+        )
+        model_window = (
+            qwen4_catalog_window
+            if entry["profile"] == qwen4["profile"]
+            else artifacts_by_id[entry["artifact_id"]].get("context_window_tokens")
+        )
         if model_window is not None:
             if "catalog_profile" in entry:
                 assert serving_profiles[entry["profile"]]["max_model_len"] <= model_window
             else:
-                assert entry["context_window"] + entry["max_output_tokens"] <= model_window
+                assert (
+                    projected_entry["context_window"]
+                    + projected_entry["max_output_tokens"]
+                    <= model_window
+                )
 
     # The standalone medium-a profile keeps its eight-slot settings outside the sweep matrix.
     qwen_profile = next(entry for entry in entries if entry["profile"] == "medium-a")
@@ -184,9 +254,22 @@ def test_pro6000_profiles_are_guarded_and_free() -> None:
 
     for entry in entries:
         profile = serving_profiles[entry["profile"]]
-        model_window = artifacts_by_id[entry["artifact_id"]].get("context_window_tokens")
+        projected_entry = (
+            qwen4_projected
+            if entry["profile"] == qwen4["profile"]
+            else entry
+        )
+        model_window = (
+            qwen4_catalog_window
+            if entry["profile"] == qwen4["profile"]
+            else artifacts_by_id[entry["artifact_id"]].get("context_window_tokens")
+        )
         if "catalog_profile" in entry:
             if model_window is not None:
                 assert profile["max_model_len"] <= model_window
         else:
-            assert entry["context_window"] + entry["max_output_tokens"] <= profile["max_model_len"]
+            assert (
+                projected_entry["context_window"]
+                + projected_entry["max_output_tokens"]
+                <= profile["max_model_len"]
+            )

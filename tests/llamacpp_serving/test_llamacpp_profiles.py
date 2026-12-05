@@ -172,7 +172,9 @@ def test_each_served_gguf_artifact_names_one_literal_file_its_selector_downloads
 
 
 def test_registry_entries_stay_inactive_while_every_profile_is_selectable():
-    assert all(profile["enabled"] is True for profile in _profiles().values())
+    # medium-b and 16gb are the retired Qwen3.8-27B profiles.
+    retired = {"medium-b", "16gb"}
+    assert all(profile["enabled"] is (name not in retired) for name, profile in _profiles().items())
     entries = [
         entry
         for path in REGISTRY_FILES
@@ -181,6 +183,10 @@ def test_registry_entries_stay_inactive_while_every_profile_is_selectable():
         for entry in values
     ]
     for entry in entries:
+        if entry["profile"] == "qwen4-35b-a3b-ud-q6-k-xl":
+            assert entry["enabled"] is True
+            assert entry["servable"] is True
+            continue
         assert entry["enabled"] is (
             entry["profile"] in {"nemotron-bolt-64k-16", "nemotron-bolt-256k-24"}
         )

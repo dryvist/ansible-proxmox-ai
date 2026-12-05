@@ -1,10 +1,11 @@
 ---
-- name: Verify local Qwen3.8 reasoning defaults and the judge override
+- name: Verify local Qwen4 reasoning defaults and the judge override
   hosts: localhost
   gather_facts: false
   vars_files:
     - policy_fixture.yml
     - ../../inventory/group_vars/all/02-gpu-accelerator.yml
+    - ../../llm-models.d/60-gpu.yml
   vars:
     _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
     tofu_data:
@@ -46,17 +47,16 @@
         llm_router_subdomain: router.example.test
         hermes_goal_judge_model: judge
 
+    - name: Select the enabled medium GPU profile
+      ansible.builtin.set_fact:
+        llm_router_gpu_profiles_enabled: true
+        llm_router_vllm_precheck_passed: true
+        llm_active_profile: "{{ (_llm_registry_gpu | selectattr('servable', 'equalto', true) | first).profile }}"
+
     - name: Load the fabric model registry
       ansible.builtin.include_role:
         name: llm_router
         tasks_from: registry.yml
-
-    - name: Select the Qwen3.8 medium GPU profile
-      ansible.builtin.set_fact:
-        llm_router_gpu_profiles_enabled: true
-        llm_router_llm_vllm_enabled: true
-        llm_router_vllm_precheck_passed: true
-        llm_active_profile: medium-a
 
     - name: Refresh cached router projections
       ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
@@ -65,48 +65,41 @@
       ansible.builtin.set_fact:
         _config: "{{ lookup('template', _role_dir ~ '/templates/config.yaml.j2') | from_yaml }}"
 
-    - name: Model the Qwen3.8 route names from the enabled registry entries
+    - name: Select the local and GPU medium entries from the registry
       ansible.builtin.set_fact:
         _qwen_large: >-
-          {{ llm_router_large_models
-             | selectattr('upstream_model_id', 'search', 'Qwen3[.]8(-|$)') | first }}
+          {{ llm_router_large_models | selectattr('route_group', 'equalto', 'medium') | first }}
         _qwen_gpu: >-
-          {{ llm_router_gpu_models
-             | selectattr('upstream_model_id', 'search', 'Qwen3[.]8(-|$)') | first }}
+          {{ llm_router_gpu_models | selectattr('route_group', 'equalto', 'medium') | first }}
         _judge_role: >-
           {{ llm_router_role_deployments
              | selectattr('role', 'equalto', 'judge') | first }}
 
-    - name: Collect the rendered Qwen3.8 deployments and direct routes
+    - name: Collect the rendered Qwen4 deployments and direct routes
       ansible.builtin.set_fact:
         _qwen_names: >-
           {{ [_qwen_large.route_group, _qwen_gpu.route_group]
-             + _qwen_large.direct_route_aliases
-             + _qwen_gpu.direct_route_aliases }}
+             + (_qwen_large.direct_route_aliases | default([]))
+             + (_qwen_gpu.direct_route_aliases | default([])) }}
 
-    - name: Select all rendered Qwen3.8 deployments and direct routes
+    - name: Select all rendered Qwen4 deployments and direct routes
       ansible.builtin.set_fact:
         _qwen_deployments: >-
           {{ _config.model_list
              | selectattr('model_name', 'in', _qwen_names) | list }}
 
-    - name: Render thinking as a nested mapping on every Qwen3.8 local route
+    - name: Preserve Qwen4 reasoning defaults and the judge override
       ansible.builtin.assert:
         that:
           - llm_router_gpu_models | length == 1
           - _qwen_deployments | length >= 3
           - >-
             _qwen_deployments
-            | selectattr('litellm_params.extra_body.chat_template_kwargs', 'mapping')
-            | list | length == _qwen_deployments | length
-          - >-
-            _qwen_deployments
-            | selectattr('litellm_params.extra_body.chat_template_kwargs.enable_thinking', 'equalto', true)
-            | list | length == _qwen_deployments | length
+            | selectattr('litellm_params.extra_body.chat_template_kwargs', 'defined')
+            | list | length == 0
           - _judge_role.litellm_params.extra_body.chat_template_kwargs.enable_thinking is sameas false
         success_msg: >-
-          Qwen local extra_body={{ _qwen_deployments
-          | map(attribute='litellm_params.extra_body') | list
-          | to_nice_yaml(indent=2, sort_keys=false) }}
+          Qwen4 medium routes keep model-controlled reasoning;
+          judge thinking={{ _judge_role.litellm_params.extra_body.chat_template_kwargs.enable_thinking }}
         fail_msg: >-
           Qwen deployments={{ _qwen_deployments }}, judge={{ _judge_role }}
