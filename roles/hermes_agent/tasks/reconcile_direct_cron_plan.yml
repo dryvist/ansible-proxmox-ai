@@ -3,6 +3,14 @@
 # in hermes_agent_direct_reconcile_jobs, indexed by job name. The reconcile's
 # remote steps read only this index, so each of them is one task over all jobs.
 
+# These projections walk the whole job table or parse the channel map; fixing
+# them once here keeps the per-job vars below from rebuilding them on every read.
+- name: "Direct cron | Fix the shared projections for the plan"
+  ansible.builtin.set_fact:
+    hermes_agent_direct_cron_telemetry: "{{ hermes_agent_direct_cron_telemetry }}"
+    hermes_agent_slack_profile_channels: "{{ hermes_agent_slack_profile_channels }}"
+    hermes_agent_slack_profile_channel_lists: "{{ hermes_agent_slack_profile_channel_lists }}"
+
 # One plan entry per job. The vars are templated per item and only when the
 # entry reads them, so an unwanted job never renders its prompt.
 - name: "Direct cron | Plan every job"
