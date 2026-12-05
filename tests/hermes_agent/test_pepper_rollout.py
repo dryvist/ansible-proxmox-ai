@@ -1,4 +1,4 @@
-"""Pepper secret domains use the shared roster paths."""
+"""Pepper prefetch follows the selected runtime rollout."""
 from pathlib import Path
 import os
 import subprocess
@@ -13,62 +13,75 @@ ROOT = Path(__file__).resolve().parents[2]
 
 @pytest.mark.parametrize('identities', [[], ['hermes'], ['hermes-private'], ['donna'],
                                         ['hermes', 'donna'], ['pepper'], ['hermes', 'pepper']])
-@pytest.mark.parametrize('run_tags,skip_tags', [
-    (['all'], []), (['llm_router'], []),
-    (['hermes_agent'], []), (['llm'], []),
-    (['agent'], []), (['ai'], []),
-    (['hermes_profiles_env'], []), (['hermes_patches'], []),
-    (['hermes_crons'], []), (['hermes_runtime_install'], []),
-    (['hermes_units_gateways'], []), (['hermes_agent_logging'], []),
-    (['hermes_content_scripts'], []),
-    (['hermes_delivery_probe'], []), (['tagged'], []),
-    (['squid'], []), (['squid'], ['squid']), (['squid'], ['hermes_agent']),
-    (['untagged'], []), (['always'], []),
-    (['all'], ['hermes_agent']), (['hermes_agent'], ['ai']),
-    (['hermes_profiles_env'], ['hermes_profiles_env']),
-    (['llm_router', 'hermes_profiles_env'], []),
-    (['all'], ['all']), (['all'], ['tagged']),
-    (['all'], ['hermes_crons']),
+@pytest.mark.parametrize('run_tags,skip_tags,selected', [
+    (['all'], [], True), (['llm_router'], [], False),
+    (['hermes_agent'], [], True), (['llm'], [], True),
+    (['agent'], [], True), (['ai'], [], True),
+    (['hermes_profiles_env'], [], True), (['hermes_patches'], [], True),
+    (['hermes_crons'], [], True), (['hermes_runtime_install'], [], True),
+    (['hermes_units_gateways'], [], True), (['hermes_agent_logging'], [], True),
+    (['hermes_content_scripts'], [], True),
+    (['hermes_delivery_probe'], [], True), (['tagged'], [], True),
+    (['squid'], [], False), (['squid'], ['squid'], False), (['squid'], ['hermes_agent'], False),
+    (['untagged'], [], False), (['always'], [], False),
+    (['all'], ['hermes_agent'], False), (['hermes_agent'], ['ai'], False),
+    (['hermes_profiles_env'], ['hermes_profiles_env'], False),
+    (['llm_router', 'hermes_profiles_env'], [], True),
+    (['all'], ['all'], False), (['all'], ['tagged'], False),
+    (['all'], ['hermes_crons'], True),
     (['all'], ['hermes_runtime_install', 'hermes_content_scripts', 'hermes_profiles_env',
                'hermes_patches', 'hermes_crons', 'hermes_units_gateways',
-               'hermes_agent_logging', 'hermes_delivery_probe']),
+               'hermes_agent_logging', 'hermes_delivery_probe'], False),
 ])
-def test_pepper_domain_uses_shared_roster_paths_independent_of_runtime_tags(identities, run_tags, skip_tags):
+def test_pepper_secret_domain_is_selected_only_for_its_runtime(identities, run_tags, skip_tags, selected):
     directory = ROOT / 'inventory/group_vars/all/openbao_secrets'
     identity_domains = yaml.safe_load((directory / '10-domains-identities.yml').read_text())
     fleet = yaml.safe_load((directory / '10-domains.yml').read_text())
     roster = yaml.safe_load((directory / '11-roster-domains.yml').read_text())
+    seed_vars = yaml.safe_load((directory / '00-seed-vars.yml').read_text())
     static = (fleet['_openbao_secrets_static_domains_fleet']
               + identity_domains['_openbao_secrets_static_domains_identities'])
-    # The roster includes Pepper regardless of the selected host and tag set.
-    context = dict(_openbao_secrets_static_domains=static,
-                   ai_agents={'pepper': {'container': 'fixture'}},
+    # Include an unprovisioned roster entry: only the selected runtime may require its domain.
+    context = dict(_openbao_secrets_static_domains=static, ai_agents={'pepper': {'container': 'fixture'}},
                    ai_agent_owner={}, ai_callers={}, openbao_app_agent_tier_reader_domains=[],
                    ansible_play_hosts_all=identities, ansible_run_tags=run_tags, ansible_skip_tags=skip_tags,
+                   openbao_secrets_kv_mount=seed_vars['openbao_secrets_kv_mount'],
+                   openbao_secrets_youtrack_url_path=roster['openbao_secrets_youtrack_url_path'],
                    hostvars={identity: {'hermes_agent_identity': identity} for identity in identities})
     env = NativeEnvironment(undefined=StrictUndefined)
     env.filters.update(intersect=lambda a, b: list(set(a) & set(b)),
                        difference=lambda a, b: list(set(a) - set(b)), bool=bool)
+    context['openbao_secrets_pepper_paths'] = env.from_string(
+        roster['openbao_secrets_pepper_paths']).render(context)
+    context['hermes_agent_pepper_play_tags'] = roster['hermes_agent_pepper_play_tags']
+    context['hermes_agent_pepper_runtime_selected'] = env.from_string(
+        roster['hermes_agent_pepper_runtime_selected']).render(context)
+    assert context['hermes_agent_pepper_runtime_selected'] is selected
     domains = env.from_string(roster['openbao_secrets_domains']).render(context)
     pepper = [d for d in domains if d['name'] == 'pepper']
     expected_paths = [
-        {'path': 'ai/pepper', 'optional': True},
-        'apps/pepper',
-        {'path': 'apps/pepper-gw', 'optional': True},
+        {'service': 'slack', 'instance': 'pepper', 'access': 'rw'},
+        {'service': 'youtrack', 'instance': 'pepper', 'access': 'rw'},
+        {'config': True, 'service': 'youtrack', 'instance': 'main'},
+        {'service': 'firecrawl', 'instance': 'pepper', 'access': 'ro'},
+        {'mount': seed_vars['openbao_secrets_kv_mount'], 'path': 'apps/pepper'},
     ]
-    assert pepper == [{'name': 'pepper', 'paths': expected_paths, 'required': True}]
+    assert pepper == ([{'name': 'pepper', 'paths': expected_paths, 'required': True}]
+                      if 'pepper' in identities and selected else [])
     assert [d for d in domains if d['name'] in {s['name'] for s in static}] == static
-    assert {'path': 'ai/pepper', 'optional': True} in pepper[0]['paths']
+    assert all(path != 'ai/pepper'
+               for domain in domains for path in domain['paths'])
     play = yaml.safe_load((ROOT / 'playbooks/agents.yml').read_text())[0]
     runtime = next(task for task in play['tasks'][0]['block'] if task['name'] == 'Include hermes_agent role')
-    assert 'when' not in runtime
+    for identity in ['pepper', 'hermes', 'hermes-private', 'donna']:
+        allowed = env.from_string('{{ ' + runtime['when'] + ' }}').render(
+            context, hermes_agent_identity=identity)
+        assert allowed is (selected or identity != 'pepper')
 
 
 
-def test_openbao_scope_tags_are_runtime_tags_without_identity_gates():
-    roster_path = ROOT / 'inventory/group_vars/all/openbao_secrets/11-roster-domains.yml'
-    roster_text = roster_path.read_text()
-    roster = yaml.safe_load(roster_text)
+def test_rollout_tag_gate_tracks_the_runtime_entry_points():
+    roster = (ROOT / 'inventory/group_vars/all/openbao_secrets/11-roster-domains.yml').read_text()
     agents = yaml.safe_load((ROOT / 'playbooks/agents.yml').read_text())
     component_tags = set(agents[0]['tags'])
     for task in yaml.safe_load((ROOT / 'roles/hermes_agent/tasks/main.yml').read_text()):
@@ -76,35 +89,25 @@ def test_openbao_scope_tags_are_runtime_tags_without_identity_gates():
         if isinstance(tags, str):
             tags = [tags]
         component_tags.update(tag for tag in tags if tag.startswith('hermes_'))
-    assert set(roster['openbao_secrets_hermes_tag_domains']) <= component_tags
-    assert 'hermes_agent_pepper_play_tags' not in roster_text
-    assert 'hermes_agent_pepper_runtime_selected' not in roster_text
-    runtime = next(task for task in agents[0]['tasks'][0]['block']
-                   if task['name'] == 'Include hermes_agent role')
-    assert 'when' not in runtime
+    for tag in component_tags:
+        assert repr(tag) in roster
 
 
-@pytest.mark.parametrize('identity', ['pepper', 'hermes', 'hermes-private', 'donna'])
 @pytest.mark.parametrize('tags,skip,selected', [
     ('llm_router', '', False), ('hermes_profiles_env', '', True), ('squid', '', False),
     ('all', 'hermes_agent', False), ('all', '', True),
 ])
-def test_cli_tag_selection_runs_the_role_for_every_identity(tmp_path, identity, tags, skip, selected):
+def test_cli_tag_selection_gates_always_tagged_runtime_prerequisites(tmp_path, tags, skip, selected):
     play = yaml.safe_load((ROOT / 'playbooks/agents.yml').read_text())[0]
     runtime = next(task for task in play['tasks'][0]['block'] if task['name'] == 'Include hermes_agent role')
-    assert 'when' not in runtime
-    role_tasks = yaml.safe_load((ROOT / 'roles/hermes_agent/tasks/main.yml').read_text())
-    runtime_tags = set(play['tags'])
-    for task in role_tasks:
-        task_tags = task.get('tags', [])
-        task_tags = [task_tags] if isinstance(task_tags, str) else task_tags
-        runtime_tags.update(tag for tag in task_tags if tag not in {'always', 'never'})
+    # An unavailable runtime prerequisite must fail only when Pepper is selected.
     fixture = tmp_path / 'verify.yml'
     fixture.write_text(yaml.safe_dump([dict(
-        name='Verify Hermes runtime tag selection', hosts='localhost', gather_facts=False,
-        tags=play['tags'], vars=dict(hermes_agent_identity=identity),
-        tasks=[dict(name='Require fixture runtime provisioning', tags=sorted(runtime_tags),
-                    **{'ansible.builtin.assert': {'that': ['false']}})])]))
+        name='Verify Pepper runtime tag selection', hosts='localhost', gather_facts=False,
+        vars=dict(hermes_agent_identity='pepper'),
+        vars_files=[str(ROOT / 'inventory/group_vars/all/openbao_secrets/11-roster-domains.yml')],
+        tasks=[dict(name='Require fixture runtime provisioning', tags='always',
+                    when=runtime['when'], **{'ansible.builtin.assert': {'that': ['false']}})])]))
     result = subprocess.run(
         ['ansible-playbook', str(fixture), '-i', 'localhost,', '-c', 'local',
          '--tags', tags, '--skip-tags', skip],

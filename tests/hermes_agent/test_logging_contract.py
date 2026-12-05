@@ -117,7 +117,7 @@ def test_rsyslog_route_is_enabled_and_deployed_by_the_logging_tag() -> None:
     runtime = next(task for task in play["tasks"][0]["block"]
                    if task.get("name") == "Include hermes_agent role")
     assert runtime["ansible.builtin.import_role"]["name"] == "hermes_agent"
-    assert "when" not in runtime
+    assert "hermes_agent_pepper_runtime_selected" in runtime["when"]
 
     role_tasks = yaml.safe_load((REPO_ROOT / "roles/hermes_agent/tasks/main.yml").read_text())
     logging = next(task for task in role_tasks
