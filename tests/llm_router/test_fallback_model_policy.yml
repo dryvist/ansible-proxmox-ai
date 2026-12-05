@@ -81,21 +81,22 @@
     - name: Run the role guard over rendered automatic fallback targets
       ansible.builtin.include_tasks: "{{ _role_dir }}/tasks/assert-fallback-model-policy.yml"
 
-    - name: Keep Claude OpenCode deployments direct-only while retaining other fallbacks
+    - name: Keep every Claude model off the router while retaining other fallbacks
       ansible.builtin.assert:
         quiet: true
         that:
           - _llm_router_m_resolved_credentials.get('OPENCODE_API_KEY', '') | length > 0
-          - _claude_opencode_groups | length > 0
-          - llm_router_opencode_fallback_groups | intersect(_claude_opencode_groups) | length == 0
-          - llm_router_opencode_fallback_groups | difference(_claude_opencode_groups) | length > 0
-          - _rendered_fallback_targets | intersect(_claude_opencode_groups) | length == 0
+          - _claude_opencode_groups | length == 0
+          - llm_router_opencode_fallback_groups | length > 0
+          - >-
+            _rendered_fallback_targets
+            | select('search', llm_router_fallback_excluded_model_pattern) | list | length == 0
           - >-
             (llm_router_review_oss_chain + llm_router_review_private_chain)
-            | intersect(_claude_opencode_groups) | length == 0
+            | select('search', llm_router_fallback_excluded_model_pattern) | list | length == 0
         fail_msg: >-
-          Claude OpenCode groups were included in an automatic fallback chain, or
-          the credentialed tier lost all non-Claude fallback targets.
+          The router serves a Claude OpenCode deployment, a fallback or review chain
+          names a Claude model, or the credentialed tier lost all fallback targets.
       vars:
         _claude_opencode_groups: >-
           {%- set ns = namespace(groups=[]) -%}
