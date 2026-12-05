@@ -16,6 +16,20 @@ hermes_agent_service_pulse_cron_name: service-pulse
 hermes_agent_service_pulse_cron_schedule: "20 * * * *"
 hermes_agent_service_pulse_cron_prompt_file: hermes-service-pulse.md
 hermes_agent_service_pulse_open_incident_baseline: 182
+hermes_agent_service_pulse_no_change_delivery_gate: >-
+  DELIVERY GATE: Compare state with the most recent pulse that was actually
+  posted, not merely the most recent observation. Store the last-posted
+  snapshot separately from the latest observation snapshot in the existing
+  compact pulse memory entry; do not retain a full run history. On the first
+  pulse, report once to establish the posted snapshot. On later pulses, compare state-bearing
+  observations only: configured health status, router readiness and database
+  state, configured open-incident count, and existing flaky or outage
+  classifications. Timestamps, age, wording, and a generated lesson do not
+  count as state changes. If none of those values differs from the last-posted
+  snapshot, complete the required memory retain/update, then return exactly
+  `[SILENT]` with no report text. If any value differs, follow the report
+  contract and update the last-posted snapshot to the current values. Never
+  advance the last-posted snapshot for a silent run.
 hermes_agent_service_pulse_endpoints: |
   PROBE EXACTLY THESE, AND NOTHING ELSE. Every address you need is listed here.
   Do not guess, infer, complete, or recall a hostname or port from anywhere else.

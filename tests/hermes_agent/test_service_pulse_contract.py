@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+import yaml
+
 from ansible.plugins.filter.core import regex_replace
 from jinja2 import Environment, StrictUndefined
 
@@ -100,6 +102,31 @@ def test_service_pulse_health_endpoint_is_provider_specific():
     assert "memory service https://hindsight.example.test/health" not in builtin
 
 
+def test_service_pulse_reports_only_state_changes_since_the_last_post():
+    service_path = ROLE / "defaults/main/48-service-pulse-and-splunk-health.yml"
+    service = yaml.safe_load(service_path.read_text())
+    pulse = next(
+        job for job in service["hermes_agent_direct_cron_jobs_service_pulse"]
+        if job["name"] == "{{ hermes_agent_service_pulse_cron_name }}"
+    )
+    assert pulse["prompt_var"] == "hermes_agent_service_pulse_cron_prompt"
+    assert service["hermes_agent_service_pulse_enabled"] is True
+
+    gate = DEFAULTS["hermes_agent_service_pulse_no_change_delivery_gate"]
+    assert "most recent pulse that was actually posted" in gate
+    assert "Store the last-posted snapshot separately" in gate
+    assert "return exactly `[SILENT]` with no report text" in gate
+    assert "Never advance the last-posted snapshot for a silent run" in gate
+
+    rendered = _render_prompt(PULSE_PROMPT, "builtin", PULSE_CATALOG)
+    endpoints = Environment(autoescape=False).from_string(
+        DEFAULTS["hermes_agent_service_pulse_endpoints"]
+    ).render(lookup=lambda *_: "example.test")
+    assert rendered.index(PULSE_CATALOG.strip()) < rendered.index(gate.strip())
+    assert rendered.index(gate.strip()) < rendered.index(endpoints.strip())
+    assert rendered.rstrip().endswith("OPEN-INCIDENT BASELINE (operator-maintained): 182")
+
+
 def test_daily_status_adds_hindsight_health_endpoint_only_for_hindsight_provider():
     endpoint_template = Environment(autoescape=False, undefined=StrictUndefined)
     endpoint_template.globals["lookup"] = lambda *_args, **_kwargs: "example.test"
@@ -132,6 +159,7 @@ if __name__ == "__main__":
         test_incident_baseline_is_rendered_from_config_and_compared_to_live_total,
         test_builtin_service_pulse_keeps_provider_neutral_catalog_and_omits_hindsight_health,
         test_service_pulse_health_endpoint_is_provider_specific,
+        test_service_pulse_reports_only_state_changes_since_the_last_post,
         test_daily_status_adds_hindsight_health_endpoint_only_for_hindsight_provider,
         test_splunk_health_prompt_adapts_to_builtin_memory,
     ]
