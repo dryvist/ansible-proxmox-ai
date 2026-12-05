@@ -3,9 +3,11 @@
 The rows live in 45-tracker-agent-cron-jobs.yml and reach the gateway through
 the ``hermes_agent_direct_cron_jobs`` join in 43-direct-cron-jobs-core.yml.
 What is pinned here is the part the generic fleet tests cannot express for
-three specific rows: each row names its agent's public router model, one
-switch gates all three rows, the schedules stay off the quarter-hour ticks
-and at least four minutes apart, and each prompt is a prompt catalog file.
+three specific rows: each row runs inside its own profile with no model
+override and no per-job toolset list, delivers to its profile's Slack route,
+is gated on one shared readiness value plus that route, keeps its schedule
+off the quarter-hour ticks and at least four minutes from the others, and
+takes its prompt from a prompt catalog file.
 
 The fleet-wide half of the minute choice — no start minute any other enabled
 job already uses — is test_cron_stagger.py; the minutes in the defaults file
@@ -32,17 +34,17 @@ ROWS = {
     "vikunja-triage-sweep": {
         "schedule_var": "hermes_agent_tracker_triage_cron_schedule",
         "prompt_var": "hermes_agent_tracker_triage_cron_prompt",
-        "model": "agent-vikunja-triage",
+        "profile": "vikunja-triage",
     },
     "vikunja-nightly-maintenance": {
         "schedule_var": "hermes_agent_tracker_nightly_cron_schedule",
         "prompt_var": "hermes_agent_tracker_nightly_cron_prompt",
-        "model": "agent-vikunja-nightly",
+        "profile": "vikunja-nightly",
     },
     "vikunja-windows-sweep": {
         "schedule_var": "hermes_agent_tracker_windows_cron_schedule",
         "prompt_var": "hermes_agent_tracker_windows_cron_prompt",
-        "model": "agent-vikunja-windows",
+        "profile": "vikunja-windows",
     },
 }
 
@@ -64,43 +66,84 @@ def _row_minutes(schedule: str) -> set[int]:
     return {int(part) for part in minute_field.split(",")}
 
 
-def test_the_three_rows_name_their_agent_model_prompt_and_shared_switch() -> None:
+def test_the_three_rows_use_their_profile_and_keep_their_prompt_schedule() -> None:
     rows = _rows()
     assert set(rows) == set(ROWS)
     for name, expected in ROWS.items():
         row = rows[name]
         assert row["schedule"] == "{{ " + expected["schedule_var"] + " }}"
         assert row["prompt_var"] == expected["prompt_var"]
-        assert row["model"] == expected["model"]
+        assert row["hermes_home"] == (
+            "{{ hermes_agent_hermes_home }}/profiles/" + expected["profile"]
+        )
+        # No model override: the profile's own model runs the job.
+        assert "model" not in row
+        # No per-job list: Hermes reads an explicit [] as zero toolsets, MCP
+        # included, so the profile's cron toolsets must apply instead.
+        assert "enabled_toolsets" not in row
         assert row["skill"] == ""
-        assert row["enabled_toolsets"] == []
-        assert row["deliver"] == "{{ hermes_agent_tracker_cron_deliver }}"
-        assert row["enabled"] == "{{ hermes_agent_tracker_cron_enabled | bool }}"
+        assert row["deliver"] == (
+            "{{ hermes_agent_slack_profile_deliver_targets.get('"
+            + expected["profile"]
+            + "', '') }}"
+        )
 
 
-def test_the_shared_deliver_target_is_the_daily_status_row_expression() -> None:
-    daily_status = next(
-        row
-        for row in DEFAULTS["hermes_agent_direct_cron_jobs_core"]
-        if row["name"] == "{{ hermes_agent_daily_status_cron_name }}"
-    )
-    assert DEFAULTS["hermes_agent_tracker_cron_deliver"] == daily_status["deliver"]
+def _ready_context(routes: dict[str, str], **overrides) -> dict:
+    context = {
+        "llm_router_hermes_vikunja_clerk_variants_enabled": True,
+        "hermes_agent_slack_bot_token": "configured",
+        "hermes_agent_slack_app_token": "configured",
+        "hermes_agent_slack_profile_deliver_targets": routes,
+        **overrides,
+    }
+    context["hermes_agent_tracker_cron_ready"] = _render(
+        DEFAULTS["hermes_agent_tracker_cron_ready"], **context
+    ) == "True"
+    return context
 
 
-def test_the_shared_switch_renders_all_three_rows_enabled_then_disabled() -> None:
+def test_rows_require_the_shared_switch_profile_gate_and_slack_route() -> None:
     assert DEFAULTS[SWITCH] is True
-    for row in _rows().values():
-        assert _render(row["enabled"]) == "True"
-        assert _render(row["enabled"], **{SWITCH: False}) == "False"
-
-
-def test_every_row_takes_its_shared_keys_from_one_anchor() -> None:
-    common = DEFAULTS["hermes_agent_tracker_cron_common"]
-    source = (ROLE / "defaults" / "main" / "45-tracker-agent-cron-jobs.yml").read_text()
-    assert source.count("<<: *tracker_cron_common") == len(ROWS)
-    for row in _rows().values():
-        for key, value in common.items():
-            assert row[key] == value, key
+    routes = {
+        expected["profile"]: "slack:configured"
+        for expected in ROWS.values()
+    }
+    ready = _ready_context(routes)
+    for name, expected in ROWS.items():
+        row = _rows()[name]
+        assert _render(row["enabled"], **ready) == "True"
+        assert _render(row["enabled"], **_ready_context(routes, **{SWITCH: False})) == "False"
+        assert _render(
+            row["enabled"],
+            **_ready_context(
+                routes, llm_router_hermes_vikunja_clerk_variants_enabled=False
+            ),
+        ) == "False"
+        assert _render(
+            row["enabled"], **_ready_context(routes, hermes_agent_slack_bot_token="")
+        ) == "False"
+        assert _render(
+            row["enabled"],
+            **{
+                **ready,
+                "hermes_agent_slack_profile_deliver_targets": {
+                    key: value
+                    for key, value in routes.items()
+                    if key != expected["profile"]
+                },
+            },
+        ) == "False"
+        assert _render(
+            row["enabled"],
+            **{
+                **ready,
+                "hermes_agent_slack_profile_deliver_targets": {
+                    **routes,
+                    expected["profile"]: "slack:",
+                },
+            },
+        ) == "False"
 
 
 def test_each_schedule_fires_once_an_hour_off_the_quarter_hour() -> None:
