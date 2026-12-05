@@ -17,8 +17,10 @@ llm_router_ci_luna_groups: >-
 # the converge never writes it (tasks/chatgpt-auth.yml only creates the
 # directory and records whether a login is present).
 llm_router_chatgpt_token_dir: "{{ llm_router_config_dir }}/chatgpt"
-# Inventory hostname of the single router node holding the ChatGPT login.
-llm_router_chatgpt_holder: llm-router-1
+# The single router node holding the ChatGPT login: the first router-pool
+# member by inventory name. Empty when the pool has no members.
+llm_router_chatgpt_holder: >-
+  {{ groups['llm_router_group'] | default([]) | sort | first | default('', true) }}
 # Set by tasks/chatgpt-auth.yml at converge; a render outside the converge
 # (tests) sets it explicitly to model a logged-in node. This is the chatgpt
 # rung's whole credential gate (35-hermes-cloud.yml

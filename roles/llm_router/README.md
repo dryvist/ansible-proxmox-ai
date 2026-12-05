@@ -244,7 +244,8 @@ provider API key) is disabled in the registry, so it renders no rung; the paid
 cloud rungs now end on `hermes-cloud-openrouter`.
 
 Because the provider rotates refresh tokens single-use, exactly one router
-node (`llm_router_chatgpt_holder`, default `llm-router-1`) holds the login file
+node (`llm_router_chatgpt_holder`, by default the first `llm_router_group`
+member by inventory name) holds the login file
 `<llm_router_config_dir>/chatgpt/auth.json`. Every other router node stats the
 holder's `auth.json` at converge and, when both the login file and the
 `litellm-local-chatgpt-relay` virtual key are present, renders
