@@ -88,6 +88,6 @@ def test_shared_long_context_profile_skips_the_legacy_model_play():
     converge = next(task for task in play["tasks"] if task.get("block"))
 
     assert converge["when"] == [
-        "llm_active_profile != 'qwen38-27b-131k-1'",
+        "llm_active_profile != 'qwen4-35b-a3b-ud-q6-k-xl'",
         "llama_cpp_models | length > 0",
     ]

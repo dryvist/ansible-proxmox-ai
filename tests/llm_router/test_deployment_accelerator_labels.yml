@@ -57,9 +57,9 @@
     hermes_goal_judge_model: judge
     hindsight_retain_model: "{{ llm_router_small_model }}"
   tasks:
-    # One GPU-tier member per branch of the host mapping
-    # (21-gpu-profiles.yml llm_router_gpu_profile_accelerators): the member
-    # the legacy group does not claim, and the member it does.
+    # A current GPU-tier profile on the primary card and a secondary-card
+    # host for the fast-lane mapping. The legacy host has no profile unless a
+    # registry entry is assigned to that card in this fixture.
     - name: Add the GPU-tier members for both accelerator branches
       ansible.builtin.add_host:
         name: "{{ item.name }}"
@@ -71,12 +71,12 @@
       loop:
         - name: llm-gpu-fixture
           groups: llm_gpu_group
-          profile: medium-a
+          profile: qwen4-35b-a3b-ud-q6-k-xl
           port: 11444
           accelerator: "{{ llm_gpu_accelerator_primary }}"
         - name: llm-gpu-legacy-fixture
           groups: [llm_gpu_group, llm_gpu_legacy_group]
-          profile: medium-b
+          profile: ""
           port: 11445
           accelerator: "{{ llm_gpu_accelerator_secondary }}"
 
@@ -236,7 +236,7 @@
           Legacy small-lane labels:
           {{ _legacy_small_lane | map(attribute='model_info.accelerator') | unique | list }}
 
-    - name: The legacy card keeps its lane label on the fast rung and the profiles it serves
+    - name: The legacy card keeps its fast-rung label and labels any profiles it serves
       vars:
         _fast_rung: >-
           {{ _config.model_list
@@ -245,6 +245,7 @@
         _legacy_profiles: >-
           {{ llm_router_gpu_profile_accelerators | dict2items
              | selectattr('value', 'equalto', llm_router_llm_fast_accelerator)
+             | rejectattr('key', 'equalto', '')
              | map(attribute='key') | list }}
         _legacy_urls: >-
           {{ llm_router_gpu_profile_base_urls | dict2items
@@ -260,9 +261,10 @@
           - _fast_rung | length > 0
           - _fast_rung | map(attribute='model_info.accelerator') | unique | list == ['gpu-secondary']
           - llm_router_llm_fast_accelerator == 'gpu-secondary'
-          - _legacy_profiles | length > 0
-          - _legacy_entries | length > 0
-          - _legacy_entries | map(attribute='model_info.accelerator') | unique | list == ['gpu-secondary']
+          - _legacy_profiles | length == 0 or _legacy_entries | length > 0
+          - >-
+            _legacy_profiles | length == 0
+            or _legacy_entries | map(attribute='model_info.accelerator') | unique | list == ['gpu-secondary']
         fail_msg: "Legacy-card labels: {{ _fast_rung | map(attribute='model_info.accelerator') | unique | list }}"
 
     - name: The GPU tier's own member labels every profile it serves

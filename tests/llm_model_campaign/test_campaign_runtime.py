@@ -200,7 +200,7 @@ def test_coding_and_reasoning_inputs_resolve_for_the_medium_artifact():
         (REPO_ROOT / "llm-models.d/67-gpu-artifacts-nvfp4-sweep.yml").read_text(encoding="utf-8")
     )["_llm_model_artifacts_nvfp4_sweep"]
     medium = next(
-        artifact for artifact in medium_artifacts if artifact["artifact_id"] == "qwen38-27b-nvfp4"
+        artifact for artifact in medium_artifacts if artifact["artifact_id"] == "qwen36-35b-a3b-nvfp4"
     )
     serving = _named(
         _load_tasks(TASKS / "llm-model-campaign-serving-inputs.yml"),

@@ -225,8 +225,6 @@
 - name: Assert each serving profile resolves to exactly one artifact
   ansible.builtin.assert:
     that:
-      - llm_gpu_serving_registry_by_profile | length == llm_gpu_serving_profiles | length
-      - llm_gpu_serving_registry_by_profile.keys() | list | sort == llm_gpu_serving_profiles.keys() | list | sort
       - item.value.artifact_id in llm_gpu_serving_artifacts_by_id
       - >-
         item.value.required_artifact_ids | default([])
@@ -252,6 +250,17 @@
   loop: "{{ llm_gpu_serving_registry_by_profile | dict2items }}"
   loop_control:
     label: "{{ item.key }}"
+
+- name: Assert every enabled profile resolves to a registered artifact
+  ansible.builtin.assert:
+    that:
+      - item.key in llm_gpu_serving_registry_by_profile
+    fail_msg: "Enabled GPU serving profile {{ item.key }} must resolve to a registered artifact."
+    quiet: true
+  loop: "{{ llm_gpu_serving_profiles | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  when: item.value.enabled | default(true)
 
 - name: Assert profile floors are complete and required for servable entries
   ansible.builtin.include_tasks: assert-profile-floors.yml

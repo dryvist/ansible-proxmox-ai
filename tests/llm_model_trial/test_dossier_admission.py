@@ -20,7 +20,7 @@ from test_model_trial import PLUGIN, fixture, select
 def test_dossier_gate_is_complete_for_trials_only(
     tmp_path: Path, change: dict, trial_reason: str, router_reason: str
 ) -> None:
-    data = fixture("nvidia-qwen38.json")
+    data = fixture("nvidia-modelopt-nvfp4.json")
     policy = data["policy"]
     relative = Path(policy["models"][0]["dossier"]).relative_to("ansible")
     source = Path(policy["_dossier_root"]) / relative
@@ -40,7 +40,7 @@ def test_dossier_gate_is_complete_for_trials_only(
 
 
 def test_hosted_tier_is_outside_the_self_hosted_policy() -> None:
-    policy = fixture("nvidia-qwen38.json")["policy"]
+    policy = fixture("nvidia-modelopt-nvfp4.json")["policy"]
     hosted = {"tier": "opencode", "upstream_model_id": "provider/unlisted"}
     local = {"tier": "gpu", "upstream_model_id": "provider/unlisted"}
     assert PLUGIN._POLICY.registry_policy_allowed(hosted, policy, ["gpu"])
@@ -49,7 +49,7 @@ def test_hosted_tier_is_outside_the_self_hosted_policy() -> None:
 
 
 def test_resolved_artifact_identity_wins_over_the_client_alias() -> None:
-    data = fixture("nvidia-qwen38.json")
+    data = fixture("nvidia-modelopt-nvfp4.json")
     artifact = data["policy"]["models"][0]["id"]
     aliased = {"upstream_model_id": "alias", "policy_artifact_id": artifact}
     assert PLUGIN._POLICY.registry_policy_allowed(aliased, data["policy"])
@@ -57,7 +57,7 @@ def test_resolved_artifact_identity_wins_over_the_client_alias() -> None:
 
 
 def test_replace_pending_admits_only_a_dated_denied_incumbent() -> None:
-    policy = fixture("nvidia-qwen38.json")["policy"]
+    policy = fixture("nvidia-modelopt-nvfp4.json")["policy"]
     policy["deny"] = [
         {"id": "example/old", "reason": "upstream_created 2025-01-02; age exceeds 365 days"},
         {"id": "example/undated", "reason": "undated"},
@@ -79,7 +79,7 @@ def test_replace_pending_admits_only_a_dated_denied_incumbent() -> None:
     ("ansible/roles/llm_model_catalog/files/dossiers/../../escape.md", "escapes"),
 ])
 def test_invalid_dossier_paths_fail_closed(dossier, reason: str) -> None:
-    data = fixture("nvidia-qwen38.json")
+    data = fixture("nvidia-modelopt-nvfp4.json")
     data["policy"]["models"][0]["dossier"] = dossier
     with pytest.raises(ValueError, match=reason):
         select(data)
@@ -89,7 +89,7 @@ def test_invalid_dossier_paths_fail_closed(dossier, reason: str) -> None:
 
 
 def test_unlisted_upstream_cannot_reuse_a_listed_client_name() -> None:
-    data = fixture("nvidia-qwen38.json")
+    data = fixture("nvidia-modelopt-nvfp4.json")
     model = {"client_model_id": data["policy"]["models"][0]["id"],
              "upstream_model_id": "example/unlisted"}
     assert not PLUGIN._POLICY.registry_policy_allowed(model, data["policy"])
@@ -101,7 +101,7 @@ def test_unlisted_upstream_cannot_reuse_a_listed_client_name() -> None:
 
 
 def test_sibling_evidence_does_not_override_the_requested_artifact() -> None:
-    data = fixture("nvidia-qwen38.json")
+    data = fixture("nvidia-modelopt-nvfp4.json")
     policy = data["policy"]
     policy["models"].append(policy["models"][0] | {"id": "example/another-quant"})
     assert select(data)["upstream_id"] == "example/base"
@@ -115,7 +115,7 @@ def test_sibling_evidence_does_not_override_the_requested_artifact() -> None:
 @pytest.mark.parametrize("reverse", [False, True])
 @pytest.mark.parametrize("record", [False, True])
 def test_denied_quantization_does_not_reject_allowed_sibling(reverse: bool, record: bool) -> None:
-    data = fixture("nvidia-qwen38.json")
+    data = fixture("nvidia-modelopt-nvfp4.json")
     policy = data["policy"]
     denied = data["info"]["id"]
     sibling = "example/another-quant"
@@ -135,7 +135,7 @@ def test_denied_quantization_does_not_reject_allowed_sibling(reverse: bool, reco
 
 
 def test_quantized_artifact_uses_its_listed_base_model_evidence() -> None:
-    data = fixture("nvidia-qwen38.json")
+    data = fixture("nvidia-modelopt-nvfp4.json")
     entry = data["policy"]["models"][0]
     assert entry["id"] == data["info"]["id"]
     assert entry["upstream_id"] != entry["id"]
@@ -146,7 +146,7 @@ def test_quantized_artifact_uses_its_listed_base_model_evidence() -> None:
 
 @pytest.mark.parametrize("artifact", ["example/unlisted", "example/base"])
 def test_unlisted_artifact_cannot_reuse_a_client_name_or_base(artifact: str) -> None:
-    data = fixture("nvidia-qwen38.json")
+    data = fixture("nvidia-modelopt-nvfp4.json")
     model = {"client_model_id": data["policy"]["models"][0]["id"],
              "upstream_model_id": artifact}
     assert not PLUGIN._POLICY.registry_policy_allowed(model, data["policy"])

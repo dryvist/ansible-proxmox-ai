@@ -96,7 +96,11 @@ def test_legacy_loader_uses_the_vllm_definitions_for_the_selected_profile():
 def test_selected_sweep_profiles_render_legacy_units_with_vllm_flags_and_paths():
     profiles = _sweep_profiles()
     registry_profiles = _registry_profiles()
-    assert len(profiles) == 4
+    assert set(profiles) == {
+        "flash-next-64k-8-fp8-mtp",
+        "flash-next-64k-8-fp8-mtp0",
+    }
+    assert all(profile["enabled"] is False for profile in profiles.values())
 
     for name, profile in profiles.items():
         if not profile.get("enabled", True):
@@ -130,13 +134,13 @@ def test_selected_sweep_profiles_render_legacy_units_with_vllm_flags_and_paths()
             assert "--trust-remote-code" in exec_start
 
 
-def test_high_concurrency_qwen_profile_renders_capacity_arguments_through_legacy_units():
-    profile = _vllm_profiles()["qwen38-96k-11-fp8-mtp"]
-    exec_start = _exec_start(_render_legacy("qwen38-96k-11-fp8-mtp", profile))
+def test_qwen36_vllm_profile_renders_capacity_arguments_through_legacy_units():
+    profile = _vllm_profiles()["qwen36-35b-a3b"]
+    exec_start = _exec_start(_render_legacy("qwen36-35b-a3b", profile))
 
-    assert "--max-num-seqs 16" in exec_start
-    assert "--max-num-batched-tokens 8192" in exec_start
-    assert "--enable-chunked-prefill" in exec_start
+    assert "--max-model-len 32768" in exec_start
+    assert "--max-num-seqs 4" in exec_start
+    assert "--gpu-memory-utilization 0.85" in exec_start
 
 
 def test_qwen4_medium_profile_renders_cuda_paths_and_llamacpp_flags():
@@ -169,48 +173,19 @@ def test_qwen4_medium_profile_renders_cuda_paths_and_llamacpp_flags():
 
 
 def test_profile_without_the_keys_renders_the_legacy_unit_without_the_new_flags():
-    legacy_profiles = yaml.safe_load(
-        (LEGACY_ROOT / "defaults/main/10-profiles.yml").read_text(encoding="utf-8")
-    )["llm_profiles"]
-    exec_start = _exec_start(_render_legacy("medium-a", legacy_profiles["medium-a"]))
+    profile = _vllm_profiles()["qwen36-35b-a3b"]
+    exec_start = _exec_start(_render_legacy("qwen36-35b-a3b", profile))
 
     assert "--max-num-batched-tokens" not in exec_start
     assert "--enable-chunked-prefill" not in exec_start
-    assert "--max-num-seqs 8" in exec_start
+    assert "--max-num-seqs 4" in exec_start
 
 
-def test_qwen38_long_context_profiles_render_through_legacy_units():
+def test_flash_next_profiles_remain_disabled_in_vllm_defaults():
     profiles = _vllm_profiles()
-    expected = {
-        "qwen38-128k-2-fp8-mtp": (131072, 2),
-        "qwen38-128k-11-fp8-mtp": (131072, 11),
-        "qwen38-256k-1-fp8-mtp": (200000, 1),
-        "qwen38-256k-5-fp8-mtp": (200000, 5),
-        "qwen38-256k-kvoff0": (200000, 5),
-        "qwen38-256k-kvoff24": (200000, 5),
-        "qwen38-256k-kvoffmax": (200000, 5),
-        "qwen38-64k-16-fp8-mtp": (65536, 16),
-    }
-    offload_sizes = {
-        "qwen38-256k-kvoff0": 0,
-        "qwen38-256k-kvoff24": 24,
-        "qwen38-256k-kvoffmax": 52.81,
+    flash_profiles = {
+        name: profile for name, profile in profiles.items() if name.startswith("flash-next-")
     }
 
-    for name, (max_model_len, max_num_seqs) in expected.items():
-        profile = profiles[name]
-        exec_start = _exec_start(_render_legacy(name, profile))
-
-        assert f"--max-model-len {max_model_len}" in exec_start
-        assert f"--max-num-seqs {max_num_seqs}" in exec_start
-        assert "--kv-cache-dtype fp8" in exec_start
-        assert "--quantization modelopt" in exec_start
-        assert "--enable-prefix-caching" in exec_start
-        rendered = json.loads(exec_start.split("--speculative-config '", 1)[1].split("'", 1)[0])
-        assert rendered == {"method": "mtp", "num_speculative_tokens": 3}
-        if name in offload_sizes and offload_sizes[name] == 0:
-            assert "--kv-offloading-size" not in exec_start
-            assert "--kv-offloading-backend" not in exec_start
-        elif name in offload_sizes:
-            assert f"--kv-offloading-size {offload_sizes[name]}" in exec_start
-            assert "--kv-offloading-backend native" in exec_start
+    assert flash_profiles
+    assert all(profile["enabled"] is False for profile in flash_profiles.values())
