@@ -12,6 +12,15 @@
     update_cache: true
     cache_valid_time: 3600
 
+# The runtime install hands its state to this user, so the user exists first.
+- name: Create the hermes runtime user (HERMES_HOME on the data volume)
+  ansible.builtin.user:
+    name: "{{ hermes_agent_user }}"
+    home: "{{ hermes_agent_home }}"
+    system: true
+    shell: /bin/bash # the agent's terminal tool needs a real shell
+    create_home: true
+
 - name: Check whether the Hermes CLI already exists
   ansible.builtin.stat:
     path: "{{ hermes_agent_bin }}"
