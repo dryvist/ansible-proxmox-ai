@@ -11,13 +11,19 @@
 #   - Zammad: svc-zammad-duet (ticket.agent in every incident group) through the
 #     basher83/Zammad-MCP sidecar in Streamable HTTP mode. The sidecar holds the
 #     token; only the gateway reaches it, over the compose network.
+#   - AgentMail (optional third backend): AgentMail's hosted MCP server. The
+#     gateway sends the admin key from OpenBao (apps domain, fetched only behind
+#     agentgateway_docker_duet_agentmail_enabled) as x-api-key, so the key never
+#     leaves OpenBao and the gateway. No key, no backend; the route stands
+#     without it.
 #
 # Callers: claude.ai reaches this only through Cloudflare Access, which signs
 # every request it admits with its JWT in Cf-Access-Jwt-Assertion. The route
 # requires that JWT (issuer: the Access team domain; audience: the Access
 # application's AUD tag) and strips every caller credential before the
-# backends, the caller facade's posture. Tools: every tool but a delete, on top
-# of the two tokens' own no-delete scopes.
+# backends, the caller facade's posture. Tools: every tool but a delete or one
+# on agentgateway_docker_duet_denied_tools, on top of the two tokens' own
+# no-delete scopes.
 #
 # Inert-until-inputs: the route and the sidecar render only when enabled, both
 # tokens are seeded and the Access team domain and audience are set.
@@ -44,6 +50,22 @@ agentgateway_docker_duet_zammad_mcp_image: >-
   ghcr.io/basher83/zammad-mcp:1.1.0@sha256:f4386964ff5ba5de539c27dacae655136310b8919c0f59e64bb7e68ef147baac
 # Compose-network-internal only, like the other sidecar ports.
 agentgateway_docker_duet_zammad_mcp_port: 8005
+agentgateway_docker_duet_agentmail_mcp_url: https://mcp.agentmail.to/mcp
+agentgateway_docker_duet_agentmail_key: >-
+  {{ ((openbao_secrets_by_domain | default({}, true)).get('apps', {}))
+     .get('AGENTMAIL_ADMIN_API_KEY', '') | trim }}
+# Tools no Duet caller may run, on any backend, besides every delete: AgentMail's
+# third-party account sign-ups (AgentID) and organization verification, which
+# are the operator's own steps. Matched as the whole tool name or its
+# target-prefixed form.
+agentgateway_docker_duet_denied_tools:
+  - connect_app
+  - authorize_inbox
+  - agent_attach_human
+  - agent_verify
+  - join_labs
+agentgateway_docker_duet_denied_tool_pattern: >-
+  (?i)delete|(^|_)({{ agentgateway_docker_duet_denied_tools | join('|') }})$
 agentgateway_docker_duet_active: >-
   {{ agentgateway_docker_duet_enabled | bool
      and agentgateway_docker_duet_vikunja_token | length > 0

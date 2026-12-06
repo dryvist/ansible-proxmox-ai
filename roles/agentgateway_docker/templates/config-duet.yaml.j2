@@ -4,7 +4,9 @@
    request that Cloudflare Access signed and removes that JWT once validated;
    requestHeaderModifier then strips every other caller credential, and each
    backend holds its own Duet credential (Vikunja: the target backendAuth;
-   Zammad: the sidecar's environment). No delete tool is listed or callable. #}
+   Zammad: the sidecar's environment; AgentMail, when its key is seeded: the
+   target backendAuth as x-api-key). No delete tool, and none on
+   agentgateway_docker_duet_denied_tools, is callable. #}
     - matches:
       - path:
           exact: /duet
@@ -20,7 +22,7 @@
             url: {{ ('https://' ~ agentgateway_docker_duet_access_team_domain | trim ~ '/cdn-cgi/access/certs') | to_json }}
         mcpAuthorization:
           rules:
-            - allow: {{ '!mcp.tool.name.matches("(?i)delete")' | to_json }}
+            - allow: {{ ('!mcp.tool.name.matches(' ~ (agentgateway_docker_duet_denied_tool_pattern | trim | to_json) ~ ')') | to_json }}
         requestHeaderModifier:
           remove: {{ agentgateway_docker_caller_credential_headers | to_json }}
       backends:
@@ -40,4 +42,16 @@
           - name: zammad
             mcp:
               host: {{ ('http://mcp-zammad-duet:' ~ agentgateway_docker_duet_zammad_mcp_port ~ '/mcp/') | to_json }}
+{% if agentgateway_docker_duet_agentmail_key | trim | length > 0 %}
+          - name: agentmail
+            mcp:
+              host: {{ agentgateway_docker_duet_agentmail_mcp_url | to_json }}
+            policies:
+              backendAuth:
+                key:
+                  value: {{ agentgateway_docker_duet_agentmail_key | trim | to_json }}
+                  location:
+                    header:
+                      name: x-api-key
+{% endif %}
 {% endif %}
