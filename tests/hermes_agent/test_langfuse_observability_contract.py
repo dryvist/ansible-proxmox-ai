@@ -20,11 +20,12 @@ def _jinja_env() -> Environment:
     return env
 
 
-def _enabled(public_key: str, secret_key: str) -> bool:
+def _enabled(public_key: str, secret_key: str, *, isolated: bool = False) -> bool:
     expression = role_defaults(ROLE_ROOT)["hermes_agent_langfuse_enabled"]
     rendered = _jinja_env().from_string(str(expression)).render(
         hermes_agent_langfuse_public_key=public_key,
         hermes_agent_langfuse_secret_key=secret_key,
+        hermes_agent_is_isolated=isolated,
     )
     return rendered.strip().lower() in {"true", "yes", "1"}
 
@@ -100,6 +101,13 @@ def test_langfuse_requires_both_keys_and_renders_sanitized_config() -> None:
             assert langfuse_values["HERMES_LANGFUSE_BASE_URL"] != langfuse_host
         else:
             assert "LANGFUSE_OTEL_TRACES_EXPORT_PATH" not in values
+
+
+def test_langfuse_enablement_depends_only_on_keys_for_any_identity() -> None:
+    for isolated in (False, True):
+        assert _enabled("pk-lf-test", "sk-lf-test", isolated=isolated)
+        assert not _enabled("", "sk-lf-test", isolated=isolated)
+        assert not _enabled("pk-lf-test", "", isolated=isolated)
 
 
 def test_root_and_profile_templates_share_the_gated_partials() -> None:
