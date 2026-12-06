@@ -2,24 +2,17 @@
 
 from __future__ import annotations
 
-import ast
 import hashlib
 import re
-from pathlib import Path
 from typing import Any
 
-import jinja2
 import pytest
 import yaml
-from ansible.plugins.filter.core import FilterModule
-from ansible.plugins.test.core import TestModule as AnsibleTestModule
 
 from _group_vars import load_group_vars_all
+from catalog_render import DEFAULTS_DIR, ENV, REPO_ROOT, ROLE_DEFAULTS, TEMPLATE, derive_catalog
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULTS_DIR = REPO_ROOT / "roles/agentgateway_docker/defaults/main"
 TASKS = REPO_ROOT / "roles/agentgateway_docker/tasks/main.yml"
-TEMPLATE = REPO_ROOT / "roles/agentgateway_docker/templates/config.yaml.j2"
 # The shared-route auth policies are normalized below so this remains a check of
 # the rest of the config render. Facade defaults and route identity are covered
 # in test_facade_route.py.
@@ -35,73 +28,12 @@ KEYS = {
     "other_agent_agentgateway_key": "example-key-other-agent",
 }
 
-ENV = jinja2.Environment(
-    loader=jinja2.FileSystemLoader(TEMPLATE.parent),
-    undefined=jinja2.StrictUndefined,
-    trim_blocks=True,
-)
-ENV.filters.update(FilterModule().filters())
-ENV.tests.update(AnsibleTestModule().tests())
-# Mirror Ansible's undef(hint) global: rendering the result raises with the hint.
-ENV.globals["undef"] = lambda hint="": jinja2.StrictUndefined(hint=hint)
 INVENTORY_VARS = load_group_vars_all()
 FACADE_DEFAULTS = yaml.safe_load((DEFAULTS_DIR / "40-facade.yml").read_text())
-ROLE_DEFAULTS: dict[str, Any] = {}
-for defaults_file in sorted(path for path in DEFAULTS_DIR.iterdir() if path.is_file()):
-    ROLE_DEFAULTS.update(yaml.safe_load(defaults_file.read_text()))
 HINDSIGHT_DEFAULTS = yaml.safe_load(
     (REPO_ROOT / "roles/agentgateway_docker/defaults/main/20-hindsight-acl.yml").read_text()
 )
 TEMPLATE_SOURCE = TEMPLATE.read_text()
-
-
-# Inputs the MCP catalog and the Duet route read, at their unseeded values; a
-# test seeds any of them through `extra`.
-CATALOG_INPUTS = {
-    "agentgateway_docker_duet_vikunja_token": "",
-    "agentgateway_docker_duet_zammad_token": "",
-    "agentgateway_docker_duet_zammad_url": "",
-    "agentgateway_docker_duet_agentmail_key": "",
-    **{
-        name: ROLE_DEFAULTS[name]
-        for name in (
-            "agentgateway_docker_proxied_mcp_secrets_path",
-            "agentgateway_docker_nautobot_openapi_schema_path",
-            "agentgateway_docker_nautobot_openapi_token_path",
-            "agentgateway_docker_duet_zammad_mcp_port",
-            "agentgateway_docker_duet_agentmail_mcp_url",
-            "agentgateway_docker_agentmail_denied_tools",
-            "agentgateway_docker_duet_opt_out",
-        )
-    },
-}
-# Role defaults a play derives from the inputs, in dependency order.
-CATALOG_DERIVED = (
-    "agentgateway_docker_mcp_catalog",
-    "agentgateway_docker_mcp_catalog_by_name",
-    "agentgateway_docker_duet_entries",
-)
-
-
-def derive_default(name: str, context: dict[str, Any]) -> Any:
-    """Render one role default to a value, as Ansible's templating does."""
-    rendered = ENV.from_string(ROLE_DEFAULTS[name]).render(**context).strip()
-    try:
-        return ast.literal_eval(rendered)
-    except (ValueError, SyntaxError):
-        return rendered
-
-
-def derive_catalog(context: dict[str, Any]) -> dict[str, Any]:
-    """Fill the catalog and the Duet values a play derives, unless a test set them."""
-    for name, value in CATALOG_INPUTS.items():
-        context.setdefault(name, value)
-    for name in CATALOG_DERIVED:
-        if name not in context:
-            context[name] = derive_default(name, context)
-    if "agentgateway_docker_duet_tool_rule" not in context:
-        context["agentgateway_docker_duet_tool_rule"] = derive_default("agentgateway_docker_duet_tool_rule", context)
-    return context
 
 
 def _render_map(expression: str, **context: Any) -> dict[str, Any]:

@@ -83,28 +83,28 @@
         that:
           - agentgateway_docker_nautobot_read_token | trim | length == 0
           - _compose is search('nautobot_read_token \| length > 0')
-          - _config is search('nautobot_read_token \| length > 0')
+          - _catalog is search('nautobot_read_token \| length > 0')
         fail_msg: >-
           ai/mcp/nautobot is optional, so an absent token must omit both the
-          sidecar service and the /nautobot route.
+          sidecar service and its catalog entry.
       vars:
         bao_local_llm_secrets: {}
         _compose: "{{ lookup('file', _gateway_role_dir ~ '/templates/docker-compose.yml.j2') }}"
-        _config: "{{ lookup('file', _gateway_role_dir ~ '/templates/config.yaml.j2') }}"
+        _catalog: "{{ lookup('file', _gateway_role_dir ~ '/defaults/main/18-mcp-catalog.yml') }}"
 
     - name: Assert the memory Qdrant sidecar and route are inert without its scoped JWT
       ansible.builtin.assert:
         that:
           - agentgateway_docker_qdrant_memory_mcp_api_key | trim | length == 0
           - _compose is search('agentgateway_docker_qdrant_memory_mcp_api_key \| length > 0')
-          - _config is search('agentgateway_docker_qdrant_memory_mcp_api_key \| length > 0')
+          - _catalog is search('agentgateway_docker_qdrant_memory_mcp_api_key \| length > 0')
         fail_msg: >-
           ai/mcp/qdrant is optional until the publisher writes its scoped JWT;
-          the memory sidecar and /memory route must stay absent without it.
+          the memory sidecar and its catalog entry must stay absent without it.
       vars:
         bao_local_llm_secrets: {}
         _compose: "{{ lookup('file', _gateway_role_dir ~ '/templates/docker-compose.yml.j2') }}"
-        _config: "{{ lookup('file', _gateway_role_dir ~ '/templates/config.yaml.j2') }}"
+        _catalog: "{{ lookup('file', _gateway_role_dir ~ '/defaults/main/18-mcp-catalog.yml') }}"
 
     # ai/mcp/vikunja is required (the vikunja role always populates it), so it
     # is absent from _gated_optional_paths. These pins hold the domain path and
