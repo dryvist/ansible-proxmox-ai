@@ -1,5 +1,6 @@
 """Claude Duet's /duet route: Cloudflare Access JWT in, Duet's own credentials out,
-Vikunja and Zammad multiplexed on one route, and no delete tool."""
+Vikunja, Zammad and (once its key is seeded) AgentMail multiplexed on one route,
+and no delete or denied tool."""
 
 from __future__ import annotations
 
@@ -16,7 +17,11 @@ AUD = "example-access-aud-tag"
 VIKUNJA_TOKEN = "tk_example-duet-vikunja"
 ZAMMAD_TOKEN = "example-duet-zammad"
 ZAMMAD_URL = "https://zammad.example.com/api/v1"
+AGENTMAIL_KEY = "am_example-duet-agentmail"
 CREDENTIAL_HEADERS = ROLE_DEFAULTS["agentgateway_docker_caller_credential_headers"]
+DENIED_TOOL_PATTERN = ENV.from_string(ROLE_DEFAULTS["agentgateway_docker_duet_denied_tool_pattern"]).render(
+    agentgateway_docker_duet_denied_tools=ROLE_DEFAULTS["agentgateway_docker_duet_denied_tools"]
+)
 ON = {
     "agentgateway_docker_duet_active": True,
     "agentgateway_docker_duet_access_team_domain": TEAM,
@@ -24,7 +29,11 @@ ON = {
     "agentgateway_docker_duet_vikunja_token": VIKUNJA_TOKEN,
     "agentgateway_docker_duet_vikunja_mcp_url": "https://vikunja.example.com/api/v2/mcp",
     "agentgateway_docker_duet_zammad_mcp_port": ROLE_DEFAULTS["agentgateway_docker_duet_zammad_mcp_port"],
+    "agentgateway_docker_duet_denied_tool_pattern": DENIED_TOOL_PATTERN,
+    "agentgateway_docker_duet_agentmail_mcp_url": ROLE_DEFAULTS["agentgateway_docker_duet_agentmail_mcp_url"],
+    "agentgateway_docker_duet_agentmail_key": "",
 }
+WITH_AGENTMAIL = {**ON, "agentgateway_docker_duet_agentmail_key": AGENTMAIL_KEY}
 SECRETS = {
     "openbao_secrets_by_domain": {
         "app-agent-vikunja-duet": {"VIKUNJA_AGENT_DUET_TOKEN": VIKUNJA_TOKEN + "\n"},
@@ -54,8 +63,12 @@ def _active(**context: Any) -> bool:
     return _default("agentgateway_docker_duet_active", **values) == "True"
 
 
-def _duet_route() -> dict[str, Any]:
-    return _route_for_path(_routes(_render(extra=ON)), "/duet")
+def _duet_route(extra: dict[str, Any] | None = None) -> dict[str, Any]:
+    return _route_for_path(_routes(_render(extra=extra or ON)), "/duet")
+
+
+def _targets(route: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    return {target["name"]: target for target in route["backends"][0]["mcp"]["targets"]}
 
 
 def test_route_is_absent_while_inactive() -> None:
@@ -112,9 +125,48 @@ def test_route_strips_caller_credentials_and_each_backend_holds_its_own() -> Non
     assert targets["zammad"] == {"name": "zammad", "mcp": {"host": "http://mcp-zammad-duet:8005/mcp/"}}
 
 
+def test_agentmail_key_comes_from_the_apps_domain_trimmed() -> None:
+    apps = {"openbao_secrets_by_domain": {"apps": {"AGENTMAIL_ADMIN_API_KEY": AGENTMAIL_KEY + "\n"}}}
+
+    assert _default("agentgateway_docker_duet_agentmail_key", **apps) == AGENTMAIL_KEY
+    assert _default("agentgateway_docker_duet_agentmail_key", openbao_secrets_by_domain={}) == ""
+
+
+def test_agentmail_backend_is_absent_until_its_key_is_seeded() -> None:
+    assert "agentmail" not in _targets(_duet_route())
+    assert "am_" not in _render(extra=ON)
+
+
+def test_agentmail_backend_sends_the_gateway_held_key_as_x_api_key() -> None:
+    route = _duet_route(WITH_AGENTMAIL)
+    targets = _targets(route)
+
+    assert set(targets) == {"vikunja", "zammad", "agentmail"}
+    assert targets["agentmail"] == {
+        "name": "agentmail",
+        "mcp": {"host": "https://mcp.agentmail.to/mcp"},
+        "policies": {
+            "backendAuth": {"key": {"value": AGENTMAIL_KEY, "location": {"header": {"name": "x-api-key"}}}}
+        },
+    }
+    # The caller's own credentials are still stripped before every backend.
+    assert route["policies"]["requestHeaderModifier"] == {"remove": CREDENTIAL_HEADERS}
+
+
 @pytest.mark.parametrize(
     ("target", "tool", "allowed"),
     [
+        ("agentmail", "list_inboxes", True),
+        ("agentmail", "create_inbox", True),
+        ("agentmail", "send_message", True),
+        ("agentmail", "delete_inbox", False),
+        ("agentmail", "connect_app", False),
+        ("agentmail", "agentmail_connect_app", False),
+        ("agentmail", "authorize_inbox", False),
+        ("agentmail", "agent_attach_human", False),
+        ("agentmail", "agent_verify", False),
+        ("agentmail", "Join_Labs", False),
+        ("agentmail", "list_apps", True),
         ("vikunja", "tasks_list", True),
         ("vikunja", "do_action", True),
         ("zammad", "zammad_update_ticket", True),
@@ -125,7 +177,7 @@ def test_route_strips_caller_credentials_and_each_backend_holds_its_own() -> Non
     ],
 )
 def test_no_delete_tool_is_callable(target: str, tool: str, allowed: bool) -> None:
-    rules = _duet_route()["policies"]["mcpAuthorization"]["rules"]
+    rules = _duet_route(WITH_AGENTMAIL)["policies"]["mcpAuthorization"]["rules"]
     assert authorize(rules, {"mcp": {"tool": {"target": target, "name": tool}}})[0] is allowed
 
 
