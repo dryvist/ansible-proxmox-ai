@@ -2,21 +2,20 @@
 # The YouTrack URL leaf every YouTrack client reads, named by service.
 openbao_secrets_youtrack_url_path: {config: true, service: youtrack, instance: main}
 
-# Named paths resolve their zone from the published secrets arrangement. apps/pepper holds the
-# router key, which the router reads from the same leaf.
-openbao_secrets_pepper_paths: >-
-  {{ [
-       {'service': 'slack', 'instance': 'pepper', 'access': 'rw'},
-       {'service': 'youtrack', 'instance': 'pepper', 'access': 'rw'},
-       openbao_secrets_youtrack_url_path,
-       {'service': 'firecrawl', 'instance': 'pepper', 'access': 'ro'},
-       {'mount': openbao_secrets_kv_mount, 'path': 'apps/pepper'}
-     ] }}
+# These paths extend runtime-only identity domains selected from the agent roster.
+openbao_secrets_agent_extra_paths:
+  pepper: >-
+    {{ [
+         {'service': 'slack', 'instance': 'pepper', 'access': 'rw'},
+         {'service': 'youtrack', 'instance': 'pepper', 'access': 'rw'},
+         openbao_secrets_youtrack_url_path,
+         {'service': 'firecrawl', 'instance': 'pepper', 'access': 'ro'},
+         {'mount': openbao_secrets_kv_mount, 'path': 'apps/pepper'}
+       ] }}
 
-# Match the runtime play and task tags before its always-tagged prerequisites run.
-hermes_agent_pepper_play_tags: ['hermes_agent', 'agent', 'ai', 'llm']
-hermes_agent_pepper_runtime_selected: >-
-  {%- set play_tags = hermes_agent_pepper_play_tags -%}
+# Match the Hermes runtime play and task tags before its always-tagged prerequisites run.
+openbao_secrets_agent_runtime_selected: >-
+  {%- set play_tags = ['hermes_agent', 'agent', 'ai', 'llm'] -%}
   {%- set task_tags = ['hermes_runtime_install', 'hermes_content_scripts', 'hermes_profiles_env',
         'hermes_patches', 'hermes_crons', 'hermes_units_gateways', 'hermes_agent_logging',
         'hermes_delivery_probe'] -%}
@@ -78,14 +77,15 @@ openbao_secrets_optional_domains: >-
   {%- endfor -%}
   {{ optional_domains }}
 
-# A roster agent's own domain is fetched only by the plays that read it: the
-# router converge, and the Hermes runtime when the agent has a guest. The
-# pre-fetch play passes its hosts' groups as openbao_secrets_active_groups.
+# A roster agent's own domain is fetched by the router, by its guest-backed
+# runtime, or by its matching Hermes runtime when it has extra paths.
 openbao_secrets_domain_groups: >-
   {%- set by_domain = {} -%}
+  {%- set extra_paths = openbao_secrets_agent_extra_paths | default({}) -%}
   {%- for agent_name, agent in (ai_agents | default({})).items() -%}
-    {%- set _ = by_domain.update({agent_name: ['llm_router_group']
-          + (['hermes_agent_group'] if agent.container | default(none) else [])}) -%}
+    {%- set groups = (['hermes_agent_group'] if agent_name in extra_paths else ['llm_router_group'])
+          + (['hermes_agent_group'] if agent.container | default(none) else []) -%}
+    {%- set _ = by_domain.update({agent_name: groups | unique | list}) -%}
   {%- endfor -%}
   {#- The wall reader's static domain is read only by the ClickHouse guest's play. -#}
   {%- set _ = by_domain.update({'clickhouse-wall': ['clickhouse_group']}) -%}
@@ -107,22 +107,34 @@ openbao_secrets_domains: >-
     {%- set _ = legacy_domain.update({'paths': paths}) -%}
     {%- set _ = domains.append(legacy_domain) -%}
   {%- endfor -%}
-  {#- Pepper's domain is required only for its runtime, never for the proxy policy. -#}
-  {%- for host in ansible_play_hosts_all | default([]) -%}
-    {%- if hostvars[host].hermes_agent_identity | default('') == 'pepper'
-           and hermes_agent_pepper_runtime_selected | bool
-           and 'pepper' not in domains | map(attribute='name') | list -%}
-      {%- set _ = domains.append({'name': 'pepper', 'paths': openbao_secrets_pepper_paths, 'required': true}) -%}
-    {%- endif -%}
-  {%- endfor -%}
   {%- for reader in openbao_app_agent_tier_reader_domains -%}
     {%- set _ = domains.append({'name': reader.name, 'paths': [
         {'mount': openbao_agent_tier_mount, 'path': reader.path, 'optional': true}]}) -%}
   {%- endfor -%}
   {%- set agents = ai_agents | default({}) -%}
+  {%- set extra_paths_by_agent = openbao_secrets_agent_extra_paths | default({}) -%}
   {%- set router_paths = [] -%}
   {%- set gateway_paths = [] -%}
-  {%- for agent_name, agent in agents.items() if agent_name != 'pepper' -%}
+  {%- for agent_name, agent in agents.items() -%}
+    {%- set extra_paths = extra_paths_by_agent.get(agent_name) -%}
+    {%- if agent_name in extra_paths_by_agent -%}
+      {#- An extra-path entry marks an identity domain that only its selected Hermes runtime reads. -#}
+      {%- set has_app_path = extra_paths | select('mapping') | selectattr('path', 'defined')
+            | selectattr('path', 'equalto', 'apps/' ~ agent_name) | list | length > 0 -%}
+      {%- set paths = extra_paths | list -%}
+      {%- if not has_app_path -%}
+        {%- set paths = ['apps/' ~ agent_name] + paths -%}
+      {%- endif -%}
+      {%- set runtime_hosts = [] -%}
+      {%- for host in ansible_play_hosts_all | default([])
+            if hostvars[host].hermes_agent_identity | default('') == agent_name -%}
+        {%- set _ = runtime_hosts.append(host) -%}
+      {%- endfor -%}
+      {%- if runtime_hosts and openbao_secrets_agent_runtime_selected | bool
+            and agent_name not in domains | map(attribute='name') | list -%}
+        {%- set _ = domains.append({'name': agent_name, 'paths': paths, 'required': true}) -%}
+      {%- endif -%}
+    {%- else -%}
     {#- Only a guest-backed agent's runtime reads ai/<agent> (hermes_agent_group settings). Every
         field it reads there is optional and no roster seed creates the leaf, so a 404 is not fatal. -#}
     {%- set paths = ([{'path': 'ai/' ~ agent_name, 'optional': true}] if agent.container | default(none) else [])
@@ -137,6 +149,7 @@ openbao_secrets_domains: >-
         agentgateway-agent-keys, so it gets no required AppRole login of its own. -#}
     {%- if agent.container | default(none) or agent.owns | default([]) -%}
       {%- set _ = domains.append({'name': agent_name, 'paths': paths, 'required': true}) -%}
+    {%- endif -%}
     {%- endif -%}
   {%- endfor -%}
   {%- for caller_name in ai_agent_gateway_key_fields | default({}) -%}
