@@ -43,7 +43,7 @@
 
     - name: Provision a dedicated Pepper fixture key
       ansible.builtin.set_fact:
-        llm_router_pepper_key_enabled: true
+        llm_router_agent_key_enabled: {pepper: true}
         bao_apps_secrets: "{{ bao_apps_secrets | combine({'pepper_llm_router_key': 'fixture-pepper'}) }}"
 
     - name: Load the model registry through the role
@@ -102,7 +102,7 @@
           - _pepper_keys[0].models | length > 0
           - "['&local', '&zdr', '!retains'] | difference(_pepper_keys[0].tags) | length == 0"
           - item.config.general_settings.enforce_fallback_model_access | bool
-          - _inventory.llm_router_pepper_key_enabled | bool
+          - _inventory.llm_router_agent_key_enabled.pepper | bool
       vars:
         _pepper_keys: "{{ item.catalog | selectattr('alias', 'equalto', 'pepper') | list }}"
         _inventory: "{{ lookup('file', playbook_dir ~ '/../../inventory/group_vars/all/00-core.yml') | from_yaml }}"

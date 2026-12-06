@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import yaml
+from jinja2 import Environment
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -20,7 +21,18 @@ def test_project_key_provisioning_contract():
     include = key_task["ansible.builtin.include_role"]
     role_vars = key_task["vars"]
 
-    assert play["vars"]["langfuse_project_keys_agents"] == ["hermes", "donna", "hermes-private"]
+    roster = {
+        "fixture-with-container": {"container": "fixture-container"},
+        "fixture-without-container": {},
+    }
+    env = Environment()
+    env.filters["dict2items"] = lambda agents: [
+        {"key": key, "value": value} for key, value in agents.items()
+    ]
+    derived_agents = env.from_string(
+        play["vars"]["langfuse_project_keys_agents"]
+    ).render(ai_agents=roster)
+    assert yaml.safe_load(derived_agents) == ["fixture-with-container"]
     assert key_task["loop"] == "{{ langfuse_project_keys_agents }}"
     assert key_task["loop_control"]["loop_var"] == "langfuse_project_keys_agent"
     assert include["name"] == "dryvist.homelab.langfuse_project_keys"
