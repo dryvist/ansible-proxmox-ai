@@ -9,10 +9,11 @@ Four changes, each with a specific way to regress silently:
    A re-add of the card (or its vars) without also re-checking that prompt
    would reopen the same trap.
 2. splunk-parsing-quality-v2 (direct cron) is retired in favour of the
-   splunk-parsing kanban card — a 1-for-1 swap on the same daily cadence, not
+   splunk-parsing card — a 1-for-1 swap on the same daily cadence, not
    a throughput increase — because its fixed SPL queried the proven
-   stale/near-empty `index=network`. test_retired_direct_crons.py already
-   proves the generic replaced_by_card shape; this pins the specific pairing.
+   stale/near-empty `index=network`. The retirement is finished: the
+   `cron pause` task and the per-store `cron list` that fed it are gone,
+   and this test pins both the disabled entry and that removal.
 3. The new fleet-health card exists, is assigned to the default profile
    (cross-domain/meta, same home as review/daily-summary), and starts paused
    like every new card.
@@ -78,7 +79,7 @@ def test_splunk_parsing_quality_v2_is_retired_in_favour_of_the_direct_cron() -> 
     now hermes_agent_splunk_parsing_cron_name, a plain daily direct-cron job
     (hermes_agent_direct_cron_jobs). `replaced_by_card` is gone from the
     retired -v2 entry too — nothing reads that field any more; the pairing
-    lives only in this entry's own comment and the pause task below.
+    lives only in this entry's own comment.
     """
     direct = _direct_crons()
     job = direct["splunk-parsing-quality-v2"]
@@ -89,13 +90,16 @@ def test_splunk_parsing_quality_v2_is_retired_in_favour_of_the_direct_cron() -> 
         "splunk-parsing must exist as its replacement direct-cron job"
     )
 
-    # The retirement's pause task (disable-don't-delete) is wired the same
-    # way as every other direct-cron retirement in this file.
+    # The retirement is finished: the pause task and the per-store `cron list`
+    # that drove it skipped on every converge and were removed. Pin the flag
+    # and name vars gone so neither they nor the expensive listing can creep
+    # back without this test asking why.
     tasks = role_tasks_text(TASKS_PATH)
-    assert "hermes_agent_retire_splunk_parsing_v2" in tasks
-    assert "cron pause {{ hermes_agent_retired_splunk_parsing_v2_cron_name }}" in tasks
     defaults = _defaults()
-    assert defaults["hermes_agent_retired_splunk_parsing_v2_cron_name"] == "splunk-parsing-quality-v2"
+    assert "hermes_agent_retire_splunk_parsing_v2" not in tasks
+    assert "hermes_agent_retire_splunk_parsing_v2" not in defaults
+    assert "hermes_agent_retired_splunk_parsing_v2_cron_name" not in tasks
+    assert "hermes_agent_retired_splunk_parsing_v2_cron_name" not in defaults
 
 
 def test_fleet_health_card_exists_and_is_lifted() -> None:
