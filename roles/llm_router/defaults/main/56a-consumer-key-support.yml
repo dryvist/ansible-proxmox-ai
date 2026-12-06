@@ -127,7 +127,7 @@ _llm_router_hermes_local_only_profiles: >-
 _llm_router_hermes_profile_keys: >-
   {%- set _items = [] -%}
   {%- for _name in _llm_router_hermes_profile_names
-        if hermes_agent_identity | default('hermes') != 'pepper' -%}
+        if hermes_agent_identity | default('hermes') not in (llm_router_agent_key_enabled | default({})) -%}
   {%- set _field = 'hermes_' ~ (_name | replace('-', '_'))
      ~ '_llm_router_key' -%}
   {%- set _value = (bao_apps_secrets | default({})).get(_field, '') -%}
@@ -166,7 +166,7 @@ _llm_router_hermes_profile_keys: >-
           or llm_router_mcp_default_object_permission.mcp_servers},
         'daily_budget': _llm_router_hermes_profile_daily_budget,
       } -%}
-  {%- if hermes_agent_identity | default('hermes') == 'donna' -%}
+  {%- if hermes_agent_identity | default('hermes') in (llm_router_agent_local_only | default([])) -%}
   {%- set _profile = _profile | combine(
         _llm_router_local_overlay | combine(
           {'models': (_llm_router_local_agent_groups
@@ -211,9 +211,10 @@ _llm_router_agent_keys: >-
         .get('llm-router-agent-keys', {}) -%}
   {%- set _base_models = [llm_router_small_model, llm_router_primary_model,
         llm_router_large_model] -%}
-  {%- for _name, _agent in _agents.items() if _name != 'pepper' -%}
-  {#- Private Donna work stays local regardless of the roster's cloud ceiling. -#}
-  {%- set _class = 'local' if _name == 'donna' and _agent.router_key_class != 'public'
+  {%- for _name, _agent in _agents.items() if _name not in (llm_router_agent_key_enabled | default({})) -%}
+  {#- Local-only agents' private work stays local regardless of the roster's cloud ceiling. -#}
+  {%- set _class = 'local'
+        if _name in (llm_router_agent_local_only | default([])) and _agent.router_key_class != 'public'
         else _agent.router_key_class -%}
   {%- set _scope = _scopes[_class] -%}
   {%- set _field = (_name | replace('-', '_')) ~ '_llm_router_key' -%}
@@ -255,7 +256,7 @@ _llm_router_agent_keys: >-
                 if _app_agent is not none else _llm_router_trusted_hub_servers))},
         'daily_budget': _llm_router_hermes_profile_daily_budget,
       } -%}
-  {%- if _name == 'donna' and _class == 'local' -%}
+  {%- if _name in (llm_router_agent_local_only | default([])) and _class == 'local' -%}
   {%- set _key = _key | combine(_llm_router_local_overlay, recursive=true) -%}
   {%- endif -%}
   {%- if _class == 'public' -%}
