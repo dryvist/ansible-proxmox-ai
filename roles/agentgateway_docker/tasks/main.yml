@@ -19,6 +19,18 @@
           + agentgateway_docker_dify_mcp_targets) | map(attribute='name') | list }}
     _roster_names: "{{ agentgateway_docker_agent_roster | map(attribute='agent') | list }}"
 
+- name: Validate MCP catalog names
+  ansible.builtin.assert:
+    that:
+      - _catalog_names | unique | list | length == _catalog_names | length
+      - _duet_names | unique | list | length == _duet_names | length
+    fail_msg: >-
+      Every MCP server in the catalog (defaults/main/18-mcp-catalog.yml) needs its own name, also with
+      underscores read as hyphens (its /duet tool prefix): {{ _catalog_names | join(', ') }}.
+  vars:
+    _catalog_names: "{{ agentgateway_docker_mcp_catalog | map(attribute='name') | list }}"
+    _duet_names: "{{ agentgateway_docker_duet_entries | map(attribute='name') | list }}"
+
 - name: Validate exclusive connector ownership
   ansible.builtin.assert:
     that:
@@ -273,7 +285,8 @@
       {{ agentgateway_docker_image }} --validate-only -f /config.yaml
   vars:
     agentgateway_docker_config_holds_secrets: >-
-      {{ agentgateway_docker_roster_keys | length > 0 or agentgateway_docker_duet_active | bool }}
+      {{ agentgateway_docker_roster_keys | length > 0
+         or (agentgateway_docker_mcp_catalog | to_json) is search('"value": "') }}
   no_log: true
   notify: Restart agentgateway
 
