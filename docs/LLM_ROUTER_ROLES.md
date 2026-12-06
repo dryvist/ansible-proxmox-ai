@@ -49,7 +49,9 @@ capability. `large` is seeded as a database role too: it targets
 `llm_router_primary_model`. A role may instead target one exact member by its id:
 `sensitivity` targets the local 4080 member (`llm_router_hermes_local_4080_id`)
 with no fallback and message logging off, and is seeded only while that member's
-capability is live. The workstation proxy key carries it.
+capability is live. The workstation proxy key carries it. `openhands-local-max`
+targets `llm_router_primary_serving_model` with thinking enabled at `high` effort
+and no fallback.
 
 ## Swap a role
 
