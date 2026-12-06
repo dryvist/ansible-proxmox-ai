@@ -46,7 +46,7 @@ def test_vikunja_project_list_is_exact_and_excludes_project_9() -> None:
     assert rendered == source.replace("{{ vikunja_project_list }}", PROJECT_LIST).strip()
     normalized = " ".join(rendered.split())
     match = re.search(
-        r"Query EXACTLY these project ids via the vikunja MCP route, and no others: "
+        r"Query EXACTLY these project ids, and no others: "
         r"(.*?)\. Do not guess",
         normalized,
     )
