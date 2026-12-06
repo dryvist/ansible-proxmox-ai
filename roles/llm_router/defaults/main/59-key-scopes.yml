@@ -15,6 +15,8 @@ _llm_router_declared_virtual_keys: >-
   {%- set _caller_aliases = llm_router_hermes_clerk_caller_key_aliases -%}
   {%- set _policy = llm_router_vikunja_clerk_key_policy | default({}) -%}
   {%- set _policy_enabled = _policy.get('enabled', false) | bool -%}
+  {%- set _slack_policy = llm_router_slack_clerk_key_policy | default({}) -%}
+  {%- set _slack_policy_enabled = _slack_policy.get('enabled', false) | bool -%}
   {%- set _declared = _llm_router_hermes_profile_keys + _llm_router_static_virtual_keys
        + _llm_router_target_virtual_keys
        + (_llm_router_workstation_virtual_keys
@@ -30,7 +32,10 @@ _llm_router_declared_virtual_keys: >-
   {%- if _policy_enabled and _policy_key -%}
   {%- set _models = key.models | default([]) | list -%}
   {%- if key.alias in _caller_aliases -%}
-  {%- set _models = _models + (_agent_models | reject('in', _llm_router_vikunja_clerk_managed_models) | list) -%}
+  {%- set _managed = _llm_router_vikunja_clerk_managed_models | default([])
+       + (_llm_router_slack_clerk_managed_models | default([])
+          if _slack_policy_enabled else []) -%}
+  {%- set _models = _models + (_agent_models | reject('in', _managed) | list) -%}
   {%- endif -%}
   {%- if _is_acceptance -%}
   {%- set _grant = _policy.acceptance -%}
@@ -57,7 +62,33 @@ _llm_router_declared_virtual_keys: >-
   {%- set _key = key | combine({'models': _models | unique | list,
        'aliases': _aliases}) -%}
   {%- elif key.alias in _caller_aliases and _agent_models | length > 0 -%}
-  {%- set _key = key | combine({'models': ((key.models | default([])) + _agent_models) | unique | list}) -%}
+  {%- set _managed = _llm_router_slack_clerk_managed_models | default([])
+       if _slack_policy_enabled else [] -%}
+  {%- set _models = _agent_models | reject('in', _managed) | list -%}
+  {%- set _key = key | combine({'models': ((key.models | default([])) + _models) | unique | list}) -%}
+  {%- endif -%}
+  {# Slack profile models never ride the generic locked-profile grant when the
+     role policy is enabled. Unmapped and non-trusted callers receive no grant. #}
+  {%- if _slack_policy_enabled and
+        (key.alias in _caller_aliases or key.alias in _slack_policy.get('key_roles', {})) -%}
+  {%- set _slack_managed = _llm_router_slack_clerk_managed_models | default([]) -%}
+  {%- set _models = (_key.models | default([]) | reject('in', _slack_managed) | list) -%}
+  {%- set _tier_caller = key.trust_caller | default(key.alias) -%}
+  {%- set _tier = (ai_callers | default({})).get(_tier_caller, {}).get('trust_tier', '')
+       | default(agent_callers_default_tier | default(''), true) -%}
+  {%- set _resolved_tier = _tier if _tier in _llm_router_trusted_caller_tiers else 'untrusted' -%}
+  {%- set _slack_role = _slack_policy.get('key_roles', {}).get(key.alias, '') -%}
+  {%- if _resolved_tier == 'trusted' and _slack_role in _slack_policy.get('roles', {}) -%}
+  {%- set _slack_grant = _slack_policy.roles[_slack_role] -%}
+  {%- elif _resolved_tier == 'public' and _slack_role in _slack_policy.get('public_roles', []) -%}
+  {%- set _slack_grant = _slack_policy.roles[_slack_role] -%}
+  {%- else -%}
+  {%- set _slack_grant = _slack_policy.get('outside_trusted', {'aliases': {}, 'models': []}) -%}
+  {%- endif -%}
+  {%- set _slack_aliases = _slack_grant.get('aliases', {}) -%}
+  {%- set _slack_key = _key | combine({'models': (_models + (_slack_grant.get('models', []) | list)) | unique | list,
+       'aliases': (_key.aliases | default({}) | combine(_slack_aliases))}) -%}
+  {%- set _key = _slack_key -%}
   {%- endif -%}
   {%- if llm_router_acceptance_candidates_enabled | default(false, true) | bool -%}
   {%- set _candidate_grants = (_llm_router_acceptance_candidate_models_by_key
