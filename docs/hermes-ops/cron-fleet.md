@@ -188,16 +188,10 @@ it comes from `HERMES_SLACK_DIGEST_CHANNEL`, and the whole reconcile loop is
 skipped (with a loud warning) when that is unset.
 
 **Three of the nine are enabled** (was four; `splunk-parsing-quality-v2`
-retired 2026-08-01). The superseded entries are still explicitly
-`cron pause`d by `tasks/main.yml` — declaring `enabled: false` alone does
-*not* stop a job already running on the guest (see
-`tests/hermes_agent/test_retired_direct_crons.py`, which makes that pairing
-mandatory rather than remembered). The four retirements that needed a
-per-store `cron list` to find their targets (`splunk-parsing-quality-v2`,
-`anomaly-hunt-v2`, `homelab-ai-fabric-status-v2`, and the unmanaged
-`splunk-auto-ssh-burst` cron) are finished: their pause tasks and the
-listing that fed them were removed once every converge showed the pauses
-skipping.
+retired 2026-08-01). The rest are retired or superseded and declared
+`enabled: false`. That alone does *not* stop a job already running on the
+guest; a `cron pause` task does (see
+`tests/hermes_agent/test_retired_direct_crons.py`).
 
 | Job | Schedule (UTC) | Enabled | Note |
 | --- | --- | --- | --- |

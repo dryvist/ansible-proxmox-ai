@@ -7,13 +7,7 @@ already exists on the guest keeps firing on its old schedule, forever, with
 nothing in the repo hinting that it is still live.
 
 Every retirement so far has needed an explicit `cron pause` task alongside the
-flag. This check makes that pairing mandatory instead of remembered. The
-retirements whose pauses were driven by a per-store `cron list` (anomaly-hunt-v2,
-homelab-ai-fabric-status-v2, splunk-parsing-quality-v2, splunk-auto-ssh-burst)
-are finished: once every converged host showed those pauses skipping, the
-listing task and the four pause tasks it fed were removed from
-cron_reconcile_retired_pauses.yml, together with the tests here that exercised
-that loop.
+flag. This check makes that pairing mandatory instead of remembered.
 
 Runs bare (`python3 tests/hermes_agent/test_retired_direct_crons.py`) or under
 pytest.
@@ -78,17 +72,6 @@ def test_every_disabled_direct_cron_has_a_recognised_pause_task():
         f"direct cron(s) disabled in defaults with no `cron pause` task: {missing}. "
         "enabled:false only stops reconcile from re-creating the job — the cron "
         "already on the guest keeps firing until something pauses it.")
-
-
-# test_unmanaged_splunk_auto_ssh_burst_is_retired_if_present and the two
-# unmanaged-burst loop tests DELETED (finished retirement): they pinned the
-# `hermes_agent_retire_splunk_auto_ssh_burst` flag, the per-store listing task
-# ("List active Hermes crons across configured stores (for retired jobs)") and
-# the "Pause the retired unmanaged Splunk burst cron" task that consumed its
-# registered results. The four retirements that listing drove are complete on
-# every converged host — enabled:false keeps reconcile from re-creating the
-# jobs — so the listing (minutes of converge time) and the pause tasks were
-# removed, and nothing is left for them to pin.
 
 
 # test_a_retirement_that_names_a_card_leaves_that_card_able_to_run DELETED
