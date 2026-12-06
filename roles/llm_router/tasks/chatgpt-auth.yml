@@ -16,23 +16,26 @@
     group: "{{ llm_router_group }}"
     mode: "0700"
 
+# The authenticator writes auth.json with only device_code_requested_at when it
+# asks for a device code, so a login is the file holding an access token.
 - name: Check whether the holder node already holds a ChatGPT login
-  ansible.builtin.stat:
-    path: "{{ llm_router_chatgpt_token_dir }}/auth.json"
-  register: llm_router_chatgpt_auth_stat
+  ansible.builtin.command: grep -qs '"access_token"' {{ llm_router_chatgpt_token_dir }}/auth.json
+  register: llm_router_chatgpt_auth_check
+  changed_when: false
+  failed_when: false
   when: inventory_hostname == llm_router_chatgpt_holder
 
 - name: Record whether the subscription rung is credentialed on this node
   ansible.builtin.set_fact:
     llm_router_chatgpt_auth_file_present: >-
       {{ (inventory_hostname == llm_router_chatgpt_holder)
-         and (llm_router_chatgpt_auth_stat.stat.exists | default(false) | bool) }}
+         and (llm_router_chatgpt_auth_check.rc | default(1)) == 0 }}
 
 - name: Check whether the ChatGPT holder node has a login
-  ansible.builtin.stat:
-    path: "{{ llm_router_chatgpt_token_dir }}/auth.json"
+  ansible.builtin.command: grep -qs '"access_token"' {{ llm_router_chatgpt_token_dir }}/auth.json
   delegate_to: "{{ llm_router_chatgpt_holder }}"
-  register: _llm_router_chatgpt_holder_auth_stat
+  register: _llm_router_chatgpt_holder_auth_check
+  changed_when: false
   ignore_unreachable: true
   failed_when: false
   when:
@@ -43,7 +46,7 @@
   ansible.builtin.set_fact:
     llm_router_chatgpt_relay_ready: >-
       {{ (inventory_hostname != llm_router_chatgpt_holder)
-         and (_llm_router_chatgpt_holder_auth_stat.stat.exists | default(false) | bool)
+         and (_llm_router_chatgpt_holder_auth_check.rc | default(1)) == 0
          and (llm_router_chatgpt_relay_key | length > 0) }}
 
 - name: Run ChatGPT device-code sign-in on the holder when requested
@@ -105,10 +108,10 @@
              | select('search', 'Visit |Enter code:')
              | map('trim') | list }}
 
-    - name: Wait for ChatGPT auth.json to be written
+    - name: Wait for ChatGPT auth.json to hold an access token
       ansible.builtin.wait_for:
         path: "{{ llm_router_chatgpt_token_dir }}/auth.json"
-        state: present
+        search_regex: '"access_token"'
         timeout: 900
       register: _llm_router_chatgpt_auth_wait
       failed_when: false
