@@ -241,13 +241,16 @@ subscription over OAuth, `reasoning_effort: xhigh`) sits after the local rungs
 in `review-private` and after the free external rungs in the other chat
 ladders, always before any metered rung. `codex-api` (the same model on the
 provider API key) is disabled in the registry, so it renders no rung; the paid
-cloud rungs now end on `hermes-cloud-openrouter`. The login is a
-per-node file, `<llm_router_config_dir>/chatgpt/auth.json`, that the proxy
-owns and rewrites on every refresh; the converge creates the directory and
-never the file. Login once per router node: when a node needs one, the proxy
-log prints `Sign in with ChatGPT using device code:` with the verify URL and
-code — complete it on that node and the provider refreshes thereafter. With
-no login on a node the rung is not rendered there.
+cloud rungs end on `hermes-cloud-openrouter`.
+
+Refresh tokens are single-use, so one router node,
+`llm_router_chatgpt_holder` (default: first `llm_router_group` member),
+holds `<llm_router_config_dir>/chatgpt/auth.json`. Others render
+`codex-subscription` as an `openai/` deployment to the holder's own `/v1` when
+that file and the `litellm-local-chatgpt-relay` key exist, and skip the rung
+otherwise. To sign in, converge the holder with
+`-e llm_router_chatgpt_login=true`: the task prints the verification URL and
+code and waits for `auth.json`.
 
 The Admin UI's SSO contract and API lockout path are documented in
 [LLM_ROUTER_ADMIN_UI.md](../../docs/LLM_ROUTER_ADMIN_UI.md).

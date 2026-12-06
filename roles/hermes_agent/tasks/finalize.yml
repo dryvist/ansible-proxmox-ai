@@ -87,11 +87,55 @@
   tags: always
   ansible.builtin.meta: flush_handlers
 
+- name: Reset the Hermes converge proof success signal
+  tags: always
+  ansible.builtin.set_fact:
+    hermes_agent_verification_succeeded: false
+
 # Layer 2 — post-converge verification gate (gateway up + clean journal + a real
 # tool-call probe through the router), with a rollback recipe on any failure.
+# The startup report runs whether the gate passes or fails, so a slow gateway
+# start is visible in the run log.
 - name: Verify the brain wiring end-to-end after converge
-  ansible.builtin.import_tasks: verify.yml
   tags: hermes_units_gateways
+  block:
+    - name: Run the post-converge verification gate
+      ansible.builtin.import_tasks: verify.yml
+  always:
+    - name: Read the gateway startup timeline
+      ansible.builtin.shell: |
+        set -o pipefail
+        pattern='Starting Hermes Gateway|Gateway running|api_server|API server'
+        pattern="$pattern|connect|MCP tool discovery|plugin|DEGRADED|Refusing"
+        journalctl -u hermes-gateway --no-pager -o short-iso \
+          --since "$(systemctl show -p ActiveEnterTimestamp --value hermes-gateway)" \
+          | { grep -E -i -m 120 "$pattern" || true; } \
+          | cut -c1-240
+      args:
+        executable: /bin/bash
+      register: hermes_agent_gateway_startup
+      changed_when: false
+      # A report, not a gate: it must not replace the gate's own result.
+      failed_when: false
+      check_mode: false
+
+    - name: Report the gateway startup timeline
+      ansible.builtin.debug:
+        var: hermes_agent_gateway_startup.stdout_lines
+
+- name: Write the verified Hermes converge version proof
+  tags: always
+  ansible.builtin.copy:
+    content: "{{ hermes_agent_version }}\n"
+    dest: "{{ hermes_agent_converge_proof_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+  when:
+    - hermes_agent_verify_enabled | bool
+    - hermes_agent_verification_succeeded | default(false) | bool
+    - not ansible_check_mode
 
 # One summary line per host for unattended runs: what version the install
 # reports, what this role pins, the gateway state and the soul manifest that

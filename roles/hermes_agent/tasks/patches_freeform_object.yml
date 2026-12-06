@@ -1,0 +1,159 @@
+---
+# The pinned release hands schema-enforcing model lanes an empty
+# `properties: {}` for free-form object tool parameters such as
+# {"type": "object", "description": "x"}: both schema stages add the empty
+# map for llama.cpp, and a lane that enforces the schema reads it as
+# "no fields" and sends {} on every call. This patch carries
+# `hermes-agent pull request 153827` (open, unmerged): a shared
+# _keep_freeform_open helper marks an object whose source names no shape
+# keyword `additionalProperties: true` — in the MCP normalization, before
+# the empty map hides the free-form shape, and in the sanitizer walk that
+# serves every other tool. Objects the author shapes or closes (properties,
+# additionalProperties, patternProperties, composition, conditional or $ref
+# keys) keep their shape.
+- name: Read the tool-schema sources before patching free-form object parameters
+  ansible.builtin.slurp:
+    src: "{{ item }}"
+  loop:
+    - "{{ hermes_agent_install_dir }}/tools/schema_sanitizer.py"
+    - "{{ hermes_agent_install_dir }}/tools/mcp_tool_schema.py"
+  register: hermes_agent_freeform_object_source
+
+- name: Validate every free-form object patch anchor before changing source
+  vars:
+    hermes_agent_freeform_sanitizer_text: >-
+      {{ hermes_agent_freeform_object_source.results[0].content | b64decode }}
+    hermes_agent_freeform_mcp_text: >-
+      {{ hermes_agent_freeform_object_source.results[1].content | b64decode }}
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - >-
+        (
+          'def _sanitize_node(node: Any, path: str) -> Any:'
+          in hermes_agent_freeform_sanitizer_text
+          and 'for k, v in value.items()}'
+          in hermes_agent_freeform_sanitizer_text
+          and 'repaired[key] = {name: _repair_object_shape(schema) for name, schema in value.items()}'
+          in hermes_agent_freeform_mcp_text
+          and '_keep_freeform_open' not in hermes_agent_freeform_sanitizer_text
+          and '_keep_freeform_open' not in hermes_agent_freeform_mcp_text
+        ) or (
+          'def _keep_freeform_open(source: Any, sanitized: Any) -> None:'
+          in hermes_agent_freeform_sanitizer_text
+          and '_OBJECT_SHAPE_KEYS = frozenset({'
+          in hermes_agent_freeform_sanitizer_text
+          and '_keep_freeform_open(v, out[key][renames.get(k, k)])'
+          in hermes_agent_freeform_sanitizer_text
+          and 'from tools.schema_sanitizer import _keep_freeform_open'
+          in hermes_agent_freeform_mcp_text
+          and '_keep_freeform_open(schema, repaired[key][name])'
+          in hermes_agent_freeform_mcp_text
+        )
+    fail_msg: >-
+      The Hermes tool-schema sources no longer match the free-form object
+      patch anchors, or carry a partial apply. The converge stops before
+      changing source; update this patch and its readback before trying again.
+
+- name: Add the free-form object marker helper to the schema sanitizer
+  ansible.builtin.blockinfile:
+    path: "{{ hermes_agent_install_dir }}/tools/schema_sanitizer.py"
+    marker: "# {mark} ANSIBLE MANAGED BLOCK freeform object parameters"
+    insertbefore: '^def _sanitize_node\('
+    block: |
+      def _keep_freeform_open(source: Any, sanitized: Any) -> None:
+          """Mark a free-form object *parameter* ``additionalProperties: true``.
+
+          ``_sanitize_node`` gives it ``properties: {}`` for llama.cpp, which some models read as
+          "no fields" and answer with ``{}`` on every call. The marker keeps "any keys allowed"
+          while the empty map stays for llama.cpp. Free-form = the source names no shape keyword
+          at all; one that shapes or closes the object elsewhere (``allOf`` + ``unevaluatedProperties:
+          false``, ``$ref``, ``patternProperties``, an explicit ``additionalProperties``) is left alone."""
+          shaped = isinstance(source, dict) and bool(source.keys() & _OBJECT_SHAPE_KEYS)
+          if (not shaped and isinstance(sanitized, dict)
+                  and sanitized.get("type") == "object" and "additionalProperties" not in sanitized):
+              sanitized["additionalProperties"] = True
+
+
+      _OBJECT_SHAPE_KEYS = frozenset({
+          "properties", "additionalProperties", "patternProperties", "unevaluatedProperties",
+          "propertyNames", "dependentSchemas", "dependencies", "allOf", "anyOf", "oneOf", "not",
+          "if", "then", "else", "$ref", "$dynamicRef"})
+  notify: Restart hermes-gateway
+
+# The call-site anchors below each swallow the line that FOLLOWS the insertion
+# point and re-emit it after the new code, so a re-applied patch matches zero
+# times: the inserted `if key == "properties":` block now sits between the
+# anchor and that following line.
+- name: Mark free-form object properties in the sanitizer walk
+  ansible.builtin.replace:
+    path: "{{ hermes_agent_install_dir }}/tools/schema_sanitizer.py"
+    regexp: |-
+      ^([ \t]*)out\[key\] = \{
+      [ \t]*renames\.get\(k, k\): _sanitize_node\(v, f"\{path\}\.\{key\}\.\{renames\.get\(k, k\)\}"\)
+      [ \t]*for k, v in value\.items\(\)\}
+      ([ \t]*)elif key == "dependencies" and isinstance\(value, dict\):$
+    replace: |-
+      \g<1>out[key] = {
+      \g<1>    renames.get(k, k): _sanitize_node(v, f"{path}.{key}.{renames.get(k, k)}")
+      \g<1>    for k, v in value.items()}
+      \g<1>if key == "properties":
+      \g<1>    for k, v in value.items():
+      \g<1>        _keep_freeform_open(v, out[key][renames.get(k, k)])
+      \g<2>elif key == "dependencies" and isinstance(value, dict):
+  notify: Restart hermes-gateway
+
+- name: Mark free-form MCP parameters before normalization adds the empty map
+  ansible.builtin.replace:
+    path: "{{ hermes_agent_install_dir }}/tools/mcp_tool_schema.py"
+    regexp: |-
+      ^([ \t]*)repaired\[key\] = \{name: _repair_object_shape\(schema\) for name, schema in value\.items\(\)\}
+      ([ \t]*)else:$
+    replace: |-
+      \g<1>repaired[key] = {name: _repair_object_shape(schema) for name, schema in value.items()}
+      \g<1>if key == "properties":
+      \g<1>    # Mark free-form params here, before the empty map hides that they were.
+      \g<1>    from tools.schema_sanitizer import _keep_freeform_open
+      \g<1>    for name, schema in value.items():
+      \g<1>        _keep_freeform_open(schema, repaired[key][name])
+      \g<2>else:
+  notify: Restart hermes-gateway
+
+- name: Read back the free-form object patch sources
+  ansible.builtin.slurp:
+    src: "{{ item }}"
+  loop:
+    - "{{ hermes_agent_install_dir }}/tools/schema_sanitizer.py"
+    - "{{ hermes_agent_install_dir }}/tools/mcp_tool_schema.py"
+  register: hermes_agent_freeform_object_readback
+  changed_when: false
+
+- name: Assert the free-form object marker landed in both schema stages
+  when: not ansible_check_mode
+  vars:
+    hermes_agent_freeform_sanitizer_readback: >-
+      {{ hermes_agent_freeform_object_readback.results[0].content | b64decode }}
+    hermes_agent_freeform_mcp_readback: >-
+      {{ hermes_agent_freeform_object_readback.results[1].content | b64decode }}
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - >-
+        'def _keep_freeform_open(source: Any, sanitized: Any) -> None:'
+        in hermes_agent_freeform_sanitizer_readback
+      - >-
+        '_OBJECT_SHAPE_KEYS = frozenset({'
+        in hermes_agent_freeform_sanitizer_readback
+      - >-
+        '_keep_freeform_open(v, out[key][renames.get(k, k)])'
+        in hermes_agent_freeform_sanitizer_readback
+      - >-
+        'from tools.schema_sanitizer import _keep_freeform_open'
+        in hermes_agent_freeform_mcp_readback
+      - >-
+        '_keep_freeform_open(schema, repaired[key][name])'
+        in hermes_agent_freeform_mcp_readback
+    fail_msg: >-
+      The free-form object patch did not land in both schema stages. Tool
+      parameters the author left free-form would reach schema-enforcing lanes
+      as an empty properties map and every call would send {}.
