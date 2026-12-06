@@ -1,15 +1,26 @@
 ---
+# The reader domains derive from dryvist.homelab.agent_callers' app login rows
+# (agent_app_logins); this fixture holds those rows as the shared role publishes them.
+- name: Load the shared app login rows and the identity-domain inventory
+  ansible.builtin.include_vars:
+    file: "{{ item.file }}"
+    name: "{{ item.name }}"
+  loop:
+    - {file: "{{ playbook_dir }}/../fixtures/agent_app_logins.yml", name: _app_login_fixture}
+    - {file: "{{ playbook_dir }}/../../inventory/group_vars/all/openbao_secrets/10-domains-identities.yml",
+       name: _identity_vars}
+
 - name: Read the app-agent tier readers from inventory
   ansible.builtin.set_fact:
     _app_agent_reader_domains: >-
-      {{ (lookup('file', playbook_dir ~
-          '/../../inventory/group_vars/all/openbao_secrets/10-domains-identities.yml')
-          | from_yaml).openbao_app_agent_tier_reader_domains }}
+      {{ _identity_vars.openbao_app_agent_tier_reader_domains }}
     _app_agent_local_llm_paths: >-
       {{ ((lookup('file', playbook_dir ~
           '/../../inventory/group_vars/all/openbao_secrets/10-domains-identities.yml')
           | from_yaml)._openbao_secrets_static_domains_identities
          | selectattr('name', 'equalto', 'local-llm') | first).paths }}
+  vars:
+    agent_app_logins: "{{ _app_login_fixture.agent_app_logins }}"
 
 - name: Require one optional reader domain per exact tier leaf
   ansible.builtin.assert:
@@ -25,24 +36,29 @@
         | selectattr('mount', 'defined') | map(attribute='path') | list
         | intersect(_tiers) | length == 0
   vars:
+    # One per app login row, in the shared rows' order. Every name a hand list
+    # used to carry stays identical; vikunja-machines and youtrack-duet are
+    # the rows that list lacked.
     _tiers:
       - vikunja-read
       - vikunja-write
       - vikunja-clerk
-      - zammad-write
-      - zammad-clerk
-      - youtrack-write
-      - semaphore-write
       - vikunja-workstation
       - vikunja-hermes
       - vikunja-pepper
       - vikunja-untrusted
+      - vikunja-machines
       - vikunja-jobs
       - vikunja-inbox
-      - vikunja-openhands
+      - vikunja-acceptance
       - vikunja-triage
       - vikunja-nightly
       - vikunja-windows
-      - vikunja-acceptance
+      - vikunja-openhands
       - vikunja-duet
+      - zammad-write
+      - zammad-clerk
       - zammad-duet
+      - youtrack-write
+      - youtrack-duet
+      - semaphore-write

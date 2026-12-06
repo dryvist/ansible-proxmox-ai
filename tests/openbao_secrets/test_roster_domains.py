@@ -230,3 +230,73 @@ def test_each_hermes_identity_reads_only_its_own_optional_gateway_leaf():
         domain = by_name[identity]
         assert {"path": f"apps/{identity}-gw", "optional": True} in domain["paths"]
         assert f"apps/{other}-gw" not in domain["paths"]
+
+
+APP_LOGINS = yaml.safe_load((REPO_ROOT / "tests/fixtures/agent_app_logins.yml").read_text(encoding="utf-8"))
+# The reader domains the inventory listed by hand before they came from the shared rows.
+HAND_LISTED_READERS = [
+    "vikunja-read", "vikunja-write", "vikunja-clerk", "zammad-write", "zammad-clerk",
+    "youtrack-write", "semaphore-write", "vikunja-workstation", "vikunja-hermes",
+    "vikunja-pepper", "vikunja-untrusted", "vikunja-jobs", "vikunja-inbox",
+    "vikunja-openhands", "vikunja-triage", "vikunja-nightly", "vikunja-windows",
+    "vikunja-acceptance", "vikunja-duet", "zammad-duet",
+]
+
+
+def _reader_domains(logins):
+    template = yaml.safe_load(IDENTITY_DEFAULTS.read_text(encoding="utf-8"))["openbao_app_agent_tier_reader_domains"]
+    return NativeEnvironment().from_string(template).render(agent_app_logins=logins)
+
+
+def test_reader_domains_derive_from_the_shared_app_login_rows():
+    readers = _reader_domains(APP_LOGINS["agent_app_logins"])
+
+    assert readers == [
+        {"name": f"app-agent-{row['tier']}", "tier": row["tier"], "path": row["tier"]}
+        for row in APP_LOGINS["agent_app_logins"]
+    ]
+    # Every name the hand list carried stays the same, so no live domain moves.
+    assert {f"app-agent-{tier}" for tier in HAND_LISTED_READERS} <= {reader["name"] for reader in readers}
+    # Every app_logins caller (duet) gets a reader in each app that has not opted it out.
+    assert [r["name"] for r in readers if r["name"].endswith("-duet")] == [
+        "app-agent-vikunja-duet", "app-agent-zammad-duet", "app-agent-youtrack-duet",
+    ]
+    # A scoped run that loads no registry reads no reader domain.
+    assert NativeEnvironment().from_string(
+        yaml.safe_load(IDENTITY_DEFAULTS.read_text(encoding="utf-8"))["openbao_app_agent_tier_reader_domains"]
+    ).render() == []
+
+
+def test_each_reader_domain_reads_its_tier_leaf_and_is_optional():
+    readers = _reader_domains(APP_LOGINS["agent_app_logins"])
+    roster = yaml.safe_load(ROSTER_DEFAULTS.read_text(encoding="utf-8"))
+    domains = NativeEnvironment().from_string(roster["openbao_secrets_domains"]).render(
+        _openbao_secrets_static_domains=_static_domains(),
+        openbao_app_agent_tier_reader_domains=readers,
+        openbao_agent_tier_mount="agent-tier",
+    )
+    by_name = {domain["name"]: domain for domain in domains}
+    optional = NativeEnvironment().from_string(roster["openbao_secrets_optional_domains"]).render(
+        _openbao_secrets_static_optional_domains=[],
+        openbao_app_agent_tier_reader_domains=readers,
+    )
+
+    for reader in readers:
+        assert by_name[reader["name"]] == {
+            "name": reader["name"],
+            "paths": [{"mount": "agent-tier", "path": reader["path"], "optional": True}],
+        }
+    assert optional == [reader["name"] for reader in readers]
+
+
+def test_an_app_logins_caller_without_a_gateway_key_gets_no_gateway_leaf():
+    # duet's registry shape: trusted, interactive, no gateway key, a login in every app.
+    registry = {
+        "example-duet": {
+            "trust_tier": "trusted", "consumer_class": "interactive", "gateway_key": False, "app_logins": True,
+        }
+    }
+
+    assert _gateway_key_fields({}, registry) == {}
+    assert "agentgateway-agent-keys" not in {domain["name"] for domain in _render_domains({}, registry)}
+    assert "example-duet" not in {domain["name"] for domain in _render_domains({}, registry)}

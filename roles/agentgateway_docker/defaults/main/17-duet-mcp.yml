@@ -3,17 +3,17 @@
 # Claude Duet MCP: one route, /duet, for the operator's chief-of-staff assistant
 # (a claude.ai custom connector). Duet reaches EVERY MCP server in the catalog
 # (18-mcp-catalog.yml) by default; nothing here names a backend. A server
-# leaves Duet only by an entry in agentgateway_docker_duet_opt_out, with the
-# reason. A new MCP server added to the catalog reaches Duet with no edit here.
+# leaves Duet only by `duet: false` on its own catalog row, with the reason
+# beside it. A new MCP server added to the catalog reaches Duet with no edit here.
 #
-# Where an app gives Duet its own least-privilege identity, the catalog entry
-# carries it as duet_target and Duet uses that in place of the shared target:
-#   - Vikunja: svc-agent-duet (role `duet`: the workstation's project reach with
-#     no delete scope) at Vikunja's native MCP endpoint, /api/v2/mcp.
-#   - Zammad: svc-zammad-duet (ticket.agent in every incident group) through the
-#     basher83/Zammad-MCP sidecar, which holds the token.
-# Those tokens come from the agent-tier leaves
-# (openbao_app_agent_tier_reader_domains) and are minted by ansible-proxmox-apps.
+# Duet's own logins: Duet is an app_logins caller in dryvist.homelab's
+# registry, so every app there gives it its own login (agent_app_logins, one
+# row per app and agent), and its token sits on the row's agent-tier leaf
+# (openbao_app_agent_tier_reader_domains). A catalog row named for such an app
+# runs on that login once its token is seeded: its login_target, when it has
+# one, with the token as a bearer; otherwise the row's own target, for a
+# sidecar that holds the login itself (Zammad). A new app login reaches Duet
+# with no edit here.
 #
 # Callers: claude.ai reaches this only through Cloudflare Access, which signs
 # every request it admits with its JWT in Cf-Access-Jwt-Assertion. The route
@@ -36,47 +36,35 @@ agentgateway_docker_duet_enabled: true
 agentgateway_docker_duet_access_team_domain: "{{ lookup('env', 'DUET_ACCESS_TEAM_DOMAIN') }}"
 agentgateway_docker_duet_access_audience: "{{ lookup('env', 'DUET_ACCESS_AUD') }}"
 
-# The ONE place a catalog server is kept off Duet: name -> why.
-agentgateway_docker_duet_opt_out:
-  # Splunk's route passes the caller's own Splunk token through (00-gateway.yml);
-  # /duet strips caller credentials, so Splunk would refuse every call.
-  splunk: caller-token passthrough; the gateway holds no Splunk credential
-  # The Dify clerk's route forwards the clerk's own bearer, and the clerk writes
-  # to Vikunja as the clerk; Duet has its own Vikunja identity.
-  vikunja-clerk: Dify clerk's own write identity; Duet uses its own Vikunja identity
+# Duet's seeded app logins, app -> token: each Duet row of agent_app_logins,
+# read from its tier's reader domain and field. An unseeded login is left out.
+agentgateway_docker_duet_app_tokens: >-
+  {%- set tokens = {} -%}
+  {%- set by_domain = openbao_secrets_by_domain | default({}, true) -%}
+  {%- for login in agent_app_logins | default([]) if login.agent == 'duet' -%}
+    {%- set token = by_domain.get('app-agent-' ~ login.tier, {}).get(login.token_field, '') | trim -%}
+    {%- if token | length > 0 -%}
+      {%- set _ = tokens.update({login.app: token}) -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {{ tokens }}
 
-# Per-app Duet identities, used by the catalog's duet_target entries.
-agentgateway_docker_duet_vikunja_token: >-
-  {{ ((openbao_secrets_by_domain | default({}, true)).get('app-agent-vikunja-duet', {}))
-     .get('VIKUNJA_AGENT_DUET_TOKEN', '') | trim }}
-agentgateway_docker_duet_zammad_token: >-
-  {{ ((openbao_secrets_by_domain | default({}, true)).get('app-agent-zammad-duet', {}))
-     .get('ZAMMAD_DUET_TOKEN', '') | trim }}
-# Vikunja's native MCP endpoint on the same vhost as the read-only sidecar's API base.
-agentgateway_docker_duet_vikunja_mcp_url: >-
-  {{ agentgateway_docker_vikunja_url | trim | regex_replace('/api/v1/?$', '') }}/api/v2/mcp
-# The Zammad API base the apps converge publishes at ai/mcp/zammad (ends in /api/v1).
-agentgateway_docker_duet_zammad_url: >-
-  {{ (bao_local_llm_secrets | default({})).get('ZAMMAD_MCP_URL', '') | trim }}
-# basher83/Zammad-MCP, the version the router already runs (llm_router_mcp_zammad_args).
-agentgateway_docker_duet_zammad_mcp_image: >-
-  ghcr.io/basher83/zammad-mcp:1.1.0@sha256:f4386964ff5ba5de539c27dacae655136310b8919c0f59e64bb7e68ef147baac
-# Compose-network-internal only, like the other sidecar ports.
-agentgateway_docker_duet_zammad_mcp_port: 8005
-agentgateway_docker_duet_agentmail_mcp_url: https://mcp.agentmail.to/mcp
-agentgateway_docker_duet_agentmail_key: >-
-  {{ ((openbao_secrets_by_domain | default({}, true)).get('apps', {}))
-     .get('AGENTMAIL_ADMIN_API_KEY', '') | trim }}
-
-# Every catalog server not opted out, as /duet's target list: the entry's
-# duet_target when it has one, else its target. A target name is the tool
-# prefix on /duet, and the gateway splits a prefixed name at its first
-# underscore, so underscores become hyphens.
+# Every catalog server without duet: false, as /duet's target list, each on
+# Duet's own login where it has one. A target name is the tool prefix on /duet,
+# and the gateway splits a prefixed name at its first underscore, so
+# underscores become hyphens.
 agentgateway_docker_duet_entries: >-
   {%- set out = [] -%}
-  {%- for e in agentgateway_docker_mcp_catalog if e.name not in agentgateway_docker_duet_opt_out -%}
+  {%- for e in agentgateway_docker_mcp_catalog if e.get('duet', true) -%}
     {%- set name = e.name | replace('_', '-') -%}
-    {%- set target = dict(e.get('duet_target', e.target)) -%}
+    {%- set token = agentgateway_docker_duet_app_tokens.get(e.name, '') -%}
+    {%- if token and e.login_target is defined -%}
+      {%- set target = dict(e.login_target) -%}
+      {%- set _ = target.update({'policies': {'backendAuth': {'key': {'value': token,
+            'location': {'header': {'name': 'authorization', 'prefix': 'Bearer '}}}}}}) -%}
+    {%- else -%}
+      {%- set target = dict(e.target) -%}
+    {%- endif -%}
     {%- set _ = target.update({'name': name}) -%}
     {%- set _ = out.append({'name': name, 'target': target,
           'allowed_tools': e.get('allowed_tools', []),

@@ -28,28 +28,34 @@ ROLE_DEFAULTS: dict[str, Any] = {}
 for defaults_file in sorted(path for path in DEFAULTS_DIR.iterdir() if path.is_file()):
     ROLE_DEFAULTS.update(yaml.safe_load(defaults_file.read_text()))
 
+# dryvist.homelab.agent_callers' app login rows, as the shared role publishes them.
+APP_LOGINS = yaml.safe_load((REPO_ROOT / "tests/fixtures/agent_app_logins.yml").read_text())["agent_app_logins"]
+
 # Inputs the MCP catalog and the Duet route read, at their unseeded values; a
 # test seeds any of them through `extra`.
 CATALOG_INPUTS = {
-    "agentgateway_docker_duet_vikunja_token": "",
-    "agentgateway_docker_duet_zammad_token": "",
-    "agentgateway_docker_duet_zammad_url": "",
-    "agentgateway_docker_duet_agentmail_key": "",
+    "agent_app_logins": APP_LOGINS,
+    "openbao_secrets_by_domain": {},
+    "agentgateway_docker_vikunja_url": "https://vikunja.example.com/api/v1",
+    "agentgateway_docker_zammad_url": "",
+    "agentgateway_docker_agentmail_key": "",
     **{
         name: ROLE_DEFAULTS[name]
         for name in (
             "agentgateway_docker_proxied_mcp_secrets_path",
             "agentgateway_docker_nautobot_openapi_schema_path",
             "agentgateway_docker_nautobot_openapi_token_path",
-            "agentgateway_docker_duet_zammad_mcp_port",
-            "agentgateway_docker_duet_agentmail_mcp_url",
+            "agentgateway_docker_zammad_mcp_port",
+            "agentgateway_docker_agentmail_mcp_url",
             "agentgateway_docker_agentmail_denied_tools",
-            "agentgateway_docker_duet_opt_out",
         )
     },
 }
 # Role defaults a play derives from the inputs, in dependency order.
 CATALOG_DERIVED = (
+    "agentgateway_docker_duet_app_tokens",
+    "agentgateway_docker_zammad_mcp_token",
+    "agentgateway_docker_vikunja_native_mcp_url",
     "agentgateway_docker_mcp_catalog",
     "agentgateway_docker_mcp_catalog_by_name",
     "agentgateway_docker_duet_entries",

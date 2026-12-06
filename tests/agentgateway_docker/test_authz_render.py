@@ -89,6 +89,7 @@ def _render(
                 "name": "splunk",
                 "host": "https://splunk.example.com/services/mcp",
                 "tls_insecure": True,
+                "duet": False,
             },
             {
                 "name": "context7",
