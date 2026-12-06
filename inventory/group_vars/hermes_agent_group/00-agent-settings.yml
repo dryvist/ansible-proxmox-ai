@@ -135,13 +135,12 @@ hermes_agent_webhook_secret: >-
                                 or hermes_agent_isolated | bool
                              else 'WEBHOOK_SECRET'), true) }}
 
-# Inbound job-submission API bearer key. Bao-first
-# (secret/ai/hermes), env fallback. Unlike the webhook secret, this key has
-# external consumers by design (any sanctioned submitter dials it with the
-# key), so it lives in the shared engine — seeded programmatically, never
-# hand-typed. Empty disables the platform (see defaults).
+# Inbound job-submission API bearer key. The gateway reads the legacy uppercase
+# field first, then the generated lowercase field from apps/<identity>, then
+# the matching environment variable. Empty disables the platform (see defaults).
 hermes_agent_api_server_key: >-
   {{ hermes_agent_bao[hermes_agent_env_prefix ~ '_API_SERVER_KEY']
+     | default(hermes_agent_bao[(hermes_agent_env_prefix | lower) ~ '_api_server_key'], true)
      | default(lookup('env', hermes_agent_env_prefix ~ '_API_SERVER_KEY'), true) }}
 
 # Zammad ITSM client (dryvist/zammad-incidents skill). The canonical API pair is
