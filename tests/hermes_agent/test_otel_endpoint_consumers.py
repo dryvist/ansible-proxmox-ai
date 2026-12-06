@@ -41,7 +41,8 @@ CONSUMERS = [
 
 
 # Derived defaults a plain render cannot evaluate: llm_router's model lists
-# (projections of the llm-models.d registry) and agentgateway's roster key,
+# (projections of the llm-models.d registry), its per-identity bearers (built
+# from inventory hostvars) and agentgateway's roster key,
 # tier and bank maps. The endpoint line depends on none, so they render empty.
 REGISTRY_PROJECTIONS = {
     "llm_router_openrouter_models": [],
@@ -49,6 +50,7 @@ REGISTRY_PROJECTIONS = {
     "llm_router_hermes_cloud_models_credentialed": [],
     "_llm_router_m_hermes_cloud_models_credentialed": [],
     "_llm_router_m_resolved_credentials": {},
+    "llm_router_hermes_identity_bearers": {},
     "llm_router_hermes_job_tag_map": {},  # set_fact in tasks/load-hermes-cron-tags.yml
     "agentgateway_docker_roster_keys": {},
     "agentgateway_docker_roster_a2a_targets": [],

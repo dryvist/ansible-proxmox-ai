@@ -19,4 +19,8 @@ Renovate commit bump:
 python3 scripts/update_dify_manifest_pin.py
 ```
 
+On a Renovate pull request `.github/workflows/fix-installer-sha.yml` runs this
+script and commits the refreshed fixture and checksum onto the branch, so the
+command is only needed for a bump made by hand.
+
 The script never changes the pinned commit itself; Renovate owns that.
