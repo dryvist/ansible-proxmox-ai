@@ -1,0 +1,53 @@
+---
+# =============================================================================
+# Claude Duet MCP: one route, /duet, for the operator's chief-of-staff assistant
+# (a claude.ai custom connector) with the task board and the helpdesk behind
+# it. Each backend runs under Duet's own least-privilege identity, minted by
+# ansible-proxmox-apps and read from its agent-tier leaf
+# (openbao_app_agent_tier_reader_domains):
+#   - Vikunja: svc-agent-duet (role `duet`: the workstation's project reach with
+#     no delete scope) at Vikunja's native MCP endpoint, /api/v2/mcp. The
+#     gateway holds the token.
+#   - Zammad: svc-zammad-duet (ticket.agent in every incident group) through the
+#     basher83/Zammad-MCP sidecar in Streamable HTTP mode. The sidecar holds the
+#     token; only the gateway reaches it, over the compose network.
+#
+# Callers: claude.ai reaches this only through Cloudflare Access, which signs
+# every request it admits with its JWT in Cf-Access-Jwt-Assertion. The route
+# requires that JWT (issuer: the Access team domain; audience: the Access
+# application's AUD tag) and strips every caller credential before the
+# backends, the caller facade's posture. Tools: every tool but a delete, on top
+# of the two tokens' own no-delete scopes.
+#
+# Inert-until-inputs: the route and the sidecar render only when enabled, both
+# tokens are seeded and the Access team domain and audience are set.
+# =============================================================================
+agentgateway_docker_duet_enabled: true
+# The Cloudflare Zero Trust team domain, e.g. example.cloudflareaccess.com, and
+# the AUD tag of the Access application in front of the public Duet hostname.
+agentgateway_docker_duet_access_team_domain: "{{ lookup('env', 'DUET_ACCESS_TEAM_DOMAIN') }}"
+agentgateway_docker_duet_access_audience: "{{ lookup('env', 'DUET_ACCESS_AUD') }}"
+agentgateway_docker_duet_vikunja_token: >-
+  {{ ((openbao_secrets_by_domain | default({}, true)).get('app-agent-vikunja-duet', {}))
+     .get('VIKUNJA_AGENT_DUET_TOKEN', '') | trim }}
+agentgateway_docker_duet_zammad_token: >-
+  {{ ((openbao_secrets_by_domain | default({}, true)).get('app-agent-zammad-duet', {}))
+     .get('ZAMMAD_DUET_TOKEN', '') | trim }}
+# Vikunja's native MCP endpoint on the same vhost as the read-only sidecar's API base.
+agentgateway_docker_duet_vikunja_mcp_url: >-
+  {{ agentgateway_docker_vikunja_url | trim | regex_replace('/api/v1/?$', '') }}/api/v2/mcp
+# The Zammad API base the apps converge publishes at ai/mcp/zammad (ends in /api/v1).
+agentgateway_docker_duet_zammad_url: >-
+  {{ (bao_local_llm_secrets | default({})).get('ZAMMAD_MCP_URL', '') | trim }}
+# basher83/Zammad-MCP, the version the router already runs (llm_router_mcp_zammad_args).
+agentgateway_docker_duet_zammad_mcp_image: >-
+  ghcr.io/basher83/zammad-mcp:1.1.0@sha256:f4386964ff5ba5de539c27dacae655136310b8919c0f59e64bb7e68ef147baac
+# Compose-network-internal only, like the other sidecar ports.
+agentgateway_docker_duet_zammad_mcp_port: 8005
+agentgateway_docker_duet_active: >-
+  {{ agentgateway_docker_duet_enabled | bool
+     and agentgateway_docker_duet_vikunja_token | length > 0
+     and agentgateway_docker_duet_zammad_token | length > 0
+     and agentgateway_docker_duet_zammad_url | length > 0
+     and agentgateway_docker_duet_access_team_domain | trim | length > 0
+     and agentgateway_docker_duet_access_audience | trim | length > 0 }}

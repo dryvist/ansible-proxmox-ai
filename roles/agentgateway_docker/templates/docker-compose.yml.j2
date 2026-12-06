@@ -101,6 +101,23 @@ services:
       - "{{ agentgateway_docker_vikunja_clerk_http_token_file }}:/run/secrets/mcp-http-token:ro"
       - "{{ agentgateway_docker_vikunja_clerk_config_file }}:/etc/vikunja-mcp/config.json:ro"
 {% endif %}
+{% if agentgateway_docker_duet_active | bool %}
+
+  # Claude Duet's Zammad MCP (see defaults/main/17-duet-mcp.yml): Zammad-MCP in
+  # Streamable HTTP mode under svc-zammad-duet's token. Reached only by the
+  # gateway's /duet route over the compose network; no host port.
+  mcp-zammad-duet:
+    image: {{ agentgateway_docker_duet_zammad_mcp_image }}
+    container_name: mcp-zammad-duet
+    restart: {{ agentgateway_docker_restart_policy }}
+    logging: *agentgateway_docker_logging
+    environment:
+      MCP_TRANSPORT: http
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "{{ agentgateway_docker_duet_zammad_mcp_port }}"
+      ZAMMAD_URL: {{ agentgateway_docker_duet_zammad_url | to_json }}
+      ZAMMAD_HTTP_TOKEN: {{ agentgateway_docker_duet_zammad_token | to_json }}
+{% endif %}
 {% if agentgateway_docker_nautobot_mcp_enabled | bool
       and agentgateway_docker_nautobot_read_token | length > 0
       and not (agentgateway_docker_nautobot_openapi_enabled | bool) %}

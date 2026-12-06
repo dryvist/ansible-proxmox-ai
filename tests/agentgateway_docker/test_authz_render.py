@@ -132,6 +132,9 @@ def _render(
         "agentgateway_docker_crawl4ai_allowed_callers": FACADE_DEFAULTS[
             "agentgateway_docker_facade_callers"
         ],
+        # Claude Duet route off, so the pinned baseline is unchanged; the active
+        # render is tested in test_duet_route.py.
+        "agentgateway_docker_duet_active": False,
         "agentgateway_docker_vikunja_clerk_enabled": False,
         "agentgateway_docker_vikunja_clerk_api_token": "",
         "agentgateway_docker_vikunja_clerk_http_token": "",
