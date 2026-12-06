@@ -237,6 +237,8 @@ mcp_servers:
     command: /usr/bin/npx
     args: {{ ['-y', '@modelcontextprotocol/server-filesystem@' ~ hermes_agent_pepper_filesystem_mcp_version, '--read-only', '--confine-roots', hermes_agent_pepper_vault_path] | to_json }}
     timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
+    lazy: {{ hermes_agent_mcp_lazy | default(true) | bool | to_json }}
+    connect_timeout: {{ hermes_agent_mcp_connect_timeout | default(20) }}
     tools:
       include: [read_text_file, read_multiple_files, list_directory, directory_tree, search_files, get_file_info]
     resources: false
@@ -246,6 +248,8 @@ mcp_servers:
 {% for server in ['youtrack', 'youtrack_intake'] %}
   {{ server }}:
     timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
+    lazy: {{ hermes_agent_mcp_lazy | default(true) | bool | to_json }}
+    connect_timeout: {{ hermes_agent_mcp_connect_timeout | default(20) }}
     url: "${YOUTRACK_MCP_URL}"
     headers:
       Authorization: "Bearer ${YOUTRACK_MCP_TOKEN}"
@@ -263,6 +267,8 @@ mcp_servers:
   # Splunk MCP Server — read/search the SIEM (run_splunk_query, get_indexes, ...).
   splunk:
     timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
+    lazy: {{ hermes_agent_mcp_lazy | default(true) | bool | to_json }}
+    connect_timeout: {{ hermes_agent_mcp_connect_timeout | default(20) }}
     url: "${SPLUNK_MCP_URL}"
     headers:
       Authorization: "Bearer ${SPLUNK_MCP_TOKEN}"
@@ -275,6 +281,8 @@ mcp_servers:
   # via the shared agentgateway MCP plane (see defaults).
   context7:
     timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
+    lazy: {{ hermes_agent_mcp_lazy | default(true) | bool | to_json }}
+    connect_timeout: {{ hermes_agent_mcp_connect_timeout | default(20) }}
     url: "{{ hermes_agent_context7_mcp_url }}"
 {% if hermes_agent_context7_api_key | length > 0 %}
     headers:
@@ -287,6 +295,8 @@ mcp_servers:
   # the caller; the mcp-docs sidecar holds the router credential).
   docs:
     timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
+    lazy: {{ hermes_agent_mcp_lazy | default(true) | bool | to_json }}
+    connect_timeout: {{ hermes_agent_mcp_connect_timeout | default(20) }}
     url: "{{ hermes_agent_docs_mcp_url }}"
 {% endif %}
 {% if _mcp_grep %}
@@ -295,6 +305,8 @@ mcp_servers:
   # defaults for why.
   grep:
     timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
+    lazy: {{ hermes_agent_mcp_lazy | default(true) | bool | to_json }}
+    connect_timeout: {{ hermes_agent_mcp_connect_timeout | default(20) }}
     url: "{{ hermes_agent_grep_mcp_url }}"
 {% endif %}
 {% if _mcp_vikunja %}
@@ -303,6 +315,8 @@ mcp_servers:
   # token — see agentgateway_docker defaults).
   vikunja:
     timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
+    lazy: {{ hermes_agent_mcp_lazy | default(true) | bool | to_json }}
+    connect_timeout: {{ hermes_agent_mcp_connect_timeout | default(20) }}
     url: "{{ hermes_agent_vikunja_mcp_url }}"
 {% endif %}
 {% if _mcp_crawl4ai %}
@@ -311,6 +325,8 @@ mcp_servers:
   # key, the gateway holds the upstream bearer token (agentgateway defaults).
   crawl4ai:
     timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
+    lazy: {{ hermes_agent_mcp_lazy | default(true) | bool | to_json }}
+    connect_timeout: {{ hermes_agent_mcp_connect_timeout | default(20) }}
     url: "{{ hermes_agent_crawl4ai_mcp_url }}"
 {% if 'crawl4ai' in (hermes_agent_owned_mcp_slugs | default([])) %}
     headers:
@@ -322,6 +338,8 @@ mcp_servers:
   # default (no route/token yet); renders only once enabled.
   nautobot:
     timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
+    lazy: {{ hermes_agent_mcp_lazy | default(true) | bool | to_json }}
+    connect_timeout: {{ hermes_agent_mcp_connect_timeout | default(20) }}
     url: "{{ hermes_agent_nautobot_mcp_url }}"
 {% endif %}
 {% endif %}
