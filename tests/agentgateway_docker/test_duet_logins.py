@@ -1,5 +1,5 @@
 """Claude Duet's own app logins: one per Duet row of dryvist.homelab's
-agent_app_logins, read from that row's agent-tier leaf, set as a bearer on the
+agent_callers_app_logins, read from that row's agent-tier leaf, set as a bearer on the
 row's login_target (Vikunja's native MCP) or held by a sidecar (Zammad)."""
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from test_sidecar_dependencies import _services
 
 def _app_tokens(logins: list[dict[str, Any]], leaves: dict[str, Any]) -> dict[str, str]:
     rendered = _default(
-        "agentgateway_docker_duet_app_tokens", agent_app_logins=logins, openbao_secrets_by_domain=leaves
+        "agentgateway_docker_duet_app_tokens", agent_callers_app_logins=logins, openbao_secrets_by_domain=leaves
     )
     return yaml.safe_load(rendered)
 

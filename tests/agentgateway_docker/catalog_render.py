@@ -29,12 +29,12 @@ for defaults_file in sorted(path for path in DEFAULTS_DIR.iterdir() if path.is_f
     ROLE_DEFAULTS.update(yaml.safe_load(defaults_file.read_text()))
 
 # dryvist.homelab.agent_callers' app login rows, as the shared role publishes them.
-APP_LOGINS = yaml.safe_load((REPO_ROOT / "tests/fixtures/agent_app_logins.yml").read_text())["agent_app_logins"]
+APP_LOGINS = yaml.safe_load((REPO_ROOT / "tests/fixtures/agent_app_logins.yml").read_text())["agent_callers_app_logins"]
 
 # Inputs the MCP catalog and the Duet route read, at their unseeded values; a
 # test seeds any of them through `extra`.
 CATALOG_INPUTS = {
-    "agent_app_logins": APP_LOGINS,
+    "agent_callers_app_logins": APP_LOGINS,
     "openbao_secrets_by_domain": {},
     "agentgateway_docker_vikunja_url": "https://vikunja.example.com/api/v1",
     "agentgateway_docker_zammad_url": "",

@@ -249,7 +249,7 @@ EXTRA_TIERS = IDENTITY_VARS["openbao_agent_tier_reader_extra_tiers"]
 
 def _reader_domains(logins):
     return NativeEnvironment().from_string(IDENTITY_VARS["openbao_app_agent_tier_reader_domains"]).render(
-        agent_app_logins=logins, openbao_agent_tier_reader_extra_tiers=EXTRA_TIERS,
+        agent_callers_app_logins=logins, openbao_agent_tier_reader_extra_tiers=EXTRA_TIERS,
     )
 
 
@@ -258,10 +258,10 @@ def _reader(tier):
 
 
 def test_reader_domains_derive_from_the_shared_app_login_rows():
-    readers = _reader_domains(APP_LOGINS["agent_app_logins"])
+    readers = _reader_domains(APP_LOGINS["agent_callers_app_logins"])
 
     assert readers == (
-        [_reader(row["tier"]) for row in APP_LOGINS["agent_app_logins"]]
+        [_reader(row["tier"]) for row in APP_LOGINS["agent_callers_app_logins"]]
         + [_reader(tier) for tier in EXTRA_TIERS]
     )
     # Every name the hand list carried stays the same, so no live domain moves.
@@ -276,7 +276,7 @@ def test_reader_domains_derive_from_the_shared_app_login_rows():
 
 
 def test_each_reader_domain_reads_its_tier_leaf_and_is_optional():
-    readers = _reader_domains(APP_LOGINS["agent_app_logins"])
+    readers = _reader_domains(APP_LOGINS["agent_callers_app_logins"])
     roster = yaml.safe_load(ROSTER_DEFAULTS.read_text(encoding="utf-8"))
     domains = NativeEnvironment().from_string(roster["openbao_secrets_domains"]).render(
         _openbao_secrets_static_domains=_static_domains(),

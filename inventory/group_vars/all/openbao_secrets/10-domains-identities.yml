@@ -4,7 +4,7 @@
 # local-llm and clickhouse domains. Order is preserved by the concatenation in 10-domains.yml.
 # One optional reader domain per agent tier, app-agent-<tier>, reading the <tier>
 # leaf on the agent-tier mount (11-roster-domains.yml). App login tiers come from
-# dryvist.homelab.agent_callers (agent_app_logins: every app's own agents plus
+# dryvist.homelab.agent_callers (agent_callers_app_logins: every app's own agents plus
 # every app_logins caller, such as duet), so a new app login gets its reader
 # with no edit here. A scoped Hermes run that skips loading the registry reads
 # none of those, hence the empty default. Tiers that are not app logins, such
@@ -12,7 +12,7 @@
 openbao_agent_tier_reader_extra_tiers: [slack-clerk-read, slack-clerk-post]
 openbao_app_agent_tier_reader_domains: >-
   {%- set readers = [] -%}
-  {%- for tier in (agent_app_logins | default([]) | map(attribute='tier') | list)
+  {%- for tier in (agent_callers_app_logins | default([]) | map(attribute='tier') | list)
                   + (openbao_agent_tier_reader_extra_tiers | default([])) -%}
     {%- set _ = readers.append({'name': 'app-agent-' ~ tier, 'tier': tier, 'path': tier}) -%}
   {%- endfor -%}

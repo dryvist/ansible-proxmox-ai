@@ -7,7 +7,7 @@
 # beside it. A new MCP server added to the catalog reaches Duet with no edit here.
 #
 # Duet's own logins: Duet is an app_logins caller in dryvist.homelab's
-# registry, so every app there gives it its own login (agent_app_logins, one
+# registry, so every app there gives it its own login (agent_callers_app_logins, one
 # row per app and agent), and its token sits on the row's agent-tier leaf
 # (openbao_app_agent_tier_reader_domains). A catalog row named for such an app
 # runs on that login once its token is seeded: its login_target, when it has
@@ -36,12 +36,12 @@ agentgateway_docker_duet_enabled: true
 agentgateway_docker_duet_access_team_domain: "{{ lookup('env', 'DUET_ACCESS_TEAM_DOMAIN') }}"
 agentgateway_docker_duet_access_audience: "{{ lookup('env', 'DUET_ACCESS_AUD') }}"
 
-# Duet's seeded app logins, app -> token: each Duet row of agent_app_logins,
+# Duet's seeded app logins, app -> token: each Duet row of agent_callers_app_logins,
 # read from its tier's reader domain and field. An unseeded login is left out.
 agentgateway_docker_duet_app_tokens: >-
   {%- set tokens = {} -%}
   {%- set by_domain = openbao_secrets_by_domain | default({}, true) -%}
-  {%- for login in agent_app_logins | default([]) if login.agent == 'duet' -%}
+  {%- for login in agent_callers_app_logins | default([]) if login.agent == 'duet' -%}
     {%- set token = by_domain.get('app-agent-' ~ login.tier, {}).get(login.token_field, '') | trim -%}
     {%- if token | length > 0 -%}
       {%- set _ = tokens.update({login.app: token}) -%}
