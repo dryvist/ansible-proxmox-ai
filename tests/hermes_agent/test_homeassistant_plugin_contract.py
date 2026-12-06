@@ -119,13 +119,16 @@ def test_hass_env_is_rendered_for_homelab_admin_only_while_the_gate_is_open() ->
 
 def test_plugin_installs_into_the_homelab_admin_home_only() -> None:
     expression = _defaults()["hermes_agent_homeassistant_plugin_homes"]
+    admin = "/var/lib/hermes/profiles/homelab-admin"
     for gate in (False, True):
-        rendered = _jinja_env().from_string(str(expression)).render(
-            hermes_agent_homeassistant_enabled=gate,
-            hermes_agent_hermes_home="/var/lib/hermes",
-        )
-        homes = ast.literal_eval(rendered.strip())
-        assert homes == (["/var/lib/hermes/profiles/homelab-admin"] if gate else [])
+        for selected in (["/var/lib/hermes", admin, "/var/lib/hermes/profiles/splunk-admin"], ["/var/lib/hermes"]):
+            rendered = _jinja_env().from_string(str(expression)).render(
+                hermes_agent_homeassistant_enabled=gate,
+                hermes_agent_hermes_home="/var/lib/hermes",
+                hermes_agent_plugin_homes_selected=selected,
+            )
+            homes = ast.literal_eval(rendered.strip())
+            assert homes == ([admin] if gate and admin in selected else []), (gate, selected)
 
 
 def test_isolation_stays_in_process_in_the_rendered_plugin_config() -> None:
