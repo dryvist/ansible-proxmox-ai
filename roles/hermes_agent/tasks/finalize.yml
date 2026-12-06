@@ -123,6 +123,20 @@
       ansible.builtin.debug:
         var: hermes_agent_gateway_startup.stdout_lines
 
+- name: Write the verified Hermes converge version proof
+  tags: always
+  ansible.builtin.copy:
+    content: "{{ hermes_agent_version }}\n"
+    dest: "{{ hermes_agent_converge_proof_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+  when:
+    - hermes_agent_verify_enabled | bool
+    - hermes_agent_verification_succeeded | default(false) | bool
+    - not ansible_check_mode
+
 # One summary line per host for unattended runs: what version the install
 # reports, what this role pins, the gateway state and the soul manifest that
 # shipped. Each value defaults to 'unknown' because verify.yml is skipped in
@@ -138,17 +152,3 @@
       gateway={{ ((hermes_agent_gateway_state | default({})).status | default({})).ActiveState | default('unknown') }}
       soul_manifest={{ (hermes_agent_profile_soul_manifest_sha256 | default('unknown'))[:12] }}
   changed_when: false
-
-- name: Write the verified Hermes converge version proof
-  tags: always
-  ansible.builtin.copy:
-    content: "{{ hermes_agent_version }}\n"
-    dest: "{{ hermes_agent_converge_proof_path }}"
-    owner: root
-    group: root
-    mode: "0644"
-  become: true
-  when:
-    - hermes_agent_verify_enabled | bool
-    - hermes_agent_verification_succeeded | default(false) | bool
-    - not ansible_check_mode
