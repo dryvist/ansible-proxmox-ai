@@ -91,13 +91,20 @@ def test_enabled_entry_without_ownership_sends_no_caller_key() -> None:
     )
     servers = _mcp_servers(_render_config(context))
 
-    assert servers["crawl4ai"] == {"timeout": TIMEOUT, "url": URL}
+    assert servers["crawl4ai"] == {
+        "timeout": TIMEOUT,
+        "lazy": True,
+        "connect_timeout": 20,
+        "url": URL,
+    }
     assert "headers" not in servers["crawl4ai"]
 
 
 def test_owner_entry_sends_the_caller_key_in_config_and_profile() -> None:
     expected = {
         "timeout": TIMEOUT,
+        "lazy": True,
+        "connect_timeout": 20,
         "url": URL,
         "headers": {"X-Agent-Key": "${HERMES_AGENT_GATEWAY_KEY}"},
     }
@@ -124,7 +131,12 @@ def test_profile_entry_needs_the_server_in_the_profile_mcp_list_and_the_flag() -
         hermes_agent_crawl4ai_mcp_url=URL,
     )
     granted = yaml.safe_load(_render_profile(PROFILE, enabled))["mcp_servers"]
-    assert granted["crawl4ai"] == {"timeout": TIMEOUT, "url": URL}
+    assert granted["crawl4ai"] == {
+        "timeout": TIMEOUT,
+        "lazy": True,
+        "connect_timeout": 20,
+        "url": URL,
+    }
 
     unflagged = _profile_context(hermes_agent_crawl4ai_mcp_url=URL)
     disabled = yaml.safe_load(_render_profile(PROFILE, unflagged)).get("mcp_servers", {})

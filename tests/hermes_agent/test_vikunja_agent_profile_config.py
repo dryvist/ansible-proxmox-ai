@@ -38,6 +38,8 @@ def _mcp_fragment(profile: dict, manifest_entry: dict) -> dict:
         "hermes_agent_nautobot_mcp_enabled": False,
         "hermes_agent_owned_mcp_slugs": [],
         "hermes_agent_mcp_tool_timeout_seconds": 10,
+        "hermes_agent_mcp_lazy": True,
+        "hermes_agent_mcp_connect_timeout": 20,
         "hermes_agent_model_base_url": "fixture-router/v1",
     }
     rendered = render(fragment, context)

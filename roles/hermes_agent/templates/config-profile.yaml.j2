@@ -182,6 +182,8 @@ kanban:
 {% set _mcp_vikunja = ('vikunja' in hermes_agent_profile.mcp) and (hermes_agent_vikunja_mcp_enabled | bool) %}
 {% set _mcp_crawl4ai = ('crawl4ai' in hermes_agent_profile.mcp) and (hermes_agent_crawl4ai_mcp_enabled | default(false) | bool) %}
 {% set _mcp_zammad = ('zammad' in hermes_agent_profile.mcp) and (hermes_agent_router_zammad_mcp_enabled | default(true) | bool) %}
+{# Shared per-server timeout/lazy/connect lines; every entry emits this once. #}
+{% set _mcp_common = 'timeout: ' ~ hermes_agent_mcp_tool_timeout_seconds ~ '\n    lazy: ' ~ (hermes_agent_mcp_lazy | default(true) | bool | to_json) ~ '\n    connect_timeout: ' ~ (hermes_agent_mcp_connect_timeout | default(20)) %}
 {% set _mcp_app_agent_servers = [] %}
 {% for _mcp_name in hermes_agent_profile.mcp | default([]) %}
 {% if (_profile_locked or _mcp_name.endswith(('_read', '_write', '_admin', '_clerk')))
@@ -197,9 +199,7 @@ kanban:
 mcp_servers:
 {% if _mcp_splunk %}
   splunk:
-    timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
-    lazy: {{ hermes_agent_mcp_lazy | default(true) | bool | to_json }}
-    connect_timeout: {{ hermes_agent_mcp_connect_timeout | default(20) }}
+    {{ _mcp_common }}
     url: "${SPLUNK_MCP_URL}"
     headers:
       Authorization: "Bearer ${SPLUNK_MCP_TOKEN}"
@@ -209,30 +209,22 @@ mcp_servers:
 {% endif %}
 {% if _mcp_docs %}
   docs:
-    timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
-    lazy: {{ hermes_agent_mcp_lazy | default(true) | bool | to_json }}
-    connect_timeout: {{ hermes_agent_mcp_connect_timeout | default(20) }}
+    {{ _mcp_common }}
     url: "{{ hermes_agent_docs_mcp_url }}"
 {% endif %}
 {% if _mcp_grep %}
   grep:
-    timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
-    lazy: {{ hermes_agent_mcp_lazy | default(true) | bool | to_json }}
-    connect_timeout: {{ hermes_agent_mcp_connect_timeout | default(20) }}
+    {{ _mcp_common }}
     url: "{{ hermes_agent_grep_mcp_url }}"
 {% endif %}
 {% if _mcp_vikunja %}
   vikunja:
-    timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
-    lazy: {{ hermes_agent_mcp_lazy | default(true) | bool | to_json }}
-    connect_timeout: {{ hermes_agent_mcp_connect_timeout | default(20) }}
+    {{ _mcp_common }}
     url: "{{ hermes_agent_vikunja_mcp_url }}"
 {% endif %}
 {% if _mcp_crawl4ai %}
   crawl4ai:
-    timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
-    lazy: {{ hermes_agent_mcp_lazy | default(true) | bool | to_json }}
-    connect_timeout: {{ hermes_agent_mcp_connect_timeout | default(20) }}
+    {{ _mcp_common }}
     url: "{{ hermes_agent_crawl4ai_mcp_url }}"
 {% if 'crawl4ai' in _mcp_owned_slugs %}
     headers:
@@ -241,9 +233,7 @@ mcp_servers:
 {% endif %}
 {% if _mcp_zammad %}
   zammad:
-    timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
-    lazy: {{ hermes_agent_mcp_lazy | default(true) | bool | to_json }}
-    connect_timeout: {{ hermes_agent_mcp_connect_timeout | default(20) }}
+    {{ _mcp_common }}
     url: "{{ hermes_agent_model_base_url.removesuffix('/v1') }}/mcp"
     headers:
       Authorization: "Bearer ${HERMES_AGENT_MODEL_API_KEY}"
@@ -251,9 +241,7 @@ mcp_servers:
 {% endif %}
 {% for _mcp_server_id in _mcp_app_agent_servers %}
   {{ _mcp_server_id }}:
-    timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
-    lazy: {{ hermes_agent_mcp_lazy | default(true) | bool | to_json }}
-    connect_timeout: {{ hermes_agent_mcp_connect_timeout | default(20) }}
+    {{ _mcp_common }}
     url: "{{ hermes_agent_model_base_url.removesuffix('/v1') }}/mcp"
     headers:
       Authorization: "Bearer ${HERMES_AGENT_MODEL_API_KEY}"
@@ -265,9 +253,7 @@ mcp_servers:
 {% endif %}
 {% endfor %}{{ (
   '  memory_bank:\n'
-  ~ '    timeout: ' ~ hermes_agent_mcp_tool_timeout_seconds ~ '\n'
-  ~ '    lazy: ' ~ ((hermes_agent_mcp_lazy | default(true) | bool) | to_json) ~ '\n'
-  ~ '    connect_timeout: ' ~ (hermes_agent_mcp_connect_timeout | default(20)) ~ '\n'
+  ~ '    ' ~ _mcp_common ~ '\n'
   ~ '    url: "' ~ hermes_agent_hindsight_config_api_url.rstrip('/') ~ '/mcp/' ~ _profile_memory_bank_id ~ '/"\n'
   ~ '    headers:\n'
   ~ '      Authorization: "Bearer ${MEMORY_BANK_API_KEY}"\n'
@@ -276,9 +262,7 @@ mcp_servers:
 ) if _tracker_bank_tools_on else '' }}
 {% if _mcp_nautobot %}
   nautobot:
-    timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
-    lazy: {{ hermes_agent_mcp_lazy | default(true) | bool | to_json }}
-    connect_timeout: {{ hermes_agent_mcp_connect_timeout | default(20) }}
+    {{ _mcp_common }}
     url: "{{ hermes_agent_nautobot_mcp_url }}"
 {% endif %}
 {% endif %}
