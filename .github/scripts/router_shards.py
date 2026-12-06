@@ -159,7 +159,9 @@ def _candidate_import(current: str, playbook: str, target: str) -> list[Path] | 
     return [found] if found else None
 
 
-def _contract_sources(playbook: str, changed_keys: set[str]) -> tuple[list[tuple[str, str]], bool]:
+def _contract_sources(
+    playbook: str, changed_keys: set[str], strict: bool = False,
+) -> tuple[list[tuple[str, str]], bool]:
     root = REPO_ROOT / playbook
     try:
         root_document = yaml.safe_load(root.read_text(encoding="utf-8"))
@@ -185,7 +187,7 @@ def _contract_sources(playbook: str, changed_keys: set[str]) -> tuple[list[tuple
                 expanded = _expand_import(target, playbook, variables)
                 imported = _candidate_import(relative, playbook, expanded)
                 if imported is None:
-                    if any(re.search(rf"(?<![A-Za-z0-9_]){re.escape(key)}(?![A-Za-z0-9_])", target)
+                    if strict or any(re.search(rf"(?<![A-Za-z0-9_]){re.escape(key)}(?![A-Za-z0-9_])", target)
                            for key in changed_keys):
                         return sources, True
                     continue
