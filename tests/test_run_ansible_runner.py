@@ -61,7 +61,7 @@ class RunAnsibleShimContract(unittest.TestCase):
         env.update(overrides or {})
         return subprocess.run([str(RUNNER), *args], cwd=ROOT, env=env, check=False, capture_output=True, text=True)
 
-    def test_runs_the_shared_runner_from_main_and_sets_this_repos_switches(self):
+    def test_runs_the_shared_runner_from_its_major_tag_and_sets_this_repos_switches(self):
         result = self._run(["playbooks/site.yml", "--limit", "qdrant_group"])
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -69,7 +69,7 @@ class RunAnsibleShimContract(unittest.TestCase):
             self.argv_log.read_text(encoding="utf-8").splitlines(),
             [
                 "run",
-                "github:jpe-ansible/homelab-contracts/main#run-ansible",
+                "github:jpe-ansible/homelab-contracts/v5#run-ansible",
                 "--",
                 "playbooks/site.yml",
                 "--limit",

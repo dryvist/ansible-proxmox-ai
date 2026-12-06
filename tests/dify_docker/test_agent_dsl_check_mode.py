@@ -33,9 +33,9 @@ def test_check_mode_previews_catalog_without_importing_or_provisioning_keys():
 def test_public_check_mode_reads_manifest_in_memory_and_writes_no_target_files():
     tasks = _yaml(IMPORT_LOOP)
     importer = _expanded_yaml(IMPORT_ONE)
-    manifest_read = _task(tasks, "Read the pinned agent DSL catalog manifest into memory for check mode")
-    manifest_fetch = _task(tasks, "Fetch the pinned agent DSL catalog manifest and verify its sha256")
-    manifest_slurp = _task(tasks, "Read the verified agent DSL catalog manifest")
+    manifest_read = _task(tasks, "Read the v1 agent DSL catalog manifest into memory for check mode")
+    manifest_fetch = _task(tasks, "Fetch the v1 agent DSL catalog manifest")
+    manifest_slurp = _task(tasks, "Read the v1 agent DSL catalog manifest")
     manifest_cleanup = _task(tasks, "Remove the verified agent DSL catalog manifest copy")
     public_fetch = _task(tasks, "Fetch and verify all catalog agent DSLs before importing any")
     dsl_read = _task(importer, "Read the catalog agent DSL into memory for check mode")
@@ -50,7 +50,7 @@ def test_public_check_mode_reads_manifest_in_memory_and_writes_no_target_files()
     assert dsl_read["no_log"] is True
 
     # All target filesystem changes and remote API writes in these import files
-    # are gated off in check mode. GET requests may read their pinned sources.
+    # are gated off in check mode. GET requests may read their v1 sources.
     target_mutating_modules = (
         "ansible.builtin.get_url",
         "ansible.builtin.file",

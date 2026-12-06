@@ -10,7 +10,7 @@ import yaml
 GROUP = yaml.safe_load((Path(__file__).resolve().parents[2] / "inventory/group_vars/dify_group.yml").read_text(encoding="utf-8"))
 SHARED = {"OPENBAO_ADDR", "OPENBAO_ROLE_ID", "OPENBAO_SECRET_ID", "SLACK_AGENT_BOT_TOKEN", "SLACK_API_BASE",
           "AGENT_DIGEST_CHANNEL", "AGENT_FAILURE_CHANNEL", "AGENT_DASHBOARD_URL"}
-# The empty-valued environment variables of each app in the pinned catalog DSL.
+# The empty-valued environment variables of each app in the v1 catalog DSL.
 EXPECTED = {
     "vikunja-triage": SHARED | {
         "VIKUNJA_TRIAGE_ALLOWED_PROJECTS", "VIKUNJA_TRIAGE_READONLY_PROJECTS", "VIKUNJA_TRIAGE_RANK_ONLY_PROJECTS",

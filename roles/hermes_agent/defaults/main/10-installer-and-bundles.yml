@@ -85,24 +85,21 @@ hermes_agent_nix_hermes_flake: >-
   git+https://github.com/dryvist/nix-hermes?ref=nix-hermes-v0.29.1&rev=f7f78f85af09cbb554e4e6702ae11ed818684448
 hermes_agent_bundle_flake_ref: >-
   {{ hermes_agent_nix_hermes_flake }}#{{ hermes_agent_capabilities.bundle_output | default('hermes-bundle', true) }}
-# --- Pinned prompt catalog (jpe-ai-agents/ai-llm-prompts) --------------------------
+# --- Prompt catalog at the floating v1 tag -----------------------------------
 # Supplies every prompt body the reconciles resolve by filename, including the
 # 8 hermes-digest-*.md files referenced by hermes_agent_direct_cron_jobs. A
-# prompt edit lands in the catalog first; this pin then moves to that merge
-# commit, so the converge is the only thing that changes what a job says.
+# prompt edit is available through v1 after its main commit is green.
 # Carries hermes-service-pulse.md, hermes-splunk-health.md,
 # hermes-vikunja-backlog-review.md and hermes-session-followups.md.
-# renovate: datasource=github-releases depName=jpe-ai-agents/ai-llm-prompts currentValue=v1.166.0
 hermes_agent_prompts_flake_ref: >-
-  github:jpe-ai-agents/ai-llm-prompts/0ff9fca2e06c63db1915ce8b1c3f9b02fc651a6d#auto-ai-agent
-# --- Pinned profile souls (jpe-ai-agents/ai-llm-prompts, agents/hermes) ------------
+  github:jpe-ai-agents/ai-llm-prompts/v1#auto-ai-agent
+# --- Profile souls from the floating v1 tag ----------------------------------
 # A profile whose soul_standalone_file ends in .soul.md takes its SOUL.md from
-# this commit. The manifest lists each soul's sha256 and its own sha256 is
-# pinned here, so the commit and this hash always move together.
-hermes_agent_profile_soul_commit: 0ff9fca2e06c63db1915ce8b1c3f9b02fc651a6d
-hermes_agent_profile_soul_manifest_sha256: a1180e385fe0532386b5cb1f0434941d086efdebbea75cede7af22c50f151f89
+# the v1 catalog. The manifest supplies each file's sha256, and the role checks
+# every fetched file against the manifest from the same ref.
+hermes_agent_profile_soul_ref: v1
 hermes_agent_profile_soul_base: >-
-  https://raw.githubusercontent.com/jpe-ai-agents/ai-llm-prompts/{{ hermes_agent_profile_soul_commit }}
+  https://raw.githubusercontent.com/jpe-ai-agents/ai-llm-prompts/{{ hermes_agent_profile_soul_ref }}
 hermes_agent_soul_composition: >-
   {{ hermes_agent_soul_text
      if hermes_agent_soul_text.startswith(hermes_agent_soul_base.rstrip('\n')) else

@@ -11,4 +11,4 @@ export RUN_ANSIBLE_RECAP_CHECK="${RUN_ANSIBLE_RECAP_CHECK:-1}"
 export RUN_ANSIBLE_LOG_DIR="${RUN_ANSIBLE_LOG_DIR:-$REPO_ROOT/.ansible-run-logs}"
 export RUN_ANSIBLE_RETIRING_IDENTITIES="${RUN_ANSIBLE_RETIRING_IDENTITIES:-ansible}"
 
-exec nix run "github:jpe-ansible/homelab-contracts/main#run-ansible" -- "$@"
+exec nix run "github:jpe-ansible/homelab-contracts/v5#run-ansible" -- "$@"
