@@ -94,3 +94,60 @@
             trust_tier: trusted
             owns: []
         _public: "{{ _llm_router_agent_keys | selectattr('alias', 'equalto', 'donna') | first }}"
+
+    - name: Load Hermes defaults to check direct cron models against Donna key
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../../inventory/group_vars/all/00-core.yml"
+
+    - name: Load Hermes role defaults for direct cron job definitions
+      ansible.builtin.include_vars:
+        dir: "{{ playbook_dir }}/../../roles/hermes_agent/defaults/main"
+
+    - name: Enable Donna gateway key for direct cron model checks
+      ansible.builtin.set_fact:
+        bao_apps_secrets: >-
+          {{ bao_apps_secrets | combine({'donna_llm_router_key': 'fixture-donna'}) }}
+      no_log: true
+
+    - name: Require every Donna direct cron model in rendered Donna key models
+      vars:
+        _donna_cron_models: >-
+          {%- set _models = [] -%}
+          {%- for _job in hermes_agent_direct_cron_jobs
+                if not (_job.no_agent | default(false) | bool)
+                   and 'donna' in (_job.identities | default([])) -%}
+          {%- set _m = _job.model | default(hermes_agent_cron_model) -%}
+          {%- if _m | length > 0 -%}
+          {%- set _ = _models.append(_m) -%}
+          {%- endif -%}
+          {%- endfor -%}
+          {{ _models | unique | list }}
+        _donna_keys_on: >-
+          {{ _llm_router_virtual_keys_source | selectattr('alias', 'equalto', 'donna') | list }}
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _donna_keys_on | length == 2
+          - _donna_cron_models | length > 0
+          - "'large' in _donna_cron_models"
+          - _donna_cron_models | difference((_donna_keys_on | first).models) | length == 0
+          - _donna_cron_models | difference((_donna_keys_on | last).models) | length == 0
+
+    - name: Disable large role to verify Donna key gating
+      ansible.builtin.set_fact:
+        _llm_router_roles_off: [large]
+
+    - name: Omit large from Donna key models when the large role is off
+      vars:
+        _donna_keys_off: >-
+          {{ _llm_router_virtual_keys_source | selectattr('alias', 'equalto', 'donna') | list }}
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _donna_keys_off | length == 2
+          - "'large' not in (_donna_keys_off | first).models"
+          - "'large' not in (_donna_keys_off | last).models"
+        fail_msg: >-
+          roles_off={{ _llm_router_roles_off }};
+          target={{ (_donna_keys_off | first).models }};
+          roster={{ (_donna_keys_off | last).models }}
