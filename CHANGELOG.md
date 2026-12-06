@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.118.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.117.0...v2.118.0) (2026-12-06)
+
+
+### Features
+
+* **hermes_agent:** archive inherited Pepper profile homes on request ([#3293](https://github.com/dryvist/ansible-proxmox-ai/issues/3293)) ([5efbcae](https://github.com/dryvist/ansible-proxmox-ai/commit/5efbcae5018a8b9f77bdc095cdce3a2ccf8b8359))
+* **hermes_agent:** derive Langfuse project keys from the agent roster ([#3285](https://github.com/dryvist/ansible-proxmox-ai/issues/3285)) ([2d1a0a2](https://github.com/dryvist/ansible-proxmox-ai/commit/2d1a0a22c4a9e0dd5951df5ec0fff4a831b45458))
+
 ## [2.117.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.116.0...v2.117.0) (2026-12-06)
 
 

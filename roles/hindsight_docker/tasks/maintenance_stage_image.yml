@@ -1,0 +1,20 @@
+---
+# Runs while every replica still serves, so a failed pull stops the play before any service stops.
+- name: Remove unused images so the approved target fits
+  ansible.builtin.command:
+    argv: [docker, image, prune, --all, --force]
+  register: hindsight_docker_image_prune
+  changed_when: "'Total reclaimed space: 0B' not in hindsight_docker_image_prune.stdout"
+
+- name: Check whether the approved Hindsight image is present
+  ansible.builtin.command:
+    argv: [docker, image, inspect, --format, "{{ '{{' }}.Id{{ '}}' }}", "{{ hindsight_docker_image }}"]
+  register: hindsight_docker_image_inspect
+  failed_when: false
+  changed_when: false
+
+- name: Pull the approved Hindsight image when absent
+  ansible.builtin.command:
+    argv: [docker, pull, "{{ hindsight_docker_image }}"]
+  when: hindsight_docker_image_inspect.rc != 0
+  changed_when: true

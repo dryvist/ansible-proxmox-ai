@@ -23,7 +23,7 @@ def test_agent_platform_conformance_is_required_by_merge_gate() -> None:
     conformance = jobs["conformance"]
     assert conformance["uses"] == (
         "dryvist/.github/.github/workflows/agent-platform-conformance.yml"
-        "@198f25d695819a48e73f5a7723b47c5bd4839a7c"
+        "@v1"
     )
     assert conformance["permissions"] == {"contents": "read"}
     assert "if" not in conformance

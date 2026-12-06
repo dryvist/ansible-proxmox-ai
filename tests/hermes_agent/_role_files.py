@@ -52,6 +52,11 @@ def role_defaults(role_root: Path) -> dict:
         # Content contracts inspect the same literal bodies as before the move.
         # Real Ansible template expansion is checked by test_prompt_catalog_render.
         merged.update(prompt_bodies(merged))
+    return resolve_list_concat(merged)
+
+
+def resolve_list_concat(merged: dict) -> dict:
+    """Resolve each whole-value `{{ a + b + c }}` whose parts are all lists."""
     for key, value in list(merged.items()):
         if not isinstance(value, str):
             continue
