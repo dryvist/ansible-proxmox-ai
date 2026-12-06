@@ -18,7 +18,11 @@ ROSTER = yaml.safe_load((DIRECTORY / "11-roster-domains.yml").read_text(encoding
 IDENTITIES = yaml.safe_load((DIRECTORY / "10-domains-identities.yml").read_text(encoding="utf-8"))
 FLEET = yaml.safe_load((DIRECTORY / "10-domains.yml").read_text(encoding="utf-8"))
 SEED = yaml.safe_load((DIRECTORY / "00-seed-vars.yml").read_text(encoding="utf-8"))
-AGENTS = {"hermes-x": {"container": "hermes-x", "owns": []}, "mcp-owner": {"owns": ["github"]}}
+AGENTS = {
+    "hermes-x": {"container": "hermes-x", "owns": []},
+    "mcp-owner": {"owns": ["github"]},
+    "pepper": {"owns": []},
+}
 HERMES = "hermes_agent_group"
 NOT_READ_BY_CRONS = [
     "apps", "ai-public", "ai-runner", "clickhouse", "clickhouse-wall", "llm-router-agent-keys",
@@ -31,6 +35,7 @@ NOT_READ_BY_CRONS = [
 def _env():
     env = NativeEnvironment(undefined=StrictUndefined)
     env.filters.update(difference=lambda a, b: [x for x in a if x not in set(b)], bool=bool)
+    env.filters["intersect"] = lambda a, b: [x for x in a if x in set(b)]
     return env
 
 
@@ -38,8 +43,23 @@ def _render(name, context):
     return _env().from_string(ROSTER[name]).render(context)
 
 
-def _domains(play, run_tags, skip_tags=(), pepper_selected=False):
-    """Play is a list of (host, hermes identity or None, group). Returns the domain names."""
+def _agent_extra_paths():
+    template = ROSTER["openbao_secrets_agent_extra_paths"]["pepper"]
+    return {
+        "pepper": _env().from_string(template).render(
+            openbao_secrets_youtrack_url_path=ROSTER["openbao_secrets_youtrack_url_path"],
+            openbao_secrets_kv_mount=SEED["openbao_secrets_kv_mount"],
+        )
+    }
+
+
+AGENT_EXTRA_PATHS = _agent_extra_paths()
+
+
+def _rendered_domains(play, run_tags, skip_tags=(), agents=None, extra_paths=None):
+    """Play is a list of (host, Hermes identity or None, group)."""
+    agents = AGENTS if agents is None else agents
+    extra_paths = AGENT_EXTRA_PATHS if extra_paths is None else extra_paths
     hostvars = {host: ({"hermes_agent_identity": identity} if identity else {})
                 for host, identity, _ in play}
     groups = {}
@@ -50,20 +70,28 @@ def _domains(play, run_tags, skip_tags=(), pepper_selected=False):
                                          + IDENTITIES["_openbao_secrets_static_domains_identities"]),
         openbao_app_agent_tier_reader_domains=IDENTITIES["openbao_app_agent_tier_reader_domains"],
         openbao_agent_tier_mount=SEED["openbao_agent_tier_mount"],
-        openbao_secrets_pepper_paths=[],
-        hermes_agent_pepper_runtime_selected=pepper_selected,
-        ai_agents=AGENTS, ai_agent_owner={"github": "mcp-owner"},
+        openbao_secrets_agent_extra_paths=extra_paths,
+        ai_agents=agents,
+        ai_agent_owner={slug: name for name, agent in agents.items()
+                        for slug in agent.get("owns", [])},
         ai_agent_gateway_key_fields={
-            name: f"{name.replace('-', '_')}_agentgateway_key" for name in AGENTS
+            name: f"{name.replace('-', '_')}_agentgateway_key" for name in agents
         },
         ansible_play_hosts_all=[host for host, _, _ in play], hostvars=hostvars, groups=groups,
         ansible_run_tags=list(run_tags), ansible_skip_tags=list(skip_tags),
+    )
+    context["openbao_secrets_agent_runtime_selected"] = _render(
+        "openbao_secrets_agent_runtime_selected", context
     )
     context["openbao_secrets_hermes_tag_domains"] = ROSTER["openbao_secrets_hermes_tag_domains"]
     context["openbao_secrets_hermes_scoped_domains"] = _render(
         "openbao_secrets_hermes_scoped_domains", context
     )
-    return [domain["name"] for domain in _render("openbao_secrets_domains", context)]
+    return _render("openbao_secrets_domains", context)
+
+
+def _domains(play, run_tags, skip_tags=()):
+    return [domain["name"] for domain in _rendered_domains(play, run_tags, skip_tags)]
 
 
 def _hermes(identity):
@@ -87,8 +115,54 @@ def test_crons_only_run_keeps_each_host_identity_domain_and_local_llm(play, kept
     assert not set(NOT_READ_BY_CRONS) & set(domains)
 
 
-def test_crons_only_run_keeps_the_pepper_domain_only_when_its_runtime_is_selected():
-    assert set(_domains([_hermes("pepper")], CRONS, pepper_selected=True)) == {"pepper", "local-llm"}
+def test_crons_only_run_keeps_the_extra_path_domain_only_when_its_runtime_is_selected():
+    play = [_hermes("pepper")]
+    domains = _domains(play, CRONS)
+    pepper = next(domain for domain in _rendered_domains(play, CRONS) if domain["name"] == "pepper")
+
+    assert set(domains) == {"pepper", "local-llm"}
+    assert pepper["paths"] == AGENT_EXTRA_PATHS["pepper"]
+    assert "pepper" not in _domains(play, ["tags_required"])
+
+
+def test_extra_paths_extend_any_roster_identity_domain_and_leave_other_paths_standard():
+    agents = {
+        "fixture-extra": {"owns": []},
+        "fixture-standard": {"container": "fixture-standard", "owns": ["github"]},
+    }
+    extra_paths = {"fixture-extra": [{"path": "apps/fixture-extra-data"}]}
+    domains = _rendered_domains(
+        [_hermes("fixture-extra")], ["all"], agents=agents, extra_paths=extra_paths
+    )
+    by_name = {domain["name"]: domain for domain in domains}
+
+    assert by_name["fixture-extra"] == {
+        "name": "fixture-extra",
+        "paths": ["apps/fixture-extra", {"path": "apps/fixture-extra-data"}],
+        "required": True,
+    }
+    assert by_name["fixture-standard"] == {
+        "name": "fixture-standard",
+        "paths": [
+            {"path": "ai/fixture-standard", "optional": True},
+            "apps/fixture-standard",
+            {"path": "apps/fixture-standard-gw", "optional": True},
+            "ai/mcp/github",
+        ],
+        "required": True,
+    }
+    assert "apps/fixture-extra" not in by_name["llm-router-agent-keys"]["paths"]
+    without_runtime = _rendered_domains(
+        [_hermes("fixture-extra")], ["tags_required"], agents=agents, extra_paths=extra_paths
+    )
+    assert "fixture-extra" not in {domain["name"] for domain in without_runtime}
+
+    groups = _render("openbao_secrets_domain_groups", {
+        "ai_agents": agents,
+        "openbao_secrets_agent_extra_paths": extra_paths,
+    })
+    assert groups["fixture-extra"] == ["hermes_agent_group"]
+    assert groups["fixture-standard"] == ["llm_router_group", "hermes_agent_group"]
 
 
 def test_profiles_env_run_keeps_apps_local_llm_and_each_host_identity_domain():

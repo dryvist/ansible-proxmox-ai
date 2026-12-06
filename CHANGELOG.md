@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.118.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.117.0...v2.118.0) (2026-12-06)
+
+
+### Features
+
+* **hermes_agent:** archive inherited Pepper profile homes on request ([#3293](https://github.com/dryvist/ansible-proxmox-ai/issues/3293)) ([5efbcae](https://github.com/dryvist/ansible-proxmox-ai/commit/5efbcae5018a8b9f77bdc095cdce3a2ccf8b8359))
+* **hermes_agent:** derive Langfuse project keys from the agent roster ([#3285](https://github.com/dryvist/ansible-proxmox-ai/issues/3285)) ([2d1a0a2](https://github.com/dryvist/ansible-proxmox-ai/commit/2d1a0a22c4a9e0dd5951df5ec0fff4a831b45458))
+
+## [2.117.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.116.0...v2.117.0) (2026-12-06)
+
+
+### Features
+
+* **hermes_agent:** read each identity's generated job API key ([#3276](https://github.com/dryvist/ansible-proxmox-ai/issues/3276)) ([6d60d53](https://github.com/dryvist/ansible-proxmox-ai/commit/6d60d5318497cb072350b28ef0d54dc088871ba6))
+
+
+### Bug Fixes
+
+* **deps:** install the shared contracts collection from main ([#3205](https://github.com/dryvist/ansible-proxmox-ai/issues/3205)) ([b7de25b](https://github.com/dryvist/ansible-proxmox-ai/commit/b7de25bf2edd1e032b6b547c4adcfe8d7114b16f))
+
 ## [2.116.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.115.0...v2.116.0) (2026-12-06)
 
 

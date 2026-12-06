@@ -51,12 +51,12 @@ def test_pepper_secret_domain_is_selected_only_for_its_runtime(identities, run_t
     env = NativeEnvironment(undefined=StrictUndefined)
     env.filters.update(intersect=lambda a, b: list(set(a) & set(b)),
                        difference=lambda a, b: list(set(a) - set(b)), bool=bool)
-    context['openbao_secrets_pepper_paths'] = env.from_string(
-        roster['openbao_secrets_pepper_paths']).render(context)
-    context['hermes_agent_pepper_play_tags'] = roster['hermes_agent_pepper_play_tags']
-    context['hermes_agent_pepper_runtime_selected'] = env.from_string(
-        roster['hermes_agent_pepper_runtime_selected']).render(context)
-    assert context['hermes_agent_pepper_runtime_selected'] is selected
+    context['openbao_secrets_agent_extra_paths'] = {
+        'pepper': env.from_string(
+            roster['openbao_secrets_agent_extra_paths']['pepper']).render(context)}
+    context['openbao_secrets_agent_runtime_selected'] = env.from_string(
+        roster['openbao_secrets_agent_runtime_selected']).render(context)
+    assert context['openbao_secrets_agent_runtime_selected'] is selected
     domains = env.from_string(roster['openbao_secrets_domains']).render(context)
     pepper = [d for d in domains if d['name'] == 'pepper']
     expected_paths = [
