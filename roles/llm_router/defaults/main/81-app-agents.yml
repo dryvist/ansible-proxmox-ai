@@ -46,6 +46,20 @@ llm_router_app_agent_apps:
     # remove this key once the stored field is a bare base address.
     url_base_suffix: /api/v1
     url_path: /api/v2/mcp
+  # LiteLLM starts the upstream stdio server through npx, as it does the other
+  # Slack server. The app schema's url env slot carries the optional channel
+  # allowlist; allowed_tools still removes add-message from the read tier.
+  slack-native:
+    transport: stdio
+    command: /usr/bin/npx
+    args:
+      - --yes
+      - slack-mcp-server@1.3.0
+      - --transport
+      - stdio
+    url: "{{ llm_router_slack_clerk_post_channels }}"
+    url_env: SLACK_MCP_ADD_MESSAGE_TOOL
+    token_env: SLACK_MCP_XOXB_TOKEN
   zammad:
     command: "{{ llm_router_mcp_zammad_command }}"
     args: "{{ llm_router_mcp_zammad_args }}"
@@ -71,6 +85,12 @@ llm_router_app_agent_apps:
 
 # renovate: datasource=pypi depName=semaphore-mcp
 llm_router_app_agent_semaphore_mcp_version: "1.0.6"
+
+# Comma-separated Slack channel IDs for the upstream add-message tool. The
+# caller supplies this at converge from the secret store; keep the default empty.
+llm_router_slack_clerk_post_channels: >-
+  {{ (bao_local_llm_secrets | default({}, true)).get('SLACK_MCP_ADD_MESSAGE_TOOL', '')
+     | default('', true) | string | trim }}
 
 llm_router_app_agent_tiers:
   - id: vikunja-read
@@ -189,6 +209,25 @@ llm_router_vikunja_clerk_app_tiers: >-
   {%- endfor -%}
   {{ ns.rows }}
 
+# The locked Slack profiles share one read and one write token. Their server IDs
+# are the tier IDs with hyphens replaced by underscores.
+llm_router_slack_clerk_app_tiers:
+  - id: slack-clerk-read
+    app: slack-native
+    tier: read
+    token_field: SLACK_CLERK_BOT_TOKEN
+    allowed_tools:
+      - conversations_history
+      - conversations_replies
+  - id: slack-clerk-post
+    app: slack-native
+    tier: write
+    token_field: SLACK_CLERK_BOT_TOKEN
+    allowed_tools:
+      - conversations_history
+      - conversations_replies
+      - conversations_add_message
+
 # Tiers whose keys may only go to roster entries with trust_tier trusted.
 llm_router_app_agent_trusted_tiers: [write, admin]
 
@@ -215,7 +254,10 @@ _llm_router_app_agent_matrix: >-
         | map(attribute='mcp') | flatten | list -%}
   {%- set _tiers = llm_router_app_agent_tiers
         + (llm_router_vikunja_clerk_app_tiers
-           if llm_router_hermes_vikunja_clerk_variants_enabled | bool else []) -%}
+           if llm_router_hermes_vikunja_clerk_variants_enabled | bool else [])
+        + (llm_router_slack_clerk_app_tiers
+           if (llm_router_hermes_slack_clerk_key_enabled | bool
+               or llm_router_hermes_slack_clerk_variants_enabled | bool) else []) -%}
   {%- for tier in _tiers -%}
   {%- set app = llm_router_app_agent_apps[tier.app] -%}
   {%- set _entry = (ai_agents | default({})).get(tier.id) -%}

@@ -84,7 +84,7 @@ def test_evaluation_key_reaches_only_acceptance_variants() -> None:
 
 
 def test_key_scopes_consume_the_policy_and_template_honours_the_gate() -> None:
-    scopes = (REPO_ROOT / "roles/llm_router/defaults/main/59-key-scopes.yml").read_text(encoding="utf-8")
+    scopes = (REPO_ROOT / "roles/llm_router/defaults/main/59c-declared-virtual-keys.yml").read_text(encoding="utf-8")
     assert "llm_router_vikunja_clerk_key_policy" in scopes
     assert "excluded_key_aliases" in scopes
     template = (REPO_ROOT / "roles/llm_router/templates/model-list-hermes-agents.yaml.j2").read_text(encoding="utf-8")
