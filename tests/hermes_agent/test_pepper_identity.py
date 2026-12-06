@@ -9,6 +9,7 @@ from jinja2.nativetypes import NativeEnvironment
 from _pepper_identity_shared import ROOT, ROLE, resolve
 from _role_files import role_defaults, resolve_isolated
 from test_context_limits import _render
+from test_profile_contract import _jinja_env
 
 def test_pepper_bundle_is_release_and_commit_pinned():
     import re
@@ -53,6 +54,8 @@ def test_youtrack_rendering_uses_isolated_posture_and_environment_substitution()
                    hermes_agent_youtrack_mcp_url='fixture-url', hermes_agent_youtrack_mcp_token='fixture-token',
                    hermes_agent_youtrack_mcp_tools=['get_issue', 'add_issue_comment'],
                    hermes_agent_mcp_tool_timeout_seconds=180)
+    # The slice starts below the template's import line; supply the module that import creates.
+    context['mcp'] = _jinja_env().get_template('config-mcp-common.yaml.j2').make_module(context)
     for identity, isolated in [('tracker-x', True), ('pepper', False), ('hermes', False), ('donna', False)]:
         rendered = env.from_string(src).render(resolve_isolated({
             **context,
