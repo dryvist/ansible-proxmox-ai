@@ -100,9 +100,11 @@
     - name: Read the gateway startup timeline
       ansible.builtin.shell: |
         set -o pipefail
+        pattern='Starting Hermes Gateway|Gateway running|api_server|API server'
+        pattern="$pattern|connect|MCP tool discovery|plugin|DEGRADED|Refusing"
         journalctl -u hermes-gateway --no-pager -o short-iso \
           --since "$(systemctl show -p ActiveEnterTimestamp --value hermes-gateway)" \
-          | { grep -E -i -m 120 'Starting Hermes Gateway|Gateway running|api_server|API server|connect|MCP tool discovery|plugin|DEGRADED|Refusing' || true; } \
+          | { grep -E -i -m 120 "$pattern" || true; } \
           | cut -c1-240
       args:
         executable: /bin/bash
