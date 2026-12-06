@@ -1,0 +1,732 @@
+diff --git a/tests/hermes_agent/_pinned_sources_schema.py b/tests/hermes_agent/_pinned_sources_schema.py
+deleted file mode 100644
+index 51d96df8..00000000
+--- a/tests/hermes_agent/_pinned_sources_schema.py
++++ /dev/null
+@@ -1,182 +0,0 @@
+-"""Verbatim upstream Hermes tool-schema snippets: MCP normalization half.
+-
+-Companion to _pinned_sources_schema_tools.py / _pinned_sources_schema_node.py
+-(the schema-sanitizer walk), split over the repo's per-file token budget.
+-Fetched from github.com/NousResearch/hermes-agent at the pinned tag v0.23.5,
+-never hand-typed: every constant is upstream source EXACTLY as shipped, so a
+-version bump only ever edits these strings. Re-verify with
+-scripts/verify-pinned-patches.py when hermes_agent_version moves.
+-
+-The sanitizer fragment is the sanitize path only (imports/helpers, the
+-tool-level walk and the node walk); the dispatch-time $ref resolution and the
+-reactive recovery strips are not on the free-form object patch's path.
+-"""
+-
+-from __future__ import annotations
+-
+-
+-# tools/schema_sanitizer.py lines 8-59: module imports, logger, property-key
+-# and union constants, and the helpers the sanitize path closes over.
+-PINNED_SCHEMA_SANITIZER_HELPERS_SOURCE = r'''\
+-from __future__ import annotations
+-
+-import copy
+-import logging
+-import re
+-from typing import Any, Callable
+-from urllib.parse import unquote
+-
+-logger = logging.getLogger(__name__)
+-
+-# Anthropic (and Bedrock/Vertex/Azure fronting it) reject property keys not matching this; one bad
+-# key anywhere in the tools array 400s the request (Cloudflare's MCP ships 61).
+-_PROP_KEY_RE = re.compile(r"^[a-zA-Z0-9_.-]{1,64}$")
+-_PROP_KEY_BAD_CHARS = re.compile(r"[^a-zA-Z0-9_.-]")
+-_UNION_KEYS = ("anyOf", "oneOf")
+-_UNION_META_KEYS = ("title", "description", "default", "examples")  # copied onto replacements
+-
+-
+-def _empty_object() -> dict:
+-    return {"type": "object", "properties": {}, "required": []}
+-
+-
+-def _rewrite(schema: Any, fn: Callable[[dict], Any]) -> Any:
+-    """Bottom-up map over a schema tree: lists/dicts recurse, then *fn* sees each dict."""
+-    if isinstance(schema, list):
+-        return [_rewrite(item, fn) for item in schema]
+-    if not isinstance(schema, dict):
+-        return schema
+-    return fn({k: _rewrite(v, fn) for k, v in schema.items()})
+-
+-
+-def sanitize_property_key(key: str) -> str:
+-    """Deterministically map an arbitrary property key to a conforming one."""
+-    return _PROP_KEY_BAD_CHARS.sub("_", key)[:64] or "param"
+-
+-
+-def _rename_property_keys(props: dict, path: str) -> dict[str, str]:
+-    """{original_key: conforming_key} for one properties dict (identity entries omitted).
+-    Deterministic (insertion order, numeric suffixes on collision) so the model-visible schema
+-    and the dispatch-time reverse map from the registry's original schema agree."""
+-    renames: dict[str, str] = {}
+-    taken = {k for k in props if _PROP_KEY_RE.match(k)}
+-    for key in (k for k in props if not _PROP_KEY_RE.match(k)):
+-        base = sanitize_property_key(key)
+-        candidate, i = base, 2
+-        while candidate in taken:
+-            candidate, i = base[: 64 - len(f"_{i}")] + f"_{i}", i + 1
+-        taken.add(candidate)
+-        renames[key] = candidate
+-        logger.debug("schema_sanitizer[%s]: renamed property key %r -> %r "
+-                     "(provider key-pattern compat)", path, key, candidate)
+-    return renames
+-'''
+-
+-
+-# tools/mcp_tool_schema.py lines 48-148: the MCP normalization stage —
+-# _rewrite_local_refs, _repair_object_shape and _normalize_mcp_input_schema.
+-# The module's other imports (ansi_strip, mcp_tool_common) serve functions
+-# outside this fragment and are not needed to run it.
+-PINNED_MCP_TOOL_SCHEMA_SOURCE = r'''\
+-_EMPTY_OBJECT_SCHEMA = {"type": "object", "properties": {}}
+-
+-
+-def _rewrite_local_refs(node):
+-    """Promote legacy ``definitions`` to ``$defs`` (Moonshot rejects the draft-07 form) — ONLY
+-    where it is a JSON Schema meta-keyword, never as a property NAME inside
+-    ``properties``/``patternProperties``: a parameter legitimately named ``definitions``
+-    rewritten to ``$defs`` would 400 the whole tool array (Anthropic/OpenAI forbid ``$`` in
+-    property names)."""
+-    if isinstance(node, list):
+-        return [_rewrite_local_refs(item) for item in node]
+-    if not isinstance(node, dict):
+-        return node
+-    normalized = {}
+-    for key, value in node.items():
+-        if key in ("properties", "patternProperties") and isinstance(value, dict):
+-            normalized[key] = {name: _rewrite_local_refs(schema) for name, schema in value.items()}
+-        else:
+-            normalized["$defs" if key == "definitions" else key] = _rewrite_local_refs(value)
+-    ref = normalized.get("$ref")
+-    if isinstance(ref, str) and ref.startswith("#/definitions/"):
+-        normalized["$ref"] = "#/$defs/" + ref[len("#/definitions/"):]
+-    return normalized
+-
+-
+-# Mapping-valued JSON Schema keywords: the value maps entry NAMES to schemas and is never a
+-# schema node itself. Repair must recurse into the map's values only (#110530).
+-_SCHEMA_MAP_KEYS = ("properties", "patternProperties", "$defs", "definitions", "dependentSchemas")
+-
+-
+-def _repair_object_shape(node, *, _object_root=False):
+-    """Recursively fill a missing object ``type``, ensure ``properties`` (so ``required``
+-    can't dangle) and prune ``required`` to names present in ``properties`` (Gemini 400s
+-    otherwise).
+-
+-    A dict carrying ``required`` but declaring no ``properties`` and no ``type`` is NOT an
+-    object declaration — it is a *constraint fragment*, the JSON Schema idiom for "at least
+-    one of these keys must be present" (``allOf``/``oneOf``/``anyOf``/``if`` branches).
+-    Synthesising ``properties: {}`` for it prunes every name out of ``required``, so sibling
+-    branches collapse into identical always-true schemas; the enclosing ``oneOf`` then has
+-    two matches and can never be satisfied, making the tool permanently un-dispatchable while
+-    the server-side tool itself is fine. Only the parameters-schema ROOT still gets the
+-    dangling-``required`` repair (``_object_root``), because that is the single node handed
+-    to providers as the function's argument object.
+-    """
+-    if isinstance(node, list):
+-        return [_repair_object_shape(item) for item in node]
+-    if not isinstance(node, dict):
+-        return node
+-    repaired = {}
+-    for key, value in node.items():
+-        if key in _SCHEMA_MAP_KEYS and isinstance(value, dict):
+-            # A schema map (entry name -> schema), never a schema node itself: recursing over
+-            # the whole map would inject a bogus ``"type": "object"`` *entry* when one of its
+-            # keys is literally named ``properties``/``required`` (#110530).
+-            repaired[key] = {name: _repair_object_shape(schema) for name, schema in value.items()}
+-        else:
+-            repaired[key] = _repair_object_shape(value)
+-    # Constraint fragments are returned untouched: repairing them is what destroys them.
+-    if _object_root or "properties" in repaired or "type" in node:
+-        if not repaired.get("type") and ("properties" in repaired or "required" in repaired):
+-            repaired["type"] = "object"
+-        if repaired.get("type") == "object":
+-            if not isinstance(repaired.get("properties"), dict):
+-                repaired["properties"] = {}
+-            # Always a list: a missing/non-list ``required`` reads as ``null`` on strict
+-            # OpenAI-compatible backends (#56123); ``[]`` is valid everywhere (Gemini included).
+-            required = repaired.get("required")
+-            props = repaired.get("properties") or {}
+-            repaired["required"] = ([r for r in required if isinstance(r, str) and r in props]
+-                                    if isinstance(required, list) else [])
+-    return repaired
+-
+-
+-# Lazy (schema-cache registered) servers are available: the first real call spawns/connects them (#56832).
+-def _normalize_mcp_input_schema(schema: dict | None) -> dict:
+-    """Normalize MCP input schemas so one form is valid on OpenAI, Anthropic, Gemini and
+-    Moonshot. Order matters: ``definitions`` -> ``$defs``; nullable ``anyOf`` unions collapsed
+-    to the non-null branch (Anthropic rejects nullable branches; optionality lives in the
+-    parent's ``required``; the ``nullable: true`` hint is kept so runtime coercion can map a
+-    model-emitted ``"null"`` string to ``None``); same-typed const unions -> enum (AFTER the
+-    nullable strip); then object-shape repair.
+-
+-    * Missing or ``null`` ``type`` on an object-shaped node is coerced to ``"object"`` (some servers omit
+-    it). See PR #4897. * When an ``object`` node lacks ``properties``, an empty ``properties`` dict is added
+-    so ``required`` entries don't dangle. * ``required`` arrays are pruned to only names that exist in
+-    ``properties``; otherwise Google AI Studio / Gemini 400s with ``property is not defined``. See PR #4651.
+-    * MCP/Pydantic optional fields commonly arrive as ``anyOf: [{...}, {"type": "null"}], default: null``.
+-    """
+-    if not schema:
+-        return dict(_EMPTY_OBJECT_SCHEMA)
+-    from tools.schema_sanitizer import collapse_const_unions, strip_nullable_unions
+-    normalized = _rewrite_local_refs(schema)
+-    normalized = strip_nullable_unions(normalized, keep_nullable_hint=True)
+-    normalized = collapse_const_unions(normalized)
+-    normalized = _repair_object_shape(normalized, _object_root=True)
+-    if not isinstance(normalized, dict):
+-        return dict(_EMPTY_OBJECT_SCHEMA)
+-    if normalized.get("type") == "object" and "properties" not in normalized:
+-        normalized = {**normalized, "properties": {}}
+-    return normalized
+-'''
+diff --git a/tests/hermes_agent/_pinned_sources_schema_node.py b/tests/hermes_agent/_pinned_sources_schema_node.py
+deleted file mode 100644
+index ca72763c..00000000
+--- a/tests/hermes_agent/_pinned_sources_schema_node.py
++++ /dev/null
+@@ -1,125 +0,0 @@
+-"""Verbatim upstream Hermes schema-sanitizer snippets: node walk.
+-
+-Split from _pinned_sources_schema.py over the repo's per-file token budget;
+-the tool-level walk lives in _pinned_sources_schema_tools.py. Verbatim
+-v0.23.5 tools/schema_sanitizer.py lines 270-379: the node constants,
+-_normalize_type_array and _sanitize_node — the walk the free-form object
+-patch marks free-form properties in. Refresh on a version bump, never
+-hand-edit.
+-"""
+-
+-from __future__ import annotations
+-
+-
+-PINNED_SCHEMA_NODE_WALK_SOURCE = r'''\
+-_BARE_TYPE_NAMES = frozenset({"object", "string", "number", "integer", "boolean", "array", "null"})
+-# Values that are NOT schemas (recursing would treat a required name like "path" as a bare schema).
+-_NON_SCHEMA_LIST_KEYS = frozenset({"required", "enum", "examples", "dependentRequired"})
+-_SCHEMA_MAP_KEYS = frozenset({"properties", "$defs", "definitions", "patternProperties", "dependentSchemas"})
+-_SCHEMA_CHILD_KEYS = frozenset({
+-    "items", "additionalItems", "additionalProperties", "unevaluatedItems", "unevaluatedProperties",
+-    "contains", "propertyNames", "not", "if", "then", "else", "anyOf", "oneOf", "allOf", "prefixItems",
+-})
+-
+-
+-def _normalize_type_array(value: list, out: dict) -> None:
+-    """Normalize a ``type: [...]`` array into *out* (llama.cpp and Gemini-via-OpenAI reject arrays).
+-    Per AI-SDK: one non-null type → ``type: X`` (+ ``nullable`` if ``null`` present); several →
+-    ``anyOf`` of single-type schemas so EVERY branch survives; none → ``null``/object fallback."""
+-    has_null = "null" in value
+-    non_null = [t for t in value if isinstance(t, str) and t != "null"]
+-    if not non_null:
+-        out["type"] = "null" if has_null else "object"
+-        return
+-    if len(non_null) == 1:
+-        out["type"] = non_null[0]
+-    else:
+-        out["anyOf"] = [{"type": t} for t in non_null]
+-    if has_null:
+-        out.setdefault("nullable", True)
+-
+-
+-normalize_type_array = _normalize_type_array
+-
+-
+-def _sanitize_node(node: Any, path: str) -> Any:
+-    """Recursively sanitize a JSON-Schema fragment: bare-string schemas → ``{"type": <value>}``
+-    (unknown strings → permissive object); object nodes gain ``properties: {}``; ``type`` arrays
+-    are normalized; property keys are renamed to the provider-safe pattern and ``required``
+-    follows, with entries missing from ``properties`` pruned.
+-
+-    - Normalizes ``type: [X, "null"]`` arrays to single ``type: X`` (keeping ``nullable: true`` as a hint),
+-    and multi-type arrays like ``["number", "string"]`` to an ``anyOf`` of single-type schemas so no branch
+-    is dropped (ported from anomalyco/opencode#31877). - Recurses into ``properties``, ``items``,
+-    ``additionalProperties``, ``anyOf``, ``oneOf``, ``allOf``, and ``$defs`` / ``definitions``.
+-    """
+-    if isinstance(node, str):
+-        if node in _BARE_TYPE_NAMES:
+-            logger.debug("schema_sanitizer[%s]: replacing bare-string schema %r with {'type': %r}",
+-                         path, node, node)
+-            return _empty_object() if node == "object" else {"type": node}
+-        logger.debug("schema_sanitizer[%s]: replacing non-schema string %r "
+-                     "with empty object schema", path, node)
+-        return _empty_object()
+-    if isinstance(node, list):
+-        return [_sanitize_node(item, f"{path}[{i}]") for i, item in enumerate(node)]
+-    if not isinstance(node, dict):
+-        return node
+-    # Renames computed up front so ``required`` remaps even when it precedes ``properties``.
+-    props_in = node.get("properties")
+-    prop_renames = (_rename_property_keys(props_in, f"{path}.properties")
+-                    if isinstance(props_in, dict) else {})
+-    out: dict = {}
+-    for key, value in node.items():
+-        # JSON Schema ``type`` arrays (e.g. ``["number", "string"]``, common in MCP tool schemas) are
+-        # rejected by several tool-call backends: * llama.cpp's grammar generator only accepts a singular
+-        # string type. * Gemini (including OpenAI-compatible gateways proxying to
+-        # Gemini) rejects the array form outright — plain @ai-sdk/google rewrites it, but the
+-        # OpenAI-compatible path forwards it verbatim and the backend 400s. Normalize per the SDK's
+-        # behavior: * single non-null type → ``type: X`` (+ ``nullable: true`` if the array also contained
+-        # "null"). No data lost. * multiple non-null types → ``anyOf`` of single-type schemas, so EVERY
+-        # branch survives instead of silently dropping all but the first. ``null`` is lifted into
+-        # ``nullable: true``. * all-null / empty → ``type: "null"`` (or object fallback). Ported from
+-        # anomalyco/opencode#31877.
+-        if key == "type" and isinstance(value, list):
+-            _normalize_type_array(value, out)
+-        elif key in _SCHEMA_MAP_KEYS and isinstance(value, dict):
+-            renames = prop_renames if key == "properties" else {}
+-            out[key] = {
+-                renames.get(k, k): _sanitize_node(v, f"{path}.{key}.{renames.get(k, k)}")
+-                for k, v in value.items()}
+-        elif key == "dependencies" and isinstance(value, dict):
+-            out[key] = {k: _sanitize_node(v, f"{path}.{key}.{k}") if isinstance(v, dict)
+-                        else copy.deepcopy(v) for k, v in value.items()}
+-        elif key in {"items", "additionalProperties"}:
+-            # Bool ``additionalProperties`` is valid; bool ``items`` is non-standard but preserved.
+-            out[key] = value if isinstance(value, bool) else _sanitize_node(value, f"{path}.{key}")
+-        elif key in _NON_SCHEMA_LIST_KEYS:
+-            if key == "required" and isinstance(value, bool):
+-                continue  # Legacy property flags are lifted by the parent below.
+-            if key == "required" and prop_renames and isinstance(value, list):
+-                out[key] = [prop_renames.get(r, r) if isinstance(r, str) else r for r in value]
+-            else:
+-                out[key] = copy.deepcopy(value) if isinstance(value, (list, dict)) else value
+-        elif key in _SCHEMA_CHILD_KEYS:
+-            out[key] = _sanitize_node(value, f"{path}.{key}")
+-        else:
+-            # Defaults, consts and extension metadata are literal data, not schemas.
+-            out[key] = copy.deepcopy(value)
+-    if isinstance(props_in, dict):
+-        lifted = [prop_renames.get(k, k) for k, v in props_in.items()
+-                  if isinstance(v, dict) and v.get("required") is True]
+-        if lifted:
+-            required = out.get("required", [])
+-            required = required if isinstance(required, list) else []
+-            out["required"] = required + [key for key in lifted if key not in required]
+-    if out.get("type") == "object":
+-        if not isinstance(out.get("properties"), dict):
+-            out["properties"] = {}
+-        # Always emit a list: ``required: []`` is valid everywhere, while a missing or
+-        # non-list key reads as ``null`` on strict OpenAI-compatible proxies (#56123).
+-        required = out.get("required")
+-        out["required"] = ([r for r in required if isinstance(r, str) and r in out["properties"]]
+-                           if isinstance(required, list) else [])
+-    return out
+-'''
+diff --git a/tests/hermes_agent/_pinned_sources_schema_tools.py b/tests/hermes_agent/_pinned_sources_schema_tools.py
+deleted file mode 100644
+index dc484d76..00000000
+--- a/tests/hermes_agent/_pinned_sources_schema_tools.py
++++ /dev/null
+@@ -1,149 +0,0 @@
+-"""Verbatim upstream Hermes schema-sanitizer snippets: tool-level walk.
+-
+-Split from _pinned_sources_schema.py over the repo's per-file token budget;
+-the node walk lives in _pinned_sources_schema_node.py. Verbatim v0.23.5
+-tools/schema_sanitizer.py lines 133-267: sanitize_tool_schemas through
+-collapse_const_unions, the functions the MCP normalization stage imports and
+-the per-tool sanitize path runs. Refresh on a version bump, never hand-edit.
+-"""
+-
+-from __future__ import annotations
+-
+-
+-PINNED_SCHEMA_TOOL_SANITIZE_SOURCE = r'''\
+-def sanitize_tool_schemas(tools: list[dict]) -> list[dict]:
+-    """Deep-copied ``tools`` (OpenAI format) with sanitized parameter schemas; safe to mutate."""
+-    return [_sanitize_single_tool(tool) for tool in tools] if tools else tools
+-
+-
+-def _sanitize_single_tool(tool: dict) -> dict:
+-    out = copy.deepcopy(tool)
+-    fn = out.get("function") if isinstance(out, dict) else None
+-    if not isinstance(fn, dict):
+-        return out
+-    params = fn.get("parameters")
+-    if not isinstance(params, dict):  # missing / non-dict → minimal valid shape
+-        fn["parameters"] = _empty_object()
+-        return out
+-    name = fn.get("name", "<tool>")
+-    top = _sanitize_node(params, path=name)
+-    top = top if isinstance(top, dict) else {}  # guarantee an object with properties on top
+-    top["type"] = "object"
+-    if not isinstance(top.get("properties"), dict):
+-        top["properties"] = {}
+-    if not isinstance(top.get("required"), list):
+-        top["required"] = []
+-    # The recursive pass only handles array-form ``type: [X, "null"]``; collapse anyOf unions
+-    # here, keeping ``nullable: true`` so ``tools.arg_coercion._schema_allows_null`` still coerces.
+-    top = strip_nullable_unions(top, keep_nullable_hint=True)
+-    top = _strip_top_level_combinators(top, path=name)
+-    fn["parameters"] = _strip_ref_siblings(top)
+-    return out
+-
+-
+-_REF_FORBIDDEN_SIBLINGS = frozenset({"default"})  # strict validators reject these beside ``$ref``
+-
+-
+-def _strip_ref_siblings(node: Any) -> Any:
+-    """Recursively drop forbidden siblings of ``$ref`` (Fireworks rejects ``default`` there)."""
+-    def strip(out: dict) -> dict:
+-        for key in _REF_FORBIDDEN_SIBLINGS if "$ref" in out else ():
+-            out.pop(key, None)
+-        return out
+-    return _rewrite(node, strip)
+-
+-
+-_TOP_LEVEL_FORBIDDEN_KEYS = ("allOf", "anyOf", "oneOf", "enum", "not")
+-
+-
+-def _strip_top_level_combinators(params: dict, *, path: str = "<tool>") -> dict:
+-    """Drop combinators from the TOP level only (Codex rejects them there). They are usually
+-    conditional-required hints, so validity is unchanged (handlers re-validate); nested ones
+-    stay."""
+-    if not isinstance(params, dict):
+-        return params
+-    out = dict(params)
+-    for key in [k for k in _TOP_LEVEL_FORBIDDEN_KEYS if k in out]:
+-        logger.debug("schema_sanitizer[%s]: stripped top-level %r combinator "
+-                     "from tool parameters (strict-backend compat)", path, key)
+-        del out[key]
+-    return out
+-
+-
+-def _is_null_branch(item: Any) -> bool:
+-    return isinstance(item, dict) and item.get("type") == "null"
+-
+-
+-def _carry_union_meta(outer: dict, replacement: dict, *, skip_default_on_ref: bool) -> None:
+-    """Copy outer-union metadata onto *replacement* where absent (``default`` is illegal beside
+-    ``$ref`` on strict backends, hence ``skip_default_on_ref``)."""
+-    for meta_key in _UNION_META_KEYS:
+-        if meta_key in outer and meta_key not in replacement and not (
+-                skip_default_on_ref and meta_key == "default" and "$ref" in replacement):
+-            replacement[meta_key] = outer[meta_key]
+-
+-
+-def strip_nullable_unions(schema: Any, *, keep_nullable_hint: bool = True) -> Any:
+-    """Collapse ``anyOf``/``oneOf`` nullable unions (MCP/Pydantic optional fields) to the single
+-    non-null branch: Anthropic rejects the null branch and optionality already lives in the parent's
+-    ``required``. Only when a null branch was dropped AND exactly one non-null branch survives.
+-    ``keep_nullable_hint`` sets ``nullable: true`` for runtime ``"null"`` → ``None`` coercion."""
+-    def collapse(stripped: dict) -> Any:
+-        for key in _UNION_KEYS:
+-            variants = stripped.get(key)
+-            if not isinstance(variants, list):
+-                continue
+-            non_null = [item for item in variants if not _is_null_branch(item)]
+-            if len(non_null) == 1 and len(non_null) != len(variants):
+-                replacement = dict(non_null[0]) if isinstance(non_null[0], dict) else {}
+-                if keep_nullable_hint:
+-                    replacement.setdefault("nullable", True)
+-                _carry_union_meta(stripped, replacement, skip_default_on_ref=True)
+-                return _rewrite(replacement, collapse)  # the survivor may itself be a union
+-        return stripped
+-    return _rewrite(schema, collapse)
+-
+-
+-_CONST_PRIMITIVE_TYPES: dict[type, str] = {
+-    bool: "boolean", int: "integer", float: "number", str: "string"}
+-
+-
+-def _const_branch_type(branch: Any) -> str | None:
+-    """Primitive JSON-Schema type of a pure ``const`` branch (declared ``type``, if any, must match;
+-    only ``title``/``description`` may accompany it), else None."""
+-    if not isinstance(branch, dict) or "const" not in branch \
+-            or set(branch) - {"const", "type", "title", "description"}:
+-        return None
+-    # ``type(value)`` lookup (not isinstance): bool is a subclass of int.
+-    json_type = _CONST_PRIMITIVE_TYPES.get(type(branch["const"]))
+-    return json_type if branch.get("type") in (None, json_type) else None
+-
+-
+-def collapse_const_unions(schema: Any) -> Any:
+-    """Collapse ``anyOf``/``oneOf`` unions of same-typed consts (Rust/TS MCP servers emit
+-    ``{"anyOf": [{"const": "red"}, {"const": "green"}]}``) to ``enum``; ported from block/goose
+-    ``tool_schema_normalize.rs`` (Apache-2.0). Only when EVERY non-null branch is a pure ``const``
+-    of one primitive type (``bool`` never merges with ``integer``); one ``{"type": "null"}`` branch
+-    is tolerated as ``nullable: true``. Branch order kept; outer metadata carried; input never
+-    mutated."""
+-    def collapse(out: dict) -> Any:
+-        for key in _UNION_KEYS:
+-            variants = out.get(key)
+-            if not isinstance(variants, list) or not variants:
+-                continue
+-            null_branches = [i for i in variants if _is_null_branch(i) and "const" not in i]
+-            const_branches = [item for item in variants if item not in null_branches]
+-            if len(null_branches) > 1 or not const_branches:
+-                continue
+-            branch_types = {_const_branch_type(item) for item in const_branches}
+-            if len(branch_types) != 1 or None in branch_types:
+-                continue
+-            replacement: dict = {
+-                "type": branch_types.pop(), "enum": [item["const"] for item in const_branches]}
+-            if null_branches:
+-                replacement["nullable"] = True
+-            _carry_union_meta(out, replacement, skip_default_on_ref=False)
+-            return replacement
+-        return out
+-    return _rewrite(schema, collapse)
+-'''
+diff --git a/tests/hermes_agent/test_freeform_object_patch.py b/tests/hermes_agent/test_freeform_object_patch.py
+deleted file mode 100644
+index 2dc9a812..00000000
+--- a/tests/hermes_agent/test_freeform_object_patch.py
++++ /dev/null
+@@ -1,200 +0,0 @@
+-"""Free-form object tool parameters stay fillable on schema-enforcing lanes.
+-
+-The pinned release adds an empty ``properties: {}`` to free-form object
+-parameters in both schema stages; a lane that enforces the schema reads that
+-map as "no fields" and sends ``{}`` on every call. This applies the role's
+-patches_freeform_object.yml to the verbatim v0.23.5 upstream fragments
+-(_pinned_sources_schema*.py) the way a converge does, then runs the patched
+-two-stage path — MCP normalization followed by sanitize_tool_schemas — so the
+-assertions exercise the real shipped code, not a restatement of it.
+-"""
+-
+-from __future__ import annotations
+-
+-import re
+-import sys
+-import types
+-from pathlib import Path
+-
+-import pytest
+-import yaml
+-from jinja2 import Environment
+-
+-from _pinned_sources_schema import (
+-    PINNED_MCP_TOOL_SCHEMA_SOURCE,
+-    PINNED_SCHEMA_SANITIZER_HELPERS_SOURCE,
+-)
+-from _pinned_sources_schema_node import PINNED_SCHEMA_NODE_WALK_SOURCE
+-from _pinned_sources_schema_tools import PINNED_SCHEMA_TOOL_SANITIZE_SOURCE
+-from _role_files import role_tasks
+-
+-REPO_ROOT = Path(__file__).resolve().parents[2]
+-ROLE_ROOT = REPO_ROOT / "roles" / "hermes_agent"
+-PATCH_FILE = ROLE_ROOT / "tasks" / "patches_freeform_object.yml"
+-
+-HELPER_TASK = "Add the free-form object marker helper to the schema sanitizer"
+-WALK_TASK = "Mark free-form object properties in the sanitizer walk"
+-MCP_TASK = "Mark free-form MCP parameters before normalization adds the empty map"
+-GUARD_TASK = "Validate every free-form object patch anchor before changing source"
+-READBACK_TASK = "Assert the free-form object marker landed in both schema stages"
+-
+-# The sanitize path in upstream order: helpers, tool-level walk, node walk.
+-SANITIZER_SOURCE = "\n\n".join((
+-    PINNED_SCHEMA_SANITIZER_HELPERS_SOURCE,
+-    PINNED_SCHEMA_TOOL_SANITIZE_SOURCE,
+-    PINNED_SCHEMA_NODE_WALK_SOURCE,
+-))
+-
+-
+-@pytest.fixture(autouse=True)
+-def _restore_sys_modules():
+-    yield
+-    for name in ("tools", "tools.schema_sanitizer", "tools.mcp_tool_schema"):
+-        sys.modules.pop(name, None)
+-
+-
+-def _tasks() -> list[dict]:
+-    return yaml.safe_load(PATCH_FILE.read_text())
+-
+-
+-def _task(name: str) -> dict:
+-    return next(task for task in _tasks() if task.get("name") == name)
+-
+-
+-def _apply_replace(source: str, config: dict) -> tuple[str, int]:
+-    return re.subn(config["regexp"], config["replace"], source, flags=re.MULTILINE)
+-
+-
+-def _apply_block(source: str, config: dict) -> tuple[str, bool]:
+-    """One blockinfile pass: insert between markers at insertbefore, or replace
+-    an existing marked block in place — a second pass with the same block
+-    changes nothing."""
+-    marker = config.get("marker", "# {mark} ANSIBLE MANAGED BLOCK")
+-    begin = marker.replace("{mark}", "BEGIN")
+-    end = marker.replace("{mark}", "END")
+-    body = [begin, *config["block"].splitlines(), end]
+-    lines = source.splitlines(keepends=True)
+-    if lines and not lines[-1].endswith("\n"):
+-        lines[-1] += "\n"
+-    starts = [i for i, line in enumerate(lines) if line.rstrip("\n") == begin]
+-    if starts:
+-        stop = next(i for i, line in enumerate(lines) if line.rstrip("\n") == end)
+-        patched = lines[:starts[0]] + [f"{line}\n" for line in body] + lines[stop + 1:]
+-    else:
+-        matches = [i for i, line in enumerate(lines) if re.search(config["insertbefore"], line)]
+-        index = matches[-1] if matches else len(lines)
+-        patched = lines[:index] + [f"{line}\n" for line in body] + lines[index:]
+-    text = "".join(patched)
+-    return text, text != source
+-
+-
+-def _apply_patches(sanitizer_source: str, mcp_source: str) -> tuple[str, str, tuple[int, int]]:
+-    sanitizer_source, _ = _apply_block(
+-        sanitizer_source, _task(HELPER_TASK)["ansible.builtin.blockinfile"])
+-    sanitizer_source, walk_count = _apply_replace(
+-        sanitizer_source, _task(WALK_TASK)["ansible.builtin.replace"])
+-    mcp_source, mcp_count = _apply_replace(
+-        mcp_source, _task(MCP_TASK)["ansible.builtin.replace"])
+-    return sanitizer_source, mcp_source, (walk_count, mcp_count)
+-
+-
+-def _modules(sanitizer_source: str, mcp_source: str):
+-    """Exec both sources as the upstream module names: the MCP stage imports
+-    the sanitizer lazily by its real path, so the patched helper resolves the
+-    same way it does on the guest."""
+-    package = types.ModuleType("tools")
+-    package.__path__ = []
+-    sanitizer = types.ModuleType("tools.schema_sanitizer")
+-    mcp = types.ModuleType("tools.mcp_tool_schema")
+-    exec(compile(sanitizer_source, "tools/schema_sanitizer.py", "exec"), sanitizer.__dict__)  # noqa: S102
+-    sys.modules["tools"] = package
+-    sys.modules["tools.schema_sanitizer"] = sanitizer
+-    exec(compile(mcp_source, "tools/mcp_tool_schema.py", "exec"), mcp.__dict__)  # noqa: S102
+-    sys.modules["tools.mcp_tool_schema"] = mcp
+-    return sanitizer, mcp
+-
+-
+-def _two_stage_props(sanitizer, mcp) -> dict:
+-    normalized = mcp._normalize_mcp_input_schema({
+-        "type": "object",
+-        "properties": {
+-            "arguments": {"type": "object", "description": "x"},
+-            "sealed": {"type": "object", "additionalProperties": False},
+-        },
+-    })
+-    tool = {"type": "function",
+-            "function": {"name": "t", "description": "d", "parameters": normalized}}
+-    return sanitizer.sanitize_tool_schemas([tool])[0]["function"]["parameters"]["properties"]
+-
+-
+-def test_freeform_arguments_stay_fillable_through_both_stages() -> None:
+-    sanitizer_source, mcp_source, _ = _apply_patches(SANITIZER_SOURCE, PINNED_MCP_TOOL_SCHEMA_SOURCE)
+-    sanitizer, mcp = _modules(sanitizer_source, mcp_source)
+-    props = _two_stage_props(sanitizer, mcp)
+-    assert props["arguments"]["additionalProperties"] is True
+-    assert props["arguments"]["properties"] == {}
+-    assert props["sealed"]["additionalProperties"] is False
+-
+-
+-def test_the_pinned_release_alone_reads_as_no_fields() -> None:
+-    """Falsifier: without the patch the free-form parameter reaches the lane as
+-    an empty properties map and nothing else — the shape a schema-enforcing
+-    lane can only fill with {}."""
+-    sanitizer, mcp = _modules(SANITIZER_SOURCE, PINNED_MCP_TOOL_SCHEMA_SOURCE)
+-    props = _two_stage_props(sanitizer, mcp)
+-    assert "additionalProperties" not in props["arguments"]
+-    assert props["arguments"]["properties"] == {}
+-
+-
+-def test_applying_the_patch_twice_changes_nothing() -> None:
+-    first_sanitizer, first_mcp, counts = _apply_patches(SANITIZER_SOURCE, PINNED_MCP_TOOL_SCHEMA_SOURCE)
+-    assert counts == (1, 1)
+-    second_sanitizer, second_mcp, counts = _apply_patches(first_sanitizer, first_mcp)
+-    assert counts == (0, 0)
+-    assert second_sanitizer == first_sanitizer
+-    assert second_mcp == first_mcp
+-
+-
+-def _assert_allows(task_name: str, sanitizer_text: str, mcp_text: str, suffix: str) -> bool:
+-    conditions = _task(task_name)["ansible.builtin.assert"]["that"]
+-    context = {
+-        f"hermes_agent_freeform_sanitizer_{suffix}": sanitizer_text,
+-        f"hermes_agent_freeform_mcp_{suffix}": mcp_text,
+-    }
+-    environment = Environment(autoescape=False)
+-    return all(environment.compile_expression(condition)(**context) for condition in conditions)
+-
+-
+-def test_preflight_accepts_only_wholly_original_or_patched_sources() -> None:
+-    patched_sanitizer, patched_mcp, _ = _apply_patches(SANITIZER_SOURCE, PINNED_MCP_TOOL_SCHEMA_SOURCE)
+-    assert _assert_allows(GUARD_TASK, SANITIZER_SOURCE, PINNED_MCP_TOOL_SCHEMA_SOURCE, "text")
+-    assert _assert_allows(GUARD_TASK, patched_sanitizer, patched_mcp, "text")
+-    # A helper without its call sites, or one patched stage beside a pristine
+-    # one, is a partial apply the preflight must stop before touching source.
+-    helper_only, _ = _apply_block(SANITIZER_SOURCE, _task(HELPER_TASK)["ansible.builtin.blockinfile"])
+-    assert not _assert_allows(GUARD_TASK, helper_only, PINNED_MCP_TOOL_SCHEMA_SOURCE, "text")
+-    assert not _assert_allows(GUARD_TASK, patched_sanitizer, PINNED_MCP_TOOL_SCHEMA_SOURCE, "text")
+-
+-
+-def test_readback_asserts_pass_on_the_patched_sources() -> None:
+-    patched_sanitizer, patched_mcp, _ = _apply_patches(SANITIZER_SOURCE, PINNED_MCP_TOOL_SCHEMA_SOURCE)
+-    assert _assert_allows(READBACK_TASK, patched_sanitizer, patched_mcp, "readback")
+-    assert not _assert_allows(READBACK_TASK, SANITIZER_SOURCE, PINNED_MCP_TOOL_SCHEMA_SOURCE, "readback")
+-
+-
+-def test_the_patch_is_included_in_the_role_and_restarts_the_gateway() -> None:
+-    """A patch file nothing includes is a file that never runs."""
+-    names = [task.get("name") for task in role_tasks(ROLE_ROOT)]
+-    for name in (HELPER_TASK, WALK_TASK, MCP_TASK):
+-        assert names.count(name) == 1
+-        assert _task(name)["notify"] == "Restart hermes-gateway"
+-
+-
+-if __name__ == "__main__":
+-    test_freeform_arguments_stay_fillable_through_both_stages()
+-    test_the_pinned_release_alone_reads_as_no_fields()
+-    test_applying_the_patch_twice_changes_nothing()
+-    test_preflight_accepts_only_wholly_original_or_patched_sources()
+-    test_readback_asserts_pass_on_the_patched_sources()
+-    test_the_patch_is_included_in_the_role_and_restarts_the_gateway()
+-    print("all checks passed")
+\ No newline at end of file
+diff --git a/tests/hermes_agent/upstream_patch_apply.yml b/tests/hermes_agent/upstream_patch_apply.yml
+index f92796dd..c6f7eb7a 100644
+--- a/tests/hermes_agent/upstream_patch_apply.yml
++++ b/tests/hermes_agent/upstream_patch_apply.yml
+@@ -3,7 +3,8 @@
+ # Agent checkout of the pinned tag. CI runs it twice: the first run must pass
+ # every preflight, patch and verify task; the second must report changed=0.
+ # The restart handler is notified but skips: it needs facts only finalize.yml
+-# sets.
++# sets. A post_task then runs the patched checkout's own schema path to prove
++# the free-form object patch's behavior — the one thing a re-apply cannot show.
+ #
+ # Run locally against a disposable copy of the checkout:
+ #   ansible-playbook tests/hermes_agent/upstream_patch_apply.yml \
+@@ -34,3 +35,36 @@
+       ansible.builtin.import_role:
+         name: hermes_agent
+         tasks_from: pinned_patches.yml
++
++  post_tasks:
++    # Apply/re-apply proves the patches land; only the patched checkout itself
++    # can prove the behavior. Run its own two-stage schema path — MCP
++    # normalization, then sanitize_tool_schemas on an OpenAI-format tool list,
++    # the way model_tools.py calls it — on a free-form and a sealed object
++    # parameter. Stdlib only: both schema modules import nothing else.
++    - name: Prove free-form object parameters stay fillable on the patched checkout
++      ansible.builtin.command:
++        argv:
++          - python3
++          - -c
++          - |
++            from tools.mcp_tool_schema import _normalize_mcp_input_schema
++            from tools.schema_sanitizer import sanitize_tool_schemas
++
++            schema = {
++                "type": "object",
++                "properties": {
++                    "arguments": {"type": "object", "description": "x"},
++                    "sealed": {"type": "object", "additionalProperties": False},
++                },
++            }
++            normalized = _normalize_mcp_input_schema(schema)
++            tool = {"type": "function",
++                    "function": {"name": "t", "description": "d", "parameters": normalized}}
++            props = sanitize_tool_schemas([tool])[0]["function"]["parameters"]["properties"]
++            assert props["arguments"].get("additionalProperties") is True, props
++            assert props["arguments"].get("properties") == {}, props
++            assert props["sealed"].get("additionalProperties") is False, props
++            print("free-form object parameters stay fillable; sealed objects stay closed")
++        chdir: "{{ hermes_agent_install_dir }}"
++      changed_when: false
