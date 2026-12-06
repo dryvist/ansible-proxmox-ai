@@ -92,7 +92,7 @@ def test_every_disabled_direct_cron_has_a_recognised_pause_task():
 # straight through unmodified. Whether a converted job's own prompt text still
 # asks for a full report is therefore only checkable by reading that prompt,
 # which for catalog-sourced (prompt_file) jobs lives in the external
-# jpe-ai-agents/ai-llm-prompts repo, not here.
+# ai-llm-prompts v1 catalog.
 
 
 if __name__ == "__main__":

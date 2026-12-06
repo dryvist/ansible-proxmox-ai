@@ -182,7 +182,7 @@ one line naming its blast radius, rather than thirty lines of counters.
 
 `hermes_agent_direct_cron_jobs`, reconciled by `tasks/reconcile_direct_cron.yml`.
 Each is *agentic* — the gateway runs the prompt and delivers the model's final
-response straight to Slack — with prompt bodies pulled from the pinned
+response straight to Slack — with prompt bodies pulled from the floating `v1`
 `ai-llm-prompts` catalog (`prompt_file`). The Slack channel is never hardcoded:
 it comes from `HERMES_SLACK_DIGEST_CHANNEL`, and the whole reconcile loop is
 skipped (with a loud warning) when that is unset.
