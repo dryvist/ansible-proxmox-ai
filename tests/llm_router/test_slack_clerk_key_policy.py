@@ -52,6 +52,7 @@ def _render_profile_models(key_enabled: bool, variants_enabled: bool) -> str:
         "hermes_agent_profiles": profiles,
         "llm_router_hermes_agents": {"hermes-agent": {"api_url": "https://hermes.invalid/v1"}},
         "llm_router_hermes_agent_identities": {},
+        "llm_router_hermes_identity_bearers": {},
         "bao_apps_secrets": secrets,
         "llm_router_priority_tiers": [],
         "llm_router_hermes_agent_timeout": 60,
