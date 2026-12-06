@@ -74,7 +74,9 @@ def defaults_of(role: str) -> dict[str, Any]:
     merged: dict[str, Any] = {}
     for part in sorted((base / "main").glob("*.yml")):
         merged.update(yaml.safe_load(part.read_text()) or {})
-    return merged
+    from _role_files import resolve_list_concat
+
+    return resolve_list_concat(merged)
 
 
 def render(text: str, context: dict[str, Any], *, lenient: bool = False) -> str:

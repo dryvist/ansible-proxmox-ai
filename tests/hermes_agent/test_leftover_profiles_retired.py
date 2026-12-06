@@ -6,10 +6,12 @@ from pathlib import Path
 
 import yaml
 
+from _role_files import role_defaults
+
 ROLE = Path(__file__).resolve().parents[2] / "roles" / "hermes_agent"
 MAIN = yaml.safe_load((ROLE / "tasks/main.yml").read_text())
 TASKS = yaml.safe_load((ROLE / "tasks/skills_and_profiles.yml").read_text())
-DEFAULTS = yaml.safe_load((ROLE / "defaults/main/150-fleet-health-profiles.yml").read_text())
+DEFAULTS = role_defaults(ROLE)
 
 
 def _task(tasks: list, name: str) -> dict:

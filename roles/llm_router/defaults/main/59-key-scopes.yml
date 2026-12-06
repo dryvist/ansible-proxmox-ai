@@ -10,67 +10,6 @@
 # are ZDR by construction; every other deployment needs an explicit registry
 # assertion to carry `zdr`. An absent field is never a ZDR assertion.
 # Aggregated here, after every declaration file (include_vars loads alphabetically).
-_llm_router_declared_virtual_keys: >-
-  {%- set _agent_models = _llm_router_hermes_locked_profile_models | default([]) -%}
-  {%- set _caller_aliases = llm_router_hermes_clerk_caller_key_aliases -%}
-  {%- set _policy = llm_router_vikunja_clerk_key_policy | default({}) -%}
-  {%- set _policy_enabled = _policy.get('enabled', false) | bool -%}
-  {%- set _declared = _llm_router_hermes_profile_keys + _llm_router_static_virtual_keys
-       + _llm_router_target_virtual_keys
-       + (_llm_router_workstation_virtual_keys
-          | map('combine', {'owner_filter': false}) | list)
-       + _llm_router_agent_keys -%}
-  {%- set _out = [] -%}
-  {%- for key in _declared -%}
-  {%- set _key = key -%}
-  {%- set _is_acceptance = key.alias == _policy.get('acceptance', {}).get('key_alias', '') -%}
-  {%- set _policy_key = (key.alias in _caller_aliases
-       or key.alias in _policy.get('key_roles', {}) or _is_acceptance)
-       and key.alias not in _policy.get('excluded_key_aliases', []) -%}
-  {%- if _policy_enabled and _policy_key -%}
-  {%- set _models = key.models | default([]) | list -%}
-  {%- if key.alias in _caller_aliases -%}
-  {%- set _models = _models + (_agent_models | reject('in', _llm_router_vikunja_clerk_managed_models) | list) -%}
-  {%- endif -%}
-  {%- if _is_acceptance -%}
-  {%- set _grant = _policy.acceptance -%}
-  {%- set _aliases = _grant.aliases | default({}) -%}
-  {%- else -%}
-  {# Trust is resolved first; public and untrusted tiers keep only their allowlisted roles. #}
-  {%- set _caller = key.trust_caller | default(key.alias) -%}
-  {%- set _tier = (ai_callers | default({})).get(_caller, {}).get('trust_tier', '')
-       | default(agent_callers_default_tier | default(''), true) -%}
-  {%- set _resolved_tier = _tier if _tier in _llm_router_trusted_caller_tiers else 'untrusted' -%}
-  {%- if _resolved_tier != 'trusted' -%}
-  {%- set _role = _policy.get('key_roles', {}).get(key.alias, '') -%}
-  {%- set _allowed_roles = _policy.get('public_roles', []) if _resolved_tier == 'public'
-       else _policy.get('untrusted_roles', []) -%}
-  {%- set _grant = _policy.roles[_role] if _role in _allowed_roles else _policy.outside_trusted -%}
-  {%- set _aliases = _grant.aliases | default({}) -%}
-  {%- else -%}
-  {%- set _role = _policy.key_roles.get(key.alias, 'inbox') -%}
-  {%- set _grant = _policy.roles[_role] -%}
-  {%- set _aliases = _grant.aliases | default({}) if key.alias in _policy.key_roles else {} -%}
-  {%- endif -%}
-  {%- endif -%}
-  {%- set _models = _models + (_grant.models | default([]) | list) -%}
-  {%- set _key = key | combine({'models': _models | unique | list,
-       'aliases': _aliases}) -%}
-  {%- elif key.alias in _caller_aliases and _agent_models | length > 0 -%}
-  {%- set _key = key | combine({'models': ((key.models | default([])) + _agent_models) | unique | list}) -%}
-  {%- endif -%}
-  {%- if llm_router_acceptance_candidates_enabled | default(false, true) | bool -%}
-  {%- set _candidate_grants = (_llm_router_acceptance_candidate_models_by_key
-       | default({})).get(key.alias, []) -%}
-  {%- if _candidate_grants -%}
-  {%- set _key = _key | combine({'models':
-       ((_key.models | default([]) | list) + _candidate_grants) | unique | list}) -%}
-  {%- endif -%}
-  {%- endif -%}
-  {%- set _ = _out.append(_key) -%}
-  {%- endfor -%}
-  {{ _out }}
-
 # Names are declared before their OpenBao sources exist, but the create loop
 # sees only enabled keys. This projection drives the contract and report.
 llm_router_disabled_virtual_keys: >-
