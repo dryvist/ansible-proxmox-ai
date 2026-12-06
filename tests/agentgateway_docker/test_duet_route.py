@@ -1,7 +1,6 @@
 """Claude Duet's /duet route: every MCP server in the catalog by default, `duet: false`
-on a catalog row the only way off, Duet's own app logins from the shared
-agent_app_logins rows, a Cloudflare Access JWT in, the gateway's own credentials
-out, and no delete tool."""
+on a catalog row the only way off, a Cloudflare Access JWT in, the gateway's own
+credentials out, and no delete tool. Duet's own app logins: test_duet_logins.py."""
 
 from __future__ import annotations
 
@@ -9,10 +8,9 @@ from typing import Any
 
 import pytest
 import yaml
-from catalog_render import APP_LOGINS, REPO_ROOT
+from catalog_render import REPO_ROOT
 from cel_subset import authorize
 from test_authz_render import ENV, ROLE_DEFAULTS, TASKS, _render, _route_for_path, _routes
-from test_sidecar_dependencies import _services
 
 TEAM = "example.cloudflareaccess.com"
 AUD = "example-access-aud-tag"
@@ -84,13 +82,6 @@ def _per_path_target(extra: dict[str, Any], path: str) -> dict[str, Any]:
 def _allowed(extra: dict[str, Any], target: str, tool: str) -> bool:
     rules = _duet_route(extra)["policies"]["mcpAuthorization"]["rules"]
     return authorize(rules, {"mcp": {"tool": {"target": target, "name": tool}}})[0]
-
-
-def _app_tokens(logins: list[dict[str, Any]], leaves: dict[str, Any]) -> dict[str, str]:
-    rendered = _default(
-        "agentgateway_docker_duet_app_tokens", agent_app_logins=logins, openbao_secrets_by_domain=leaves
-    )
-    return yaml.safe_load(rendered)
 
 
 def test_route_is_absent_while_inactive() -> None:
@@ -169,36 +160,6 @@ def test_one_dead_server_does_not_take_the_route_down_and_names_are_stable() -> 
     assert all("_" not in target["name"] for target in mcp["targets"])
 
 
-def test_duet_logins_come_from_the_shared_app_login_rows_trimmed() -> None:
-    leaves = {
-        "app-agent-vikunja-duet": {"VIKUNJA_AGENT_DUET_TOKEN": VIKUNJA_TOKEN + "\n"},
-        "app-agent-zammad-duet": {"ZAMMAD_AGENT_DUET_TOKEN": ZAMMAD_TOKEN},
-        # Another agent's login on the same app is never Duet's.
-        "app-agent-vikunja-write": {"VIKUNJA_AGENT_WRITE_TOKEN": "example-write-token"},
-        "app-agent-youtrack-duet": {"YOUTRACK_AGENT_DUET_TOKEN": " "},
-    }
-
-    assert {row["app"] for row in APP_LOGINS if row["agent"] == "duet"} == {"vikunja", "zammad", "youtrack"}
-    # An unseeded login (YouTrack's blank leaf) is left out.
-    assert _app_tokens(APP_LOGINS, leaves) == {"vikunja": VIKUNJA_TOKEN, "zammad": ZAMMAD_TOKEN}
-    assert _app_tokens(APP_LOGINS, {}) == {}
-    assert _app_tokens([], leaves) == {}
-
-
-def test_a_new_app_login_reaches_duet_with_no_edit() -> None:
-    row = {"app": "example", "agent": "duet", "tier": "example-duet", "token_field": "EXAMPLE_AGENT_DUET_TOKEN"}
-    leaves = {"app-agent-example-duet": {"EXAMPLE_AGENT_DUET_TOKEN": "example-token"}}
-
-    assert _app_tokens([*APP_LOGINS, row], leaves) == {"example": "example-token"}
-
-
-def test_vikunja_login_target_is_the_native_mcp_endpoint_on_the_same_vhost() -> None:
-    assert _default(
-        "agentgateway_docker_vikunja_native_mcp_url",
-        agentgateway_docker_vikunja_url="https://vikunja.example.com/api/v1\n",
-    ) == VIKUNJA_DUET_URL
-
-
 def test_route_requires_the_cloudflare_access_jwt() -> None:
     jwt = _duet_route()["policies"]["jwtAuth"]
 
@@ -209,36 +170,6 @@ def test_route_requires_the_cloudflare_access_jwt() -> None:
         "audiences": [AUD],
         "jwks": {"url": f"https://{TEAM}/cdn-cgi/access/certs"},
     }
-
-
-def test_route_strips_caller_credentials_and_uses_duets_own_logins() -> None:
-    route = _duet_route()
-    targets = _targets(route)
-
-    assert set(route["policies"]) == {"jwtAuth", "mcpAuthorization", "requestHeaderModifier"}
-    assert route["policies"]["requestHeaderModifier"] == {"remove": CREDENTIAL_HEADERS}
-    assert targets["vikunja"] == {
-        "name": "vikunja",
-        "mcp": {"host": VIKUNJA_DUET_URL},
-        "policies": {
-            "backendAuth": {
-                "key": {
-                    "value": VIKUNJA_TOKEN,
-                    "location": {"header": {"name": "authorization", "prefix": "Bearer "}},
-                }
-            }
-        },
-    }
-    assert targets["zammad"] == {"name": "zammad", "mcp": {"host": "http://mcp-zammad-duet:8005/mcp/"}}
-    # Duet's own login never reaches the per-path route.
-    assert _per_path_target(ON, "/vikunja") == _per_path_target(ACCESS, "/vikunja")
-
-
-def test_vikunja_falls_back_to_the_read_only_sidecar_until_duets_login_is_seeded() -> None:
-    targets = _targets(_duet_route(ACCESS))
-
-    assert targets["vikunja"] == _per_path_target(ACCESS, "/vikunja")
-    assert "zammad" not in targets
 
 
 def test_agentmail_key_comes_from_the_apps_domain_trimmed() -> None:
@@ -304,36 +235,6 @@ def test_agentmail_server_sends_the_gateway_held_key_as_x_api_key() -> None:
 )
 def test_tool_rule(target: str, tool: str, allowed: bool) -> None:
     assert _allowed(EVERYTHING, target, tool) is allowed
-
-
-def test_zammad_sidecar_runs_only_while_zammad_is_on_duet() -> None:
-    on = {
-        "agentgateway_docker_duet_active": True,
-        "agentgateway_docker_duet_entries": [{"name": "zammad"}],
-        "agentgateway_docker_zammad_url": ZAMMAD_URL,
-        "agentgateway_docker_zammad_mcp_token": ZAMMAD_TOKEN,
-    }
-    sidecar = _services(on)["mcp-zammad-duet"]
-
-    assert sidecar["image"] == ROLE_DEFAULTS["agentgateway_docker_zammad_mcp_image"]
-    assert "@sha256:" in sidecar["image"]
-    assert sidecar["environment"] == {
-        "MCP_TRANSPORT": "http",
-        "MCP_HOST": "0.0.0.0",
-        "MCP_PORT": "8005",
-        "ZAMMAD_URL": ZAMMAD_URL,
-        "ZAMMAD_HTTP_TOKEN": ZAMMAD_TOKEN,
-    }
-    assert not sidecar.get("ports")
-    assert "mcp-zammad-duet" not in _services({**on, "agentgateway_docker_duet_active": False})
-    assert "mcp-zammad-duet" not in _services({**on, "agentgateway_docker_duet_entries": [{"name": "docs"}]})
-
-
-def test_zammad_sidecar_holds_duets_own_zammad_login() -> None:
-    tokens = {"vikunja": VIKUNJA_TOKEN, "zammad": ZAMMAD_TOKEN}
-
-    assert _default("agentgateway_docker_zammad_mcp_token", agentgateway_docker_duet_app_tokens=tokens) == ZAMMAD_TOKEN
-    assert _default("agentgateway_docker_zammad_mcp_token", agentgateway_docker_duet_app_tokens={}) == ""
 
 
 def test_config_holding_any_inline_credential_is_group_readable_only() -> None:
