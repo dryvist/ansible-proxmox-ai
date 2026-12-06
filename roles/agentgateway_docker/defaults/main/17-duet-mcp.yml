@@ -1,0 +1,113 @@
+---
+# =============================================================================
+# Claude Duet MCP: one route, /duet, for the operator's chief-of-staff assistant
+# (a claude.ai custom connector). Duet reaches EVERY MCP server in the catalog
+# (18-mcp-catalog.yml) by default; nothing here names a backend. A server
+# leaves Duet only by an entry in agentgateway_docker_duet_opt_out, with the
+# reason. A new MCP server added to the catalog reaches Duet with no edit here.
+#
+# Where an app gives Duet its own least-privilege identity, the catalog entry
+# carries it as duet_target and Duet uses that in place of the shared target:
+#   - Vikunja: svc-agent-duet (role `duet`: the workstation's project reach with
+#     no delete scope) at Vikunja's native MCP endpoint, /api/v2/mcp.
+#   - Zammad: svc-zammad-duet (ticket.agent in every incident group) through the
+#     basher83/Zammad-MCP sidecar, which holds the token.
+# Those tokens come from the agent-tier leaves
+# (openbao_app_agent_tier_reader_domains) and are minted by ansible-proxmox-apps.
+#
+# Callers: claude.ai reaches this only through Cloudflare Access, which signs
+# every request it admits with its JWT in Cf-Access-Jwt-Assertion. The route
+# requires that JWT (issuer: the Access team domain; audience: the Access
+# application's AUD tag) and strips every caller credential before the
+# backends, the caller facade's posture, so each backend runs on the credential
+# the gateway holds for it. Tools: never a delete; per server, only its
+# allowed_tools when it has them and never its denied_tools.
+#
+# One route, many servers: failureMode failOpen keeps the route up when one
+# server is down, and prefixMode always gives every tool a stable
+# <server>_<tool> name.
+#
+# Inert-until-inputs: the route renders only when enabled, the Access team
+# domain and audience are set and at least one server is on it.
+# =============================================================================
+agentgateway_docker_duet_enabled: true
+# The Cloudflare Zero Trust team domain, e.g. example.cloudflareaccess.com, and
+# the AUD tag of the Access application in front of the public Duet hostname.
+agentgateway_docker_duet_access_team_domain: "{{ lookup('env', 'DUET_ACCESS_TEAM_DOMAIN') }}"
+agentgateway_docker_duet_access_audience: "{{ lookup('env', 'DUET_ACCESS_AUD') }}"
+
+# The ONE place a catalog server is kept off Duet: name -> why.
+agentgateway_docker_duet_opt_out:
+  # Splunk's route passes the caller's own Splunk token through (00-gateway.yml);
+  # /duet strips caller credentials, so Splunk would refuse every call.
+  splunk: caller-token passthrough; the gateway holds no Splunk credential
+  # The Dify clerk's route forwards the clerk's own bearer, and the clerk writes
+  # to Vikunja as the clerk; Duet has its own Vikunja identity.
+  vikunja-clerk: Dify clerk's own write identity; Duet uses its own Vikunja identity
+
+# Per-app Duet identities, used by the catalog's duet_target entries.
+agentgateway_docker_duet_vikunja_token: >-
+  {{ ((openbao_secrets_by_domain | default({}, true)).get('app-agent-vikunja-duet', {}))
+     .get('VIKUNJA_AGENT_DUET_TOKEN', '') | trim }}
+agentgateway_docker_duet_zammad_token: >-
+  {{ ((openbao_secrets_by_domain | default({}, true)).get('app-agent-zammad-duet', {}))
+     .get('ZAMMAD_DUET_TOKEN', '') | trim }}
+# Vikunja's native MCP endpoint on the same vhost as the read-only sidecar's API base.
+agentgateway_docker_duet_vikunja_mcp_url: >-
+  {{ agentgateway_docker_vikunja_url | trim | regex_replace('/api/v1/?$', '') }}/api/v2/mcp
+# The Zammad API base the apps converge publishes at ai/mcp/zammad (ends in /api/v1).
+agentgateway_docker_duet_zammad_url: >-
+  {{ (bao_local_llm_secrets | default({})).get('ZAMMAD_MCP_URL', '') | trim }}
+# basher83/Zammad-MCP, the version the router already runs (llm_router_mcp_zammad_args).
+agentgateway_docker_duet_zammad_mcp_image: >-
+  ghcr.io/basher83/zammad-mcp:1.1.0@sha256:f4386964ff5ba5de539c27dacae655136310b8919c0f59e64bb7e68ef147baac
+# Compose-network-internal only, like the other sidecar ports.
+agentgateway_docker_duet_zammad_mcp_port: 8005
+agentgateway_docker_duet_agentmail_mcp_url: https://mcp.agentmail.to/mcp
+agentgateway_docker_duet_agentmail_key: >-
+  {{ ((openbao_secrets_by_domain | default({}, true)).get('apps', {}))
+     .get('AGENTMAIL_ADMIN_API_KEY', '') | trim }}
+
+# Every catalog server not opted out, as /duet's target list: the entry's
+# duet_target when it has one, else its target. A target name is the tool
+# prefix on /duet, and the gateway splits a prefixed name at its first
+# underscore, so underscores become hyphens.
+agentgateway_docker_duet_entries: >-
+  {%- set out = [] -%}
+  {%- for e in agentgateway_docker_mcp_catalog if e.name not in agentgateway_docker_duet_opt_out -%}
+    {%- set name = e.name | replace('_', '-') -%}
+    {%- set target = dict(e.get('duet_target', e.target)) -%}
+    {%- set _ = target.update({'name': name}) -%}
+    {%- set _ = out.append({'name': name, 'target': target,
+          'allowed_tools': e.get('allowed_tools', []),
+          'denied_tools': e.get('denied_tools', [])}) -%}
+  {%- endfor -%}
+  {{ out }}
+
+# The one mcpAuthorization rule for /duet. mcp.tool.target is the server and
+# mcp.tool.name the unprefixed tool name (agentgateway v1.6.0
+# crates/agentgateway/src/mcp/handler.rs builds the rbac ResourceId from the
+# target and the backend's own tool name). Never a delete; a server with
+# allowed_tools admits only those; a server with denied_tools refuses those.
+agentgateway_docker_duet_tool_rule: >-
+  {%- set clauses = [] -%}
+  {%- set scoped = [] -%}
+  {%- for e in agentgateway_docker_duet_entries -%}
+    {%- if e.allowed_tools | length > 0 -%}
+      {%- set _ = clauses.append('(mcp.tool.target == ' ~ (e.name | to_json) ~ ' && mcp.tool.name in '
+            ~ (e.allowed_tools | to_json) ~ ')') -%}
+      {%- set _ = scoped.append(e.name) -%}
+    {%- elif e.denied_tools | length > 0 -%}
+      {%- set _ = clauses.append('(mcp.tool.target == ' ~ (e.name | to_json) ~ ' && !(mcp.tool.name in '
+            ~ (e.denied_tools | to_json) ~ '))') -%}
+      {%- set _ = scoped.append(e.name) -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- set _ = clauses.append('!(mcp.tool.target in ' ~ (scoped | to_json) ~ ')') -%}
+  !mcp.tool.name.matches("(?i)delete") && ({{ clauses | join(' || ') }})
+
+agentgateway_docker_duet_active: >-
+  {{ agentgateway_docker_duet_enabled | bool
+     and agentgateway_docker_duet_access_team_domain | trim | length > 0
+     and agentgateway_docker_duet_access_audience | trim | length > 0
+     and agentgateway_docker_duet_entries | length > 0 }}

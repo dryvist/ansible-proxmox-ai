@@ -4,25 +4,19 @@ from __future__ import annotations
 
 import hashlib
 import re
-from pathlib import Path
 from typing import Any
 
-import jinja2
 import pytest
 import yaml
-from ansible.plugins.filter.core import FilterModule
-from ansible.plugins.test.core import TestModule as AnsibleTestModule
 
 from _group_vars import load_group_vars_all
+from catalog_render import DEFAULTS_DIR, ENV, REPO_ROOT, ROLE_DEFAULTS, TEMPLATE, derive_catalog
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULTS_DIR = REPO_ROOT / "roles/agentgateway_docker/defaults/main"
 TASKS = REPO_ROOT / "roles/agentgateway_docker/tasks/main.yml"
-TEMPLATE = REPO_ROOT / "roles/agentgateway_docker/templates/config.yaml.j2"
 # The shared-route auth policies are normalized below so this remains a check of
 # the rest of the config render. Facade defaults and route identity are covered
 # in test_facade_route.py.
-BASELINE_SHA256 = "6a4a64b5cd1d5ae9c7df514a42fecc2d32b0faca454de51502dc217a15608952"
+BASELINE_SHA256 = "dddd7b3f35a33f43b89eff94dd5c777ecfe7e8b0eb94fdaf6a0a0e11b8d92dbd"
 MCP_ROUTE_PATHS = ("/memory", "/docs", "/vikunja", "/nautobot")
 
 AGENTS = {
@@ -34,20 +28,8 @@ KEYS = {
     "other_agent_agentgateway_key": "example-key-other-agent",
 }
 
-ENV = jinja2.Environment(
-    loader=jinja2.FileSystemLoader(TEMPLATE.parent),
-    undefined=jinja2.StrictUndefined,
-    trim_blocks=True,
-)
-ENV.filters.update(FilterModule().filters())
-ENV.tests.update(AnsibleTestModule().tests())
-# Mirror Ansible's undef(hint) global: rendering the result raises with the hint.
-ENV.globals["undef"] = lambda hint="": jinja2.StrictUndefined(hint=hint)
 INVENTORY_VARS = load_group_vars_all()
 FACADE_DEFAULTS = yaml.safe_load((DEFAULTS_DIR / "40-facade.yml").read_text())
-ROLE_DEFAULTS: dict[str, Any] = {}
-for defaults_file in sorted(path for path in DEFAULTS_DIR.iterdir() if path.is_file()):
-    ROLE_DEFAULTS.update(yaml.safe_load(defaults_file.read_text()))
 HINDSIGHT_DEFAULTS = yaml.safe_load(
     (REPO_ROOT / "roles/agentgateway_docker/defaults/main/20-hindsight-acl.yml").read_text()
 )
@@ -132,6 +114,9 @@ def _render(
         "agentgateway_docker_crawl4ai_allowed_callers": FACADE_DEFAULTS[
             "agentgateway_docker_facade_callers"
         ],
+        # Claude Duet route off, so the pinned baseline is unchanged; the active
+        # render is tested in test_duet_route.py.
+        "agentgateway_docker_duet_active": False,
         "agentgateway_docker_vikunja_clerk_enabled": False,
         "agentgateway_docker_vikunja_clerk_api_token": "",
         "agentgateway_docker_vikunja_clerk_http_token": "",
@@ -169,6 +154,7 @@ def _render(
         context["agentgateway_docker_agent_roster"] = yaml.safe_load(
             ENV.from_string(ROLE_DEFAULTS["agentgateway_docker_agent_roster"]).render(**context)
         )
+    derive_catalog(context)
     return ENV.from_string(TEMPLATE_SOURCE if template_source is None else template_source).render(**context)
 
 
