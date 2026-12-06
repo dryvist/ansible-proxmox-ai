@@ -16,8 +16,12 @@ def _import(name):
 
 
 def test_both_are_opt_in():
-    assert _import("cron_doctor.yml")["tags"] == ["never", "hermes_cron_doctor"]
-    assert _import("soul_drill.yml")["tags"] == ["never", "hermes_soul_drill"]
+    doctor = _import("cron_doctor.yml")
+    drill = _import("soul_drill.yml")
+    assert doctor["tags"] == ["never", "hermes_cron_doctor"]
+    assert drill["tags"] == ["never", "hermes_soul_drill"]
+    assert doctor["when"] == "'hermes_cron_doctor' in ansible_run_tags"
+    assert drill["when"] == "'hermes_soul_drill' in ansible_run_tags"
 
 
 def test_cron_doctor_writes_nothing_and_fails_on_issue():
