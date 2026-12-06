@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.117.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.116.0...v2.117.0) (2026-12-06)
+
+
+### Features
+
+* **hermes_agent:** read each identity's generated job API key ([#3276](https://github.com/dryvist/ansible-proxmox-ai/issues/3276)) ([6d60d53](https://github.com/dryvist/ansible-proxmox-ai/commit/6d60d5318497cb072350b28ef0d54dc088871ba6))
+
+
+### Bug Fixes
+
+* **deps:** install the shared contracts collection from main ([#3205](https://github.com/dryvist/ansible-proxmox-ai/issues/3205)) ([b7de25b](https://github.com/dryvist/ansible-proxmox-ai/commit/b7de25bf2edd1e032b6b547c4adcfe8d7114b16f))
+
 ## [2.116.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.115.0...v2.116.0) (2026-12-06)
 
 
