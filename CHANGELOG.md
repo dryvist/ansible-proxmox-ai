@@ -1,5 +1,55 @@
 # Changelog
 
+## [2.117.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.116.0...v2.117.0) (2026-12-06)
+
+
+### Features
+
+* **hermes_agent:** read each identity's generated job API key ([#3276](https://github.com/dryvist/ansible-proxmox-ai/issues/3276)) ([6d60d53](https://github.com/dryvist/ansible-proxmox-ai/commit/6d60d5318497cb072350b28ef0d54dc088871ba6))
+
+
+### Bug Fixes
+
+* **deps:** install the shared contracts collection from main ([#3205](https://github.com/dryvist/ansible-proxmox-ai/issues/3205)) ([b7de25b](https://github.com/dryvist/ansible-proxmox-ai/commit/b7de25bf2edd1e032b6b547c4adcfe8d7114b16f))
+
+## [2.116.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.115.0...v2.116.0) (2026-12-06)
+
+
+### Features
+
+* **hermes_agent:** gate later converge waves on earlier wave proof ([#3239](https://github.com/dryvist/ansible-proxmox-ai/issues/3239)) ([a329348](https://github.com/dryvist/ansible-proxmox-ai/commit/a329348f8dfb1933d7464cbb59ad0e1da28a0b95))
+* **hermes_agent:** report the gateway startup timeline after verification ([#3241](https://github.com/dryvist/ansible-proxmox-ai/issues/3241)) ([462c2f5](https://github.com/dryvist/ansible-proxmox-ai/commit/462c2f59cfe6eefd71bdbd90cdb6631c2759bdd7))
+* **llm_router:** hold the ChatGPT login on one router and relay the others ([#3240](https://github.com/dryvist/ansible-proxmox-ai/issues/3240)) ([481d7a5](https://github.com/dryvist/ansible-proxmox-ai/commit/481d7a52469102a1a5b1fe2350ca05648b2639d3))
+* **llm-models:** add purpose-named aliases beside the existing names ([#3232](https://github.com/dryvist/ansible-proxmox-ai/issues/3232)) ([2fc83de](https://github.com/dryvist/ansible-proxmox-ai/commit/2fc83de6e6b3b534af36d8d091c30e2ca50c351b))
+
+
+### Bug Fixes
+
+* **deps:** update jpe-ansible/ansible-ai-agents to v1.3.10 ([#3268](https://github.com/dryvist/ansible-proxmox-ai/issues/3268)) ([4730ef7](https://github.com/dryvist/ansible-proxmox-ai/commit/4730ef7bd6ba089fec42ab414102e9752ae93daa))
+* **deps:** update jpe-ansible/ansible-ai-agents to v1.3.6 ([#3237](https://github.com/dryvist/ansible-proxmox-ai/issues/3237)) ([82714f5](https://github.com/dryvist/ansible-proxmox-ai/commit/82714f5fe727bfd531681f038355858352a9184a))
+* **deps:** update jpe-ansible/ansible-ai-agents to v1.3.7 ([#3244](https://github.com/dryvist/ansible-proxmox-ai/issues/3244)) ([282b4ca](https://github.com/dryvist/ansible-proxmox-ai/commit/282b4ca5c6a1d9a7658b92da69985144dfdda5ca))
+* **deps:** update jpe-ansible/ansible-ai-agents to v1.3.8 ([#3245](https://github.com/dryvist/ansible-proxmox-ai/issues/3245)) ([7473514](https://github.com/dryvist/ansible-proxmox-ai/commit/7473514adffb715dd733f8391284f93a76555d8c))
+* **dify_docker:** store the catalog manifest fixture for the pinned commit ([#3258](https://github.com/dryvist/ansible-proxmox-ai/issues/3258)) ([842a5ca](https://github.com/dryvist/ansible-proxmox-ai/commit/842a5ca0935c4a5cbbcd42d709deebc4dd855abc))
+* **hermes_agent:** build every content bundle from one nix-hermes pin ([#3265](https://github.com/dryvist/ansible-proxmox-ai/issues/3265)) ([ea96d1b](https://github.com/dryvist/ansible-proxmox-ai/commit/ea96d1b7b5755c70b707422cd119107acd6cbe74))
+* **hermes_agent:** create the runtime user before the shared runtime install ([#3242](https://github.com/dryvist/ansible-proxmox-ai/issues/3242)) ([6401cce](https://github.com/dryvist/ansible-proxmox-ai/commit/6401ccea51da4ce7fe42cfc8e7744d72c699c835))
+* **hermes_agent:** drop the store listing for finished cron retirements ([#3243](https://github.com/dryvist/ansible-proxmox-ai/issues/3243)) ([07dd62a](https://github.com/dryvist/ansible-proxmox-ai/commit/07dd62aaa8e5039ba3d1faa9b0e61ec44127d1f2))
+* **hermes_agent:** install the Home Assistant plugin only into a deployed profile home ([#3273](https://github.com/dryvist/ansible-proxmox-ai/issues/3273)) ([f11924d](https://github.com/dryvist/ansible-proxmox-ai/commit/f11924de8956267e34debab8bc52c44026721dbd))
+* **hermes_agent:** keep free-form object tool parameters fillable ([#3247](https://github.com/dryvist/ansible-proxmox-ai/issues/3247)) ([9a2a7b4](https://github.com/dryvist/ansible-proxmox-ai/commit/9a2a7b4d951d4bf056ca7677dd95f60468ff5ea6))
+* **hermes_agent:** register gateway MCP servers lazily ([#3251](https://github.com/dryvist/ansible-proxmox-ai/issues/3251)) ([00164ac](https://github.com/dryvist/ansible-proxmox-ai/commit/00164ac2cb2531e58ab231a4d75671889dae648b))
+* **hermes_agent:** run the cron doctor and soul drill only when their tag is named ([#3274](https://github.com/dryvist/ansible-proxmox-ai/issues/3274)) ([b4a83bc](https://github.com/dryvist/ansible-proxmox-ai/commit/b4a83bc2bbee2aef42bb420d5f58d1fbccab36cc))
+* **hermes_agent:** use the PM-managed uv and the guest proxy for venv extras ([#3255](https://github.com/dryvist/ansible-proxmox-ai/issues/3255)) ([ec6732d](https://github.com/dryvist/ansible-proxmox-ai/commit/ec6732d1281f31b902e7d1b72470a38bdd1955d0))
+* **inventory:** take the isolated posture from the proxied-egress tag set ([#3231](https://github.com/dryvist/ansible-proxmox-ai/issues/3231)) ([59d66bb](https://github.com/dryvist/ansible-proxmox-ai/commit/59d66bb6a008f4df6195941ece652b9726966eaa))
+* **llm_router:** allow the donna gateway key to call the large role ([#3257](https://github.com/dryvist/ansible-proxmox-ai/issues/3257)) ([e3829c8](https://github.com/dryvist/ansible-proxmox-ai/commit/e3829c88ba0b40e1084552076b2bc6a8d449eb1a))
+* **llm_router:** give each purpose-named lane alias its twin lane behavior ([#3238](https://github.com/dryvist/ansible-proxmox-ai/issues/3238)) ([564693f](https://github.com/dryvist/ansible-proxmox-ai/commit/564693f8ae99339ff01930a1b7ed2e39a18dcde7))
+* **llm_router:** remove the ChatGPT device-code log even when sign-in fails ([#3249](https://github.com/dryvist/ansible-proxmox-ai/issues/3249)) ([1104183](https://github.com/dryvist/ansible-proxmox-ai/commit/1104183dea66cdc7c7f919562599275d3ee9d427))
+* **llm_router:** restore green develop contract checks after [#3248](https://github.com/dryvist/ansible-proxmox-ai/issues/3248) and [#3257](https://github.com/dryvist/ansible-proxmox-ai/issues/3257) ([#3266](https://github.com/dryvist/ansible-proxmox-ai/issues/3266)) ([69726aa](https://github.com/dryvist/ansible-proxmox-ai/commit/69726aa5b8dfdf9ec01bab97e64076627ff92a53))
+* **llm_router:** treat a ChatGPT login as an auth.json holding an access token ([#3253](https://github.com/dryvist/ansible-proxmox-ai/issues/3253)) ([3b044eb](https://github.com/dryvist/ansible-proxmox-ai/commit/3b044eb87b9fb0d7ed57f9e97f60e09242e5029c))
+
+
+### Performance
+
+* **hermes_agent:** fix the shared projections once before the cron plan ([#3234](https://github.com/dryvist/ansible-proxmox-ai/issues/3234)) ([615d969](https://github.com/dryvist/ansible-proxmox-ai/commit/615d96927eeb0480759210bfb409293340bc96be))
+
 ## [2.115.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.114.0...v2.115.0) (2026-12-05)
 
 

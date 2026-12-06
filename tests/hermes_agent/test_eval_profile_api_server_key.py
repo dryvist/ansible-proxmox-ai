@@ -1,11 +1,40 @@
 from __future__ import annotations
 
-from test_profile_contract import _RENDER_CONTEXT, ROLE_ROOT, _defaults, _jinja_env, _profiles
+import re
+
+import yaml
+
+from test_profile_contract import (
+    REPO_ROOT,
+    _RENDER_CONTEXT,
+    ROLE_ROOT,
+    _defaults,
+    _jinja_env,
+    _profiles,
+)
 from _role_files import role_tasks
 
 
 EVAL_API_SERVER_KEY = "eval-api-server-fixture"
 DEFAULT_API_SERVER_KEY = "default-api-server-fixture"
+GATEWAY_API_SERVER_KEY = "gateway-api-server-fixture"
+
+
+def _resolve_gateway_api_server_key(
+    identity: str, secrets: dict[str, str], env: dict[str, str] | None = None
+) -> str:
+    settings = yaml.safe_load(
+        (
+            REPO_ROOT
+            / "inventory/group_vars/hermes_agent_group/00-agent-settings.yml"
+        ).read_text()
+    )
+    prefix = re.sub(r"[^A-Za-z0-9]", "_", identity).upper()
+    return _jinja_env().from_string(settings["hermes_agent_api_server_key"]).render(
+        hermes_agent_bao=secrets,
+        hermes_agent_env_prefix=prefix,
+        lookup=lambda plugin, name: (env or {}).get(name, "") if plugin == "env" else "",
+    )
 
 
 def _env_values(rendered: str) -> dict[str, str]:
@@ -84,6 +113,31 @@ def test_eval_profile_omits_an_empty_api_server_key() -> None:
     rendered = _render_profile_env(profile, "")
 
     assert "API_SERVER_KEY" not in _env_values(rendered)
+
+
+def test_gateway_reads_generated_lowercase_identity_key() -> None:
+    assert _resolve_gateway_api_server_key(
+        "hermes-private",
+        {"hermes_private_api_server_key": GATEWAY_API_SERVER_KEY},
+        {"HERMES_PRIVATE_API_SERVER_KEY": "env-api-server-fixture"},
+    ) == GATEWAY_API_SERVER_KEY
+
+
+def test_gateway_prefers_legacy_uppercase_field_before_lowercase_and_environment() -> None:
+    assert _resolve_gateway_api_server_key(
+        "hermes-private",
+        {
+            "HERMES_PRIVATE_API_SERVER_KEY": "legacy-api-server-fixture",
+            "hermes_private_api_server_key": GATEWAY_API_SERVER_KEY,
+        },
+        {"HERMES_PRIVATE_API_SERVER_KEY": "env-api-server-fixture"},
+    ) == "legacy-api-server-fixture"
+
+
+def test_gateway_uses_identity_environment_fallback_after_generated_field() -> None:
+    assert _resolve_gateway_api_server_key(
+        "hermes-private", {}, {"HERMES_PRIVATE_API_SERVER_KEY": "env-api-server-fixture"}
+    ) == "env-api-server-fixture"
 
 
 def test_eval_profile_keeps_ungranted_integration_credentials_blank() -> None:
