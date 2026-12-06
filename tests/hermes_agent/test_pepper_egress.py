@@ -59,7 +59,9 @@ def test_runtime_install_fetches_through_the_isolated_guest_proxy():
 
 def test_guest_installs_after_the_runtime_fetch_through_the_isolated_guest_proxy():
     tasks = yaml.safe_load((ROOT / 'roles/hermes_agent/tasks/main.yml').read_text())
-    imports = [t for t in tasks if t.get('ansible.builtin.import_tasks') in ('venv_extras_and_users.yml', 'browser.yml')
-               or (t.get('ansible.builtin.import_role') or {}).get('tasks_from') == 'plugins']
+    plugin_tasks = yaml.safe_load((ROOT / 'roles/hermes_agent/tasks/install_plugins.yml').read_text())
+    imports = [t for t in tasks if t.get('ansible.builtin.import_tasks') in ('venv_extras_and_users.yml', 'browser.yml')]
+    imports.extend(t for t in plugin_tasks
+                   if (t.get('ansible.builtin.import_role') or {}).get('tasks_from') == 'plugins')
     assert len(imports) == 4
     assert all(t['environment'] == '{{ hermes_agent_guest_environment }}' for t in imports)
