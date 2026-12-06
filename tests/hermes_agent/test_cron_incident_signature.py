@@ -19,7 +19,7 @@ from _role_files import role_tasks
 TASK_NAME = "Mask long numbers in the cron failure incident signature"
 PATCH = ROLE_ROOT / "tasks" / "patches_cron_incident_signature.yml"
 
-# Verbatim from cron/incidents.py at the pinned release (v0.23.4).
+# Verbatim from cron/incidents.py at the pinned release (hermes_agent_version).
 UPSTREAM_LINE = (
     '    normalized = _DURATION_RE.sub("#s", _normalize_error(error))'
     "[:_MAX_SIGNATURE_ERROR_CHARS]"
