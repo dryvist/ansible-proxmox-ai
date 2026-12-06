@@ -199,6 +199,8 @@ release at the time of the audit (v0.23.4, 2026-11):
 - Reason: upstream still offers pause as the first remedy in the repeated-failure nudge at both releases
 - Evidence: [scheduler.py](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/cron/scheduler.py)
 
+See also [patches-tool-schema.md](patches-tool-schema.md).
+
 ## `files/github-route-same-repo.py`
 
 - Upstream file: —
