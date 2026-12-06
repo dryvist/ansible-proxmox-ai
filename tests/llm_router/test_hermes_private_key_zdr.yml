@@ -163,6 +163,76 @@
           {%- endfor -%}
           {{ ns.names | unique | list }}
 
+    # The fixture replaces `_large_role` because include_vars outranks task vars for `llm_router_role_deployments`.
+    - name: Fail when the large role model is not in a local-tier group
+      block:
+        - name: Run the large-role locality assertion with a non-local model
+          ansible.builtin.assert:
+            quiet: true
+            that:
+              - >-
+                'large' in _llm_router_roles_off
+                or (_large_role | length == 1 and _large_role_targets | length > 0)
+              - >-
+                'large' in _llm_router_roles_off
+                or _large_role_targets
+                   | difference(_llm_router_local_tier_group_names) | length == 0
+          vars:
+            _large_role:
+              - role: large
+                model: fixture-non-local-group
+                fallbacks:
+                  - "{{ llm_router_primary_model }}"
+            _large_role_targets: >-
+              {{ ((_large_role | map(attribute='model') | list)
+                  + (_large_role | map(attribute='fallbacks') | flatten | list))
+                 | unique | list }}
+        - name: Record that the non-local large model was not refused
+          ansible.builtin.set_fact:
+            _large_non_local_model_refused: false
+      rescue:
+        - name: Record that the non-local large model was refused
+          ansible.builtin.set_fact:
+            _large_non_local_model_refused: true
+
+    - name: Fail when a large role fallback is not in a local-tier group
+      block:
+        - name: Run the large-role locality assertion with a non-local fallback
+          ansible.builtin.assert:
+            quiet: true
+            that:
+              - >-
+                'large' in _llm_router_roles_off
+                or (_large_role | length == 1 and _large_role_targets | length > 0)
+              - >-
+                'large' in _llm_router_roles_off
+                or _large_role_targets
+                   | difference(_llm_router_local_tier_group_names) | length == 0
+          vars:
+            _large_role:
+              - role: large
+                model: "{{ llm_router_primary_serving_model }}"
+                fallbacks:
+                  - fixture-non-local-group
+            _large_role_targets: >-
+              {{ ((_large_role | map(attribute='model') | list)
+                  + (_large_role | map(attribute='fallbacks') | flatten | list))
+                 | unique | list }}
+        - name: Record that the non-local large fallback was not refused
+          ansible.builtin.set_fact:
+            _large_non_local_fallback_refused: false
+      rescue:
+        - name: Record that the non-local large fallback was refused
+          ansible.builtin.set_fact:
+            _large_non_local_fallback_refused: true
+
+    - name: Confirm both non-local large-role refusals happened
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _large_non_local_model_refused | default(false) | bool
+          - _large_non_local_fallback_refused | default(false) | bool
+
     - name: Assert the default profile key keeps the ZDR ladder
       ansible.builtin.assert:
         quiet: true
