@@ -58,9 +58,13 @@
         state: absent
 
     # Runs as root and drops to the service user with runuser, so the async
-    # job file lives where async_status (also root) reads it.
+    # job file lives where async_status (also root) reads it. The non-blocking
+    # lock refuses a second authenticator while one runs, and timeout ends it
+    # with the wait window.
     - name: Start the ChatGPT authenticator asynchronously
       ansible.builtin.shell: >-
+        flock -n /run/lock/litellm-chatgpt-login.lock
+        timeout 900
         runuser -u {{ llm_router_user }} --
         env CHATGPT_TOKEN_DIR={{ llm_router_chatgpt_token_dir }}
         {{ llm_router_venv }}/bin/python -u -c
