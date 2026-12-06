@@ -120,6 +120,8 @@ def test_route_strips_caller_credentials_and_each_backend_holds_its_own() -> Non
         ("zammad", "zammad_update_ticket", True),
         ("zammad", "zammad_add_ticket_tag", True),
         ("zammad", "zammad_delete_attachment", False),
+        ("vikunja", "Delete_Task", False),
+        ("vikunja", "tasks_DELETE", False),
     ],
 )
 def test_no_delete_tool_is_callable(target: str, tool: str, allowed: bool) -> None:
