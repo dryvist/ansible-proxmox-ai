@@ -24,6 +24,10 @@ _llm_router_slack_clerk_roles:
   jobs:
     aliases: {agent-slack-clerk: agent-slack-clerk-jobs}
     models: [agent-slack-clerk-jobs]
+  # Trusted callers outside the explicit role map have no Slack clerk grant.
+  inbox:
+    aliases: {}
+    models: []
 # No public caller role is granted Slack access.
 _llm_router_slack_clerk_public_roles: []
 _llm_router_slack_clerk_key_roles:
@@ -32,13 +36,13 @@ _llm_router_slack_clerk_key_roles:
   codex: workstation
   pepper: pepper
   openhands: openhands
-llm_router_slack_clerk_key_policy: >-
-  {{ {'enabled': llm_router_hermes_slack_clerk_variants_enabled | bool,
-      'default_aliases': _llm_router_slack_clerk_default_key_aliases,
-      'outside_trusted': _llm_router_slack_clerk_outside_trusted,
-      'roles': _llm_router_slack_clerk_roles,
-      'key_roles': _llm_router_slack_clerk_key_roles,
-      'public_roles': _llm_router_slack_clerk_public_roles} }}
+llm_router_slack_clerk_key_policy:
+  enabled: "{{ llm_router_hermes_slack_clerk_variants_enabled | bool }}"
+  default_aliases: "{{ _llm_router_slack_clerk_default_key_aliases }}"
+  outside_trusted: "{{ _llm_router_slack_clerk_outside_trusted }}"
+  roles: "{{ _llm_router_slack_clerk_roles }}"
+  key_roles: "{{ _llm_router_slack_clerk_key_roles }}"
+  public_roles: "{{ _llm_router_slack_clerk_public_roles }}"
 # All names the Slack policy can grant, plus the separately gated base profile.
 _llm_router_slack_clerk_managed_models: >-
   {{ ['agent-slack-clerk']
