@@ -62,8 +62,10 @@ hermes_agent_homeassistant_entity_denylist: ""
 hermes_agent_homeassistant_enabled: >-
   {{ (hermes_agent_homeassistant_token | default('', true) | length > 0)
      and (hermes_agent_homeassistant_url | default('', true) | length > 0) }}
+# The homelab-admin home only while that profile is in this render's plugin homes.
 hermes_agent_homeassistant_plugin_homes: >-
-  {{ [hermes_agent_hermes_home ~ '/profiles/homelab-admin']
+  {{ hermes_agent_plugin_homes_selected
+     | select('equalto', hermes_agent_hermes_home ~ '/profiles/homelab-admin') | list
      if hermes_agent_homeassistant_enabled | bool else [] }}
 
 # Profile extras open in this render. A profile names a plugin in its `plugins` list and a toolset in its
