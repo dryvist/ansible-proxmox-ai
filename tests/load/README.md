@@ -83,7 +83,7 @@ pre-commit run --files tests/load/tier2-burst.js tests/load/README.md tests/load
 The pytest checks run the actual k6 module with Node's native module mocks.
 They cover request accounting, response errors, streaming framing, and setup
 validation without a network listener or live credentials.
-The tests reuse the Hermes fixture cache to fetch the pinned catalog through Git
+The tests reuse the Hermes fixture cache to fetch the v1 catalog through Git
 on a cold cache; subsequent runs read the local archive.
 
 ## 3. Operator execution

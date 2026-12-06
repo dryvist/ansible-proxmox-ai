@@ -171,7 +171,7 @@ fixable), while an over-broad rule merges genuinely different faults into one
 > happens to match the server's default, so it is accidentally rather than
 > deliberately correct — fix it there too when the MCP is touched.
 
-Prompt bodies resolve from the pinned catalog. `hermes_agent_catalog_prompt_sources`
+Prompt bodies resolve from the floating `v1` catalog. `hermes_agent_catalog_prompt_sources`
 maps prompt variables to `prompt_file` or ordered `prompt_files` references. Shared
 fragments precede their consumers. Optional `template_vars` maps catalog template
 inputs to role variables. Template lookups expand those inputs and strip each file's

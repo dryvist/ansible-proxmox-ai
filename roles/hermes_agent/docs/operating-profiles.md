@@ -103,9 +103,9 @@ job.
 (`mcp`/`env`/`skills`/optional `toolsets` and SOUL addendum source). A locked
 clerk declares its name, description, one MCP server, `locked: true`, its
 switch and its prompt. A tracker clerk names `<name>.soul.md`, which the role
-reads from the prompt pack at the pinned commit and checks against the pinned
-manifest sha256; any other locked profile extends `soul-clerk.md.j2`. Shared
-defaults supply the rest. Profile addenda
+reads from the prompt pack at `v1` and checks against hashes in the manifest
+fetched from that same ref; any other locked profile extends
+`soul-clerk.md.j2`. Shared defaults supply the rest. Profile addenda
 ship in the pinned nix-hermes bundle under `soul/profiles/`; the
 orchestrator keeps its role-local addendum. Scope each profile by what it must
 **not** reach, not by what it might someday need — a new capability is a new

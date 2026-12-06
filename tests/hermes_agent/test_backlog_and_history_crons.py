@@ -121,7 +121,7 @@ def test_slow_backlog_projects_use_a_14_day_four_task_scope() -> None:
 
 
 def test_stale_work_job_runs_read_only_on_the_orchestrator_profile() -> None:
-    # The rendered prompt itself is pinned by the catalog render-hash fixture.
+    # The prompt body is resolved from the floating v1 catalog during tests.
     defaults = role_defaults(ROLE_ROOT)
     job = next(
         job for job in defaults["hermes_agent_direct_cron_jobs"]
