@@ -257,9 +257,10 @@ def test_reader_domains_derive_from_the_shared_app_login_rows():
     ]
     # Every name the hand list carried stays the same, so no live domain moves.
     assert {f"app-agent-{tier}" for tier in HAND_LISTED_READERS} <= {reader["name"] for reader in readers}
-    # Every app_logins caller (duet) gets a reader in each app that has not opted it out.
+    # Every app_logins caller (duet) gets a reader in each app that has not opted it out
+    # (YouTrack and Semaphore opt it out).
     assert [r["name"] for r in readers if r["name"].endswith("-duet")] == [
-        "app-agent-vikunja-duet", "app-agent-zammad-duet", "app-agent-youtrack-duet",
+        "app-agent-vikunja-duet", "app-agent-zammad-duet",
     ]
     # A scoped run that loads no registry reads no reader domain.
     assert NativeEnvironment().from_string(

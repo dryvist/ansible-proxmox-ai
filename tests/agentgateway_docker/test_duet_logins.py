@@ -38,11 +38,11 @@ def test_duet_logins_come_from_the_shared_app_login_rows_trimmed() -> None:
         "app-agent-zammad-duet": {"ZAMMAD_AGENT_DUET_TOKEN": ZAMMAD_TOKEN},
         # Another agent's login on the same app is never Duet's.
         "app-agent-vikunja-write": {"VIKUNJA_AGENT_WRITE_TOKEN": "example-write-token"},
-        "app-agent-youtrack-duet": {"YOUTRACK_AGENT_DUET_TOKEN": " "},
+        "app-agent-zammad-write": {"ZAMMAD_AGENT_WRITE_TOKEN": " "},
     }
 
-    assert {row["app"] for row in APP_LOGINS if row["agent"] == "duet"} == {"vikunja", "zammad", "youtrack"}
-    # An unseeded login (YouTrack's blank leaf) is left out.
+    assert {row["app"] for row in APP_LOGINS if row["agent"] == "duet"} == {"vikunja", "zammad"}
+    # Only Duet's own logins count, and a blank one would be left out.
     assert _app_tokens(APP_LOGINS, leaves) == {"vikunja": VIKUNJA_TOKEN, "zammad": ZAMMAD_TOKEN}
     assert _app_tokens(APP_LOGINS, {}) == {}
     assert _app_tokens([], leaves) == {}
