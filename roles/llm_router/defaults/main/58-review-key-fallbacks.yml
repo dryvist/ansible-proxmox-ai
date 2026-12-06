@@ -44,10 +44,18 @@ llm_router_standard_fallback_chain: >-
 llm_router_critical_fallback_chain: >-
   {{ (llm_router_hermes_cloud_subscription_groups
       + llm_router_d1_rungs_by_class['paid-zdr']) | unique | list }}
-# Purpose aliases use their lane's fallback override and probe access.
-llm_router_lane_purpose_aliases:
-  standard: [gate-review]
-  critical: [security-review]
+# Purpose aliases project from their registry entries, which keeps them served.
+llm_router_lane_purpose_aliases: >-
+  {%- set ns = namespace(aliases={}) -%}
+  {%- for _entry in llm_router_model_registry -%}
+  {%- set _stable_aliases = _entry.stable_aliases | default([]) -%}
+  {%- for _lane, _aliases in (_entry.lane_purpose_aliases | default({})).items() -%}
+  {%- set _existing = ns.aliases.get(_lane, []) -%}
+  {%- set _valid = _aliases | select('in', _stable_aliases) | list -%}
+  {%- set _discard = ns.aliases.update({_lane: (_existing + _valid) | unique | list}) -%}
+  {%- endfor -%}
+  {%- endfor -%}
+  {{ ns.aliases }}
 # Lane names a caller may request, limited to the names the router serves as
 # entry points. The response-header callback (files/callbacks/lane_header.py)
 # and the lane-walk probe key both read this list.
