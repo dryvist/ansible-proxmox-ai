@@ -184,8 +184,10 @@ def test_memory_sidecar_writes_the_trusted_collection() -> None:
     compose = (ROLES / "agentgateway_docker" / "templates" / "docker-compose.yml.j2").read_text()
     assert 'QDRANT_API_KEY: "{{ agentgateway_docker_qdrant_memory_mcp_api_key }}"' in compose
     assert 'QDRANT_READ_ONLY: "true"' not in compose
-    config = (ROLES / "agentgateway_docker" / "templates" / "config.yaml.j2").read_text()
-    assert "agentgateway_docker_qdrant_memory_mcp_api_key | length > 0" in config
+    # The /memory route renders while `memory` is in the MCP catalog, whose
+    # entry is gated on the memory key.
+    catalog = (ROLES / "agentgateway_docker" / "defaults" / "main" / "18-mcp-catalog.yml").read_text()
+    assert "agentgateway_docker_qdrant_memory_mcp_api_key | length > 0" in catalog
 
 
 def test_shared_sidecar_cache_exists_for_either_qdrant_consumer() -> None:
