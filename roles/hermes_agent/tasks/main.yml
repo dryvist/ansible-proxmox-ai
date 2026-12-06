@@ -206,46 +206,9 @@
   ansible.builtin.import_tasks: skills_and_profiles.yml
   tags: hermes_profiles_env
 
-# After skills_and_profiles.yml so every profile home exists. The collection
-# installs each plugin's pinned requirements into the Hermes venv and notifies
-# the gateway restart handler on change.
-- name: Install the pinned Hermes plugins (guardrails, memory provider, Langfuse)
-  ansible.builtin.import_role:
-    name: dryvist.ai_agents.hermes_runtime
-    tasks_from: plugins
-  environment: "{{ hermes_agent_guest_environment }}"
-  vars:
-    hermes_runtime_user: "{{ hermes_agent_user }}"
-    hermes_runtime_group: "{{ hermes_agent_user }}"
-    hermes_runtime_hermes_home: "{{ hermes_agent_hermes_home }}"
-    hermes_runtime_install_dir: "{{ hermes_agent_install_dir }}"
-    hermes_runtime_uv_bin: "{{ hermes_agent_uv_bin }}"
-    hermes_runtime_gateway_restart_handler: Restart hermes-gateway
-    hermes_runtime_plugins: "{{ hermes_agent_plugins_selected }}"
-    hermes_runtime_plugin_homes: "{{ hermes_agent_plugin_homes_selected }}"
-  tags: hermes_profiles_env
-
-- name: Assert the installed memory and tracing plugins match their pins
-  ansible.builtin.import_tasks: assert_plugins.yml
-  tags: hermes_profiles_env
-
-# Presence-gated Home Assistant plugin: installed into the homelab-admin profile home only, so the
-# default gateway's home never carries its platform manifest. Enabled for that profile alone.
-- name: Install the Home Assistant plugin into the homelab-admin profile home
-  ansible.builtin.import_role:
-    name: dryvist.ai_agents.hermes_runtime
-    tasks_from: plugins
-  environment: "{{ hermes_agent_guest_environment }}"
-  vars:
-    hermes_runtime_user: "{{ hermes_agent_user }}"
-    hermes_runtime_group: "{{ hermes_agent_user }}"
-    hermes_runtime_hermes_home: "{{ hermes_agent_hermes_home }}"
-    hermes_runtime_install_dir: "{{ hermes_agent_install_dir }}"
-    hermes_runtime_uv_bin: "{{ hermes_agent_uv_bin }}"
-    hermes_runtime_gateway_restart_handler: Restart hermes-gateway
-    hermes_runtime_plugins: "{{ hermes_agent_plugins_homeassistant }}"
-    hermes_runtime_plugin_homes: "{{ hermes_agent_homeassistant_plugin_homes }}"
-  when: hermes_agent_homeassistant_plugin_homes | length > 0
+# Plugin installs run after skills_and_profiles.yml so every profile home exists.
+- name: Install and assert the pinned Hermes plugins
+  ansible.builtin.import_tasks: install_plugins.yml
   tags: hermes_profiles_env
 
 - name: GitHub identity — OpenBao-minted tokens behind a gh wrapper
