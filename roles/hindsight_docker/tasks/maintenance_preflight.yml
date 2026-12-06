@@ -7,3 +7,16 @@
       - (groups['hindsight_group'] | difference(ansible_play_hosts_all) | length) == 0
     fail_msg: Approved maintenance requires the exact immutable target and every Hindsight inventory member.
     quiet: true
+
+# The target image is fetched while every replica still serves, so a failed
+# pull stops the play before any service is stopped.
+- name: Remove unused images so the approved target fits before any service stops
+  community.docker.docker_prune:
+    images: true
+    images_filters:
+      dangling: false
+
+- name: Pull the approved Hindsight image on every member before any service stops
+  community.docker.docker_image_pull:
+    name: "{{ hindsight_docker_image }}"
+    pull: not_present
