@@ -240,7 +240,8 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
                     ansible_tests.add(reader)
                 else:
                     warn_unmapped(reader)
-                    full_paths.append(path)
+                    # Router contracts can load the reader, or the vars through it
+                    full_paths += [path, reader]
         elif path.startswith(("inventory/", "group_vars/", "host_vars/", "playbooks/")) or path == "requirements.yml":
             full_paths.append(path)
         elif path == ".github/workflows/_llm-router-contract.yml":
