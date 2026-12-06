@@ -111,9 +111,9 @@ def test_plugin_deploy_follows_the_profile_selection() -> None:
     assert selected(["eval"]) == ([f"{home}/profiles/eval"], plugins)
     # A locked profile has no plugin home, so selecting only it deploys no plugin anywhere.
     assert selected(["youtrack-clerk"]) == ([], [])
-    main = (TASKS_ROOT / "main.yml").read_text()
-    assert 'hermes_runtime_plugins: "{{ hermes_agent_plugins_selected }}"' in main
-    assert 'hermes_runtime_plugin_homes: "{{ hermes_agent_plugin_homes_selected }}"' in main
+    install_plugins = (TASKS_ROOT / "install_plugins.yml").read_text()
+    assert 'hermes_runtime_plugins: "{{ hermes_agent_plugins_selected }}"' in install_plugins
+    assert 'hermes_runtime_plugin_homes: "{{ hermes_agent_plugin_homes_selected }}"' in install_plugins
 
 
 def test_profile_env_loops_use_the_selected_profiles_or_documented_exceptions() -> None:
