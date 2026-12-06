@@ -173,6 +173,8 @@
 
 - name: Venv extras (OTEL patch, Slack platform, web-search backend) and the runtime user
   ansible.builtin.import_tasks: venv_extras_and_users.yml
+  # An isolated guest has no direct route out; egress.yml sets this from agent_guest_proxy_env.
+  environment: "{{ hermes_agent_proxy_environment if hermes_agent_is_isolated else {} }}"
   tags: hermes_runtime_install
 
 # Before config_and_content.yml: Hermes 0.23 browser_exec needs the local
@@ -180,6 +182,8 @@
 # browser through its loopback-only CDP service.
 - name: Chromium and Browser Use CLI (browser tool surfaces)
   ansible.builtin.import_tasks: browser.yml
+  # An isolated guest has no direct route out; egress.yml sets this from agent_guest_proxy_env.
+  environment: "{{ hermes_agent_proxy_environment if hermes_agent_is_isolated else {} }}"
   tags: hermes_runtime_install
 
 - name: Build the shared Hermes content bundle
