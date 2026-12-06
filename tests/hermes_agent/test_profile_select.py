@@ -7,7 +7,7 @@ from typing import Any
 import yaml
 from jinja2 import Environment
 
-from _role_files import include_file, role_defaults, task_tags
+from _role_files import include_file, role_defaults, role_defaults_text, task_tags
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -76,7 +76,7 @@ def test_profile_select_defaults_to_all_and_filters_one_profile() -> None:
 
     assert defaults["hermes_agent_profile_select"] == []
     assert "Empty means every profile; a list of names deploys only those profiles." in (
-        (ROLE_ROOT / "defaults" / "main" / "150-fleet-health-profiles.yml").read_text()
+        role_defaults_text(ROLE_ROOT)
     )
     assert _selected_profile_names(["youtrack-clerk"]) == ["youtrack-clerk"]
     assert _selected_profile_names([]) == [profile["name"] for profile in profiles]
