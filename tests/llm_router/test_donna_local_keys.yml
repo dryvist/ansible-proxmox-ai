@@ -133,6 +133,10 @@
           - _donna_cron_models | difference((_donna_keys_on | first).models) | length == 0
           - _donna_cron_models | difference((_donna_keys_on | last).models) | length == 0
 
+    - name: Save role availability before testing disabled-state key gating
+      ansible.builtin.set_fact:
+        _test_saved_llm_router_roles_off: "{{ _llm_router_roles_off }}"
+
     - name: Disable large role to verify Donna key gating
       ansible.builtin.set_fact:
         _llm_router_roles_off: [large]
@@ -151,3 +155,7 @@
           roles_off={{ _llm_router_roles_off }};
           target={{ (_donna_keys_off | first).models }};
           roster={{ (_donna_keys_off | last).models }}
+
+    - name: Restore role availability after Donna key gating check
+      ansible.builtin.set_fact:
+        _llm_router_roles_off: "{{ _test_saved_llm_router_roles_off }}"

@@ -114,8 +114,19 @@
           - _asserted_zdr_cloud_names | difference(_private.models) | length == 0
           - >-
             _donna.models
-            | difference(_llm_router_private_zdr_model_scope + llm_router_studio_model_names) | length == 0
+            | difference(_llm_router_private_zdr_model_scope + llm_router_studio_model_names
+                + ([] if 'large' in _llm_router_roles_off else ['large'])) | length == 0
           - _donna.models | length < _private.models | length
+          - _donna.allowed_classes == ['local']
+          - "'&local' in _donna.tags"
+          - _donna.router_settings.enable_tag_filtering | bool
+          - >-
+            'large' in _llm_router_roles_off
+            or (_large_role | length == 1 and _large_role_targets | length > 0)
+          - >-
+            'large' in _llm_router_roles_off
+            or _large_role_targets
+               | difference(_llm_router_local_tier_group_names) | length == 0
           - _private.daily_budget == _llm_router_hermes_profile_daily_budget
           - _private.object_permission.mcp_access_groups == ['hub-public', 'hub-homelab-read']
           - _private.object_permission.agents is not defined
@@ -126,6 +137,12 @@
       vars:
         _private: "{{ _hermes_private_test_keys | selectattr('alias', 'equalto', 'hermes-private') | first }}"
         _donna: "{{ _hermes_private_test_keys | selectattr('alias', 'equalto', 'donna') | first }}"
+        _large_role: >-
+          {{ llm_router_role_deployments | selectattr('role', 'equalto', 'large') | list }}
+        _large_role_targets: >-
+          {{ ((_large_role | map(attribute='model') | list)
+              + (_large_role | map(attribute='fallbacks') | flatten | list))
+             | unique | list }}
         _local_registry_names: >-
           {{ llm_router_registry_enabled
              | selectattr('tier', 'in', llm_router_local_registry_tiers)
