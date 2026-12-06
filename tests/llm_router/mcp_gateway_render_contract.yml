@@ -1,4 +1,18 @@
 ---
+- name: Add the Hermes inventory hosts with their resolved identity host vars
+  # add_lxc_host_inventory.yml supplies each Hermes host's identity in the real converge.
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Add each Hermes host with its identity
+      ansible.builtin.add_host:
+        name: "{{ item.key }}"
+        hermes_agent_identity: "{{ item.value }}"
+      loop: "{{ _hermes_agent_identity_fixtures | dict2items }}"
+      vars:
+        _hermes_agent_identity_fixtures:
+          hermes-agent: hermes
+
 - name: Render the pinned MCP servers with least-privilege tools
   hosts: localhost
   gather_facts: false
