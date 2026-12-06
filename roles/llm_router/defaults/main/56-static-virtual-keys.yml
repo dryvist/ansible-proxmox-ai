@@ -272,3 +272,21 @@ _llm_router_static_virtual_keys:
     tags: ['&zdr', '!free', '!retains', '&local']
     router_settings:
       enable_tag_filtering: true
+  # Router-to-router relay key for non-holder nodes forwarding the subscription
+  # rung to the ChatGPT holder node. Static infrastructure key (no trust_caller).
+  - alias: litellm-local-chatgpt-relay
+    value: "{{ bao_apps_secrets.litellm_local_chatgpt_relay_llm_router_key | default('', true) }}"
+    allowed_classes: [sub]
+    # Only the subscription groups this router renders; the deny sentinel when
+    # it renders none, because LiteLLM reads an empty scope as every model.
+    models: >-
+      {{ (llm_router_hermes_cloud_models_credentialed
+          | selectattr('provider', 'defined')
+          | selectattr('provider', 'equalto', 'chatgpt')
+          | rejectattr('review_private_only', 'defined')
+          | selectattr('route_group', 'defined')
+          | map(attribute='route_group') | unique | list)
+         or ['no-default-models'] }}
+    models_authoritative: true
+    sensitivity_tag: '&sensitivity:public'
+    daily_budget: "{{ _llm_router_key_daily_budget }}"
