@@ -44,37 +44,19 @@ llm_router_standard_fallback_chain: >-
 llm_router_critical_fallback_chain: >-
   {{ (llm_router_hermes_cloud_subscription_groups
       + llm_router_d1_rungs_by_class['paid-zdr']) | unique | list }}
-# Lane aliases declared immediately before an existing lane name in the same
-# registry stable_aliases list inherit that lane's override and probe access.
-# This keeps alias naming in llm-models.d while preserving the established
-# adjacency of each purpose alias and its older lane name.
-_llm_router_lane_aliases_by_fallback: >-
-  {%- set ns = namespace(standard=[], critical=[]) -%}
-  {%- for _entry in llm_router_model_registry
-       if _entry.stable_aliases is defined -%}
-  {%- set _aliases = _entry.stable_aliases | list -%}
-  {%- for _anchor in dict(standard='', critical='').keys() -%}
-  {%- if _anchor in _aliases and _aliases.index(_anchor) > 0 -%}
-  {%- set _previous = _aliases[_aliases.index(_anchor) - 1] -%}
-  {%- if _anchor in dict(standard='').keys() -%}
-  {%- set _discard = ns.standard.append(_previous) -%}
-  {%- elif _anchor in dict(critical='').keys() -%}
-  {%- set _discard = ns.critical.append(_previous) -%}
-  {%- endif -%}
-  {%- endif -%}
-  {%- endfor -%}
-  {%- endfor -%}
-  {{ dict(standard=(ns.standard | unique | list),
-          critical=(ns.critical | unique | list)) }}
+# Purpose aliases use their lane's fallback override and probe access.
+llm_router_lane_purpose_aliases:
+  standard: [gate-review]
+  critical: [security-review]
 # Lane names a caller may request, limited to the names the router serves as
 # entry points. The response-header callback (files/callbacks/lane_header.py)
 # and the lane-walk probe key both read this list.
-# Keep this order: standard, light, critical, long.
+# Base lane names keep this order so they lead the probe list.
 llm_router_lane_names: >-
   {%- set _base = dict(standard='', light='', critical='', long='').keys()
        | select('in', llm_router_entry_point_names) | list -%}
-  {%- set _aliases = (_llm_router_lane_aliases_by_fallback.standard
-        + _llm_router_lane_aliases_by_fallback.critical)
+  {%- set _aliases = (llm_router_lane_purpose_aliases.standard
+        + llm_router_lane_purpose_aliases.critical)
        | select('in', llm_router_entry_point_names) | list -%}
   {{ (_base + _aliases) | unique | list }}
 llm_router_entry_point_fallback_overrides: >-
@@ -87,7 +69,7 @@ llm_router_entry_point_fallback_overrides: >-
       override to be covered by each key naming it. It keeps its prior chain. -#}
   {%- set _standard_names = dict(standard='', default='', long='').keys() | list -%}
   {%- set _standard_names = (_standard_names
-        + _llm_router_lane_aliases_by_fallback.standard) | unique | list -%}
+        + llm_router_lane_purpose_aliases.standard) | unique | list -%}
   {%- for _name in _standard_names
         | select('in', llm_router_entry_point_names) -%}
   {%- set _target = llm_router_model_group_aliases.get(_name, _name) -%}
@@ -97,7 +79,7 @@ llm_router_entry_point_fallback_overrides: >-
   {%- endfor -%}
   {%- set _critical_names = dict(critical='', best='').keys() | list -%}
   {%- set _critical_names = (_critical_names
-        + _llm_router_lane_aliases_by_fallback.critical) | unique | list -%}
+        + llm_router_lane_purpose_aliases.critical) | unique | list -%}
   {%- for _name in _critical_names
         | select('in', llm_router_entry_point_names) -%}
   {%- set _target = llm_router_model_group_aliases.get(_name, _name) -%}

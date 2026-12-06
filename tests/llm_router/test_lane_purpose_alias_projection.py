@@ -79,6 +79,28 @@ def _ci_key_scope_expression(file_name: str) -> str:
 
 def test_lane_purpose_aliases_match_their_registry_twins_everywhere():
     registry = load_registry()
+    defaults = yaml.load(
+        (ROUTER_DEFAULTS / "58-review-key-fallbacks.yml").read_text(
+            encoding="utf-8"
+        ),
+        Loader=_Permissive,
+    ) or {}
+    purpose_aliases = defaults["llm_router_lane_purpose_aliases"]
+    for lane, aliases_for_lane in purpose_aliases.items():
+        lane_entries = [
+            entry
+            for entry in registry
+            if lane in entry.get("stable_aliases", [])
+        ]
+        assert lane_entries, f"registry has no stable_aliases entry for lane {lane!r}"
+        for alias in aliases_for_lane:
+            assert any(
+                alias in entry.get("stable_aliases", []) for entry in lane_entries
+            ), (
+                f"purpose alias {alias!r} and lane {lane!r} must share a registry "
+                "stable_aliases entry"
+            )
+
     primary = next(
         (entry for entry in registry if entry.get("serving_role") == "primary"),
         None,
@@ -114,6 +136,7 @@ def test_lane_purpose_aliases_match_their_registry_twins_everywhere():
         "llm_router_review_local_chain": [],
         "llm_router_review_oss_chain": [],
         "llm_router_review_private_chain": [],
+        "llm_router_lane_purpose_aliases": purpose_aliases,
         "llm_router_standard_fallback_chain": ["fixture-standard-fallback"],
         "llm_router_critical_fallback_chain": ["fixture-critical-fallback"],
         "llm_router_subagent_public_enabled": False,
@@ -127,22 +150,17 @@ def test_lane_purpose_aliases_match_their_registry_twins_everywhere():
         "llm_router_agent_only_groups": [],
         "llm_router_studio_model_names": [],
     }
-    context["_llm_router_lane_aliases_by_fallback"] = _render_default(
-        "58-review-key-fallbacks.yml",
-        "_llm_router_lane_aliases_by_fallback",
-        **context,
-    )
 
     overrides = _render_default(
         "58-review-key-fallbacks.yml",
         "llm_router_entry_point_fallback_overrides",
         **context,
     )
-    probe_names = _render_default(
+    lane_names = _render_default(
         "58-review-key-fallbacks.yml", "llm_router_lane_names", **context
     )
     context["llm_router_entry_point_fallback_overrides"] = overrides
-    context["llm_router_lane_names"] = probe_names
+    context["llm_router_lane_names"] = lane_names
     context["llm_router_ci_local_model_aliases"] = _render_default(
         "56-virtual-keys.yml", "llm_router_ci_local_model_aliases", **context
     )
@@ -151,13 +169,10 @@ def test_lane_purpose_aliases_match_their_registry_twins_everywhere():
         for file_name in KEY_DEFAULTS
     }
 
-    families = context["_llm_router_lane_aliases_by_fallback"]
-    assert len(families) == 2 and all(families.values())
-    for twin, purpose_aliases in families.items():
-        assert twin in overrides
-        assert twin in probe_names
-        for alias in purpose_aliases:
-            assert overrides[alias] == overrides[twin]
-            assert (alias in probe_names) == (twin in probe_names)
-            for models in key_scopes.values():
-                assert (alias in models) == (twin in models)
+    assert overrides["gate-review"] == overrides["standard"]
+    assert overrides["security-review"] == overrides["critical"]
+    assert "gate-review" in lane_names
+    assert "security-review" in lane_names
+    for models in key_scopes.values():
+        assert ("gate-review" in models) == ("standard" in models)
+        assert ("security-review" in models) == ("critical" in models)
