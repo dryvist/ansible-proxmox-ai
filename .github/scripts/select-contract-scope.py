@@ -36,6 +36,7 @@ from contract_scope_tables import (
     ROLE_TESTS,
     TEST_SCOPES,
 )
+from router_reach import router_path_entries
 from router_shards import (
     RouterShard,
     load_router_contracts,
@@ -72,11 +73,13 @@ def warn_unmapped(path: str) -> None:
     print(f"::warning::unmapped path {path} selects the full suite", file=sys.stderr)
 
 
-def full_selection() -> Selection:
+def full_selection(router_matrix: list[list[str]] | None = None) -> Selection:
+    matrix = llm_router_matrix()
     return {
         "pytest_targets": ["tests/"],
         "ansible_tests": sorted(ANSIBLE_TESTS),
-        "llm_router_playbooks": router_shards(llm_router_matrix()),
+        "llm_router_playbooks": router_shards(
+            matrix if router_matrix is None else router_matrix, router_shard_target(matrix)),
         "run_inventory": True,
         "run_selector_checks": True,
     }
@@ -91,6 +94,9 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
     run_inventory = False
     run_selector_checks = False
     route_full = False
+    # Paths that select every pytest and Ansible test but only the router
+    # contracts that read them
+    full_paths: list[str] = []
     matrix = llm_router_matrix()
     matrix_by_test = {test: entry for entry in matrix for test in entry}
 
@@ -163,12 +169,12 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
                     ansible_tests.add(path)
                 else:
                     warn_unmapped(path)
-                    route_full = True
+                    full_paths.append(path)
             elif Path(path).is_dir():
                 pytest_targets.add(path)
             else:
                 warn_unmapped(path)
-                route_full = True
+                full_paths.append(path)
         elif path.startswith("roles/"):
             role = path.split("/")[1]
             if role in ROLE_TESTS or role == "llm_router":
@@ -184,10 +190,12 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
                         else:
                             router_tests.update(" ".join(entry) for entry in entries)
                 else:
-                    role_scope(role)
+                    # A role's README is prose; files under the role, like
+                    # files/app-agents/MATRIX.md, can be contract data
+                    role_scope(role, include_router_contracts=path != f"roles/{role}/README.md")
             else:
                 warn_unmapped(path)
-                route_full = True
+                full_paths.append(path)
         elif path.startswith("llm-models.d/"):
             role_scope("llm_router")
             pytest_targets.update(GPU_PYTEST | {"tests/llm_model_campaign/", "tests/hermes_agent/"})
@@ -232,9 +240,10 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
                     ansible_tests.add(reader)
                 else:
                     warn_unmapped(reader)
-                    route_full = True
+                    # Router contracts can load the reader, or the vars through it
+                    full_paths += [path, reader]
         elif path.startswith(("inventory/", "group_vars/", "host_vars/", "playbooks/")) or path == "requirements.yml":
-            route_full = True
+            full_paths.append(path)
         elif path == ".github/workflows/_llm-router-contract.yml":
             role_scope("llm_router")
             run_selector_checks = True
@@ -245,6 +254,7 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
                 "tests/test_contract_scope_selector.py",
                 "tests/test_contract_scope_router_selector.py",
                 "tests/test_router_shard_weights.py",
+                "tests/test_router_reach.py",
                 "tests/repo_guards/test_router_contract_batches.py",
             })
         elif path.startswith((".github/workflows/", ".github/scripts/")) or path == ".github/requirements-ci.txt":
@@ -252,17 +262,20 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
             pytest_targets.update({"tests/test_contract_scope_selector.py", "tests/test_contract_scope_router_selector.py",
                                   "tests/test_contract_scope_mapping.py",
                                   "tests/test_ci_workflow_policy.py", "tests/test_ci_gate_dispatch.py",
-                                  "tests/test_router_shard_weights.py",
+                                  "tests/test_router_shard_weights.py", "tests/test_router_reach.py",
                                   "tests/repo_guards/test_router_contract_batches.py"})
         elif (path.lower().endswith((".md", ".mdx", ".txt")) or path.startswith("docs/")
               or path == ".release-please-manifest.json"):
             continue
         else:
             warn_unmapped(path)
-            route_full = True
+            full_paths.append(path)
 
     if route_full:
         return full_selection()
+    if full_paths:
+        reached = {" ".join(entry) for entry in router_path_entries(full_paths, matrix)} | router_tests
+        return full_selection([entry for entry in matrix if " ".join(entry) in reached])
     return {
         "pytest_targets": sorted(pytest_targets),
         "ansible_tests": sorted(ansible_tests),
