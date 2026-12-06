@@ -223,16 +223,20 @@
           The hermes domain declares {{ _declared }} enabled and {{ _switched_off }} switched off;
           enabled must be exactly {{ _expected_hermes_paths }} (the policy grants these exact paths).
 
-    - name: Assert the private identity has only its own domain and the shared read-only Splunk route
+    - name: Assert the private identity has its own domain and optional generated apps leaf
       vars:
         _declared: >-
           {{ (openbao_secrets_domains | selectattr('name', 'equalto', 'hermes-private') | first).paths }}
       ansible.builtin.assert:
         that:
-          - _declared == ['ai/hermes-private', 'ai/mcp/splunk']
+          - _declared | length == 3
+          - _declared[0:2] == ['ai/hermes-private', 'ai/mcp/splunk']
+          - _declared[2].path == 'apps/hermes-private'
+          - _declared[2].optional | bool
         fail_msg: >-
-          hermes-private declares {{ _declared }}; expected only its own KV path
-          and the gateway's shared read-only Splunk route credential.
+          hermes-private declares {{ _declared }}; expected its own KV path, the
+          shared read-only Splunk route credential, and the optional generated
+          apps leaf for its job API key.
 
     - name: Pepper is absent from the shared domain fetch without its runtime selected
       ansible.builtin.assert:
