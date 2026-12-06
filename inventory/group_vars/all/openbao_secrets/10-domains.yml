@@ -19,6 +19,8 @@ _openbao_secrets_static_optional_domains:
   - clickhouse  # AppRole/policy is not provisioned yet in ansible-proxmox-apps.
                 #   This domain is prefetched for clickhouse_group and remains optional.
   - clickhouse-wall  # AppRole/policy declared in asm v0.65.0, not applied yet. DELETE once applied.
+  - app-agent-slack-clerk-read
+  - app-agent-slack-clerk-post
 
 # One entry per resource-domain identity this Ansible converge fetches for.
 # Each domain's role_id/secret_id come from its own env vars — sourced from
@@ -182,6 +184,20 @@ _openbao_secrets_static_domains_fleet:
         enabled: "{{ llm_router_docs_router_snapshot_key_enabled | default(false) | bool }}"
       # Route-only signing secret shared by the Vikunja task webhook and its Hermes route.
       - {path: apps/vikunja-task-webhook, optional: true}
+  - name: app-agent-slack-clerk-read
+    paths:
+      - mount: "{{ openbao_agent_tier_mount }}"
+        path: slack-clerk-read  # SLACK_CLERK_BOT_TOKEN
+        optional: true
+        enabled: >-
+          {{ (llm_router_hermes_slack_clerk_key_enabled | default(false) | bool)
+             or (llm_router_hermes_slack_clerk_variants_enabled | default(false) | bool) }}
+  - name: app-agent-slack-clerk-post
+    paths:
+      - mount: "{{ openbao_agent_tier_mount }}"
+        path: slack-clerk-post  # SLACK_CLERK_BOT_TOKEN
+        optional: true
+        enabled: "{{ llm_router_hermes_slack_clerk_variants_enabled | default(false) | bool }}"
   # Public (non-secret) fabric coordination data — the "non-secret coordination
   # path" precedent in tofu-proxmox's SECRETS_HIERARCHY.md (secret/platform/
   # terrakube/main). Read-only, own least-privilege AppRole (NOT local-llm's

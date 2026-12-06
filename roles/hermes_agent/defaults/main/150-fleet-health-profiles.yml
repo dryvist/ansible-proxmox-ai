@@ -1,5 +1,5 @@
 ---
-hermes_agent_profiles:
+_hermes_agent_profiles_core:
   - name: splunk-admin
     description: Read-only SIEM analyst (bounded SPL, alert + report, no remediation)
     mcp: [splunk, docs]
@@ -79,13 +79,6 @@ hermes_agent_profiles:
     feature_gate: llm_router_hermes_vikunja_clerk_key_enabled
     soul_standalone_file: vikunja-clerk.soul.md
     memory_bank_id: "{{ hermes_agent_vikunja_memory_bank_id }}"
-  - name: slack-clerk
-    description: Narrow Slack agent for channel history and thread requests
-    thinking: false
-    mcp: [slack_clerk_read]
-    locked: true
-    feature_gate: llm_router_hermes_slack_clerk_key_enabled
-    soul_standalone_file: slack-clerk.soul.md
   - name: zammad-clerk
     description: Narrow tracker agent for Zammad ticket requests
     thinking: false
@@ -189,41 +182,6 @@ hermes_agent_profiles:
     locked: true
     feature_gate: llm_router_hermes_vikunja_clerk_variants_enabled
     soul_standalone_file: vikunja-clerk.soul.md
-  - name: slack-clerk-workstation
-    description: Handles Slack channel requests.
-    thinking: false
-    mcp: [slack_clerk_post]
-    locked: true
-    feature_gate: llm_router_hermes_slack_clerk_variants_enabled
-    soul_standalone_file: slack-clerk.soul.md
-  - name: slack-clerk-hermes
-    description: Handles Slack channel requests.
-    thinking: false
-    mcp: [slack_clerk_post]
-    locked: true
-    feature_gate: llm_router_hermes_slack_clerk_variants_enabled
-    soul_standalone_file: slack-clerk.soul.md
-  - name: slack-clerk-pepper
-    description: Handles Slack channel requests.
-    thinking: false
-    mcp: [slack_clerk_read]
-    locked: true
-    feature_gate: llm_router_hermes_slack_clerk_variants_enabled
-    soul_standalone_file: slack-clerk.soul.md
-  - name: slack-clerk-openhands
-    description: Handles Slack channel requests.
-    thinking: false
-    mcp: [slack_clerk_read]
-    locked: true
-    feature_gate: llm_router_hermes_slack_clerk_variants_enabled
-    soul_standalone_file: slack-clerk.soul.md
-  - name: slack-clerk-jobs
-    description: Handles Slack channel requests.
-    thinking: false
-    mcp: [slack_clerk_post]
-    locked: true
-    feature_gate: llm_router_hermes_slack_clerk_variants_enabled
-    soul_standalone_file: slack-clerk.soul.md
   - name: vikunja-triage
     description: Triages Vikunja tasks.
     thinking: false
@@ -276,6 +234,8 @@ hermes_agent_profiles:
     locked: true
     feature_gate: llm_router_hermes_vikunja_clerk_variants_enabled
     soul_standalone_file: vikunja-windows.soul.md
+
+hermes_agent_profiles: "{{ _hermes_agent_profiles_core + _hermes_agent_slack_clerk_profiles }}"
 
 # Card-filing Cron jobs declare Kanban in their per-job tool allowlist. Most
 # run from the orchestrator profile; credential-bound jobs keep their own
