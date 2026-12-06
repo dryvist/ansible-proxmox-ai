@@ -1,0 +1,43 @@
+{% if agentgateway_docker_duet_active | bool %}
+{# Claude Duet (/duet, defaults/main/17-duet-mcp.yml): two backends on one route,
+   safe for the same reason as the caller facade. jwtAuth admits only a
+   request that Cloudflare Access signed and removes that JWT once validated;
+   requestHeaderModifier then strips every other caller credential, and each
+   backend holds its own Duet credential (Vikunja: the target backendAuth;
+   Zammad: the sidecar's environment). No delete tool is listed or callable. #}
+    - matches:
+      - path:
+          exact: /duet
+      policies:
+        jwtAuth:
+          mode: strict
+          location:
+            header:
+              name: cf-access-jwt-assertion
+          issuer: {{ ('https://' ~ agentgateway_docker_duet_access_team_domain | trim) | to_json }}
+          audiences: {{ [agentgateway_docker_duet_access_audience | trim] | to_json }}
+          jwks:
+            url: {{ ('https://' ~ agentgateway_docker_duet_access_team_domain | trim ~ '/cdn-cgi/access/certs') | to_json }}
+        mcpAuthorization:
+          rules:
+            - allow: {{ '!mcp.tool.name.contains("delete")' | to_json }}
+        requestHeaderModifier:
+          remove: {{ agentgateway_docker_caller_credential_headers | to_json }}
+      backends:
+      - mcp:
+          targets:
+          - name: vikunja
+            mcp:
+              host: {{ agentgateway_docker_duet_vikunja_mcp_url | trim | to_json }}
+            policies:
+              backendAuth:
+                key:
+                  value: {{ agentgateway_docker_duet_vikunja_token | to_json }}
+                  location:
+                    header:
+                      name: authorization
+                      prefix: "Bearer "
+          - name: zammad
+            mcp:
+              host: {{ ('http://mcp-zammad-duet:' ~ agentgateway_docker_duet_zammad_mcp_port ~ '/mcp/') | to_json }}
+{% endif %}
