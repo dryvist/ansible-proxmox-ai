@@ -17,7 +17,7 @@ def test_pepper_bundle_is_release_and_commit_pinned():
     ref = resolve('hermes_agent_bundle_flake_ref', dict(hermes_agent_id='pepper'))
     source = urlsplit(ref)
     query = parse_qs(source.query)
-    assert source.path == 'dryvist/nix-hermes'
+    assert (source.scheme, source.netloc, source.path) == ('git+https', 'github.com', '/dryvist/nix-hermes')
     assert source.fragment == 'pepper-bundle'
     assert re.fullmatch(r'nix-hermes-v\d+\.\d+\.\d+', query['ref'][0])
     assert re.fullmatch(r'[0-9a-f]{40}', query['rev'][0])
