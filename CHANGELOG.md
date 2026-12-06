@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.119.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.118.0...v2.119.0) (2026-12-06)
+
+
+### Features
+
+* **agent:** opencode-qwen run j-9fd760bbec73cedc ([bbbd95d](https://github.com/dryvist/ansible-proxmox-ai/commit/bbbd95d85107bb87638496e422459ff1bd4cdc0c))
+* **agent:** record job changes ([#3290](https://github.com/dryvist/ansible-proxmox-ai/issues/3290)) ([bbbd95d](https://github.com/dryvist/ansible-proxmox-ai/commit/bbbd95d85107bb87638496e422459ff1bd4cdc0c))
+* **llm_router:** add the slack-clerk locked profiles behind gates ([#3272](https://github.com/dryvist/ansible-proxmox-ai/issues/3272)) ([d3b1768](https://github.com/dryvist/ansible-proxmox-ai/commit/d3b1768bd5fd9eb0dd32dd8c7ea7c68cb831c9bf))
+
+
+### Bug Fixes
+
+* **ci:** call internal workflows at floating major tags ([#3297](https://github.com/dryvist/ansible-proxmox-ai/issues/3297)) ([de01919](https://github.com/dryvist/ansible-proxmox-ai/commit/de01919915bcbc42e96f8615258298187e9912bc))
+* **deps:** reference nix-ai, mlx-benchmarks and ansible-ai-agents at floating majors ([#3299](https://github.com/dryvist/ansible-proxmox-ai/issues/3299)) ([e1468d2](https://github.com/dryvist/ansible-proxmox-ai/commit/e1468d211e55dc4d36776a28bdd02024323ca388))
+
 ## [2.118.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.117.0...v2.118.0) (2026-12-06)
 
 
