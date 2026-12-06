@@ -153,10 +153,11 @@
   become: true
   gather_facts: false
   vars:
-    langfuse_project_keys_agents:
-      - hermes
-      - donna
-      - hermes-private
+    langfuse_project_keys_agents: >-
+      {{ ai_agents | dict2items
+         | selectattr('value.container', 'defined')
+         | map(attribute='key')
+         | list }}
   tasks:
     - name: Converge langfuse_docker (isolated — failure does not abort downstream plays)
       # langfuse_project_keys also converges here so the key task sees the role's public vars.
