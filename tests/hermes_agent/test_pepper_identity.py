@@ -90,7 +90,9 @@ def test_pepper_router_policy_and_profile_exclusion():
     assert key['router_settings']['enable_tag_filtering'] is True
     assert key['object_permission'] == {'mcp_servers': [], 'mcp_access_groups': [], 'agents': []}
     assert 'zdr_only' not in key
-    assert "!= 'pepper'" in defaults['_llm_router_hermes_profile_keys']
+    assert "not in (llm_router_agent_key_enabled" in defaults['_llm_router_hermes_profile_keys']
+    core = yaml.safe_load((ROOT / 'inventory/group_vars/all/00-core.yml').read_text())
+    assert 'pepper' in core['llm_router_agent_key_enabled']
 
 
 def test_pepper_cron_ownership_and_schedules_preserve_existing_identities():
