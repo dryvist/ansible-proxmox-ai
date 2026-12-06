@@ -42,6 +42,12 @@
         hermes-donna:
           api_url: "http://hermes-donna.pve.example.test:8642/v1"
           model_name: hermes-donna
+    # In the real converge, add_lxc_host_inventory.yml supplies these host
+    # vars from its single host-to-identity projection.
+    hermes_agent_identity_fixtures:
+      hermes-agent: hermes
+      hermes-private: hermes-private
+      hermes-donna: donna
     bao_local_llm_secrets: {}
     ai_default_model: "{{ llm_router_primary_model }}"
     llm_large_serving_host: llm-large
@@ -57,9 +63,24 @@
     hermes_goal_judge_model: judge
     ai_orchestration_otel_endpoint: "http://fixture-otel.example.invalid:4318"
   tasks:
+    - name: Add the Hermes inventory hosts with their resolved identity host vars
+      ansible.builtin.add_host:
+        name: "{{ item.key }}"
+        hermes_agent_identity: "{{ item.value }}"
+      loop: "{{ hermes_agent_identity_fixtures | dict2items }}"
+
     - name: Load the role defaults as they ship
       ansible.builtin.include_vars:
         dir: "{{ _role_dir }}/defaults/main"
+
+    - name: Project each published agent identity from its inventory host var
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - llm_router_hermes_agent_identities == hermes_agent_identity_fixtures
+        fail_msg: >-
+          The router identity map must follow the per-host inventory identity
+          vars; a missing or hand-listed mapping could send another gateway's key.
 
     - name: Load the fabric model registry the way the converge does
       ansible.builtin.include_role:
@@ -84,18 +105,18 @@
              | selectattr('litellm_params.api_base', 'search', ':8642/v1$')
              | list }}
 
-    # Seed the SECRET STORE with each identity's gateway key at its real field
-    # name on its own domain, then re-bind the defaults so the shipped
-    # expressions resolve the per-identity bearers themselves.
+    # Seed the SECRET STORE with each identity's key at its generated field
+    # name in the domain the router reads, then re-bind the defaults so the
+    # shipped expressions resolve the per-identity bearers themselves.
     - name: Seed each agent's gateway key at its real field name on its own domain
       ansible.builtin.set_fact:
         bao_local_llm_secrets:
           HERMES_API_SERVER_KEY: test-hermes-server-key
         openbao_secrets_by_domain:
           hermes-private:
-            HERMES_PRIVATE_API_SERVER_KEY: private-gateway-key
-          donna:
-            DONNA_API_SERVER_KEY: donna-gateway-key
+            hermes_private_api_server_key: private-gateway-key
+          llm-router-agent-keys:
+            donna_api_server_key: donna-gateway-key
 
     - name: Refresh cached router projections after fixture input changes [hermes-agents-1]
       ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
@@ -201,13 +222,10 @@
              | map('dict2items') | map('map', attribute='value') | map('flatten')
              | flatten | list }}
 
-    # The bearer a deployment SENDS must be the key its OWN gateway CHECKS. Each
-    # gateway reads <IDENTITY>_API_SERVER_KEY from its own identity's domain
-    # (hermes_agent_group 00-agent-settings.yml), except the default identity,
-    # which reads the shared HERMES_API_SERVER_KEY field. A deployment that sends
-    # another identity's key answers 401 on selection. Checked on the rendered
-    # config and env file, so it fails on the wiring, whatever the variable is
-    # named.
+    # The bearer a deployment SENDS must be the key its OWN gateway CHECKS. The
+    # private identity's generated lowercase apps field exercises the field
+    # shape OpenBao now creates. Donna resolves its lowercase field through the
+    # router's roster domain; the gateway unit test covers legacy uppercase fields.
     - name: Each agent's deployment sends the key its own gateway checks
       ansible.builtin.assert:
         quiet: true
@@ -227,11 +245,12 @@
         # The pre-change source of the default agent's bearer: the local-llm
         # layer's HERMES_API_SERVER_KEY, the value the router sent before.
         _pre_change_source: "{{ bao_local_llm_secrets.HERMES_API_SERVER_KEY }}"
-        # What each gateway checks, from its own identity's domain and field.
+        # The generated apps field is the gateway key, whether the router reads
+        # it from the identity domain or from its roster domain.
         _gateway_key:
           hermes-agent: "{{ _pre_change_source }}"
-          hermes-private: "{{ openbao_secrets_by_domain['hermes-private'].HERMES_PRIVATE_API_SERVER_KEY }}"
-          hermes-donna: "{{ openbao_secrets_by_domain.donna.DONNA_API_SERVER_KEY }}"
+          hermes-private: "{{ openbao_secrets_by_domain['hermes-private'].hermes_private_api_server_key }}"
+          hermes-donna: "{{ openbao_secrets_by_domain['llm-router-agent-keys'].donna_api_server_key }}"
         _by_name: >-
           {{ dict(_config.model_list | map(attribute='model_name') | zip(_config.model_list)) }}
         _env_values: >-
@@ -247,11 +266,7 @@
             {{ _env_values.get(_by_name['hermes-donna'].litellm_params.api_key
                | regex_replace('^os.environ/', ''), '') }}
 
-    # Fallback: when the private identity's own domain is not provisioned to the
-    # converge, it must stay rendered on the shared bearer it was always sent,
-    # rather than dropping out of the router. Donna has no such fallback: without
-    # its own key it is omitted, which is correct because it was already
-    # unservable on the shared bearer.
+    # An identity without its own key is never sent another identity's bearer.
     - name: Leave the private and donna domains unprovisioned, as a converge without their AppRoles
       ansible.builtin.set_fact:
         openbao_secrets_by_domain: {}
@@ -268,19 +283,18 @@
         _config: "{{ lookup('template', _role_dir ~ '/templates/config.yaml.j2') | from_yaml }}"
         _environment: "{{ lookup('template', _role_dir ~ '/templates/litellm.env.j2') }}"
 
-    - name: Private identity stays rendered on the shared bearer when its own key is absent
+    - name: Omit identities whose own key is not provisioned
       ansible.builtin.assert:
         quiet: true
         that:
-          - "'hermes-private' in (_config.model_list | map(attribute='model_name') | list)"
+          - "'hermes-agent' in (_config.model_list | map(attribute='model_name') | list)"
+          - "'hermes-private' not in (_config.model_list | map(attribute='model_name') | list)"
           - "'hermes-donna' not in (_config.model_list | map(attribute='model_name') | list)"
-          - _sent['hermes-private'] == _pre_change_source
           - _sent['hermes-agent'] == _pre_change_source
         fail_msg: >-
-          With no hermes-private key provisioned, the private agent must keep the
-          shared bearer it was sent before, and an identity with no key of its
-          own (donna) must be omitted rather than sent a foreign bearer.
-        success_msg: "Private agent keeps its pre-change bearer; donna is omitted without its key."
+          An identity with no own key must be omitted rather than sent another
+          gateway's bearer.
+        success_msg: "Keyless identities are omitted from the router deployments."
       vars:
         _pre_change_source: "{{ bao_local_llm_secrets.HERMES_API_SERVER_KEY }}"
         _by_name: >-
@@ -290,7 +304,4 @@
         _sent:
           hermes-agent: >-
             {{ _env_values.get(_by_name['hermes-agent'].litellm_params.api_key
-               | regex_replace('^os.environ/', ''), '') }}
-          hermes-private: >-
-            {{ _env_values.get(_by_name['hermes-private'].litellm_params.api_key
                | regex_replace('^os.environ/', ''), '') }}
