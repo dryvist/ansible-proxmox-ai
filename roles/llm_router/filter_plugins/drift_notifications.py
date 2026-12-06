@@ -1,72 +1,92 @@
-"""Compact sanitized router drift findings into bounded per-file messages."""
+"""Summarize sanitized LiteLLM router drift findings."""
 
 from __future__ import annotations
 
-from collections import defaultdict
+import hashlib
+import re
 
 
-def drift_notification_batches(findings, max_bytes=3500):
-    """Group stable item names by source file without losing any finding.
+_KNOWN_FLAGS = ("metadata_tags", "object_permission", "router_settings")
+_COUNT_KEYS = (*_KNOWN_FLAGS, "untracked", "other")
 
-    Return oversized item identities separately so the caller can fail visibly
-    before sending any partial alert set.
+
+def _display_value(value):
+    """Keep user-controlled display values on one physical summary line."""
+    return str(value).replace("\r\n", "\\n").replace("\r", "\\n").replace("\n", "\\n")
+
+
+def _flags_from_item(item):
+    """Return known comma-separated flags from the item's flags section."""
+    marker = re.search(r"\bflags\b", item, re.IGNORECASE)
+    if marker is None:
+        return set()
+
+    tail = item[marker.end() :]
+    return {
+        flag
+        for flag in _KNOWN_FLAGS
+        if re.search(rf"(?<!\w){re.escape(flag)}(?!\w)", tail)
+    }
+
+
+def drift_notification_summary(findings, detail_ref=""):
+    """Return a bounded summary, stable fingerprint, and category counts.
+
+    Findings are canonicalized by their source file and item identity before
+    counting or hashing, so repeated observations cannot inflate notifications.
+    Item text is used only for classification and the fingerprint; it is never
+    copied into the summary sent to the notification channel.
     """
     if not isinstance(findings, list):
-        raise ValueError("drift_notification_batches expects a list")
-    if not isinstance(max_bytes, int) or max_bytes < 1:
-        raise ValueError("max_bytes must be a positive integer")
+        raise ValueError("drift_notification_summary expects a list")
 
-    grouped = defaultdict(list)
-    for finding in findings:
-        grouped[str(finding["git_file"])].append(str(finding["item"]))
+    pairs = {
+        (str(finding["git_file"]), str(finding["item"])) for finding in findings
+    }
+    canonical = sorted(f"{git_file}\t{item}" for git_file, item in pairs)
+    fingerprint = hashlib.sha256("\n".join(canonical).encode("utf-8")).hexdigest()
+    items = [f"{git_file}: {item}" for git_file, item in sorted(pairs)]
 
-    messages = []
-    oversized = []
-    for git_file in sorted(grouped):
-        items = sorted(grouped[git_file])
-        digits = len(str(len(items)))
-        placeholder = "9" * digits
-        sizing_header = (
-            f"LiteLLM router drift — back-port to {git_file} "
-            f"({len(items)} items, part {placeholder}/{placeholder})"
-        )
-        parts = []
-        current = []
-        for item in items:
-            line = f"• {item}"
-            candidate = "\n".join([sizing_header, *(current + [line])])
-            if len(candidate.encode("utf-8")) <= max_bytes:
-                current.append(line)
-                continue
-            if current:
-                parts.append(current)
-                current = []
-            single = "\n".join([sizing_header, line])
-            if len(single.encode("utf-8")) > max_bytes:
-                oversized.append({"git_file": git_file, "item": item})
-            else:
-                current.append(line)
-        if current:
-            parts.append(current)
+    if not pairs:
+        return {
+            "text": "",
+            "fingerprint": fingerprint,
+            "total": 0,
+            "counts": {},
+            "items": [],
+        }
 
-        total = len(parts)
-        for index, lines in enumerate(parts, start=1):
-            header = (
-                f"LiteLLM router drift — back-port to {git_file} "
-                f"({len(items)} items, part {index}/{total})"
-            )
-            text = "\n".join([header, *lines])
-            if len(text.encode("utf-8")) > max_bytes:
-                raise ValueError("drift notification exceeded its byte limit after packing")
-            messages.append({
-                "git_file": git_file,
-                "item": f"{git_file} part {index}/{total}",
-                "text": text,
-            })
+    counts = {key: 0 for key in _COUNT_KEYS}
+    for _, item in pairs:
+        flags = _flags_from_item(item)
+        for flag in flags:
+            counts[flag] += 1
 
-    return {"messages": messages, "oversized": oversized}
+        is_untracked = re.search(r"(?<!\w)untracked(?!\w)", item, re.IGNORECASE)
+        if is_untracked:
+            counts["untracked"] += 1
+        if not flags and not is_untracked:
+            counts["other"] += 1
+
+    source_files = ", ".join(
+        _display_value(git_file) for git_file in sorted({git_file for git_file, _ in pairs})
+    )
+    lines = [f"LiteLLM router drift: total={len(pairs)} sources={source_files}"]
+    lines.extend(f"{flag}: {counts[flag]}" for flag in _KNOWN_FLAGS)
+    lines.append(f"untracked: {counts['untracked']}")
+    lines.append(f"other: {counts['other']}")
+    if detail_ref:
+        lines.append(f"Full list: {_display_value(detail_ref)}")
+
+    return {
+        "text": "\n".join(lines),
+        "fingerprint": fingerprint,
+        "total": len(pairs),
+        "counts": counts,
+        "items": items,
+    }
 
 
 class FilterModule:
     def filters(self):
-        return {"drift_notification_batches": drift_notification_batches}
+        return {"drift_notification_summary": drift_notification_summary}

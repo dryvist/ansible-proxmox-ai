@@ -138,41 +138,109 @@
     - name: Compare sanitized live state with the Git baselines
       ansible.builtin.import_tasks: drift-compare.yml
 
-    - name: Group sanitized drift findings into bounded per-file messages
+    - name: Summarize sanitized drift findings once
       ansible.builtin.set_fact:
-        _llm_router_drift_batches: >-
-          {{ _llm_router_drift_messages | drift_notification_batches }}
+        _llm_router_drift_summary: >-
+          {{ _llm_router_drift_messages
+             | drift_notification_summary(llm_router_drift_state_file) }}
       no_log: true
 
-    - name: Fail visibly when a sanitized drift finding exceeds the alert limit
-      ansible.builtin.fail:
-        msg: >-
-          One or more sanitized router drift findings exceed the 3500-byte
-          notification limit; no drift alert was sent.
-      when: _llm_router_drift_batches.oversized | length > 0
+    - name: Check for a persisted router drift state
+      ansible.builtin.stat:
+        path: "{{ llm_router_drift_state_file }}"
+      register: _llm_router_drift_state_stat
+      no_log: true
 
-    - name: Require the configured router alert path when drift exists
+    - name: Read the persisted router drift state when present
+      ansible.builtin.slurp:
+        src: "{{ llm_router_drift_state_file }}"
+      register: _llm_router_drift_state_slurp
+      when: _llm_router_drift_state_stat.stat.exists | default(false)
+      no_log: true
+
+    - name: Parse the persisted router drift state
+      ansible.builtin.set_fact:
+        _llm_router_drift_state: >-
+          {{ (_llm_router_drift_state_slurp.content | b64decode | from_json)
+             if (_llm_router_drift_state_stat.stat.exists | default(false)) else {} }}
+      no_log: true
+
+    - name: Derive the router drift transition
+      ansible.builtin.set_fact:
+        _llm_router_drift_stored_fingerprint: >-
+          {{ (_llm_router_drift_state | default({}, true)).get('fingerprint', '')
+             | default('', true) | string }}
+        _llm_router_drift_alert_required: >-
+          {{ ((_llm_router_drift_summary.total | int > 0
+               and _llm_router_drift_summary.fingerprint
+                   != ((_llm_router_drift_state | default({}, true)).get('fingerprint', '')
+                       | default('', true) | string))
+              or (_llm_router_drift_summary.total | int == 0
+                  and ((_llm_router_drift_state | default({}, true)).get('fingerprint', '')
+                       | default('', true) | string | length > 0))) }}
+        _llm_router_drift_alert_text: >-
+          {{ _llm_router_drift_summary.text
+             if _llm_router_drift_summary.total | int > 0
+             else 'LiteLLM router drift cleared' }}
+      no_log: true
+
+    - name: Require the configured router alert path for a transition
       ansible.builtin.fail:
         msg: >-
-          Router drift was found for {{ _llm_router_drift_batches.messages | map(attribute='item') | join('; ') }}
-          but llm_router_alert_webhook_url is empty.
+          Router drift alert transition requires llm_router_alert_webhook_url,
+          but it is empty.
       when:
-        - _llm_router_drift_batches.messages | length > 0
+        - _llm_router_drift_alert_required | bool
         - llm_router_alert_webhook_url | default('') | trim | length == 0
 
-    - name: Send bounded per-file alert-path notifications for router drift
+    - name: Send one low-priority router drift transition notification
       ansible.builtin.uri:
         url: "{{ llm_router_alert_webhook_url ~ '?template=yes&message=%7B%7B.text%7D%7D' }}"
         method: POST
         headers:
           Content-Type: application/json
+          Priority: low
         body_format: json
         body:
-          text: "{{ item.text }}"
+          text: "{{ _llm_router_drift_alert_text }}"
         status_code: [200, 201, 202]
         timeout: "{{ llm_router_seed_request_timeout }}"
-      loop: "{{ _llm_router_drift_batches.messages }}"
-      loop_control:
-        label: "{{ item.item }}"
-      when: _llm_router_drift_batches.messages | length > 0
+      when:
+        - _llm_router_drift_alert_required | bool
+        - not ansible_check_mode
+      no_log: true
+
+    - name: Create the router drift state directory before writing state
+      ansible.builtin.file:
+        path: "{{ llm_router_drift_state_file | dirname }}"
+        state: directory
+        mode: "0750"
+      when:
+        - not ansible_check_mode
+        - _llm_router_drift_summary.total | int > 0
+        - _llm_router_drift_summary.fingerprint != _llm_router_drift_stored_fingerprint
+      no_log: true
+
+    - name: Persist the router drift fingerprint and findings after an alert
+      ansible.builtin.copy:
+        dest: "{{ llm_router_drift_state_file }}"
+        content: >-
+          {{ {'fingerprint': _llm_router_drift_summary.fingerprint,
+              'items': _llm_router_drift_summary.items}
+             | to_nice_json }}
+        mode: "0600"
+      when:
+        - not ansible_check_mode
+        - _llm_router_drift_summary.total | int > 0
+        - _llm_router_drift_summary.fingerprint != _llm_router_drift_stored_fingerprint
+      no_log: true
+
+    - name: Clear the router drift state after recovery
+      ansible.builtin.file:
+        path: "{{ llm_router_drift_state_file }}"
+        state: absent
+      when:
+        - not ansible_check_mode
+        - _llm_router_drift_summary.total | int == 0
+        - _llm_router_drift_stored_fingerprint | length > 0
       no_log: true

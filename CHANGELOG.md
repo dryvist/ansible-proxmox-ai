@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.120.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.120.0...v2.120.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **llm_router:** post router drift as one low-priority summary ([#3302](https://github.com/dryvist/ansible-proxmox-ai/issues/3302)) ([49534d0](https://github.com/dryvist/ansible-proxmox-ai/commit/49534d0a3b9efa111083c77e1eef50be16d5a73e))
+
 ## [2.120.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.119.0...v2.120.0) (2026-12-06)
 
 

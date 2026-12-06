@@ -1,7 +1,7 @@
 ---
 # Include a safe production role task so Ansible loads the role's filter plugin
 # through its normal role path, then exercise the filter on comparator output.
-- name: Exercise router drift batching through the role plugin loader
+- name: Exercise router drift summary through the role plugin loader
   hosts: localhost
   gather_facts: false
   vars:
@@ -21,18 +21,19 @@
         name: llm_router
         tasks_from: drift-compare.yml
 
-    - name: Batch comparator results with the role filter
+    - name: Summarize comparator results with the role filter
       ansible.builtin.set_fact:
-        _test_drift_batches: >-
-          {{ _llm_router_drift_messages | drift_notification_batches }}
+        _test_drift_summary: >-
+          {{ _llm_router_drift_messages | drift_notification_summary('') }}
 
-    - name: Keep comparator findings intact and values sanitized
+    - name: Keep summary shape and values sanitized
       ansible.builtin.assert:
         quiet: true
         that:
           - _llm_router_drift_messages | length == 1
-          - _test_drift_batches.messages | length == 1
-          - _test_drift_batches.oversized == []
-          - _test_drift_batches.messages[0].git_file == 'roles/llm_router/templates/config.yaml.j2'
-          - _test_drift_batches.messages[0].text is search('router setting routing_strategy')
-          - "'changed-value' not in (_test_drift_batches | to_json)"
+          - _test_drift_summary.total == 1
+          - "_test_drift_summary.fingerprint is match('^[0-9a-f]{64}$')"
+          - _test_drift_summary.counts.other == 1
+          - "_test_drift_summary.text is search('LiteLLM router drift: total=1')"
+          - "_test_drift_summary.text is search('roles/llm_router/templates/config.yaml.j2')"
+          - "'changed-value' not in (_test_drift_summary | to_json)"
