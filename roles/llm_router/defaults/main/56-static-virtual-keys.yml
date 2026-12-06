@@ -277,12 +277,16 @@ _llm_router_static_virtual_keys:
   - alias: litellm-local-chatgpt-relay
     value: "{{ bao_apps_secrets.litellm_local_chatgpt_relay_llm_router_key | default('', true) }}"
     allowed_classes: [sub]
+    # Only the subscription groups this router renders; the deny sentinel when
+    # it renders none, because LiteLLM reads an empty scope as every model.
     models: >-
-      {{ llm_router_registry_enabled
-         | selectattr('provider', 'defined')
-         | selectattr('provider', 'equalto', 'chatgpt')
-         | rejectattr('review_private_only', 'defined')
-         | map(attribute='route_group') | unique | list }}
+      {{ (llm_router_hermes_cloud_models_credentialed
+          | selectattr('provider', 'defined')
+          | selectattr('provider', 'equalto', 'chatgpt')
+          | rejectattr('review_private_only', 'defined')
+          | selectattr('route_group', 'defined')
+          | map(attribute='route_group') | unique | list)
+         or ['no-default-models'] }}
     models_authoritative: true
     sensitivity_tag: '&sensitivity:public'
     daily_budget: "{{ _llm_router_key_daily_budget }}"

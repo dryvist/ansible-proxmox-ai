@@ -131,6 +131,26 @@
           {{ _relay_config.model_list
              | selectattr('litellm_params.model', 'match', '^chatgpt/') | list }}
 
+    # (c0) Holder before sign-in: the seeded relay key falls back to the deny
+    # sentinel, never an empty scope.
+    - name: Model holder before sign-in with a seeded relay key
+      ansible.builtin.set_fact:
+        llm_router_chatgpt_auth_file_present: false
+        llm_router_chatgpt_relay_ready: false
+
+    - name: Refresh router projections for holder-before-sign-in
+      ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
+
+    - name: Assert the relay key scope falls back to the deny sentinel
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _relay_key.models == ['no-default-models']
+        fail_msg: "relay_key={{ _relay_key }}"
+      vars:
+        _relay_key: >-
+          {{ llm_router_virtual_keys | selectattr('alias', 'equalto', 'litellm-local-chatgpt-relay') | first }}
+
     # (c) Non-holder with empty relay key or holder without login renders no subscription.
     - name: Model uncredentialed non-holder (empty relay key)
       ansible.builtin.set_fact:
