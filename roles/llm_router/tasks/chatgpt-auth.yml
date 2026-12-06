@@ -1,12 +1,13 @@
 ---
 # The chatgpt/ provider's login is a PER-NODE file the proxy owns: it rewrites
-# auth.json on every token refresh (litellm 1.98.0 llms/chatgpt/
-# authenticator.py `_write_auth_file`, plain open+json.dump, no lock), and the
-# provider rotates refresh tokens single-use, so a copied file breaks the
-# moment another node refreshes. The converge therefore creates only the
-# directory, never the file, and records whether this node holds a login so
-# the subscription rung renders only where it can answer. The login itself is
-# a one-time device-code flow per node, announced in the proxy log.
+# auth.json on every token refresh (litellm llms/chatgpt/authenticator.py
+# `_write_auth_file`, plain open+json.dump, no lock), and the provider rotates
+# refresh tokens single-use, so a copied file breaks the moment another node
+# refreshes. Exactly one router node (llm_router_chatgpt_holder) holds the
+# login; every other router node forwards its subscription rung to the holder.
+# LiteLLM 1.106.9 refuses to start the device-code flow inside the running
+# proxy, so sign-in runs outside the proxy via the authenticator (on request
+# with `-e llm_router_chatgpt_login=true` on the holder, or manually).
 - name: Ensure the per-node ChatGPT token directory exists
   ansible.builtin.file:
     path: "{{ llm_router_chatgpt_token_dir }}"
@@ -15,11 +16,123 @@
     group: "{{ llm_router_group }}"
     mode: "0700"
 
-- name: Check whether this node already holds a ChatGPT login
+- name: Check whether the holder node already holds a ChatGPT login
   ansible.builtin.stat:
     path: "{{ llm_router_chatgpt_token_dir }}/auth.json"
   register: llm_router_chatgpt_auth_stat
+  when: inventory_hostname == llm_router_chatgpt_holder
 
 - name: Record whether the subscription rung is credentialed on this node
   ansible.builtin.set_fact:
-    llm_router_chatgpt_auth_file_present: "{{ llm_router_chatgpt_auth_stat.stat.exists }}"
+    llm_router_chatgpt_auth_file_present: >-
+      {{ (inventory_hostname == llm_router_chatgpt_holder)
+         and (llm_router_chatgpt_auth_stat.stat.exists | default(false) | bool) }}
+
+- name: Check whether the ChatGPT holder node has a login
+  ansible.builtin.stat:
+    path: "{{ llm_router_chatgpt_token_dir }}/auth.json"
+  delegate_to: "{{ llm_router_chatgpt_holder }}"
+  register: _llm_router_chatgpt_holder_auth_stat
+  ignore_unreachable: true
+  failed_when: false
+  when:
+    - llm_router_chatgpt_holder | length > 0
+    - inventory_hostname != llm_router_chatgpt_holder
+
+- name: Record whether this non-holder can relay to the ChatGPT holder
+  ansible.builtin.set_fact:
+    llm_router_chatgpt_relay_ready: >-
+      {{ (inventory_hostname != llm_router_chatgpt_holder)
+         and (_llm_router_chatgpt_holder_auth_stat.stat.exists | default(false) | bool)
+         and (llm_router_chatgpt_relay_key | length > 0) }}
+
+- name: Run ChatGPT device-code sign-in on the holder when requested
+  when:
+    - llm_router_chatgpt_login | default(false) | bool
+    - not (llm_router_chatgpt_auth_file_present | default(false) | bool)
+    - inventory_hostname == llm_router_chatgpt_holder
+  block:
+    - name: Remove any stale ChatGPT device-code login log
+      ansible.builtin.file:
+        path: "{{ llm_router_chatgpt_token_dir }}/device-code-login.log"
+        state: absent
+
+    # Runs as root and drops to the service user with runuser, so the async
+    # job file lives where async_status (also root) reads it. The non-blocking
+    # lock refuses a second authenticator while one runs, and timeout ends it
+    # with the wait window.
+    - name: Start the ChatGPT authenticator asynchronously
+      ansible.builtin.shell: >-
+        flock -n /run/lock/litellm-chatgpt-login.lock
+        timeout 900
+        runuser -u {{ llm_router_user }} --
+        env CHATGPT_TOKEN_DIR={{ llm_router_chatgpt_token_dir }}
+        {{ llm_router_venv }}/bin/python -u -c
+        "from litellm.llms.chatgpt.authenticator import Authenticator;
+        Authenticator().get_access_token()"
+        > {{ llm_router_chatgpt_token_dir }}/device-code-login.log 2>&1
+      args:
+        executable: /bin/sh
+      async: 960
+      poll: 0
+      changed_when: true
+      register: _llm_router_chatgpt_login_job
+
+    - name: Wait for ChatGPT device-code prompt in login log
+      ansible.builtin.wait_for:
+        path: "{{ llm_router_chatgpt_token_dir }}/device-code-login.log"
+        search_regex: "Enter code:"
+        timeout: 120
+      register: _llm_router_chatgpt_code_wait
+      failed_when: false
+
+    - name: Fail if ChatGPT device code never appeared
+      ansible.builtin.fail:
+        msg: >-
+          Timed out waiting for the ChatGPT device-code prompt in
+          {{ llm_router_chatgpt_token_dir }}/device-code-login.log.
+      when: _llm_router_chatgpt_code_wait is failed
+
+    - name: Read ChatGPT device-code login log
+      ansible.builtin.slurp:
+        src: "{{ llm_router_chatgpt_token_dir }}/device-code-login.log"
+      register: _llm_router_chatgpt_login_log
+
+    - name: Print ChatGPT device-code verification URL and code
+      ansible.builtin.debug:
+        msg: >-
+          {{ (_llm_router_chatgpt_login_log.content | b64decode).splitlines()
+             | select('search', 'Visit |Enter code:')
+             | map('trim') | list }}
+
+    - name: Wait for ChatGPT auth.json to be written
+      ansible.builtin.wait_for:
+        path: "{{ llm_router_chatgpt_token_dir }}/auth.json"
+        state: present
+        timeout: 900
+      register: _llm_router_chatgpt_auth_wait
+      failed_when: false
+
+    - name: Fail if ChatGPT device-code login timed out
+      ansible.builtin.fail:
+        msg: >-
+          Timed out waiting for ChatGPT device-code login to write
+          {{ llm_router_chatgpt_token_dir }}/auth.json.
+      when: _llm_router_chatgpt_auth_wait is failed
+
+    - name: Verify the ChatGPT authenticator job finished successfully
+      ansible.builtin.async_status:
+        jid: "{{ _llm_router_chatgpt_login_job.ansible_job_id }}"
+      register: _llm_router_chatgpt_login_status
+      until: _llm_router_chatgpt_login_status.finished
+      retries: 10
+      delay: 2
+
+    - name: Remove temporary ChatGPT device-code login log
+      ansible.builtin.file:
+        path: "{{ llm_router_chatgpt_token_dir }}/device-code-login.log"
+        state: absent
+
+    - name: Record that the ChatGPT login is now present on the holder
+      ansible.builtin.set_fact:
+        llm_router_chatgpt_auth_file_present: true
