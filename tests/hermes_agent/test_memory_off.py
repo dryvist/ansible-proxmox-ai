@@ -54,17 +54,19 @@ def test_with_the_memory_service_off_any_profile_renders_builtin() -> None:
     assert memory == {"provider": "builtin", **SWITCHES_OFF}
 
 
-def _identity_config_memory(identity: str, *, research: bool = False) -> dict:
+def _identity_config_memory(
+    identity: str, *, isolated: bool = False, research: bool = False
+) -> dict:
     """The default profile's config.yaml memory block, per branch.
 
-    Same override shape test_pepper_research._config uses: the identity selects
-    the branch (resolve_isolated derives hermes_agent_is_isolated from it), and
-    the memory provider is pre-resolved the way Ansible would.
+    The explicit posture selects the isolated branch, and the memory provider
+    is pre-resolved the way Ansible would.
     """
     defaults = _defaults()
     _, parsed = _render(
         "config.yaml.j2", {},
         hermes_agent_id=identity,
+        hermes_agent_isolated=isolated,
         hermes_agent_pepper_research_enabled=research,
         hermes_agent_memory_provider="" if identity == "pepper" else "hindsight",
         hermes_agent_kanban_goal_mode=identity != "pepper",
@@ -84,10 +86,10 @@ def test_every_default_config_branch_renders_both_switches_off() -> None:
     fleet = _identity_config_memory("hermes")
     assert fleet == {"provider": "hindsight", **SWITCHES_OFF}
 
-    pepper = _identity_config_memory("pepper")
+    pepper = _identity_config_memory("pepper", isolated=True)
     assert pepper == SWITCHES_OFF
 
-    research = _identity_config_memory("pepper", research=True)
+    research = _identity_config_memory("pepper", isolated=True, research=True)
     assert research == SWITCHES_OFF
 
 

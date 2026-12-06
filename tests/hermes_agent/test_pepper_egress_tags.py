@@ -18,7 +18,8 @@ def test_gateway_tag_prepares_and_renders_the_pepper_proxy_environment(tmp_path)
     defaults = role_defaults(ROOT / 'roles/agent_guest')
     defaults.update(role_defaults(ROOT / 'roles/hermes_agent'))
     defaults.update(
-        hermes_agent_identity='pepper', hermes_agent_id='pepper', ansible_managed='fixture',
+        hermes_agent_identity='pepper', hermes_agent_id='pepper', hermes_agent_isolated=True,
+        ansible_managed='fixture',
         agent_guest_proxy_host='proxy.example.test', agent_guest_proxy_port=3128,
         hermes_agent_uid=1001, hermes_agent_dashboard_port=8080,
     )

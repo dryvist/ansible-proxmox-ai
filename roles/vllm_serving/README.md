@@ -8,7 +8,8 @@ This role owns engine installation, profiles, systemd units, health checks, and 
 This role honors `llm_gpu_serving_paused`; its stress-window sequence is
 documented in the [GPU serving role README](../llm_gpu_serving/README.md#stress-window).
 
-The role's `medium-a` profile is its general vLLM configuration. Model-specific
+The role's general vLLM configuration is the `flash-next-64k-8-fp8-mtp` profile
+that the shared engine map selects. Model-specific
 runtime settings come from the selected profile and the artifact registry;
 unavailable benchmark profiles remain disabled in `defaults/main/10-profiles.yml`.
 Optional batching and chunked-prefill arguments are rendered only when a profile

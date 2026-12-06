@@ -9,9 +9,11 @@ import yaml
 ROLE = Path(__file__).resolve().parents[2] / 'roles/hermes_agent'
 
 
-@pytest.mark.parametrize('identity', ['pepper', 'hermes', 'hermes-private', 'donna'])
+@pytest.mark.parametrize(('identity', 'isolated'), [
+    ('pepper', True), ('hermes', False), ('hermes-private', False), ('donna', False),
+])
 @pytest.mark.parametrize('state', ['missing', 'empty', 'inherited', 'hidden', 'symlink', 'root-link'])
-def test_inherited_profile_homes_fail_only_for_pepper(tmp_path, identity, state):
+def test_inherited_profile_homes_fail_only_for_isolated_posture(tmp_path, identity, isolated, state):
     profiles = tmp_path / 'home/profiles'
     profiles.parent.mkdir()
     if state != 'missing':
@@ -30,7 +32,8 @@ def test_inherited_profile_homes_fail_only_for_pepper(tmp_path, identity, state)
     playbook = tmp_path / 'verify.yml'
     playbook.write_text(yaml.safe_dump([dict(
         name='Verify inherited profile isolation', hosts='localhost', gather_facts=False,
-        vars=dict(hermes_agent_identity=identity, hermes_agent_hermes_home=str(profiles.parent)),
+        vars=dict(hermes_agent_identity=identity, hermes_agent_isolated=isolated,
+                  hermes_agent_hermes_home=str(profiles.parent)),
         tasks=[entry])]))
     result = subprocess.run(
         ['ansible-playbook', str(playbook), '-i', 'localhost,', '-c', 'local', '--tags', 'hermes_profiles_env'],
@@ -39,7 +42,7 @@ def test_inherited_profile_homes_fail_only_for_pepper(tmp_path, identity, state)
                  ANSIBLE_OPENTELEMETRY_ENABLED='true',
                  ANSIBLE_OPENTELEMETRY_STORE_SPANS_IN_FILE='/dev/null'),
         text=True, capture_output=True, check=False)
-    rejects = identity == 'pepper' and state not in ['missing', 'empty']
+    rejects = isolated and state not in ['missing', 'empty']
     assert result.returncode == (2 if rejects else 0), result.stdout + result.stderr
     assert '[WARNING]' not in result.stdout + result.stderr
     assert profiles.exists() == (state != 'missing')

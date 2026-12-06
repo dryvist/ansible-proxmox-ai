@@ -1,5 +1,5 @@
 {# Hermes' native OTLP metrics export for the gateway process. #}
-{% macro gateway_health_metrics(endpoint, interval_seconds, install_id='') %}
+{% macro gateway_health_metrics(endpoint, interval_seconds, install_id='', agent_identity='') %}
 monitoring:
   export:
     otlp:
@@ -12,6 +12,12 @@ monitoring:
     diagnostic_events_enabled: false
     warning_error_events_enabled: false
     export_interval_seconds: {{ interval_seconds }}
+{% if agent_identity %}
+    # Hermes hashes service.instance.id, so the guest name rides service.namespace, an
+    # allowlisted resource attribute, and joins the node_exporter guest label.
+    resource_attributes:
+      service.namespace: {{ agent_identity | to_json }}
+{% endif %}
 {% if install_id %}
   # Hermes mints this service.instance.id once; the converge keeps the live value.
   install_id: {{ install_id | to_json }}

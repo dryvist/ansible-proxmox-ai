@@ -43,25 +43,6 @@ ai_default_model: >-
 
 # Hermes Agent's brain can differ from ai_default_model; hermes_brain_model
 # resolves to this value.
-# The Tofu engine selector chooses the active model/context profile.
-llm_gpu_active_profiles_by_engine:
-  llama_cpp: qwen4-35b-a3b-ud-q6-k-xl
-  vllm: medium-a
-  sglang: flash-next-64k-8-fp8-mtp
-llm_active_profile: >-
-  {{ llm_gpu_active_profiles_by_engine.get(
-       (hostvars['localhost']['tofu_data'] | default({})).get('llm_gpu_engine', 'llama_cpp'),
-       'medium-a'
-     )
-     if groups.get(
-          'llm_gpu_engine_' ~
-          (hostvars['localhost']['tofu_data'] | default({})).get('llm_gpu_engine', 'llama_cpp') ~
-          '_group', []) | length > 0
-     else 'medium-a' }}
-
-# Shared by the legacy and per-engine GPU serving roles for declared stress windows.
-llm_gpu_serving_paused: false
-
 #
 # Hermes defaults to the same capability as every other default consumer.
 hermes_brain_model: medium

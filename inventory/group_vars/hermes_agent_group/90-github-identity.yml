@@ -1,52 +1,56 @@
 ---
 # GitHub App identity boundaries for the public and private Hermes instances.
+# The two capabilities below are the only identity tests; every other value reads them.
+hermes_agent_github_private_boundary: "{{ (hermes_agent_identity | default('hermes')) == 'hermes-private' }}"
+hermes_agent_github_reviewer: "{{ (hermes_agent_identity | default('hermes')) in ['hermes', 'hermes-private'] }}"
 hermes_agent_github_org_tokens_enabled: >-
-  {{ hermes_agent_identity | default('hermes') not in ['hermes', 'hermes-private']
+  {{ not (hermes_agent_github_reviewer | bool)
+     and hermes_agent_capabilities.shared_github | default(true) | bool
      and not (hermes_agent_isolated | bool) }}
 
 hermes_agent_github_vault_env_prefix: >-
-  {{ 'HERMES_PRIVATE_' if (hermes_agent_identity | default('hermes')) == 'hermes-private' else 'HERMES_' }}
+  {{ 'HERMES_PRIVATE_' if hermes_agent_github_private_boundary | bool else 'HERMES_' }}
 hermes_agent_github_identity_approles:
   public:
     role_id: >-
       {{ lookup('env', hermes_agent_github_vault_env_prefix ~ 'GITHUB_PUBLIC_VAULT_ROLE_ID')
-         | default('', true) if not (hermes_agent_isolated | bool) else '' }}
+         | default('', true) if hermes_agent_github_reviewer | bool else '' }}
     secret_id: >-
       {{ lookup('env', hermes_agent_github_vault_env_prefix ~ 'GITHUB_PUBLIC_VAULT_SECRET_ID')
-         | default('', true) if not (hermes_agent_isolated | bool) else '' }}
+         | default('', true) if hermes_agent_github_reviewer | bool else '' }}
   private:
     role_id: >-
       {{ lookup('env', hermes_agent_github_vault_env_prefix ~ 'GITHUB_PRIVATE_VAULT_ROLE_ID')
-         | default('', true) if (hermes_agent_identity | default('hermes')) == 'hermes-private' else '' }}
+         | default('', true) if hermes_agent_github_private_boundary | bool else '' }}
     secret_id: >-
       {{ lookup('env', hermes_agent_github_vault_env_prefix ~ 'GITHUB_PRIVATE_VAULT_SECRET_ID')
-         | default('', true) if (hermes_agent_identity | default('hermes')) == 'hermes-private' else '' }}
+         | default('', true) if hermes_agent_github_private_boundary | bool else '' }}
 hermes_agent_github_identity_sets: >-
   {{ {'review': {'public': 'hermes-read-public', 'private': 'hermes-review-private'}}
-     if (hermes_agent_identity | default('hermes')) == 'hermes-private'
-     else ({} if hermes_agent_isolated | bool
-           else {'review': {'public': 'hermes-review-public'}}) }}
+     if hermes_agent_github_private_boundary | bool
+     else ({'review': {'public': 'hermes-review-public'}} if hermes_agent_github_reviewer | bool
+           else {}) }}
 hermes_agent_github_trust_boundary_default: >-
-  {{ 'private' if (hermes_agent_identity | default('hermes')) == 'hermes-private' else 'public' }}
+  {{ 'private' if hermes_agent_github_private_boundary | bool else 'public' }}
 hermes_agent_github_guard_internal_suffixes: >-
   {{ (([lookup('env', 'PROXMOX_SUBDOMAIN')]
        + lookup('env', hermes_agent_github_vault_env_prefix ~ 'GH_GUARD_INTERNAL_SUFFIXES')
            .split(',')) | map('trim') | select | unique | list)
-     if (hermes_agent_identity | default('hermes')) == 'hermes-private' else [] }}
+     if hermes_agent_github_private_boundary | bool else [] }}
 hermes_agent_github_guard_public_repos: >-
   {{ lookup('env', hermes_agent_github_vault_env_prefix ~ 'GH_GUARD_PUBLIC_REPOS')
      .split(',') | map('trim') | select | unique | list
-     if not (hermes_agent_isolated | bool) else [] }}
+     if hermes_agent_github_reviewer | bool else [] }}
 hermes_agent_github_guard_private_repos: >-
   {{ (lookup('env', hermes_agent_github_vault_env_prefix ~ 'GH_GUARD_PRIVATE_REPOS')
       .split(',') | map('trim') | select | unique | list)
-     if (hermes_agent_identity | default('hermes')) == 'hermes-private' else [] }}
+     if hermes_agent_github_private_boundary | bool else [] }}
 hermes_agent_pr_review_ready: >-
-  {{ (hermes_agent_identity | default('hermes')) in ['hermes', 'hermes-private']
+  {{ hermes_agent_github_reviewer | bool
      and hermes_agent_github_identity_approles.public.role_id | length > 0
      and hermes_agent_github_identity_approles.public.secret_id | length > 0
      and hermes_agent_github_guard_public_repos | length > 0
-     and ((hermes_agent_identity | default('hermes')) != 'hermes-private'
+     and (not (hermes_agent_github_private_boundary | bool)
           or (hermes_agent_github_identity_approles.private.role_id | length > 0
               and hermes_agent_github_identity_approles.private.secret_id | length > 0
               and hermes_agent_github_guard_internal_suffixes | length > 0
@@ -54,10 +58,10 @@ hermes_agent_pr_review_ready: >-
 hermes_agent_github_identity_enabled: "{{ hermes_agent_pr_review_ready | bool }}"
 hermes_agent_github_route_public_enabled: "{{ hermes_agent_pr_review_ready | bool }}"
 hermes_agent_github_route_private_enabled: >-
-  {{ (hermes_agent_identity | default('hermes')) == 'hermes-private'
+  {{ hermes_agent_github_private_boundary | bool
      and hermes_agent_pr_review_ready | bool }}
 hermes_agent_pr_reconcile_enabled: >-
-  {{ (hermes_agent_identity | default('hermes')) == 'hermes-private'
+  {{ hermes_agent_github_private_boundary | bool
      and hermes_agent_pr_review_ready | bool }}
 hermes_agent_repo_crawl_enabled: "{{ hermes_agent_pr_review_ready | bool }}"
 hermes_agent_repo_crawl_repos: >-
@@ -65,7 +69,7 @@ hermes_agent_repo_crawl_repos: >-
   {%- for repo in hermes_agent_github_guard_public_repos -%}
   {%- set ns.repos = ns.repos + [{'repo': repo, 'boundary': 'public'}] -%}
   {%- endfor -%}
-  {%- if (hermes_agent_identity | default('hermes')) == 'hermes-private' -%}
+  {%- if hermes_agent_github_private_boundary | bool -%}
   {%- for repo in hermes_agent_github_guard_private_repos -%}
   {%- set ns.repos = ns.repos + [{'repo': repo, 'boundary': 'private'}] -%}
   {%- endfor -%}
