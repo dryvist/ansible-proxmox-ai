@@ -119,11 +119,11 @@ def test_switches_default_off_and_only_two_slack_tiers_exist() -> None:
     assert "conversations_add_message" in post["allowed_tools"]
 
 
-def test_app_runs_the_pinned_slack_container_over_stdio() -> None:
+def test_app_runs_the_pinned_slack_server_over_stdio() -> None:
     app = ROUTER["llm_router_app_agent_apps"]["slack-native"]
     assert app["transport"] == "stdio"
-    assert app["command"] == "/usr/bin/docker"
-    assert "ghcr.io/korotovsky/slack-mcp-server:v1.3.0" in app["args"]
+    assert "slack-mcp-server@1.3.0" in app["args"]
+    assert app["command"] == "/usr/bin/npx"
     assert app["token_env"] == "SLACK_MCP_XOXB_TOKEN"
     assert app["url_env"] == "SLACK_MCP_ADD_MESSAGE_TOOL"
     assert app["url"] == "{{ llm_router_slack_clerk_post_channels }}"

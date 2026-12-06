@@ -46,21 +46,17 @@ llm_router_app_agent_apps:
     # remove this key once the stored field is a bare base address.
     url_base_suffix: /api/v1
     url_path: /api/v2/mcp
-  # LiteLLM starts the upstream stdio server through Docker. The app schema's
-  # url env slot carries the optional channel allowlist; allowed_tools still
-  # removes add-message from the read tier.
+  # LiteLLM starts the upstream stdio server through npx, as it does the other
+  # Slack server. The app schema's url env slot carries the optional channel
+  # allowlist; allowed_tools still removes add-message from the read tier.
   slack-native:
     transport: stdio
-    command: /usr/bin/docker
+    command: /usr/bin/npx
     args:
-      - run
-      - --rm
-      - --interactive
-      - --env
-      - SLACK_MCP_XOXB_TOKEN
-      - --env
-      - SLACK_MCP_ADD_MESSAGE_TOOL
-      - ghcr.io/korotovsky/slack-mcp-server:v1.3.0
+      - --yes
+      - slack-mcp-server@1.3.0
+      - --transport
+      - stdio
     url: "{{ llm_router_slack_clerk_post_channels }}"
     url_env: SLACK_MCP_ADD_MESSAGE_TOOL
     token_env: SLACK_MCP_XOXB_TOKEN
