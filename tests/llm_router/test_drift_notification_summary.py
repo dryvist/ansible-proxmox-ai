@@ -83,9 +83,9 @@ class DriftNotificationSummaryTests(unittest.TestCase):
         self.assertEqual(
             result["items"],
             [
-                f"{finding['git_file']}: {finding['item']}"
-                for finding in sorted(
-                    { (finding["git_file"], finding["item"]) for finding in findings }
+                f"{git_file}: {item}"
+                for git_file, item in sorted(
+                    {(finding["git_file"], finding["item"]) for finding in findings}
                 )
             ],
         )
