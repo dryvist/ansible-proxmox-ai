@@ -3,7 +3,8 @@
 # Agent checkout of the pinned tag. CI runs it twice: the first run must pass
 # every preflight, patch and verify task; the second must report changed=0.
 # The restart handler is notified but skips: it needs facts only finalize.yml
-# sets.
+# sets. A post_task then runs the patched checkout's own schema path to prove
+# the free-form object patch's behavior — the one thing a re-apply cannot show.
 #
 # Run locally against a disposable copy of the checkout:
 #   ansible-playbook tests/hermes_agent/upstream_patch_apply.yml \
@@ -34,3 +35,36 @@
       ansible.builtin.import_role:
         name: hermes_agent
         tasks_from: pinned_patches.yml
+
+  post_tasks:
+    # Apply/re-apply proves the patches land; only the patched checkout itself
+    # can prove the behavior. Run its own two-stage schema path — MCP
+    # normalization, then sanitize_tool_schemas on an OpenAI-format tool list,
+    # the way model_tools.py calls it — on a free-form and a sealed object
+    # parameter. Stdlib only: both schema modules import nothing else.
+    - name: Prove free-form object parameters stay fillable on the patched checkout
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            from tools.mcp_tool_schema import _normalize_mcp_input_schema
+            from tools.schema_sanitizer import sanitize_tool_schemas
+
+            schema = {
+                "type": "object",
+                "properties": {
+                    "arguments": {"type": "object", "description": "x"},
+                    "sealed": {"type": "object", "additionalProperties": False},
+                },
+            }
+            normalized = _normalize_mcp_input_schema(schema)
+            tool = {"type": "function",
+                    "function": {"name": "t", "description": "d", "parameters": normalized}}
+            props = sanitize_tool_schemas([tool])[0]["function"]["parameters"]["properties"]
+            assert props["arguments"].get("additionalProperties") is True, props
+            assert props["arguments"].get("properties") == {}, props
+            assert props["sealed"].get("additionalProperties") is False, props
+            print("free-form object parameters stay fillable; sealed objects stay closed")
+        chdir: "{{ hermes_agent_install_dir }}"
+      changed_when: false
