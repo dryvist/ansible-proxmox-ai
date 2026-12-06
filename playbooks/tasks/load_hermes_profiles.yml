@@ -12,6 +12,11 @@
     file: "{{ _hermes_agent_role_dir }}/defaults/main/150-fleet-health-profiles.yml"
     name: _hermes_fleet_health_defaults
 
+- name: Load Hermes' Slack clerk profile list
+  ansible.builtin.include_vars:
+    file: "{{ _hermes_agent_role_dir }}/defaults/main/151-slack-clerk-profiles.yml"
+    name: _hermes_slack_clerk_defaults
+
 - name: Load Hermes' per-agent capability table
   ansible.builtin.include_vars:
     file: "{{ _hermes_agent_role_dir }}/defaults/main/00-agent-capabilities.yml"
@@ -29,7 +34,8 @@
       {{ [] }}
       {%- else -%}
       {%- set ns = namespace(profiles=[]) -%}
-      {%- for profile in _hermes_fleet_health_defaults.hermes_agent_profiles -%}
+      {%- for profile in _hermes_fleet_health_defaults._hermes_agent_profiles_core
+                         + _hermes_slack_clerk_defaults._hermes_agent_slack_clerk_profiles -%}
       {%- set _gate = profile.feature_gate | default('') -%}
       {%- if not _gate or lookup('vars', _gate, default=false) | bool -%}
       {%- set _public_profile = {'name': profile.name} -%}

@@ -19,7 +19,7 @@ LOCKED_TOOLSETS = {
     "delegation", "cronjob", "discord", "discord_admin", "yuanbao", "computer_use",
     "homeassistant", "spotify",
 }
-# Clerks whose switch is on in the inventory. Every other locked profile stays off.
+# Clerks whose switch is on in the inventory. Every other key gate stays off.
 ENABLED_CLERKS = {"vikunja-clerk", "youtrack-clerk"}
 LOCKED_PROFILE_KEYS = {
     "name", "description", "mcp", "locked", "feature_gate", "soul_standalone_file"
@@ -36,10 +36,12 @@ def _locked() -> list[dict]:
 
 @pytest.mark.parametrize("profile", _locked(), ids=lambda p: p["name"])
 def test_every_clerk_is_minimal_off_by_default_and_prompted(profile: dict) -> None:
-    # The tracker agent variants share one switch; every other locked profile has its own.
-    variant = profile["name"].startswith("vikunja-") and profile["name"] != "vikunja-clerk"
+    name = profile["name"]
+    vikunja_variant = name.startswith("vikunja-") and name != "vikunja-clerk"
+    slack_variant = name.startswith("slack-clerk-")
+    variant = vikunja_variant or slack_variant
     # test_vikunja_agent_profiles.py pins which variants hold a bank.
-    banked = profile["name"].endswith("-clerk") or (variant and "memory_bank_id" in profile)
+    banked = name.endswith("-clerk") or (variant and "memory_bank_id" in profile)
     assert set(profile) == (
         LOCKED_PROFILE_KEYS
         | ({"memory_bank_id"} if banked else set())
@@ -47,15 +49,20 @@ def test_every_clerk_is_minimal_off_by_default_and_prompted(profile: dict) -> No
     )
     assert len(profile["mcp"]) == 1
     gate = (
-        "llm_router_hermes_vikunja_clerk_variants_enabled" if variant
-        else f"llm_router_hermes_{profile['name'].replace('-', '_')}_key_enabled"
+        "llm_router_hermes_vikunja_clerk_variants_enabled" if vikunja_variant
+        else "llm_router_hermes_slack_clerk_variants_enabled" if slack_variant
+        else f"llm_router_hermes_{name.replace('-', '_')}_key_enabled"
     )
     assert profile["feature_gate"] == gate
-    assert _group_vars_all()[gate] is (variant or profile["name"] in ENABLED_CLERKS)
+    assert _group_vars_all()[gate] is (vikunja_variant or name in ENABLED_CLERKS)
 
     if profile["soul_standalone_file"].endswith(".soul.md"):
         # The prompt pack owns these souls and their tests; a variant uses its agent's soul.
-        agent = re.sub(r"^(vikunja-(?:clerk|triage|nightly|windows))-.*", r"\1", profile["name"])
+        agent = re.sub(
+            r"^(vikunja-(?:clerk|triage|nightly|windows)|slack-clerk)-.*",
+            r"\1",
+            name,
+        )
         assert profile["soul_standalone_file"] == f"{agent}.soul.md"
         return
     # Ansible's template lookup trims the newline after a block tag.
@@ -73,6 +80,8 @@ def test_the_clerk_set_is_the_declared_four() -> None:
         "youtrack-clerk", "vikunja-clerk", "zammad-clerk", "semaphore-converge",
         "vikunja-clerk-workstation", "vikunja-clerk-hermes", "vikunja-clerk-pepper",
         "vikunja-clerk-untrusted", "vikunja-clerk-openhands", "vikunja-clerk-jobs", "vikunja-clerk-inbox",
+        "slack-clerk", "slack-clerk-workstation", "slack-clerk-hermes", "slack-clerk-pepper",
+        "slack-clerk-openhands", "slack-clerk-jobs",
         "vikunja-triage", "vikunja-nightly", "vikunja-windows",
         "vikunja-clerk-acceptance", "vikunja-triage-acceptance",
         "vikunja-nightly-acceptance", "vikunja-windows-acceptance",

@@ -21,6 +21,7 @@
          | selectattr('name', 'equalto', 'local-llm') | first).paths }}
   vars:
     agent_app_logins: "{{ _app_login_fixture.agent_app_logins }}"
+    openbao_agent_tier_reader_extra_tiers: "{{ _identity_vars.openbao_agent_tier_reader_extra_tiers }}"
 
 - name: Require one optional reader domain per exact tier leaf
   ansible.builtin.assert:
@@ -36,9 +37,9 @@
         | selectattr('mount', 'defined') | map(attribute='path') | list
         | intersect(_tiers) | length == 0
   vars:
-    # One per app login row, in the shared rows' order. Every name a hand list
-    # used to carry stays identical; vikunja-machines is the row that
-    # list lacked.
+    # One per app login row, in the shared rows' order, then the named tiers
+    # that are not app logins. Every name a hand list used to carry stays
+    # identical; vikunja-machines is the row that list lacked.
     _tiers:
       - vikunja-read
       - vikunja-write
@@ -61,3 +62,5 @@
       - zammad-duet
       - youtrack-write
       - semaphore-write
+      - slack-clerk-read
+      - slack-clerk-post

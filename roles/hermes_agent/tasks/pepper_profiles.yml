@@ -12,6 +12,40 @@
         or (hermes_agent_pepper_profiles_directory.stat.isdir | default(false)
             and not hermes_agent_pepper_profiles_directory.stat.islnk | default(false))
 
+- name: Archive inherited Pepper profile homes (opt-in, moves and never deletes)
+  when:
+    - "'hermes_pepper_profile_archive' in ansible_run_tags"
+    - hermes_agent_pepper_profiles_directory.stat.exists
+  tags: [never, hermes_pepper_profile_archive]
+  block:
+    - name: Find inherited Pepper profile homes to archive
+      ansible.builtin.find:
+        paths: "{{ hermes_agent_hermes_home }}/profiles"
+        file_type: any
+        hidden: true
+        recurse: false
+      register: hermes_agent_pepper_profile_archive_sources
+
+    - name: Name this run's Pepper profile archive
+      ansible.builtin.set_fact:
+        hermes_agent_pepper_profile_archive_dir: >-
+          {{ hermes_agent_hermes_home }}/profile-archive/{{ now(utc=true, fmt='%Y%m%dT%H%M%SZ') }}
+
+    - name: Create this run's Pepper profile archive
+      ansible.builtin.file:
+        path: "{{ hermes_agent_pepper_profile_archive_dir }}"
+        state: directory
+        mode: "0700"
+      when: hermes_agent_pepper_profile_archive_sources.matched > 0
+
+    - name: Move each inherited Pepper profile home into the archive
+      ansible.builtin.command:
+        argv: [mv, --, "{{ item.path }}", "{{ hermes_agent_pepper_profile_archive_dir }}/"]
+      changed_when: true
+      loop: "{{ hermes_agent_pepper_profile_archive_sources.files }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+
 - name: Inspect inherited Pepper profile homes
   ansible.builtin.find:
     paths: "{{ hermes_agent_hermes_home }}/profiles"

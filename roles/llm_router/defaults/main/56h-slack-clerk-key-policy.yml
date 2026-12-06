@@ -1,0 +1,52 @@
+---
+# Keep every caller variant and grant behind one opt-in. The default target is
+# the least-privileged available variant; callers with a role get its own alias.
+llm_router_hermes_slack_clerk_key_enabled: false
+llm_router_hermes_slack_clerk_variants_enabled: false
+_llm_router_slack_clerk_default_key_aliases:
+  agent-slack-clerk: agent-slack-clerk-pepper
+_llm_router_slack_clerk_outside_trusted:
+  aliases: {}
+  models: []
+_llm_router_slack_clerk_roles:
+  workstation:
+    aliases: {agent-slack-clerk: agent-slack-clerk-workstation}
+    models: [agent-slack-clerk-workstation]
+  hermes:
+    aliases: {agent-slack-clerk: agent-slack-clerk-hermes}
+    models: [agent-slack-clerk-hermes]
+  pepper:
+    aliases: {agent-slack-clerk: agent-slack-clerk-pepper}
+    models: [agent-slack-clerk-pepper]
+  openhands:
+    aliases: {agent-slack-clerk: agent-slack-clerk-openhands}
+    models: [agent-slack-clerk-openhands]
+  jobs:
+    aliases: {agent-slack-clerk: agent-slack-clerk-jobs}
+    models: [agent-slack-clerk-jobs]
+  # Trusted callers outside the explicit role map have no Slack clerk grant.
+  inbox:
+    aliases: {}
+    models: []
+# No public caller role is granted Slack access.
+_llm_router_slack_clerk_public_roles: []
+_llm_router_slack_clerk_key_roles:
+  hermes-default: hermes
+  claude-code: workstation
+  codex: workstation
+  pepper: pepper
+  openhands: openhands
+llm_router_slack_clerk_key_policy:
+  enabled: "{{ llm_router_hermes_slack_clerk_variants_enabled | bool }}"
+  default_aliases: "{{ _llm_router_slack_clerk_default_key_aliases }}"
+  outside_trusted: "{{ _llm_router_slack_clerk_outside_trusted }}"
+  roles: "{{ _llm_router_slack_clerk_roles }}"
+  key_roles: "{{ _llm_router_slack_clerk_key_roles }}"
+  public_roles: "{{ _llm_router_slack_clerk_public_roles }}"
+# All names the Slack policy can grant, plus the separately gated base profile.
+_llm_router_slack_clerk_managed_models: >-
+  {{ ['agent-slack-clerk']
+      + (_llm_router_slack_clerk_default_key_aliases.values() | list)
+      + (_llm_router_slack_clerk_outside_trusted.models | default([]))
+      + (_llm_router_slack_clerk_roles.values() | map(attribute='models') | flatten)
+     | unique | list }}

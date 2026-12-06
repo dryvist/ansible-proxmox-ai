@@ -243,18 +243,27 @@ HAND_LISTED_READERS = [
 ]
 
 
+IDENTITY_VARS = yaml.safe_load(IDENTITY_DEFAULTS.read_text(encoding="utf-8"))
+EXTRA_TIERS = IDENTITY_VARS["openbao_agent_tier_reader_extra_tiers"]
+
+
 def _reader_domains(logins):
-    template = yaml.safe_load(IDENTITY_DEFAULTS.read_text(encoding="utf-8"))["openbao_app_agent_tier_reader_domains"]
-    return NativeEnvironment().from_string(template).render(agent_app_logins=logins)
+    return NativeEnvironment().from_string(IDENTITY_VARS["openbao_app_agent_tier_reader_domains"]).render(
+        agent_app_logins=logins, openbao_agent_tier_reader_extra_tiers=EXTRA_TIERS,
+    )
+
+
+def _reader(tier):
+    return {"name": f"app-agent-{tier}", "tier": tier, "path": tier}
 
 
 def test_reader_domains_derive_from_the_shared_app_login_rows():
     readers = _reader_domains(APP_LOGINS["agent_app_logins"])
 
-    assert readers == [
-        {"name": f"app-agent-{row['tier']}", "tier": row["tier"], "path": row["tier"]}
-        for row in APP_LOGINS["agent_app_logins"]
-    ]
+    assert readers == (
+        [_reader(row["tier"]) for row in APP_LOGINS["agent_app_logins"]]
+        + [_reader(tier) for tier in EXTRA_TIERS]
+    )
     # Every name the hand list carried stays the same, so no live domain moves.
     assert {f"app-agent-{tier}" for tier in HAND_LISTED_READERS} <= {reader["name"] for reader in readers}
     # Every app_logins caller (duet) gets a reader in each app that has not opted it out
@@ -262,10 +271,8 @@ def test_reader_domains_derive_from_the_shared_app_login_rows():
     assert [r["name"] for r in readers if r["name"].endswith("-duet")] == [
         "app-agent-vikunja-duet", "app-agent-zammad-duet",
     ]
-    # A scoped run that loads no registry reads no reader domain.
-    assert NativeEnvironment().from_string(
-        yaml.safe_load(IDENTITY_DEFAULTS.read_text(encoding="utf-8"))["openbao_app_agent_tier_reader_domains"]
-    ).render() == []
+    # A scoped run that loads no registry keeps only the tiers no app login carries.
+    assert _reader_domains([]) == [_reader(tier) for tier in EXTRA_TIERS]
 
 
 def test_each_reader_domain_reads_its_tier_leaf_and_is_optional():

@@ -71,7 +71,7 @@ def _rendered_domains(play, run_tags, skip_tags=(), agents=None, extra_paths=Non
                                          + IDENTITIES["_openbao_secrets_static_domains_identities"]),
         openbao_app_agent_tier_reader_domains=_env().from_string(
             IDENTITIES["openbao_app_agent_tier_reader_domains"]
-        ).render(APP_LOGINS),
+        ).render(APP_LOGINS, openbao_agent_tier_reader_extra_tiers=IDENTITIES["openbao_agent_tier_reader_extra_tiers"]),
         openbao_agent_tier_mount=SEED["openbao_agent_tier_mount"],
         openbao_secrets_agent_extra_paths=extra_paths,
         ai_agents=agents,

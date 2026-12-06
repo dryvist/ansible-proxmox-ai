@@ -281,7 +281,7 @@ def test_inventory_weak_alias_is_a_servable_registry_alias():
 
 
 def _render_key_scopes(**overrides) -> dict[str, dict]:
-    data = yaml.safe_load((DEFAULTS_DIR / "59-key-scopes.yml").read_text())
+    data = yaml.safe_load((DEFAULTS_DIR / "59c-declared-virtual-keys.yml").read_text())
     kwargs = dict(
         _llm_router_hermes_locked_profile_models=["agent-vikunja-clerk-acceptance"],
         _llm_router_vikunja_clerk_managed_models=[],

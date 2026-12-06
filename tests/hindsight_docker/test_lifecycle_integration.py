@@ -35,6 +35,7 @@ def lifecycle(tmp_path: Path):
     (backend / "tasks/maintenance_preflight.yml").write_text(yaml.safe_dump([
         {"ansible.builtin.import_tasks": str(preflight)},
     ]))
+    (backend / "tasks/maintenance_stage_image.yml").write_text("- ansible.builtin.debug: {msg: IMAGE_STAGED}\n")
     (backend / "tasks/contain.yml").write_text(
         "- ansible.builtin.debug: {msg: BACKEND_STOP}\n"
         "- ansible.builtin.assert:\n    that: not (fixture_backend_failure | default(false) | bool)\n"
@@ -173,6 +174,7 @@ def test_approved_maintenance_stops_if_member_disconnects_during_drain(lifecycle
     assert "UNREACHABLE" in result.stdout, result.stdout
     assert "BACKEND_STOP" not in result.stdout
     assert "CALLER_REACHED" not in result.stdout
+    assert result.stdout.index("IMAGE_STAGED") < result.stdout.index("DR_STOP")
 
 
 def test_real_dr_stop_lost_connection_blocks_maintenance(lifecycle):
