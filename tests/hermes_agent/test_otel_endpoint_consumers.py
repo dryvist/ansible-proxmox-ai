@@ -45,8 +45,10 @@ CONSUMERS = [
 # Derived defaults a plain render cannot evaluate: llm_router's model lists
 # (projections of the llm-models.d registry), its per-identity bearers (built
 # from inventory hostvars) and agentgateway's roster key,
-# tier and bank maps, and its MCP catalog (every target resolves to an empty
-# block). The endpoint line depends on none, so they render empty.
+# tier and bank maps, its MCP catalog (every target resolves to an empty
+# block) and its Duet switch (derived from that catalog; off, so the Duet
+# partial renders nothing). The endpoint line depends on none, so they render
+# empty.
 REGISTRY_PROJECTIONS = {
     "llm_router_openrouter_models": [],
     "llm_router_opencode_models": [],
@@ -61,6 +63,7 @@ REGISTRY_PROJECTIONS = {
     "agentgateway_docker_hindsight_agent_banks": {},
     "agentgateway_docker_mcp_catalog": [],
     "agentgateway_docker_mcp_catalog_by_name": defaultdict(lambda: {"target": {}, "allowed_tools": []}),
+    "agentgateway_docker_duet_active": False,
 }
 
 
