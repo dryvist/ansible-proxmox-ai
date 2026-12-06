@@ -1,28 +1,9 @@
-"""Pins the concrete, mechanically-checkable claims from the 2026-08-01 kanban audit.
+"""Check current direct-cron, prompt, and profile contracts.
 
-Four changes, each with a specific way to regress silently:
+The assertions cover active-job memory keys, retired jobs, profile assignment,
+and the bounded daily summary query.
 
-1. The splunk-digest kanban card is REMOVED (not paused). Its old memory key
-   ("splunk-digest-last") was recalled by hermes-splunk-triage's catalog
-   prompt as a dangling read once nothing wrote it any more — fixed in
-   jpe-ai-agents/ai-llm-prompts, guarded here at converge time too (assert.yml).
-   A re-add of the card (or its vars) without also re-checking that prompt
-   would reopen the same trap.
-2. splunk-parsing-quality-v2 (direct cron) is retired in favour of the
-   splunk-parsing card — a 1-for-1 swap on the same daily cadence, not
-   a throughput increase — because its fixed SPL queried the proven
-   stale/near-empty `index=network`.
-3. The new fleet-health card exists, is assigned to the default profile
-   (cross-domain/meta, same home as review/daily-summary), and starts paused
-   like every new card.
-4. daily-summary's prompt no longer references daily-operator-summary-v2's
-   saved memory key for Splunk ingest volume (that job is retired and the key
-   is never written) — it runs one bounded query of its own instead. See
-   test_daily_summary_vikunja_zammad.py for the later Vikunja/Zammad ranking
-   additions to this same prompt.
-
-Runs bare (`python3 tests/hermes_agent/test_kanban_native_cron_reframe.py`) or
-under pytest. Plain asserts, no fixtures, no framework.
+Runs bare or under pytest. Plain asserts, no fixtures, no framework.
 """
 from pathlib import Path
 

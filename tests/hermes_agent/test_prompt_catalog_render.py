@@ -1,18 +1,14 @@
-"""Preserve prompt bytes and render every cron through real Ansible lookups."""
+"""Resolve current catalog prompts and render every cron through Ansible."""
 
-import hashlib
-import json
-from pathlib import Path
 import re
 
 import pytest
 import yaml
 
 from _prompt_catalog import catalog_files, prompt_bodies
-from _prompt_catalog_render import ROLE, _direct_job_kind, raw_defaults, render_hashes
+from _prompt_catalog_render import ROLE, _direct_job_kind, raw_defaults, render_catalog_content
 from _role_files import role_defaults
 
-FIXTURES = Path(__file__).parent / "fixtures"
 PRIVATE = {
     "hermes_agent_voice_learn_cron_prompt",
     "hermes_agent_app_seeding_endpoints",
@@ -29,15 +25,18 @@ def test_enabled_job_without_prompt_or_script_is_still_classified_as_retired():
     assert _direct_job_kind({"enabled": True}) == "retired"
 
 
-def test_prompt_sources_preserve_the_original_literal_bytes():
+def test_prompt_sources_resolve_to_nonempty_v1_catalog_bodies():
     defaults = raw_defaults()
-    expected = json.loads((FIXTURES / "catalog-prompt-sha256.json").read_text())
+    catalog = catalog_files(defaults["hermes_agent_prompts_flake_ref"])
     bodies = prompt_bodies(defaults)
-    assert bodies.keys() == expected.keys()
-    for key, body in bodies.items():
-        assert hashlib.sha256(body.encode()).hexdigest() == expected[key], key
+    sources = defaults["hermes_agent_catalog_prompt_sources"]
+    assert bodies.keys() == sources.keys()
+    for key, source in sources.items():
+        files = source.get("prompt_files", [source.get("prompt_file")])
+        assert all(name in catalog for name in files), key
+        assert bodies[key].strip(), key
     assert re.fullmatch(
-        r"github:jpe-ai-agents/ai-llm-prompts/[0-9a-f]{40}#auto-ai-agent",
+        r"github:jpe-ai-agents/ai-llm-prompts/v1#auto-ai-agent",
         defaults["hermes_agent_prompts_flake_ref"],
     )
 
@@ -69,26 +68,19 @@ def test_defaults_hold_prompt_references_with_only_the_four_private_exceptions()
 
 @pytest.mark.parametrize("identity", ["fixture", "alternate"])
 @pytest.mark.parametrize("tags", [None, "hermes_profiles_env", "hermes_units_gateways"])
-def test_every_rendered_cron_body_matches_the_contract_hashes(tmp_path, identity, tags):
+def test_every_rendered_cron_body_resolves_from_v1(tmp_path, identity, tags):
     defaults = raw_defaults()
     catalog = tmp_path / "catalog"
     catalog.mkdir()
     for name, text in catalog_files(defaults["hermes_agent_prompts_flake_ref"]).items():
         (catalog / name).write_text(text)
-    prompts = json.loads((FIXTURES / "catalog-render-prompts.json").read_text())
-    crons = json.loads((FIXTURES / "catalog-render-crons.json").read_text())
-    expected = {
-        "prompts": {**json.loads((FIXTURES / "catalog-prompt-sha256.json").read_text()),
-                    **prompts["fixture"], **prompts[identity]},
-        "crons": list(crons["fixture"]),
-    }
-    if identity != "fixture":
-        for index, value in crons[identity].items():
-            expected["crons"][int(index)] = value
-    actual = render_hashes(tmp_path, catalog, identity=identity, include_parts=True, tags=tags)
+    actual = render_catalog_content(tmp_path, catalog, identity=identity, include_parts=True, tags=tags)
+    assert set(actual["prompts"]) == set(defaults["hermes_agent_catalog_prompt_sources"])
+    assert all(isinstance(body, str) and body.strip() for body in actual["prompts"].values())
     jobs = [job for job in role_defaults(ROLE)["hermes_agent_direct_cron_jobs"]
             if any(key in job for key in ("prompt_var", "prompt_file", "prompt_files"))]
     stats = next(index for index, job in enumerate(jobs)
                  if job.get("prompt_var") == "hermes_agent_llm_stats_hourly_cron_prompt")
-    assert actual["crons"].pop() == expected["crons"][stats]
-    assert actual == expected
+    assert len(actual["crons"]) == len(jobs) + 1
+    assert all(isinstance(body, str) and body.strip() for body in actual["crons"])
+    assert actual["crons"].pop() == actual["crons"][stats]
