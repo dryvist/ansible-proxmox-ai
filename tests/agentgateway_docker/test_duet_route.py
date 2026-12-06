@@ -158,6 +158,9 @@ def test_config_holding_the_duet_token_is_group_readable_only() -> None:
 
     assert config_task["no_log"] is True
     assert "agentgateway_docker_duet_active" in config_task["vars"]["agentgateway_docker_config_holds_secrets"]
-    assert config_task["ansible.builtin.template"]["mode"] == (
-        "{{ '0640' if agentgateway_docker_config_holds_secrets else '0644' }}"
-    )
+    template = config_task["ansible.builtin.template"]
+    # The gate var is a folded string, so a bare truthiness test would treat "False" as true.
+    for holds, group, mode in (("True", "65532", "0640"), ("False", "root", "0644")):
+        context = {"agentgateway_docker_config_holds_secrets": holds, "agentgateway_docker_container_gid": 65532}
+        assert ENV.from_string(template["group"]).render(**context) == group
+        assert ENV.from_string(template["mode"]).render(**context) == mode
