@@ -60,6 +60,7 @@ ROLE_TESTS = {
     "hermes_agent": {"tests/hermes_agent/"},
     "fabric_watchdog": {"tests/hermes_agent/"},
     "dify_docker": {
+        "tests/dify_docker/test_agent_dsl_manifest.py",
         "tests/dify_docker/test_declared_variable_apply.py",
         "tests/dify_docker/test_declared_variable_checks.py",
         "tests/dify_docker/test_declared_variable_config.py",

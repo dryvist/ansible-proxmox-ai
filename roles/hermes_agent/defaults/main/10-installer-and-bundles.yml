@@ -80,12 +80,11 @@ hermes_agent_mcp_starlette_version: "1.10.0"
 # autonomous-base.md + the Hermes variant — no vendored copy to drift.
 # Bump the tag deliberately: renovate opens the PR on each nix-hermes release;
 # a bad ref fails the converge loudly at the controller build step.
-# renovate: datasource=github-releases depName=dryvist/nix-hermes currentValue=nix-hermes-v0.29.0
-hermes_agent_pepper_bundle_flake_ref: >-
-  github:dryvist/nix-hermes?ref=nix-hermes-v0.29.0&rev=b0e157225d9b028fdf49a6c82c1fc75ddbebf87a#pepper-bundle
+# One release tag and its commit pin every agent's bundle; renovate.json's nix-hermes manager bumps both together.
+hermes_agent_nix_hermes_flake: >-
+  git+https://github.com/dryvist/nix-hermes?ref=nix-hermes-v0.29.1&rev=f7f78f85af09cbb554e4e6702ae11ed818684448
 hermes_agent_bundle_flake_ref: >-
-  {{ hermes_agent_capabilities.bundle_flake_ref
-     | default('github:dryvist/nix-hermes/nix-hermes-v0.29.1#hermes-bundle', true) }}
+  {{ hermes_agent_nix_hermes_flake }}#{{ hermes_agent_capabilities.bundle_output | default('hermes-bundle', true) }}
 # --- Pinned prompt catalog (jpe-ai-agents/ai-llm-prompts) --------------------------
 # Supplies every prompt body the reconciles resolve by filename, including the
 # 8 hermes-digest-*.md files referenced by hermes_agent_direct_cron_jobs. A

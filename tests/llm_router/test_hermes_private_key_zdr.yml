@@ -112,9 +112,12 @@
           - _local_registry_names | difference(_private.models) | length == 0
           - _asserted_zdr_cloud_names | length > 0
           - _asserted_zdr_cloud_names | difference(_private.models) | length == 0
+          # Donna may also call the large role, which is seeded only while it
+          # targets the local primary's route group.
           - >-
             _donna.models
-            | difference(_llm_router_private_zdr_model_scope + llm_router_studio_model_names) | length == 0
+            | difference(_llm_router_private_zdr_model_scope + llm_router_studio_model_names
+                         + ([] if 'large' in _llm_router_roles_off else ['large'])) | length == 0
           - _donna.models | length < _private.models | length
           - _private.daily_budget == _llm_router_hermes_profile_daily_budget
           - _private.object_permission.mcp_access_groups == ['hub-public', 'hub-homelab-read']
