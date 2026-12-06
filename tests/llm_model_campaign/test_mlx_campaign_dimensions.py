@@ -16,7 +16,7 @@ DIMENSIONS = PLAYBOOKS / "templates/llm-model-campaign-dimensions.json.j2"
 MLX_ARTIFACTS = REPO_ROOT / "llm-models.d/69-gpu-artifacts-mlx.yml"
 
 
-def test_mlx_recipes_are_admitted_and_the_campaign_revision_is_pinned():
+def test_mlx_recipes_are_admitted_and_the_campaign_revision_floats():
     plays = yaml.safe_load((PLAYBOOKS / "llm-model-campaign.yml").read_text(encoding="utf-8"))
     survey = next(
         task
@@ -29,7 +29,7 @@ def test_mlx_recipes_are_admitted_and_the_campaign_revision_is_pinned():
 
     for name in ("mlx/vlm-native", "mlx/vlm-native-mtp", "mlx/vllm-mlx"):
         assert re.match(pattern.group(1), name)
-    assert re.fullmatch(r"[0-9a-f]{40}", plays[0]["vars"]["_llm_campaign_benchmarks_ref"])
+    assert re.fullmatch(r"v[0-9]+", plays[0]["vars"]["_llm_campaign_benchmarks_ref"])
 
 
 def test_mlx_text_candidates_are_revision_pinned_for_256k_campaigns():

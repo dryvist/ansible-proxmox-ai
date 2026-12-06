@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.120.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.119.0...v2.120.0) (2026-12-06)
+
+
+### Features
+
+* **llm_router:** pin the ChatGPT login holder by inventory name ([#3298](https://github.com/dryvist/ansible-proxmox-ai/issues/3298)) ([11dc6a4](https://github.com/dryvist/ansible-proxmox-ai/commit/11dc6a4747adb6246886f7d52c0882bdc3b3e0a4))
+
+
+### Bug Fixes
+
+* **catalog:** reference ai-llm-prompts at floating v1 ([#3307](https://github.com/dryvist/ansible-proxmox-ai/issues/3307)) ([e1932f1](https://github.com/dryvist/ansible-proxmox-ai/commit/e1932f10a4f591f73714cf810e34270ce88bad8b))
+* **deps:** run homelab-contracts at floating v5 ([#3308](https://github.com/dryvist/ansible-proxmox-ai/issues/3308)) ([83b49b6](https://github.com/dryvist/ansible-proxmox-ai/commit/83b49b620ebd9f1e17627c75e2b0e143d4cc52c9))
+
+
+### Performance
+
+* **ci:** run only the router contracts a broad change can reach ([#3304](https://github.com/dryvist/ansible-proxmox-ai/issues/3304)) ([2c873e1](https://github.com/dryvist/ansible-proxmox-ai/commit/2c873e1d5cd8e2d2f548ead40fa82bc5f0f820fc))
+
 ## [2.119.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.118.0...v2.119.0) (2026-12-06)
 
 

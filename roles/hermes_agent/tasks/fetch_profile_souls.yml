@@ -1,8 +1,8 @@
 ---
-# The shared base and any tracker-clerk souls come from the prompt pack at one
-# pinned commit. The manifest's sha256 is pinned beside that commit, and every
-# file is checked against it before either SOUL.md writer may run. The reads run
-# on the controller, in check mode too, so a check run previews the real text.
+# The shared base and any tracker-clerk souls come from the prompt pack at v1.
+# Every file is checked against the manifest fetched from that same ref before
+# either SOUL.md writer may run. Reads run on the controller in check mode too,
+# so a check run previews the real text.
 - name: Select the prompt-pack souls the configured profiles use
   ansible.builtin.set_fact:
     hermes_agent_profile_soul_files: >-
@@ -10,7 +10,7 @@
          | map(attribute='soul_standalone_file') | select('search', '\.soul\.md$')
          | unique | list }}
 
-- name: Read the pinned soul manifest on the controller
+- name: Read the v1 soul manifest on the controller
   ansible.builtin.uri:
     url: "{{ hermes_agent_profile_soul_base }}/agents/hermes/manifest.json"
     return_content: true
@@ -21,19 +21,10 @@
   check_mode: false
   register: hermes_agent_profile_soul_manifest_read
 
-- name: Verify the pinned soul manifest sha256
-  ansible.builtin.assert:
-    quiet: true
-    that:
-      - >-
-        hermes_agent_profile_soul_manifest_read.content | hash('sha256')
-        == hermes_agent_profile_soul_manifest_sha256
-    fail_msg: The pinned prompt-pack manifest checksum does not match.
-
-- name: Parse the pinned soul manifest entries and checksums
+- name: Parse the v1 soul manifest entries and checksums
   ansible.builtin.set_fact:
     hermes_agent_profile_soul_manifest_entries: "{{ hermes_agent_profile_soul_manifest_read.content | from_json }}"
-    hermes_agent_profile_soul_pinned: >-
+    hermes_agent_profile_soul_checksums: >-
       {{ hermes_agent_profile_soul_manifest_read.content | from_json
          | items2dict(key_name='path', value_name='sha256') }}
 
@@ -44,7 +35,7 @@
       - >-
         hermes_agent_profile_soul_manifest_entries
         | selectattr('name', 'equalto', 'base') | list | length == 1
-    fail_msg: The pinned prompt-pack manifest is missing its base entry or has duplicate base entries.
+    fail_msg: The v1 prompt-pack manifest is missing its base entry or has duplicate base entries.
 
 - name: Keep the base manifest entry
   ansible.builtin.set_fact:
@@ -88,7 +79,7 @@
     that:
       - >-
         hermes_agent_profile_soul_reads.results[0].content | hash('sha256')
-        == hermes_agent_profile_soul_pinned[hermes_agent_profile_soul_base_entry.path]
+        == hermes_agent_profile_soul_checksums[hermes_agent_profile_soul_base_entry.path]
     fail_msg: The prompt-pack base does not match its manifest sha256.
 
 - name: Reject a prompt-pack base longer than 1,200 characters
@@ -106,12 +97,12 @@
         hermes_agent_profile_soul_reads.results[1:] | map(attribute='content')
         | map('hash', 'sha256') | list
         == hermes_agent_profile_soul_read_paths[1:]
-           | map('extract', hermes_agent_profile_soul_pinned) | list
+           | map('extract', hermes_agent_profile_soul_checksums) | list
     fail_msg: A prompt-pack soul does not match its manifest sha256.
 
-# The shared Slack output rules come from the same pinned pack, so the managed
+# The shared Slack output rules come from the same v1 pack, so the managed
 # config gives every profile's Slack replies one checked copy of them.
-- name: Read the pinned Slack output rules on the controller
+- name: Read the v1 Slack output rules on the controller
   ansible.builtin.uri:
     url: "{{ hermes_agent_profile_soul_base }}/agents/hermes/slack-output.md"
     return_content: true
@@ -128,7 +119,7 @@
     that:
       - >-
         hermes_agent_slack_output_read.content | hash('sha256')
-        == hermes_agent_profile_soul_pinned['agents/hermes/slack-output.md'] | default('')
+        == hermes_agent_profile_soul_checksums['agents/hermes/slack-output.md'] | default('')
     fail_msg: The prompt-pack Slack output rules are missing from the manifest or do not match its sha256.
 
 - name: Keep the verified base, souls and Slack rules for the profile reconcile

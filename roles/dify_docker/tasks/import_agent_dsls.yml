@@ -1,11 +1,11 @@
 ---
 # =============================================================================
-# Verify the pinned public catalog inputs before reconciling any app. Then list
+# Verify the v1 public catalog inputs before reconciling any app. Then list
 # existing apps once; import_agent_dsl.yml uses catalog hashes to decide whether
 # to create, update, or skip each app.
 # =============================================================================
 
-- name: Load the pinned agent DSL catalog settings
+- name: Load the v1 agent DSL catalog settings
   ansible.builtin.include_vars:
     file: "{{ role_path }}/vars/agent_dsls.yml"
   when:
@@ -13,11 +13,10 @@
     - dify_docker_import_agent_dsls | bool
   no_log: true
 
-- name: Fetch the pinned agent DSL catalog manifest and verify its sha256
+- name: Fetch the v1 agent DSL catalog manifest
   ansible.builtin.get_url:
     url: "{{ dify_docker_agent_dsl_base }}/agents/dify/manifest.json"
-    dest: "/tmp/dify-agent-dsl-manifest-{{ dify_docker_agent_dsl_commit }}.json"
-    checksum: "sha256:{{ dify_docker_agent_dsl_manifest_sha256 }}"
+    dest: "/tmp/dify-agent-dsl-manifest-{{ dify_docker_agent_dsl_ref }}.json"
     mode: "0600"
     force: true
   check_mode: false
@@ -27,7 +26,7 @@
     - not ansible_check_mode
   no_log: true
 
-- name: Read the pinned agent DSL catalog manifest into memory for check mode
+- name: Read the v1 agent DSL catalog manifest into memory for check mode
   ansible.builtin.uri:
     url: "{{ dify_docker_agent_dsl_base }}/agents/dify/manifest.json"
     method: GET
@@ -42,18 +41,7 @@
     - ansible_check_mode
   no_log: true
 
-- name: Verify the agent DSL catalog manifest sha256 in check mode
-  ansible.builtin.assert:
-    that:
-      - dify_docker_agent_dsl_manifest_check_read.content | hash('sha256') == dify_docker_agent_dsl_manifest_sha256
-    fail_msg: "The agent DSL catalog manifest did not match its pinned sha256."
-  when:
-    - dify_docker_provision_model_provider | bool
-    - dify_docker_import_agent_dsls | bool
-    - ansible_check_mode
-  no_log: true
-
-- name: Keep the verified agent DSL catalog manifest in memory during check mode
+- name: Keep the agent DSL catalog manifest in memory during check mode
   ansible.builtin.set_fact:
     dify_docker_agent_dsl_manifest_content: "{{ dify_docker_agent_dsl_manifest_check_read.content }}"
   when:
@@ -62,9 +50,9 @@
     - ansible_check_mode
   no_log: true
 
-- name: Read the verified agent DSL catalog manifest
+- name: Read the v1 agent DSL catalog manifest
   ansible.builtin.slurp:
-    src: "/tmp/dify-agent-dsl-manifest-{{ dify_docker_agent_dsl_commit }}.json"
+    src: "/tmp/dify-agent-dsl-manifest-{{ dify_docker_agent_dsl_ref }}.json"
   register: dify_docker_agent_dsl_manifest_file_read
   when:
     - dify_docker_provision_model_provider | bool
@@ -72,7 +60,7 @@
     - not ansible_check_mode
   no_log: true
 
-- name: Keep the verified agent DSL catalog manifest from the live file
+- name: Keep the agent DSL catalog manifest from the live file
   ansible.builtin.set_fact:
     dify_docker_agent_dsl_manifest_content: "{{ dify_docker_agent_dsl_manifest_file_read.content | b64decode }}"
   when:
@@ -174,7 +162,7 @@
 
 - name: Remove the verified agent DSL catalog manifest copy
   ansible.builtin.file:
-    path: "/tmp/dify-agent-dsl-manifest-{{ dify_docker_agent_dsl_commit }}.json"
+    path: "/tmp/dify-agent-dsl-manifest-{{ dify_docker_agent_dsl_ref }}.json"
     state: absent
   check_mode: false
   changed_when: false

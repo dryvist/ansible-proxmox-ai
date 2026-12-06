@@ -250,7 +250,7 @@ def test_private_check_mode_reads_verified_dsl_in_memory_without_target_writes_o
     assert "dify_docker_agent_dsl.sha256" in checksum_rule
     assert verify["no_log"] is True
     assert verify["ansible.builtin.assert"]["fail_msg"] == (
-        "The catalog agent DSL did not match its pinned sha256."
+        "The catalog agent DSL did not match its manifest sha256."
     )
     assert select_source["no_log"] is True
     assert "content | b64encode" in str(

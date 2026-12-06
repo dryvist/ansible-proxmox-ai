@@ -2,7 +2,7 @@
 
 `files/curriculum/` owns the manifest, grading, and submission workflow for
 the repeatable job set that measures whether the agent is actually useful.
-Prompt bodies come from the pinned `ai-llm-prompts` catalog. The complete
+Prompt bodies come from the floating `v1` `ai-llm-prompts` catalog. The complete
 curriculum is deployed to `$HERMES_HOME/curriculum/` on every converge.
 
 | Artifact | Role |

@@ -21,6 +21,10 @@ on:
       playbooks:
         type: string
         required: true
+      run_registry:
+        description: Run the registry pytest even when no router playbook is selected.
+        type: boolean
+        default: false
       timeout_minutes:
         type: number
         default: 10
@@ -31,7 +35,7 @@ permissions:
 jobs:
   router-contract-dependencies:
     name: Router contract dependencies
-    if: inputs.playbooks != '[]'
+    if: inputs.playbooks != '[]' || inputs.run_registry
     runs-on: ubuntu-latest
     timeout-minutes: ${{ github.event_name == 'pull_request' && 5 || inputs.timeout_minutes }}
 
@@ -118,7 +122,7 @@ jobs:
   # Not part of the matrix above: pytest, not ansible-playbook.
   llm-router-registry-contract:
     name: Registry single-source contract
-    if: ${{ !cancelled() && inputs.playbooks != '[]' }}
+    if: ${{ !cancelled() && (inputs.playbooks != '[]' || inputs.run_registry) }}
     needs: router-contract-dependencies
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.timeout_minutes }}

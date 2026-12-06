@@ -118,7 +118,9 @@ def test_unmapped_yaml_contract_routes_to_full_suite(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stderr
     assert "Unmapped" not in result.stderr
-    assert json.loads(result.stdout) == json.loads(run_selector("--full").stdout)
+    selection, full = json.loads(result.stdout), json.loads(run_selector("--full").stdout)
+    assert {key: value for key, value in selection.items() if key != "llm_router_playbooks"} == {
+        key: value for key, value in full.items() if key != "llm_router_playbooks"}
 
 
 def test_removed_test_file_selects_its_owner_scope() -> None:

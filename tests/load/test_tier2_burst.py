@@ -11,7 +11,7 @@ from hermes_agent._prompt_catalog import catalog_files
 
 
 SCRIPT = Path(__file__).with_name("tier2-burst.js")
-CATALOG_PIN = yaml.safe_load(SCRIPT.with_name("catalog.yml").read_text())["load_test_prompts_flake_ref"]
+CATALOG_REF = yaml.safe_load(SCRIPT.with_name("catalog.yml").read_text())["load_test_prompts_flake_ref"]
 PROMPT_NAME = "tier-2-load-test-request.md"
 HARNESS = r"""
 import assert from 'node:assert/strict';
@@ -86,7 +86,7 @@ const count = name => metrics[name].reduce((sum, point) => sum + point.value, 0)
 
 
 def run_case(config, assertions):
-    config = {"prompt": catalog_files(CATALOG_PIN, "automation/testing")[PROMPT_NAME], **config}
+    config = {"prompt": catalog_files(CATALOG_REF, "automation/testing")[PROMPT_NAME], **config}
     result = subprocess.run(
         ["node", "--experimental-vm-modules", "--input-type=module", "-",
          json.dumps(config), str(SCRIPT)],
@@ -225,17 +225,14 @@ assert.equal(calls[0].body.messages[0].content,
 """)
 
 
-def test_renovate_tracks_both_catalog_pins():
+def test_catalog_consumers_use_the_floating_major_ref():
     run_case({}, """
 const root = new URL('../../', `file://${process.argv[3]}`);
 const renovate = JSON.parse(fs.readFileSync(new URL('renovate.json', root), 'utf8'));
-const manager = renovate.customManagers.find(manager => manager.matchStrings.some(
-  pattern => pattern.includes('ai-llm-prompts')));
+const promptCatalog = 'jpe-ai-agents/ai-llm-prompts';
+assert.equal(JSON.stringify(renovate).includes(promptCatalog), false);
 for (const file of ['tests/load/catalog.yml', 'roles/hermes_agent/defaults/main/10-installer-and-bundles.yml']) {
-  assert.ok(manager.managerFilePatterns.some(pattern => new RegExp(pattern.slice(1, -1)).test(file)), file);
-  const match = new RegExp(manager.matchStrings[0]).exec(fs.readFileSync(new URL(file, root), 'utf8'));
-  assert.equal(match.groups.depName, 'jpe-ai-agents/ai-llm-prompts');
-  assert.match(match.groups.currentValue, /^v\\d+\\.\\d+\\.\\d+$/);
-  assert.match(match.groups.currentDigest, /^[0-9a-f]{40}$/);
+  const source = fs.readFileSync(new URL(file, root), 'utf8');
+  assert.match(source, /github:jpe-ai-agents\\/ai-llm-prompts\\/v1#/);
 }
 """)
