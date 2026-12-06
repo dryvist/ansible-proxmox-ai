@@ -163,10 +163,7 @@ model_list:
   # physical local model, so callers other than hermes-default never inherit
   # paid egress.
 {% for m in _llm_router_m_hermes_cloud_models_credentialed %}
-{% set _is_chatgpt_relay = (m.provider == 'chatgpt'
-      and m.review_private_only is not defined
-      and not (llm_router_chatgpt_auth_file_present | default(false) | bool)
-      and (llm_router_chatgpt_relay_ready | default(false) | bool)) %}
+{% set _is_chatgpt_relay = m.provider == 'chatgpt' and llm_router_chatgpt_relay_ready | default(false) | bool %}
   - model_name: {{ m.route_group }}
     litellm_params:
 {% if _is_chatgpt_relay %}
@@ -181,7 +178,7 @@ model_list:
 {% elif m.provider != 'chatgpt' %}
       api_key: os.environ/{{ m.credential_env }}
 {% endif %}
-{% if not _is_chatgpt_relay and m.api_base is defined %}
+{% if m.api_base is defined %}
       api_base: {{ m.api_base }}
 {% endif %}
 {% set _plan_credit_metadata = m.model_info is defined and

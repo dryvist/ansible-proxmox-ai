@@ -241,29 +241,16 @@ subscription over OAuth, `reasoning_effort: xhigh`) sits after the local rungs
 in `review-private` and after the free external rungs in the other chat
 ladders, always before any metered rung. `codex-api` (the same model on the
 provider API key) is disabled in the registry, so it renders no rung; the paid
-cloud rungs now end on `hermes-cloud-openrouter`.
+cloud rungs end on `hermes-cloud-openrouter`.
 
-Because the provider rotates refresh tokens single-use, exactly one router
-node (`llm_router_chatgpt_holder`, by default the first `llm_router_group`
-member by inventory name) holds the login file
-`<llm_router_config_dir>/chatgpt/auth.json`. Every other router node stats the
-holder's `auth.json` at converge and, when both the login file and the
-`litellm-local-chatgpt-relay` virtual key are present, renders
-`codex-subscription` as an `openai/` deployment forwarding directly to the
-holder's router listener (`/v1`, never the pool URL). Without a holder login or
-relay key, the rung is not rendered.
-
-The pinned LiteLLM proxy refuses to start the device-code flow inside the running proxy.
-Run a converge on the holder with `-e llm_router_chatgpt_login=true` to start
-the authenticator outside the proxy, print the verification URL and device code
-in the task output, and wait for `auth.json` to be written. Manual fallback on
-the holder (shown with role defaults):
-
-<!-- markdownlint-disable MD013 -->
-```bash
-sudo -u litellm env CHATGPT_TOKEN_DIR=/etc/litellm/chatgpt /opt/litellm-venv/bin/python -c "from litellm.llms.chatgpt.authenticator import Authenticator; Authenticator().get_access_token()"
-```
-<!-- markdownlint-enable MD013 -->
+Refresh tokens are single-use, so one router node,
+`llm_router_chatgpt_holder` (default: first `llm_router_group` member),
+holds `<llm_router_config_dir>/chatgpt/auth.json`. Others render
+`codex-subscription` as an `openai/` deployment to the holder's own `/v1` when
+that file and the `litellm-local-chatgpt-relay` key exist, and skip the rung
+otherwise. To sign in, converge the holder with
+`-e llm_router_chatgpt_login=true`: the task prints the verification URL and
+code and waits for `auth.json`.
 
 The Admin UI's SSO contract and API lockout path are documented in
 [LLM_ROUTER_ADMIN_UI.md](../../docs/LLM_ROUTER_ADMIN_UI.md).
