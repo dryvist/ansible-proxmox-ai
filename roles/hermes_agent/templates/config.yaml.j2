@@ -1,6 +1,7 @@
 {{ ansible_managed | comment }}
 {% import 'config-context-limits.yaml.j2' as context_limits %}
 {% import 'config-monitoring.yaml.j2' as monitoring %}
+{% import 'config-mcp-common.yaml.j2' as mcp with context %}
 # Hermes Agent runtime config (managed by Ansible; the daemon owns app updates).
 # Brain = the LiteLLM router (OpenAI-compatible front door at https://llm.<sub>/v1;
 # it routes the model alias to whichever backend serves it). Memory = Hindsight
@@ -56,7 +57,7 @@ logging:
   level: {{ hermes_agent_log_level }}
 
 {{ monitoring.gateway_health_metrics(hermes_agent_otel_endpoint, hermes_agent_gateway_health_metrics_interval_seconds,
-                                     hermes_agent_config_install_id | default('')) }}
+                                     hermes_agent_config_install_id | default(''), inventory_hostname | default('')) }}
 
 # Cap the agentic loop — a runaway must not pin the GPU all night (Agy's budget).
 agent:
@@ -236,7 +237,7 @@ mcp_servers:
   vault:
     command: /usr/bin/npx
     args: {{ ['-y', '@modelcontextprotocol/server-filesystem@' ~ hermes_agent_pepper_filesystem_mcp_version, '--read-only', '--confine-roots', hermes_agent_pepper_vault_path] | to_json }}
-    timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
+    {{ mcp.settings() }}
     tools:
       include: [read_text_file, read_multiple_files, list_directory, directory_tree, search_files, get_file_info]
     resources: false
@@ -245,7 +246,7 @@ mcp_servers:
 {% if _mcp_youtrack %}
 {% for server in ['youtrack', 'youtrack_intake'] %}
   {{ server }}:
-    timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
+    {{ mcp.settings() }}
     url: "${YOUTRACK_MCP_URL}"
     headers:
       Authorization: "Bearer ${YOUTRACK_MCP_TOKEN}"
@@ -262,7 +263,7 @@ mcp_servers:
 {% if _mcp_splunk %}
   # Splunk MCP Server — read/search the SIEM (run_splunk_query, get_indexes, ...).
   splunk:
-    timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
+    {{ mcp.settings() }}
     url: "${SPLUNK_MCP_URL}"
     headers:
       Authorization: "Bearer ${SPLUNK_MCP_TOKEN}"
@@ -274,7 +275,7 @@ mcp_servers:
   # Context7 — current, version-specific library/framework docs on demand,
   # via the shared agentgateway MCP plane (see defaults).
   context7:
-    timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
+    {{ mcp.settings() }}
     url: "{{ hermes_agent_context7_mcp_url }}"
 {% if hermes_agent_context7_api_key | length > 0 %}
     headers:
@@ -286,7 +287,7 @@ mcp_servers:
   # Qdrant collection, via the shared agentgateway MCP plane (keyless for
   # the caller; the mcp-docs sidecar holds the router credential).
   docs:
-    timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
+    {{ mcp.settings() }}
     url: "{{ hermes_agent_docs_mcp_url }}"
 {% endif %}
 {% if _mcp_grep %}
@@ -294,7 +295,7 @@ mcp_servers:
   # and dialed upstream directly rather than through the gateway MCP plane; see
   # defaults for why.
   grep:
-    timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
+    {{ mcp.settings() }}
     url: "{{ hermes_agent_grep_mcp_url }}"
 {% endif %}
 {% if _mcp_vikunja %}
@@ -302,7 +303,7 @@ mcp_servers:
   # agentgateway /vikunja route (keyless; the gateway sidecar holds the read
   # token — see agentgateway_docker defaults).
   vikunja:
-    timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
+    {{ mcp.settings() }}
     url: "{{ hermes_agent_vikunja_mcp_url }}"
 {% endif %}
 {% if _mcp_crawl4ai %}
@@ -310,7 +311,7 @@ mcp_servers:
   # via the shared agentgateway /crawl4ai route; the agent sends its gateway
   # key, the gateway holds the upstream bearer token (agentgateway defaults).
   crawl4ai:
-    timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
+    {{ mcp.settings() }}
     url: "{{ hermes_agent_crawl4ai_mcp_url }}"
 {% if 'crawl4ai' in (hermes_agent_owned_mcp_slugs | default([])) %}
     headers:
@@ -321,7 +322,7 @@ mcp_servers:
   # Nautobot SoT — read-only, via the gateway /nautobot route. Disabled by
   # default (no route/token yet); renders only once enabled.
   nautobot:
-    timeout: {{ hermes_agent_mcp_tool_timeout_seconds }}
+    {{ mcp.settings() }}
     url: "{{ hermes_agent_nautobot_mcp_url }}"
 {% endif %}
 {% endif %}

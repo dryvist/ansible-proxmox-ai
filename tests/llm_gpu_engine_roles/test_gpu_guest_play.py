@@ -156,11 +156,11 @@ def test_profile_comes_from_the_shared_selector_not_a_new_variable() -> None:
         "llm_gpu_engine_vllm_group": ["vllm"],
         "llm_gpu_engine_sglang_group": ["sglang"],
     }
-    assert render_profile("llama_cpp", {}) == "medium-a"
+    assert render_profile("llama_cpp", {}) == all_vars["llm_gpu_active_profiles_by_engine"]["vllm"]
     assert render_profile("llama_cpp", engine_groups) == "qwen4-35b-a3b-ud-q6-k-xl"
-    assert render_profile("vllm", engine_groups) == "medium-a"
+    assert render_profile("vllm", engine_groups) == "flash-next-64k-8-fp8-mtp"
     assert render_profile("sglang", engine_groups) == all_vars["llm_gpu_active_profiles_by_engine"]["sglang"]
-    assert render_profile("strata", engine_groups) == "medium-a"
+    assert render_profile("strata", engine_groups) == all_vars["llm_gpu_active_profiles_by_engine"]["vllm"]
 
 
 def test_no_play_gives_the_gpu_guest_a_container_engine() -> None:

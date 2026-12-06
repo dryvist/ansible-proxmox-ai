@@ -148,19 +148,19 @@ def test_every_runner_job_takes_the_promotion_timeout(path: Path) -> None:
     for name, job in yaml.safe_load(path.read_text())["jobs"].items():
         if "runs-on" in job and (path.name, name) != ("fix-installer-sha.yml", "fix"):
             value = " ".join(str(job.get("timeout-minutes")).split())
-            allowed = {PROMOTION_TIMEOUT, "${{ inputs.timeout_minutes }}"}
-            if (path.name, name) in {("_molecule-select.yml", "select"), ("_lane-alias-parity.yml", "lane-alias-names")}:
-                allowed = {"5"}
-            elif (path.name, name) == ("_llm-router-contract.yml", "router-contract-dependencies"):
-                allowed = {ROUTER_DEPENDENCIES_TIMEOUT}
-            elif (path.name, name) == ("_llm-router-contract.yml", "llm-router-contract"):
-                allowed = {ROUTER_TIMEOUT}
-            elif (path.name, name) == ("_data-contract.yml", "role-self-checks"):
-                allowed = {ROLE_SELF_CHECKS_TIMEOUT}
-            elif (path.name, name) == ("ci-gate.yml", "gate"):
-                allowed = {GATE_TIMEOUT}
-            elif path.name in {"chat-ui-image.yml", "gateway-falsifier.yml"}:
-                allowed = {GATE_TIMEOUT}
+            allowed = {
+                ("_molecule-select.yml", "select"): "5",
+                ("_lane-alias-parity.yml", "lane-alias-names"): "5",
+                ("_hermes-upstream-compat.yml", "select"): "5",
+                ("_hermes-upstream-compat.yml", "apply"): "10",
+                ("_llm-router-contract.yml", "router-contract-dependencies"): ROUTER_DEPENDENCIES_TIMEOUT,
+                ("_llm-router-contract.yml", "llm-router-contract"): ROUTER_TIMEOUT,
+                ("_data-contract.yml", "role-self-checks"): ROLE_SELF_CHECKS_TIMEOUT,
+                ("ci-gate.yml", "gate"): GATE_TIMEOUT,
+                ("chat-ui-image.yml", name): GATE_TIMEOUT,
+                ("gateway-falsifier.yml", name): GATE_TIMEOUT,
+            }.get((path.name, name))
+            allowed = {allowed} if allowed else {PROMOTION_TIMEOUT, "${{ inputs.timeout_minutes }}"}
             assert value in allowed, f"{path.name}:{name}"
 
 

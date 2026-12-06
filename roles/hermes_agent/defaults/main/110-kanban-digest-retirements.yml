@@ -79,37 +79,6 @@ hermes_agent_kanban_digest_timeout_threshold: 3
 # pile-up, not routine churn.
 hermes_agent_kanban_digest_blocked_growth_threshold: 3
 
-# --- Retire the agentic anomaly hunt (duplicative; nothing replaces it) -------
-# Unlike every other retirement here, this one has no replacement job: the
-# anomaly hunt's factual content is a strict subset of what splunk-status-digest
-# already computes (see the comment on its hermes_agent_direct_cron_jobs entry).
-# `enabled: false` alone would NOT stop it — reconcile_direct_cron.yml skips a
-# disabled entry entirely, so the live cron would keep firing forever. The pause
-# below is what actually retires it. Set false to keep the job running.
-hermes_agent_retire_anomaly_hunt: true
-hermes_agent_retired_anomaly_hunt_cron_name: anomaly-hunt-v2
-
-# --- Retire the 6-hourly fabric-status cron (the card replaces it) ------------
-# Same disable-don't-delete shape as the anomaly hunt: `enabled: false` on the
-# hermes_agent_direct_cron_jobs entry stops reconcile from re-creating the job,
-# and only the pause below stops the one already on the guest. Set false to keep
-# the cron running (the card runs either way, so that means both post).
-hermes_agent_retire_fabric_status_v2: true
-hermes_agent_retired_fabric_status_cron_name: homelab-ai-fabric-status-v2
-
-# --- Retire the daily splunk-parsing-quality-v2 cron (the card replaces it) ---
-# Same disable-don't-delete shape as the two retirements above: `enabled:
-# false` on the hermes_agent_direct_cron_jobs entry stops reconcile from
-# re-creating the job, and only the pause below stops the one already on the
-# guest. Set false to keep the cron running (the card runs either way once
-# unpaused, so that means both post — and the cron's query is proven wrong,
-# see the comment on its hermes_agent_direct_cron_jobs entry).
-hermes_agent_retire_splunk_parsing_v2: true
-hermes_agent_retired_splunk_parsing_v2_cron_name: splunk-parsing-quality-v2
-
-hermes_agent_retire_splunk_auto_ssh_burst: true
-hermes_agent_retired_splunk_auto_ssh_burst_cron_name: splunk-auto-ssh-burst
-
 # The Splunk monitor workloads are dispatched as Kanban cards now, not agentic
 # cron jobs (kanban migration, #83) — see hermes_agent_kanban_cards below, which
 # reuses the per-job name/schedule/prompt vars above. The old

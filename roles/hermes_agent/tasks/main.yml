@@ -50,9 +50,8 @@
     hermes_agent_profiles_forced_off: true
   # Reads hermes_agent_identity, which may be set before hermes_agent_id; keeps its own fallback.
   when: >-
-    (hermes_agent_identity | default(hermes_agent_id | default('hermes'))) == 'hermes-private'
-    or (hermes_agent_isolated
-        | default((hermes_agent_identity | default(hermes_agent_id | default('hermes'))) == 'pepper') | bool)
+    not (hermes_agent_capabilities.operational_profiles | default(true) | bool)
+    or (hermes_agent_isolated | default(false) | bool)
   # Profiles guard: probe, install, config, cron, and content readers all consume the empty override.
   tags: always
 
@@ -76,8 +75,7 @@
   ansible.builtin.import_tasks: pepper_profiles.yml
   # Reads hermes_agent_identity, which may be set before hermes_agent_id; keeps its own fallback.
   when: >-
-    (hermes_agent_isolated
-     | default((hermes_agent_identity | default(hermes_agent_id | default('hermes'))) == 'pepper') | bool)
+    (hermes_agent_isolated | default(false) | bool)
   # Identity guard: must precede any component's first guest change.
   tags: always
 
@@ -93,6 +91,11 @@
     - name: End the host after the delivery probe
       ansible.builtin.meta: end_host
       tags: hermes_delivery_probe
+
+# Prior hosts prove this pinned version.
+- name: Gate on prior Hermes wave proofs
+  ansible.builtin.import_tasks: wave_gate.yml
+  tags: hermes_runtime_install
 
 # Installed before any task below can notify "Restart hermes-gateway". A
 # notification queued before a failure in this block still flushes at play end
@@ -150,8 +153,7 @@
     hermes_runtime_user: "{{ hermes_agent_user }}"
     # The isolated guest's proxy admits no browser download host.
     hermes_runtime_installer_skip_browser: "{{ hermes_agent_is_isolated }}"
-  # An isolated guest has no direct route out; egress.yml sets this from agent_guest_proxy_env.
-  environment: "{{ hermes_agent_proxy_environment if hermes_agent_is_isolated else {} }}"
+  environment: "{{ hermes_agent_guest_environment }}"
   tags: hermes_runtime_install
 
 - name: Preserve the installer change state for consumer check-mode guards
@@ -170,6 +172,7 @@
 
 - name: Venv extras (OTEL patch, Slack platform, web-search backend) and the runtime user
   ansible.builtin.import_tasks: venv_extras_and_users.yml
+  environment: "{{ hermes_agent_guest_environment }}"
   tags: hermes_runtime_install
 
 # Before config_and_content.yml: Hermes 0.23 browser_exec needs the local
@@ -177,6 +180,7 @@
 # browser through its loopback-only CDP service.
 - name: Chromium and Browser Use CLI (browser tool surfaces)
   ansible.builtin.import_tasks: browser.yml
+  environment: "{{ hermes_agent_guest_environment }}"
   tags: hermes_runtime_install
 
 - name: Build the shared Hermes content bundle
@@ -209,6 +213,7 @@
   ansible.builtin.import_role:
     name: dryvist.ai_agents.hermes_runtime
     tasks_from: plugins
+  environment: "{{ hermes_agent_guest_environment }}"
   vars:
     hermes_runtime_user: "{{ hermes_agent_user }}"
     hermes_runtime_group: "{{ hermes_agent_user }}"
@@ -230,6 +235,7 @@
   ansible.builtin.import_role:
     name: dryvist.ai_agents.hermes_runtime
     tasks_from: plugins
+  environment: "{{ hermes_agent_guest_environment }}"
   vars:
     hermes_runtime_user: "{{ hermes_agent_user }}"
     hermes_runtime_group: "{{ hermes_agent_user }}"

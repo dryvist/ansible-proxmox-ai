@@ -17,9 +17,27 @@ llm_router_ci_luna_groups: >-
 # the converge never writes it (tasks/chatgpt-auth.yml only creates the
 # directory and records whether a login is present).
 llm_router_chatgpt_token_dir: "{{ llm_router_config_dir }}/chatgpt"
+# The single router node holding the ChatGPT login: the first router-pool
+# member by inventory name. Empty when the pool has no members.
+llm_router_chatgpt_holder: >-
+  {{ groups['llm_router_group'] | default([]) | sort | first | default('', true) }}
 # Set by tasks/chatgpt-auth.yml at converge; a render outside the converge
 # (tests) sets it explicitly to model a logged-in node. This is the chatgpt
 # rung's whole credential gate (35-hermes-cloud.yml
 # llm_router_hermes_cloud_models_credentialed): a per-node login file, never
 # a store field.
 llm_router_chatgpt_auth_file_present: false
+# Set by tasks/chatgpt-auth.yml on non-holder nodes when the holder's auth.json
+# holds an access token and the relay virtual key is seeded.
+llm_router_chatgpt_relay_ready: false
+llm_router_chatgpt_relay_key_env: CHATGPT_RELAY_API_KEY
+llm_router_chatgpt_relay_key: >-
+  {{ (bao_apps_secrets | default({})).get('litellm_local_chatgpt_relay_llm_router_key', '')
+     | default('', true) | string | trim }}
+llm_router_chatgpt_relay_api_base: >-
+  {{ ('http://' ~ hostvars[llm_router_chatgpt_holder].container_ip
+      ~ ':' ~ (llm_router_api_port | string) ~ '/v1')
+     if (inventory_hostname != llm_router_chatgpt_holder
+         and llm_router_chatgpt_holder in hostvars
+         and (hostvars[llm_router_chatgpt_holder].container_ip | default('', true) | trim | length > 0))
+     else '' }}

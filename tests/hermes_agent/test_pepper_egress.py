@@ -13,11 +13,13 @@ def test_install_tasks_and_runtime_units_use_different_proxy_settings():
                  HTTPS_PROXY='http://proxy.example.test:3128',
                  no_proxy='localhost,127.0.0.1,::1', NO_PROXY='localhost,127.0.0.1,::1')
     role = ROOT / 'roles/hermes_agent'
-    for identity in ['pepper', 'donna']:
+    for identity, isolated in [('pepper', True), ('donna', False)]:
         unit = render_hermes_runtime_unit(role, 'hermes-gateway.service.j2',
-                                          hermes_agent_id=identity, hermes_agent_proxy_environment=proxy)
+                                          hermes_agent_id=identity,
+                                          hermes_agent_isolated=isolated,
+                                          hermes_agent_proxy_environment=proxy)
         for name, value in proxy.items():
-            assert (f'Environment={name}={value}' in unit) == (identity == 'pepper')
+            assert (f'Environment={name}={value}' in unit) is isolated
     proxy_tasks = yaml.safe_load((ROOT / 'roles/agent_guest/tasks/proxy.yml').read_text())
     guest_wide, service_only = proxy_tasks[:2]
     assert guest_wide['when'] == 'agent_guest_proxy_system_wide | bool'
@@ -49,6 +51,15 @@ def test_install_tasks_and_runtime_units_use_different_proxy_settings():
 def test_runtime_install_fetches_through_the_isolated_guest_proxy():
     tasks = yaml.safe_load((ROOT / 'roles/hermes_agent/tasks/main.yml').read_text())
     install = next(t for t in tasks if t.get('name') == 'Install the pinned Hermes runtime')
-    assert install['environment'] == (
+    assert install['environment'] == '{{ hermes_agent_guest_environment }}'
+    assert role_defaults(ROOT / 'roles/hermes_agent')['hermes_agent_guest_environment'] == (
         '{{ hermes_agent_proxy_environment if hermes_agent_is_isolated else {} }}')
     assert install['vars']['hermes_runtime_installer_skip_browser'] == '{{ hermes_agent_is_isolated }}'
+
+
+def test_guest_installs_after_the_runtime_fetch_through_the_isolated_guest_proxy():
+    tasks = yaml.safe_load((ROOT / 'roles/hermes_agent/tasks/main.yml').read_text())
+    imports = [t for t in tasks if t.get('ansible.builtin.import_tasks') in ('venv_extras_and_users.yml', 'browser.yml')
+               or (t.get('ansible.builtin.import_role') or {}).get('tasks_from') == 'plugins']
+    assert len(imports) == 4
+    assert all(t['environment'] == '{{ hermes_agent_guest_environment }}' for t in imports)

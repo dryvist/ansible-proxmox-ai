@@ -47,7 +47,7 @@ def _splunk_access(identity: str, owner_map: dict[str, str]) -> bool:
     rendered = env.from_string(raw).render(
         ai_agent_owner=owner_map,
         hermes_agent_id=identity,
-        hermes_agent_is_isolated=identity == "pepper",
+        hermes_agent_is_isolated=False,
     )
     return yaml.safe_load(rendered)
 
@@ -112,7 +112,11 @@ def _env_owner_context(identity: str, owner_map: dict[str, str] = ROSTER) -> dic
 
 def _mcp_servers(rendered: str) -> dict:
     section = rendered.split("mcp_servers:\n", 1)[1].split("\ntimezone:", 1)[0]
-    return yaml.safe_load("mcp_servers:\n" + section)["mcp_servers"]
+    servers = yaml.safe_load("mcp_servers:\n" + section)["mcp_servers"]
+    for server in servers.values():
+        assert server["lazy"] is True
+        assert server["connect_timeout"] == 20
+    return servers
 
 
 def test_owned_splunk_route_uses_the_roster_agents_key() -> None:

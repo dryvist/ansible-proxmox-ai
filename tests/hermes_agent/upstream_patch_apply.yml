@@ -1,0 +1,70 @@
+---
+# Applies the role's pinned-source patches, unchanged, to an upstream Hermes
+# Agent checkout of the pinned tag. CI runs it twice: the first run must pass
+# every preflight, patch and verify task; the second must report changed=0.
+# The restart handler is notified but skips: it needs facts only finalize.yml
+# sets. A post_task then runs the patched checkout's own schema path to prove
+# the free-form object patch's behavior — the one thing a re-apply cannot show.
+#
+# Run locally against a disposable copy of the checkout:
+#   ansible-playbook tests/hermes_agent/upstream_patch_apply.yml \
+#     -i inventory/hosts.yml -i tests/hermes_agent/upstream_patch_inventory.yml \
+#     -e hermes_agent_install_dir=<checkout> -e hermes_agent_venv=<checkout>/.no-venv
+
+- name: Apply the role's pinned patches to an upstream checkout
+  hosts: hermes_agent_group
+  gather_facts: false
+  pre_tasks:
+    - name: Read the checkout's exact tag
+      ansible.builtin.command:
+        argv: [git, -C, "{{ hermes_agent_install_dir }}", describe, --tags, --exact-match]
+      register: upstream_patch_apply_tag
+      changed_when: false
+
+    - name: Refuse a checkout that is not the pinned release
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - upstream_patch_apply_tag.stdout == 'v' ~ hermes_agent_version
+        fail_msg: >-
+          The checkout is {{ upstream_patch_apply_tag.stdout }}, but the role pins
+          v{{ hermes_agent_version }}.
+
+  tasks:
+    - name: Apply the pinned-source patches
+      ansible.builtin.import_role:
+        name: hermes_agent
+        tasks_from: pinned_patches.yml
+
+  post_tasks:
+    # Apply/re-apply proves the patches land; only the patched checkout itself
+    # can prove the behavior. Run its own two-stage schema path — MCP
+    # normalization, then sanitize_tool_schemas on an OpenAI-format tool list,
+    # the way model_tools.py calls it — on a free-form and a sealed object
+    # parameter. Stdlib only: both schema modules import nothing else.
+    - name: Prove free-form object parameters stay fillable on the patched checkout
+      ansible.builtin.command:
+        argv:
+          - python3
+          - -c
+          - |
+            from tools.mcp_tool_schema import _normalize_mcp_input_schema
+            from tools.schema_sanitizer import sanitize_tool_schemas
+
+            schema = {
+                "type": "object",
+                "properties": {
+                    "arguments": {"type": "object", "description": "x"},
+                    "sealed": {"type": "object", "additionalProperties": False},
+                },
+            }
+            normalized = _normalize_mcp_input_schema(schema)
+            tool = {"type": "function",
+                    "function": {"name": "t", "description": "d", "parameters": normalized}}
+            props = sanitize_tool_schemas([tool])[0]["function"]["parameters"]["properties"]
+            assert props["arguments"].get("additionalProperties") is True, props
+            assert props["arguments"].get("properties") == {}, props
+            assert props["sealed"].get("additionalProperties") is False, props
+            print("free-form object parameters stay fillable; sealed objects stay closed")
+        chdir: "{{ hermes_agent_install_dir }}"
+      changed_when: false

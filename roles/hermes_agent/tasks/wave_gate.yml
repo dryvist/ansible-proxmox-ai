@@ -1,0 +1,48 @@
+---
+- name: Determine earlier eligible Hermes hosts for this converge wave
+  ansible.builtin.set_fact:
+    hermes_agent_earlier_converge_hosts: >-
+      {{
+        (
+          []
+          if inventory_hostname in groups.get('converge_wave_1_group', [])
+          else groups.get('converge_wave_1_group', [])
+          if inventory_hostname in groups.get('converge_wave_2_group', [])
+          else groups.get('converge_wave_1_group', []) + groups.get('converge_wave_2_group', [])
+        )
+        | intersect(groups.get('hermes_agent_group', []))
+        | difference(groups.get('converge_manual_only_group', []))
+        | difference(ansible_play_hosts_all)
+      }}
+  changed_when: false
+
+- name: Read the earlier Hermes hosts' converge version proofs
+  ansible.builtin.slurp:
+    src: "{{ hermes_agent_converge_proof_path }}"
+  delegate_to: "{{ item }}"
+  become: true
+  check_mode: false
+  loop: "{{ hermes_agent_earlier_converge_hosts }}"
+  loop_control:
+    label: "{{ item }}"
+  register: hermes_agent_earlier_converge_proof_reads
+  # Missing or unreadable markers are reported by the version assertion below.
+  failed_when: false
+  ignore_unreachable: true
+  changed_when: false
+
+- name: Require every earlier Hermes host to prove the pinned version
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - (item.content | default('') | b64decode | trim) == hermes_agent_version
+    fail_msg: >-
+      Hermes converge wave blocked: {{ item.item }} marker proved
+      '{{ item.content | default('') | b64decode | trim | default('missing or unreadable', true) }}'
+      but expected pinned version '{{ hermes_agent_version }}'.
+    success_msg: >-
+      {{ item.item }} proved pinned Hermes version {{ hermes_agent_version }}.
+  loop: "{{ hermes_agent_earlier_converge_proof_reads.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+  changed_when: false

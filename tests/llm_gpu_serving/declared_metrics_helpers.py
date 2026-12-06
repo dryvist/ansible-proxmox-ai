@@ -164,7 +164,7 @@ def _vllm_context(legacy: bool) -> dict:
                 "vllm_serving_profiles_specialized"
             ],
         },
-        "vllm_serving_active_profile": "medium-a",
+        "vllm_serving_active_profile": "flash-next-64k-8-fp8-mtp",
         "vllm_serving_engine": profiles_file["vllm_serving_engine"],
     } | _guest_vars(legacy)
 

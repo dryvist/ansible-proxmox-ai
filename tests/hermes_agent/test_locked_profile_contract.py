@@ -176,6 +176,8 @@ def test_locked_profile_renders_local_single_server_lockdown() -> None:
     assert set(config["mcp_servers"]) == {"youtrack_write"}
     assert config["mcp_servers"]["youtrack_write"] == {
         "timeout": 180,
+        "lazy": True,
+        "connect_timeout": 20,
         "url": "https://llm.example.com/mcp",
         "headers": {
             "Authorization": "Bearer ${HERMES_AGENT_MODEL_API_KEY}",
@@ -231,6 +233,8 @@ def test_app_agent_profile_branch_preserves_vikunja_output() -> None:
     rendered = _render_locked_config(profile)
     expected = """  vikunja_write:
     timeout: 180
+    lazy: true
+    connect_timeout: 20
     url: "https://router.example.invalid/mcp"
     headers:
       Authorization: "Bearer ${HERMES_AGENT_MODEL_API_KEY}"

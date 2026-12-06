@@ -118,7 +118,7 @@ def test_medium_lane_slots_match_published_concurrency_and_other_profiles_declar
     published, _ = _resolve({"serving": {"llm_concurrency": 16}})
     assert {profiles[name]["max_num_seqs"] for name in medium_lane_profiles} == {published}
 
-    selected = set(all_vars["llm_gpu_active_profiles_by_engine"].values()) | {"medium-a"}
+    selected = set(all_vars["llm_gpu_active_profiles_by_engine"].values())
     for name in sorted(selected - medium_lane_profiles):
         slots = profiles[name]["max_num_seqs"]
         assert isinstance(slots, int) and not isinstance(slots, bool) and slots > 0, (

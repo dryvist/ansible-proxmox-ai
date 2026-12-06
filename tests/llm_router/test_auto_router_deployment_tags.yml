@@ -121,7 +121,6 @@
           - llm_router_model_group_aliases[_hermes_default_alias] == llm_router_primary_model
           - _medium_deployments | length > 0
           - _medium_orders | unique | length * llm_router_priority_tiers | length == _medium_orders | length
-          - _complexity_router_entries | length == 0
           - _legacy_deployments | length == 0
         fail_msg: >-
           aliases={{ llm_router_model_group_aliases }},
@@ -136,9 +135,6 @@
           {{ _config.model_list
              | selectattr('model_name', 'equalto', llm_router_primary_model) | list }}
         _medium_orders: "{{ _medium_deployments | map(attribute='litellm_params.order') | list }}"
-        _complexity_router_entries: >-
-          {{ _config.model_list
-             | selectattr('litellm_params.complexity_router_config', 'defined') | list }}
         _legacy_deployments: >-
           {{ _config.model_list | selectattr('model_name', 'in', ['auto', _hermes_default_alias]) | list }}
 

@@ -27,3 +27,22 @@ _llm_router_workstation_virtual_keys:
     router_settings:
       enable_tag_filtering: true
     daily_budget: "{{ _llm_router_key_daily_budget }}"
+  # The workstation's local proxy forwards the complexity router with this key.
+  # It holds that router, its tier groups and the local and subscription rungs
+  # of its fallback ladder; the per-hop key check refuses the paid rungs. A tier
+  # can be a retaining subscription rung, so the key is public-class; the keys
+  # above stay local. The same proxy sends it, so it takes that caller's trust.
+  - alias: litellm-local-fusion
+    value: "{{ bao_apps_secrets.litellm_local_fusion_llm_router_key | default('', true) }}"
+    trust_caller: litellm-local-workstation
+    allowed_classes: [local, sub]
+    models: >-
+      {{ (llm_router_auto_router_ids
+          + (llm_router_d1_auto_router_tiers.values() | map('trim') | list)
+          + (llm_router_hermes_default_fallback_chain
+             | select('in', llm_router_d1_rungs_by_class['local'] + llm_router_d1_rungs_by_class['sub'])
+             | list))
+         | unique | list }}
+    models_authoritative: true
+    sensitivity_tag: '&sensitivity:public'
+    daily_budget: "{{ _llm_router_key_daily_budget }}"

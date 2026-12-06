@@ -66,7 +66,8 @@ def _render_hindsight_config_text(
     context = {
         "ansible_managed": "managed",
         "hermes_agent_id": agent_id,
-        "hermes_agent_is_isolated": agent_id == "pepper",
+        "hermes_agent_is_isolated": False,
+        "hermes_agent_capabilities": defaults["hermes_agent_capabilities_by_identity"].get(agent_id, {}),
         "hermes_agent_memory_mode": mode,
         "hermes_agent_memory_api_url": "https://hindsight.example.test",
         "hermes_agent_memory_api_key": "fixture-hindsight-api-key",

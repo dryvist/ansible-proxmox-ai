@@ -16,7 +16,7 @@
       "customType": "regex",
       "description": [
         "Bump the nix-hermes content-bundle pin (hermes_agent role) on each nix-hermes release.",
-        "A bespoke manager rather than a `# renovate:` annotation because the version is EMBEDDED in a flake URL. The shared annotation manager captures everything after the colon as currentValue, which for this var would be the whole `github:owner/repo/tag#output` string — not a version any datasource can resolve.",
+        "A bespoke manager rather than a `# renovate:` annotation because the version is EMBEDDED in a flake URL. The shared annotation manager captures everything after the colon as currentValue, which for this var would be the whole flake URL — not a version any datasource can resolve.",
         "The file pattern covers both role-defaults layouts (`defaults/main.yml` and `defaults/main/*.yml`). Matching only the file form leaves this pin untracked with no warning the moment the role is split."
       ],
       "managerFilePatterns": [
@@ -24,7 +24,7 @@
         "/^roles/hermes_agent/defaults/main/.+\\.ya?ml$/"
       ],
       "matchStrings": [
-        "github:dryvist/nix-hermes/nix-hermes-v(?<currentValue>[0-9.]+)#"
+        "github.com/dryvist/nix-hermes\\?ref=nix-hermes-v(?<currentValue>[0-9.]+)&rev=(?<currentDigest>[0-9a-f]{40})"
       ],
       "datasourceTemplate": "github-releases",
       "depNameTemplate": "dryvist/nix-hermes",
@@ -36,8 +36,7 @@
       "managerFilePatterns": [
         "/^roles/hermes_agent/defaults/main\\.yml$/",
         "/^roles/hermes_agent/defaults/main/.+\\.ya?ml$/",
-        "/^tests/load/catalog\\.yml$/",
-        "/^roles/langgraph_docker/defaults/main\\.yml$/"
+        "/^tests/load/catalog\\.yml$/"
       ],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) currentValue=(?<currentValue>\\S+)(?: extractVersion=(?<extractVersion>\\S+))?\\n\\w+_prompts_flake_ref:[ \\t]*>-[ \\t]*\\n[ \\t]+github:jpe-ai-agents/ai-llm-prompts/(?<currentDigest>[0-9a-f]{40})#"
@@ -82,6 +81,9 @@
       "automerge": false,
       "addLabels": [
         "dep:review"
+      ],
+      "prBodyNotes": [
+        "Before merge: read the upstream release notes for upgrade or migration steps; compare `_config_version` and the state `SCHEMA_VERSION` between the old and new tags; compare the extras pins in upstream pyproject.toml with the role's OTLP SDK and Slack pins; keep every Hermes pin on the same version."
       ]
     },
     {
