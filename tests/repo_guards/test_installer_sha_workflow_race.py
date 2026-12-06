@@ -296,3 +296,61 @@ def test_commit_step_refuses_a_file_outside_the_pin_allowlist(tmp_path: Path) ->
     assert result.returncode != 0
     assert "Unexpected checksum file: README.md" in result.stderr
     assert "called" not in result.stderr
+
+
+def test_fixer_runs_queue_instead_of_cancelling_their_own_commits() -> None:
+    workflow = yaml.safe_load(WORKFLOW.read_text())
+
+    assert workflow["concurrency"]["cancel-in-progress"] is False
+
+
+def test_manifest_fetch_failure_keeps_installer_fixes(tmp_path: Path) -> None:
+    workflow = yaml.safe_load(WORKFLOW.read_text())
+    steps = workflow["jobs"]["fix"]["steps"]
+    fix_step = next(step for step in steps if step.get("name") == "Recompute the checksum")
+    fail_step = next(
+        step for step in steps
+        if step.get("name") == "Fail if the manifest pin could not be refreshed"
+    )
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "--initial-branch=renovate/test")
+    _git(repo, "config", "user.name", "Workflow contract test")
+    _git(repo, "config", "user.email", "workflow-contract")
+    (repo / INSTALLER_FILE).parent.mkdir(parents=True)
+    (repo / INSTALLER_FILE).write_text("sha256: old\n")
+    fixer = repo / ".github/scripts/check-installer-sha.sh"
+    fixer.parent.mkdir(parents=True)
+    fixer.write_text(f"#!/bin/sh\nprintf 'sha256: new\\n' > {INSTALLER_FILE}\n")
+    fixer.chmod(0o755)
+    _git(repo, "add", "--all")
+    _git(repo, "commit", "-m", "test: Renovate bumped an installer")
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    attempts = tmp_path / "attempts"
+    (bin_dir / "python3").write_text(f"#!/bin/sh\necho try >> {attempts}\nexit 1\n")
+    (bin_dir / "sleep").write_text("#!/bin/sh\nexit 0\n")
+    for stub in ("python3", "sleep"):
+        (bin_dir / stub).chmod(0o755)
+    output = tmp_path / "output"
+    environment = os.environ | {
+        "PATH": f"{bin_dir}:{os.environ['PATH']}",
+        "GITHUB_OUTPUT": str(output),
+    }
+
+    result = subprocess.run(
+        ["bash", "-e", "-c", fix_step["run"]],
+        cwd=repo,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert len(attempts.read_text().splitlines()) == 3
+    assert output.read_text().splitlines() == ["manifest_fixed=false", "changed=true"]
+    assert _git(repo, "diff", "--cached", "--name-only") == INSTALLER_FILE
+    assert fail_step["if"] == "steps.fix.outputs.manifest_fixed != 'true'"

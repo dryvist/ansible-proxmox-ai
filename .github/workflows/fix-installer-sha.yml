@@ -22,11 +22,16 @@ on:
       - "roles/dify_docker/vars/agent_dsls.yml"
 
 concurrency:
-  # A newer push on the same PR makes an in-flight run's captured head sha
-  # stale before it can commit against it — cancel rather than let a stale
-  # fix land after a newer one.
+  # One run per PR at a time, queued rather than cancelled. A fix can take
+  # several Contents API commits (new fixture, pin, stale fixture delete) and
+  # each one is a push that starts this workflow again; cancelling would stop
+  # the run between its own commits. A queued run checks out the newest head
+  # and finds nothing left to fix. A stale fix still cannot land over a newer
+  # push: the pin and delete send the blob sha from the event checkout, which
+  # the API rejects once that file has changed, and the next run removes any
+  # fixture that no longer matches the pin.
   group: fix-installer-sha-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -49,7 +54,18 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           .github/scripts/check-installer-sha.sh --fix
-          python3 scripts/update_dify_manifest_pin.py
+          # The manifest refresh fetches over the network and writes nothing
+          # until the fetch succeeds, so retry a blip and never let a failed
+          # fetch discard the installer fixes written above.
+          manifest_fixed=false
+          for attempt in 1 2 3; do
+            if python3 scripts/update_dify_manifest_pin.py; then
+              manifest_fixed=true
+              break
+            fi
+            if (( attempt < 3 )); then sleep $((attempt * 10)); fi
+          done
+          echo "manifest_fixed=${manifest_fixed}" >> "$GITHUB_OUTPUT"
           # The manifest fixer adds a fixture named for the new commit and
           # removes the old one, so untracked and deleted files count too.
           git add --all
@@ -125,3 +141,11 @@ jobs:
               *) echo "Unexpected change $STATUS to $FILE" >&2; exit 1 ;;
             esac
           done <<< "$ordered"
+
+      # Runs after any installer fix has landed, so a manifest fetch failure
+      # leaves the job red (re-run it) without losing the other fixes.
+      - name: Fail if the manifest pin could not be refreshed
+        if: steps.fix.outputs.manifest_fixed != 'true'
+        run: |
+          echo "::error::Could not fetch the Dify catalog manifest after 3 tries; re-run this job."
+          exit 1
