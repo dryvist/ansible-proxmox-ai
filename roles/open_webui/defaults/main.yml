@@ -63,6 +63,9 @@ open_webui_docling_server_url: "https://docling-serve.{{ lookup('env', 'PROXMOX_
 # playbooks/site.yml loads them via the same public include_role pattern
 # fabric_watchdog and the llm_vllm_group llama.cpp play use.
 open_webui_docling_vlm_model: "{{ llm_router_ocr_model }}"
+# The prompt the model was trained on for page parsing, quoted verbatim from
+# its model card; anything else degrades it to generic captioning.
+open_webui_docling_vlm_prompt: "document parsing."
 
 # Whole-document VLM conversion, as `VlmConvertOptions` — model_spec (what the
 # model is and how to prompt it) plus engine_options (how to reach it). Verified
@@ -76,9 +79,7 @@ open_webui_docling_vlm_config:
   model_spec:
     name: unlimited-ocr
     default_repo_id: "{{ open_webui_docling_vlm_model }}"
-    # The prompt the model was trained on for page parsing, quoted verbatim from
-    # its model card — anything else degrades it to generic captioning.
-    prompt: "document parsing."
+    prompt: "{{ open_webui_docling_vlm_prompt }}"
     # Docling 2.142.1 adds ResponseFormat.UNLIMITED_OCR_MARKDOWN for this model.
     # Keep the generic markdown format to preserve the existing output contract.
     response_format: markdown
