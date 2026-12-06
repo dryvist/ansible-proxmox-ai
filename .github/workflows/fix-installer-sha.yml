@@ -1,13 +1,10 @@
 ---
-# Refresh pinned installer and release-asset checksums, and the Dify agent
-# catalog manifest pin, on Renovate branches. Renovate bumps a version or
-# commit but cannot compute the digest that goes with it, so each fixer below
-# recomputes it in place (check-installer-sha.sh for installer pins,
-# update_dify_manifest_pin.py for the manifest checksum and its fixture).
+# Refresh pinned installer and release-asset checksums on Renovate branches.
+# Renovate bumps a version or commit but cannot compute the digest that goes
+# with it, so check-installer-sha.sh recomputes it in place.
 # The existing GitHub App writes signed Contents API commits to the same PR;
 # those commits trigger the required checks. A matching pin produces no diff.
-# Only the declared pin files and manifest fixtures are eligible for checksum
-# commits.
+# Only the declared pin files are eligible for checksum commits.
 name: Fix pinned checksums (Renovate PRs)
 
 on:
@@ -18,18 +15,15 @@ on:
       - "roles/hermes_agent/defaults/main/10-installer-and-bundles.yml"
       - "roles/hermes_agent/defaults/main/155-plugins.yml"
       - "roles/llamacpp_release/defaults/main/00-release.yml"
-      # Renovate moves dify_docker_agent_dsl_commit on every ai-llm-prompts release.
-      - "roles/dify_docker/vars/agent_dsls.yml"
 
 concurrency:
   # One run per PR at a time, queued rather than cancelled. A fix can take
-  # several Contents API commits (new fixture, pin, stale fixture delete) and
+  # several Contents API commits (one per pin file) and
   # each one is a push that starts this workflow again; cancelling would stop
   # the run between its own commits. A queued run checks out the newest head
   # and finds nothing left to fix. A stale fix still cannot land over a newer
   # push: the pin and delete send the blob sha from the event checkout, which
-  # the API rejects once that file has changed, and the next run removes any
-  # fixture that no longer matches the pin.
+  # the API rejects once that file has changed.
   group: fix-installer-sha-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
@@ -54,20 +48,6 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           .github/scripts/check-installer-sha.sh --fix
-          # The manifest refresh fetches over the network and writes nothing
-          # until the fetch succeeds, so retry a blip and never let a failed
-          # fetch discard the installer fixes written above.
-          manifest_fixed=false
-          for attempt in 1 2 3; do
-            if python3 scripts/update_dify_manifest_pin.py; then
-              manifest_fixed=true
-              break
-            fi
-            if (( attempt < 3 )); then sleep $((attempt * 10)); fi
-          done
-          echo "manifest_fixed=${manifest_fixed}" >> "$GITHUB_OUTPUT"
-          # The manifest fixer adds a fixture named for the new commit and
-          # removes the old one, so untracked and deleted files count too.
           git add --all
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -92,10 +72,7 @@ jobs:
       # from CI satisfies this repo's required_signatures rule — see the
       # header. `sha` comes from the event checkout. If a concurrent push
       # changed this file after checkout, the Contents API rejects the stale
-      # blob SHA instead of overwriting that change; a new fixture is created
-      # without a sha, which the API refuses if the path already exists.
-      # The new fixture lands before the pin that names it, and the stale
-      # fixture is deleted last, so every intermediate commit stays consistent.
+      # blob SHA instead of overwriting that change.
       - name: Commit the fix onto the Renovate branch
         if: steps.fix.outputs.changed == 'true'
         env:
@@ -111,9 +88,7 @@ jobs:
             case "$FILE" in
               roles/hermes_agent/defaults/main/10-installer-and-bundles.yml|\
                 roles/hermes_agent/defaults/main/155-plugins.yml|\
-                roles/llamacpp_release/defaults/main/00-release.yml|\
-                roles/dify_docker/vars/agent_dsls.yml|\
-                tests/dify_docker/fixtures/agent-dsl-manifest-*.json) ;;
+                roles/llamacpp_release/defaults/main/00-release.yml) ;;
               *) echo "Unexpected checksum file: $FILE" >&2; exit 1 ;;
             esac
             case "$STATUS" in
@@ -134,18 +109,10 @@ jobs:
               D)
                 current_sha=$(git rev-parse "HEAD:${FILE}")
                 gh api "repos/${GITHUB_REPOSITORY}/contents/${FILE}" -X DELETE \
-                  -f message="fix(deps): drop the stale catalog manifest fixture" \
+                  -f message="fix(deps): drop a stale pinned checksum file" \
                   -f sha="$current_sha" \
                   -f branch="$BRANCH"
                 ;;
               *) echo "Unexpected change $STATUS to $FILE" >&2; exit 1 ;;
             esac
           done <<< "$ordered"
-
-      # Runs after any installer fix has landed, so a manifest fetch failure
-      # leaves the job red (re-run it) without losing the other fixes.
-      - name: Fail if the manifest pin could not be refreshed
-        if: steps.fix.outputs.manifest_fixed != 'true'
-        run: |
-          echo "::error::Could not fetch the Dify catalog manifest after 3 tries; re-run this job."
-          exit 1

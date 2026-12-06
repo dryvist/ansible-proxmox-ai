@@ -102,14 +102,16 @@
         quiet: true
         that:
           - >-
-            _hermes_profile_source.hermes_agent_profiles
+            _hermes_profile_source
             | selectattr('name', 'equalto', 'zammad-clerk')
             | map(attribute='mcp') | first == ['zammad_clerk']
         fail_msg: The Zammad clerk profile must hold its dedicated app-agent tier.
       vars:
         _hermes_profile_source: >-
-          {{ lookup('file', playbook_dir ~ '/../../roles/hermes_agent/defaults/main/150-fleet-health-profiles.yml')
-             | from_yaml }}
+          {{ (lookup('file', playbook_dir ~ '/../../roles/hermes_agent/defaults/main/150-fleet-health-profiles.yml')
+              | from_yaml)['_hermes_agent_profiles_core']
+             + (lookup('file', playbook_dir ~ '/../../roles/hermes_agent/defaults/main/151-slack-clerk-profiles.yml')
+                | from_yaml)['_hermes_agent_slack_clerk_profiles'] }}
 
     - name: Ensure clerk callers receive only the agent model grant
       ansible.builtin.import_tasks: assert_clerk_caller_grants.yml

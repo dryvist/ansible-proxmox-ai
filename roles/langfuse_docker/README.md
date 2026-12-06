@@ -36,7 +36,8 @@ its existing opt-in flags remain independent.
 `litellm-router` connection supplies its endpoint and scoped key.
 Rules match both `agent:<agent>` and `tier:<tier>` trace tags.
 
-Judge prompts are released from `ai-llm-prompts` as `judge-<agent>` prompts.
+Judge prompts are released through the `ai-llm-prompts` v1 catalog as
+`judge-<agent>` prompts.
 The role fetches their text or chat content from Langfuse by name and label.
 Variables map to the native sources `input`, `output`, `metadata`, `tool_calls`,
 `expected_output`, and `experiment_item_metadata`. Unsupported variables,

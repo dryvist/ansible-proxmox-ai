@@ -19,7 +19,7 @@ LOCKED_TOOLSETS = {
     "delegation", "cronjob", "discord", "discord_admin", "yuanbao", "computer_use",
     "homeassistant", "spotify",
 }
-# Clerks whose switch is on in the inventory. Every other locked profile stays off.
+# Clerks whose switch is on in the inventory. Every other key gate stays off.
 ENABLED_CLERKS = {"vikunja-clerk", "youtrack-clerk"}
 LOCKED_PROFILE_KEYS = {
     "name", "description", "mcp", "locked", "feature_gate", "soul_standalone_file"
@@ -36,10 +36,12 @@ def _locked() -> list[dict]:
 
 @pytest.mark.parametrize("profile", _locked(), ids=lambda p: p["name"])
 def test_every_clerk_is_minimal_off_by_default_and_prompted(profile: dict) -> None:
-    # The tracker agent variants share one switch; every other locked profile has its own.
-    variant = profile["name"].startswith("vikunja-") and profile["name"] != "vikunja-clerk"
+    name = profile["name"]
+    vikunja_variant = name.startswith("vikunja-") and name != "vikunja-clerk"
+    slack_variant = name.startswith("slack-clerk-")
+    variant = vikunja_variant or slack_variant
     # test_vikunja_agent_profiles.py pins which variants hold a bank.
-    banked = profile["name"].endswith("-clerk") or (variant and "memory_bank_id" in profile)
+    banked = name.endswith("-clerk") or (variant and "memory_bank_id" in profile)
     assert set(profile) == (
         LOCKED_PROFILE_KEYS
         | ({"memory_bank_id"} if banked else set())
@@ -47,15 +49,20 @@ def test_every_clerk_is_minimal_off_by_default_and_prompted(profile: dict) -> No
     )
     assert len(profile["mcp"]) == 1
     gate = (
-        "llm_router_hermes_vikunja_clerk_variants_enabled" if variant
-        else f"llm_router_hermes_{profile['name'].replace('-', '_')}_key_enabled"
+        "llm_router_hermes_vikunja_clerk_variants_enabled" if vikunja_variant
+        else "llm_router_hermes_slack_clerk_variants_enabled" if slack_variant
+        else f"llm_router_hermes_{name.replace('-', '_')}_key_enabled"
     )
     assert profile["feature_gate"] == gate
-    assert _group_vars_all()[gate] is (variant or profile["name"] in ENABLED_CLERKS)
+    assert _group_vars_all()[gate] is (vikunja_variant or name in ENABLED_CLERKS)
 
     if profile["soul_standalone_file"].endswith(".soul.md"):
         # The prompt pack owns these souls and their tests; a variant uses its agent's soul.
-        agent = re.sub(r"^(vikunja-(?:clerk|triage|nightly|windows))-.*", r"\1", profile["name"])
+        agent = re.sub(
+            r"^(vikunja-(?:clerk|triage|nightly|windows)|slack-clerk)-.*",
+            r"\1",
+            name,
+        )
         assert profile["soul_standalone_file"] == f"{agent}.soul.md"
         return
     # Ansible's template lookup trims the newline after a block tag.
@@ -73,6 +80,8 @@ def test_the_clerk_set_is_the_declared_four() -> None:
         "youtrack-clerk", "vikunja-clerk", "zammad-clerk", "semaphore-converge",
         "vikunja-clerk-workstation", "vikunja-clerk-hermes", "vikunja-clerk-pepper",
         "vikunja-clerk-untrusted", "vikunja-clerk-openhands", "vikunja-clerk-jobs", "vikunja-clerk-inbox",
+        "slack-clerk", "slack-clerk-workstation", "slack-clerk-hermes", "slack-clerk-pepper",
+        "slack-clerk-openhands", "slack-clerk-jobs",
         "vikunja-triage", "vikunja-nightly", "vikunja-windows",
         "vikunja-clerk-acceptance", "vikunja-triage-acceptance",
         "vikunja-nightly-acceptance", "vikunja-windows-acceptance",
@@ -81,19 +90,19 @@ def test_the_clerk_set_is_the_declared_four() -> None:
 
 def test_tracker_clerk_souls_are_verified_before_a_profile_uses_them() -> None:
     defaults = _defaults()
-    assert re.fullmatch(r"[0-9a-f]{40}", defaults["hermes_agent_profile_soul_commit"])
-    assert re.fullmatch(r"[0-9a-f]{64}", defaults["hermes_agent_profile_soul_manifest_sha256"])
-    assert "{{ hermes_agent_profile_soul_commit }}" in defaults["hermes_agent_profile_soul_base"]
+    assert defaults["hermes_agent_profile_soul_ref"] == "v1"
+    assert "{{ hermes_agent_profile_soul_ref }}" in defaults["hermes_agent_profile_soul_base"]
 
     tasks = yaml.safe_load((ROLE_ROOT / "tasks/fetch_profile_souls.yml").read_text())
     kinds = [next(key for key in task if key.startswith("ansible.builtin.")) for task in tasks]
-    # The manifest is read and checked first; every checksum assert sits before the one task that keeps the text.
-    assert kinds[:3] == ["ansible.builtin.set_fact", "ansible.builtin.uri", "ansible.builtin.assert"]
+    # The manifest from v1 is read first; every file checksum assert precedes the task that keeps the text.
+    assert kinds[:3] == ["ansible.builtin.set_fact", "ansible.builtin.uri", "ansible.builtin.set_fact"]
     assert kinds[-1] == "ansible.builtin.set_fact" and "ansible.builtin.assert" not in kinds[-1:]
     checks = [" ".join(task["ansible.builtin.assert"]["that"]) for task in tasks if "ansible.builtin.assert" in task]
-    assert "hash('sha256')" in checks[0] and "hermes_agent_profile_soul_manifest_sha256" in checks[0]
-    assert any("map('hash', 'sha256')" in check and "hermes_agent_profile_soul_pinned" in check for check in checks)
+    assert any("map('hash', 'sha256')" in check and "hermes_agent_profile_soul_checksums" in check for check in checks)
     assert any("hash('sha256')" in check and "hermes_agent_profile_soul_base_entry.path" in check for check in checks)
+    assert any("hash('sha256')" in check and "hermes_agent_profile_soul_checksums['agents/hermes/slack-output.md']" in check for check in checks)
+    assert all("manifest_sha256" not in check for check in checks)
     kept = tasks[-1]["ansible.builtin.set_fact"]
     assert "hermes_agent_profile_soul_content" in kept and "hermes_agent_soul_base" in kept
 

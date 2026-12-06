@@ -115,13 +115,11 @@ are configured. The primary gateway delivers through `profile_routes`; the
 named profile has no Slack platform or token.
 
 **Delta discipline (own state, not double-reported).** `splunk-triage`'s report
-recalls its OWN last-posted findings from memory (key `splunk-triage-last`)
+recalls its own last-posted findings from memory (key `splunk-triage-last`)
 before alerting and stays silent when its top finding is already covered
-there — the DM is for genuinely NEW or ESCALATING findings only. (Until
-2026-08-01 it recalled the LLM `splunk-digest` card's key instead; once that
-card was removed the recall was a dangling read that always found nothing —
-fixed in the `ai-llm-prompts` catalog, guarded at converge time.) The
-script-fed status digest posts new findings and newly active critical
+there — the DM is for genuinely new or escalating findings only. The v1
+prompt uses a key written by an active job, and converge guards that contract.
+The script-fed status digest posts new findings and newly active critical
 conditions; the same finding stays silent while it remains active. Fully quiet
 runs go `[SILENT]` without a heartbeat.
 

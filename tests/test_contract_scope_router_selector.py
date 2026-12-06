@@ -291,11 +291,13 @@ def test_campaign_change_with_a_router_role_edit_keeps_the_matrix() -> None:
     assert selection["llm_router_playbooks"] == full["llm_router_playbooks"]
 
 
-def test_campaign_file_a_router_test_reads_keeps_the_matrix() -> None:
+def test_campaign_file_a_router_test_reads_selects_that_router_test() -> None:
     result = run_selector("playbooks/tasks/llm-model-campaign-endpoint-policy.yml")
 
     assert result.returncode == 0, result.stderr
     selection = json.loads(result.stdout)
     full = json.loads(run_selector("--full").stdout)
     assert selection["pytest_targets"] == ["tests/"]
-    assert selection["llm_router_playbooks"] == full["llm_router_playbooks"]
+    selected = router_paths(selection["llm_router_playbooks"])
+    assert "tests/llm_router/test_paired_model_campaign.yml" in selected
+    assert len(selected) < len(router_paths(full["llm_router_playbooks"]))

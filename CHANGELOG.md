@@ -1,5 +1,46 @@
 # Changelog
 
+## [2.120.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.119.0...v2.120.0) (2026-12-06)
+
+
+### Features
+
+* **llm_router:** pin the ChatGPT login holder by inventory name ([#3298](https://github.com/dryvist/ansible-proxmox-ai/issues/3298)) ([11dc6a4](https://github.com/dryvist/ansible-proxmox-ai/commit/11dc6a4747adb6246886f7d52c0882bdc3b3e0a4))
+
+
+### Bug Fixes
+
+* **catalog:** reference ai-llm-prompts at floating v1 ([#3307](https://github.com/dryvist/ansible-proxmox-ai/issues/3307)) ([e1932f1](https://github.com/dryvist/ansible-proxmox-ai/commit/e1932f10a4f591f73714cf810e34270ce88bad8b))
+* **deps:** run homelab-contracts at floating v5 ([#3308](https://github.com/dryvist/ansible-proxmox-ai/issues/3308)) ([83b49b6](https://github.com/dryvist/ansible-proxmox-ai/commit/83b49b620ebd9f1e17627c75e2b0e143d4cc52c9))
+
+
+### Performance
+
+* **ci:** run only the router contracts a broad change can reach ([#3304](https://github.com/dryvist/ansible-proxmox-ai/issues/3304)) ([2c873e1](https://github.com/dryvist/ansible-proxmox-ai/commit/2c873e1d5cd8e2d2f548ead40fa82bc5f0f820fc))
+
+## [2.119.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.118.0...v2.119.0) (2026-12-06)
+
+
+### Features
+
+* **agent:** opencode-qwen run j-9fd760bbec73cedc ([bbbd95d](https://github.com/dryvist/ansible-proxmox-ai/commit/bbbd95d85107bb87638496e422459ff1bd4cdc0c))
+* **agent:** record job changes ([#3290](https://github.com/dryvist/ansible-proxmox-ai/issues/3290)) ([bbbd95d](https://github.com/dryvist/ansible-proxmox-ai/commit/bbbd95d85107bb87638496e422459ff1bd4cdc0c))
+* **llm_router:** add the slack-clerk locked profiles behind gates ([#3272](https://github.com/dryvist/ansible-proxmox-ai/issues/3272)) ([d3b1768](https://github.com/dryvist/ansible-proxmox-ai/commit/d3b1768bd5fd9eb0dd32dd8c7ea7c68cb831c9bf))
+
+
+### Bug Fixes
+
+* **ci:** call internal workflows at floating major tags ([#3297](https://github.com/dryvist/ansible-proxmox-ai/issues/3297)) ([de01919](https://github.com/dryvist/ansible-proxmox-ai/commit/de01919915bcbc42e96f8615258298187e9912bc))
+* **deps:** reference nix-ai, mlx-benchmarks and ansible-ai-agents at floating majors ([#3299](https://github.com/dryvist/ansible-proxmox-ai/issues/3299)) ([e1468d2](https://github.com/dryvist/ansible-proxmox-ai/commit/e1468d211e55dc4d36776a28bdd02024323ca388))
+
+## [2.118.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.117.0...v2.118.0) (2026-12-06)
+
+
+### Features
+
+* **hermes_agent:** archive inherited Pepper profile homes on request ([#3293](https://github.com/dryvist/ansible-proxmox-ai/issues/3293)) ([5efbcae](https://github.com/dryvist/ansible-proxmox-ai/commit/5efbcae5018a8b9f77bdc095cdce3a2ccf8b8359))
+* **hermes_agent:** derive Langfuse project keys from the agent roster ([#3285](https://github.com/dryvist/ansible-proxmox-ai/issues/3285)) ([2d1a0a2](https://github.com/dryvist/ansible-proxmox-ai/commit/2d1a0a22c4a9e0dd5951df5ec0fff4a831b45458))
+
 ## [2.117.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.116.0...v2.117.0) (2026-12-06)
 
 

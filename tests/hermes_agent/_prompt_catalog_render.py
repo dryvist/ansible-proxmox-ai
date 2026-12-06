@@ -1,4 +1,4 @@
-"""Run the role's prompt tasks on localhost, returning hashes only."""
+"""Run the role's prompt tasks on localhost and return rendered prompt text."""
 
 import json
 import os
@@ -29,11 +29,11 @@ def raw_defaults(role=ROLE):
     return merged
 
 
-def render_hashes(tmp_path, catalog_path, *, role=ROLE, identity="fixture", overrides=None,
-                  include_parts=False, tags=None):
+def render_catalog_content(tmp_path, catalog_path, *, role=ROLE, identity="fixture", overrides=None,
+                           include_parts=False, tags=None):
     defaults = raw_defaults(role)
     literal = role_defaults(role)
-    keys = json.loads((ROOT / "tests/hermes_agent/fixtures/catalog-prompt-sha256.json").read_text())
+    keys = list(defaults["hermes_agent_catalog_prompt_sources"])
     tasks = yaml.safe_load((role / "tasks/prompt_catalog.yml").read_text())
     loaders = [task for task in tasks if "ansible.builtin.set_fact" in task
                and "hermes_agent_prompts_path" not in task["ansible.builtin.set_fact"]]
@@ -44,8 +44,8 @@ def render_hashes(tmp_path, catalog_path, *, role=ROLE, identity="fixture", over
                        direct_plan_var(role, "hermes_agent_direct_prompt_paths")}}
     (tmp_path / "direct.yml").write_text(yaml.safe_dump([
         direct,
-        {"name": "Hash rendered cron body", "ansible.builtin.set_fact": {
-            "cron_hashes": "{{ cron_hashes + [hermes_agent_direct_prompt | hash('sha256')] }}"},
+        {"name": "Keep rendered cron body", "ansible.builtin.set_fact": {
+            "cron_bodies": "{{ cron_bodies + [hermes_agent_direct_prompt] }}"},
          "no_log": True},
     ]))
     jobs = []
@@ -72,7 +72,7 @@ def render_hashes(tmp_path, catalog_path, *, role=ROLE, identity="fixture", over
         "hermes_agent_service_pulse_endpoints": "fixture pulse endpoints",
         "hermes_agent_service_pulse_hindsight_endpoint": "fixture memory endpoint",
         "hermes_agent_memory_provider": "hindsight",
-        "hermes_agent_direct_deliver": "slack:fixture", "cron_hashes": [], "prompt_hashes": {},
+        "hermes_agent_direct_deliver": "slack:fixture", "cron_bodies": [], "prompt_values": {},
         **(overrides or {}),
     }
     for task in loaders:
@@ -82,8 +82,8 @@ def render_hashes(tmp_path, catalog_path, *, role=ROLE, identity="fixture", over
                  if task.get("ansible.builtin.import_tasks") == "prompt_catalog.yml")
     entry["ansible.builtin.import_tasks"] = str(tmp_path / "loaders.yml")
     tasks = [
-        {"name": "Hash each resolved prompt", "ansible.builtin.set_fact": {
-            "prompt_hashes": "{{ prompt_hashes | combine({item: lookup('vars', item) | hash('sha256')}) }}"},
+        {"name": "Keep each resolved prompt", "ansible.builtin.set_fact": {
+            "prompt_values": "{{ prompt_values | combine({item: lookup('vars', item)}) }}"},
          "loop": list(keys), "no_log": True},
         {"name": "Render every cron body", "ansible.builtin.include_tasks": {
             "file": str(tmp_path / "direct.yml"), "apply": {"tags": [tags or "all"]}},
@@ -102,12 +102,12 @@ def render_hashes(tmp_path, catalog_path, *, role=ROLE, identity="fixture", over
         tasks.append({"name": "Check the catalog prompt in the rendered route",
                       "ansible.builtin.assert": {"that": [
                           "webhook_config.webhook.extra.routes[hermes_agent_github_route_private_name]"
-                          ".prompt | hash('sha256') == prompt_hashes.hermes_agent_github_route_prompt"]},
+                          ".prompt == prompt_values.hermes_agent_github_route_prompt"]},
                       "no_log": True})
     tasks += [
-        {"name": "Save hashes", "ansible.builtin.copy": {
-            "content": "{{ {'prompts': prompt_hashes, 'crons': cron_hashes} | to_json }}",
-            "dest": str(tmp_path / "hashes.json"), "mode": "0600"}},
+        {"name": "Save rendered prompts", "ansible.builtin.copy": {
+            "content": "{{ {'prompts': prompt_values, 'crons': cron_bodies} | to_json }}",
+            "dest": str(tmp_path / "rendered-prompts.json"), "mode": "0600"}},
     ]
     if tags:
         for task in tasks:
@@ -122,4 +122,4 @@ def render_hashes(tmp_path, catalog_path, *, role=ROLE, identity="fixture", over
         env={**os.environ, "ANSIBLE_LOCAL_TEMP": str(tmp_path / "ansible-local")},
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    return json.loads((tmp_path / "hashes.json").read_text())
+    return json.loads((tmp_path / "rendered-prompts.json").read_text())

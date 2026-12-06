@@ -15,8 +15,8 @@ the same in both directions and equally silent:
 Neither raises anything. The job succeeds, the post goes out, and the only
 symptom is the operator saying they cannot keep up with the noise.
 
-Scope: the inline prompts defined in this role. Prompts that live in the pinned
-``ai-llm-prompts`` catalog are out of scope here — they are not readable from
+Scope: the inline prompts defined in this role. Prompts that live in the
+``ai-llm-prompts`` v1 catalog are out of scope here — they are not readable from
 this repo — which is exactly why the catalog-sourced ``splunk-digest-last``
 regression needed its own converge-time assertion.
 

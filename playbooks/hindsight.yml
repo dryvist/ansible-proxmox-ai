@@ -43,6 +43,12 @@
         quiet: true
       when: hindsight_docker_migration_approved_image | default('') | length > 0
 
+    - name: Stage the approved Hindsight image on every member before stopping services
+      ansible.builtin.include_role:
+        name: hindsight_docker
+        tasks_from: maintenance_stage_image.yml
+      when: hindsight_docker_migration_approved_image | default('') | length > 0
+
     - name: Stop existing Hindsight DR timers and active jobs
       ignore_unreachable: true
       when: hindsight_docker_migration_approved_image | default('') | length > 0

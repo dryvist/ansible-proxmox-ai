@@ -64,7 +64,8 @@
         that:
           - hermes_agent_profiles | length > 0
           - hermes_agent_profiles | map(attribute='name') | list
-            == _hermes_fleet_health_defaults.hermes_agent_profiles
+            == (_hermes_fleet_health_defaults._hermes_agent_profiles_core
+                + _hermes_slack_clerk_defaults._hermes_agent_slack_clerk_profiles)
                | rejectattr('feature_gate', 'defined') | map(attribute='name') | list
           - hermes_agent_profiles | map('length') | unique | list == [1]
           - hermes_agent_profiles | selectattr('name', 'equalto', 'youtrack-clerk') | list | length == 0
