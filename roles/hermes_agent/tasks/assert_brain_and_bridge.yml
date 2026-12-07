@@ -1,5 +1,115 @@
 ---
 
+# Prints booleans only, plus the requested type names and lengths; never key values.
+- name: Record the isolated identity router key sources
+  ansible.builtin.debug:
+    msg:
+      env_set: >-
+        {{ lookup('env', hermes_agent_env_prefix ~ '_AGENT_MODEL_API_KEY')
+           | default('', true) | length > 0 }}
+      legacy_field_present: >-
+        {{ hermes_agent_bao.get((hermes_agent_id | replace('-', '_')) ~ '_llm_router_key', '')
+           | default('', true) | length > 0 }}
+      grammar_field_present: >-
+        {{ hermes_agent_bao.get(
+             {'service': 'llm-router', 'instance': hermes_agent_id,
+              'access': 'ro', 'kind': 'API_KEY'}
+             | dryvist.homelab.secret_path(form='field'), '')
+           | default('', true) | length > 0 }}
+      rendered_matches_env: >-
+        {{ hermes_agent_model_api_key
+           == lookup('env', hermes_agent_env_prefix ~ '_AGENT_MODEL_API_KEY') }}
+      rendered_matches_legacy: >-
+        {{ hermes_agent_model_api_key
+           == hermes_agent_bao.get((hermes_agent_id | replace('-', '_')) ~ '_llm_router_key', '') }}
+      rendered_matches_grammar: >-
+        {{ hermes_agent_model_api_key == hermes_agent_bao.get(
+             {'service': 'llm-router', 'instance': hermes_agent_id,
+              'access': 'ro', 'kind': 'API_KEY'}
+             | dryvist.homelab.secret_path(form='field'), '') }}
+      rendered_has_edge_whitespace: >-
+        {{ (hermes_agent_model_api_key | default('', true))
+           != (hermes_agent_model_api_key | default('', true) | trim) }}
+      legacy_has_edge_whitespace: >-
+        {{ (hermes_agent_bao.get((hermes_agent_id | replace('-', '_')) ~ '_llm_router_key', '')
+            | default('', true))
+           != (hermes_agent_bao.get((hermes_agent_id | replace('-', '_')) ~ '_llm_router_key', '')
+               | default('', true) | trim) }}
+      grammar_has_edge_whitespace: >-
+        {{ (hermes_agent_bao.get(
+             {'service': 'llm-router', 'instance': hermes_agent_id,
+              'access': 'ro', 'kind': 'API_KEY'}
+             | dryvist.homelab.secret_path(form='field'), '') | default('', true))
+           != (hermes_agent_bao.get(
+                 {'service': 'llm-router', 'instance': hermes_agent_id,
+                  'access': 'ro', 'kind': 'API_KEY'}
+                 | dryvist.homelab.secret_path(form='field'), '')
+               | default('', true) | trim) }}
+      rendered_type_is_string: >-
+        {{ hermes_agent_model_api_key is string }}
+      rendered_matches_master: >-
+        {{ (llm_router_master_key | default('', true) | length > 0)
+           and hermes_agent_model_api_key == (llm_router_master_key | default('', true)) }}
+      rendered_type: "{{ hermes_agent_model_api_key | type_debug }}"
+      legacy_type: >-
+        {{ (hermes_agent_bao.get((hermes_agent_id | replace('-', '_')) ~ '_llm_router_key', '')
+            | default('', true) | type_debug)
+           if (hermes_agent_bao.get((hermes_agent_id | replace('-', '_')) ~ '_llm_router_key', '')
+               | default('', true) | length > 0) else '' }}
+      grammar_type: >-
+        {{ (hermes_agent_bao.get(
+             {'service': 'llm-router', 'instance': hermes_agent_id,
+              'access': 'ro', 'kind': 'API_KEY'}
+             | dryvist.homelab.secret_path(form='field'), '')
+            | default('', true) | type_debug)
+           if (hermes_agent_bao.get(
+                 {'service': 'llm-router', 'instance': hermes_agent_id,
+                  'access': 'ro', 'kind': 'API_KEY'}
+                 | dryvist.homelab.secret_path(form='field'), '')
+               | default('', true) | length > 0) else '' }}
+      rendered_len_eq_legacy_len: >-
+        {{ (hermes_agent_model_api_key | default('', true) | length
+            == hermes_agent_bao.get((hermes_agent_id | replace('-', '_')) ~ '_llm_router_key', '')
+               | default('', true) | length)
+           if hermes_agent_bao.get((hermes_agent_id | replace('-', '_')) ~ '_llm_router_key', '')
+              | default('', true) | length > 0 else false }}
+      rendered_len_eq_grammar_len: >-
+        {{ (hermes_agent_model_api_key | default('', true) | length
+            == hermes_agent_bao.get(
+                 {'service': 'llm-router', 'instance': hermes_agent_id,
+                  'access': 'ro', 'kind': 'API_KEY'}
+                 | dryvist.homelab.secret_path(form='field'), '')
+               | default('', true) | length)
+           if hermes_agent_bao.get(
+                {'service': 'llm-router', 'instance': hermes_agent_id,
+                 'access': 'ro', 'kind': 'API_KEY'}
+                | dryvist.homelab.secret_path(form='field'), '')
+              | default('', true) | length > 0 else false }}
+      rendered_matches_legacy_as_string: >-
+        {{ (hermes_agent_model_api_key | string)
+           == (hermes_agent_bao.get((hermes_agent_id | replace('-', '_')) ~ '_llm_router_key', '')
+               | default('', true) | string) }}
+      rendered_matches_grammar_as_string: >-
+        {{ (hermes_agent_model_api_key | string)
+           == (hermes_agent_bao.get(
+                 {'service': 'llm-router', 'instance': hermes_agent_id,
+                  'access': 'ro', 'kind': 'API_KEY'}
+                 | dryvist.homelab.secret_path(form='field'), '')
+               | default('', true) | string) }}
+      rendered_len_gt_0: >-
+        {{ hermes_agent_model_api_key | default('', true) | length > 0 }}
+      identity_in_domain_map: >-
+        {{ hermes_agent_identity in (openbao_secrets_by_domain | default({})) }}
+      identity_in_ai_agents: >-
+        {{ hermes_agent_identity in (ai_agents | default({})) }}
+      in_managed_secrets_group: >-
+        {{ 'managed_secrets_group' in group_names }}
+      agent_runtime_selected: >-
+        {{ openbao_secrets_agent_runtime_selected | default(false) | bool }}
+      bao_map_len: "{{ hermes_agent_bao | default({}) | length }}"
+  when: hermes_agent_is_isolated | bool
+  no_log: false
+
 - name: Assert the isolated identity uses its own router key
   ansible.builtin.assert:
     quiet: true
