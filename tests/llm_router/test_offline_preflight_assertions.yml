@@ -133,7 +133,7 @@
           {{ llm_router_servable_models
              + (_fixture_legacy_gate_models | map(attribute='client_model_id') | list) }}
         _fixture_gpu_ids: >-
-          {{ llm_router_gpu_models | map(attribute='upstream_model_id') | unique | list }}
+          {{ llm_router_gpu_models | map(attribute='served_model_ids') | flatten | unique | list }}
 
     # Keep every currently claimed id plus the retired ids still returned by
     # the fixture gate; the registry can change this set without a fixed count.
@@ -145,7 +145,9 @@
           - >-
             _fixture_legacy_gate_models | map(attribute='client_model_id')
             | difference(_fixture_gate_ids) | length == 0
-          - _fixture_gpu_ids | length == llm_router_gpu_models | length
+          - >-
+            llm_router_gpu_models | map(attribute='served_model_ids') | flatten
+            | difference(_fixture_gpu_ids) | length == 0
 
     - name: Set offline model-list responses for both local serving gates
       ansible.builtin.set_fact:
