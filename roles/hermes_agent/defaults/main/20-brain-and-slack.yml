@@ -199,22 +199,6 @@ hermes_agent_slack_home_channel_name: >-
   {{ lookup('env', 'SLACK_' ~ hermes_agent_env_prefix ~ '_HOME_CHANNEL_NAME')
      | default(lookup('env', 'SLACK_HOME_CHANNEL_NAME') if hermes_agent_id == 'hermes' else '', true)
      | default('', true) }}
-# These channels let the gateway answer without an @mention.
-# An empty value keeps the gateway mention-only.
-hermes_agent_slack_free_response_channels: >-
-  {%- set source = (ai_agents | default({})).get(
-         hermes_agent_id, {}).get('slack', {}).get('free_response_channels') -%}
-  {%- if source is none or source == '' or source == [] -%}
-  {%-   set source = (hermes_agent_bao | default({})).get(
-         {'config': true, 'service': 'slack', 'instance': hermes_agent_id, 'setting': 'FREE_RESPONSE_CHANNELS'}
-         | dryvist.homelab.secret_path(form='field')) -%}
-  {%- endif -%}
-  {%- if source is none or source == '' or source == [] -%}
-  {%-   set source = lookup('env', 'SLACK_' ~ hermes_agent_env_prefix ~ '_FREE_RESPONSE_CHANNELS') -%}
-  {%- endif -%}
-  {%- set channels = source if source is sequence and source is not string
-         else (source | default('', true)).split(',') -%}
-  {{ channels | map('trim') | reject('equalto', '') | unique | join(',') }}
 
 # Routine work and findings use the agent's home channel. Native cron failures
 # use the configured issues channel; an empty setting leaves the failure on its
