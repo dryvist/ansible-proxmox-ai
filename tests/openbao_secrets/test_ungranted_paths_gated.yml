@@ -8,6 +8,7 @@
   # vars_files, not include_vars: include_vars binds the shipped flags above the
   # per-task overrides in the "every flag true" assertion below.
   vars_files:
+    - fixtures/apps_paths_resolved.yml
     - ../../inventory/group_vars/all/00-core.yml
     - ../../inventory/group_vars/all/openbao_secrets/00-seed-vars.yml
     - ../../inventory/group_vars/all/openbao_secrets/10-domains-identities.yml
@@ -16,10 +17,8 @@
   vars:
     _ungranted: [apps/recorder, apps/judge, apps/hermes-tracker-reporter]
     _apps_path: "{{ playbook_dir }}/../../inventory/group_vars/all/openbao_secrets/11-roster-domains.yml"
-    _apps: "{{ (openbao_secrets_domains | selectattr('name', 'equalto', 'apps') | first).paths }}"
-    _drawio_path: >-
-      {{ _apps | select('mapping') | selectattr('path', 'defined')
-         | selectattr('path', 'equalto', 'apps/next-ai-drawio') | first }}
+    _apps: "{{ _apps_resolved }}"
+    _drawio_path: "{{ _apps | select('mapping') | selectattr('path', 'equalto', 'apps/next-ai-drawio') | first }}"
     # add_host only mutates the play-scoped inventory; the shipped gate is a
     # Jinja expression on the play-start group count, so this mirror proves the
     # single-host invariant against the synthetic fixture below.
@@ -91,14 +90,10 @@
           - "'apps/zcode' in _fetched"
         fail_msg: "fetched={{ _fetched }}"
       vars:
-        _declared: >-
-          {{ _apps | select('mapping') | selectattr('path', 'defined')
-             | map(attribute='path') | list }}
+        _declared: "{{ _apps | select('mapping') | map(attribute='path') | list }}"
         _fetched: >-
-          {{ (_apps | select('mapping') | rejectattr('enabled', 'defined')
-                | selectattr('path', 'defined') | list
-              + _apps | selectattr('enabled', 'defined') | selectattr('enabled')
-                | selectattr('path', 'defined') | list)
+          {{ (_apps | select('mapping') | rejectattr('enabled', 'defined') | list
+              + _apps | selectattr('enabled', 'defined') | selectattr('enabled') | list)
              | map(attribute='path') | list }}
 
     - name: With every flag true every gated path is fetched
@@ -114,8 +109,7 @@
         llm_router_hermes_tracker_reporter_key_enabled: true
         _fetched: >-
           {{ (_apps | select('mapping') | rejectattr('enabled', 'defined') | list
-              + _apps | selectattr('enabled', 'defined') | selectattr('enabled')
-                | selectattr('path', 'defined') | list)
+              + _apps | selectattr('enabled', 'defined') | selectattr('enabled') | list)
              | map(attribute='path') | list }}
 
     - name: The sandbox tracker path is never declared for any limit; the router key path is optional
@@ -129,11 +123,8 @@
         fail_msg: "declared={{ _declared }}"
         success_msg: "Only the optional sandbox-agent router-key path is declared."
       vars:
-        _declared: >-
-          {{ _apps | select('mapping') | selectattr('path', 'defined')
-             | map(attribute='path') | list }}
+        _declared: "{{ _apps | select('mapping') | map(attribute='path') | list }}"
         _sandbox_router_paths: >-
           {{ _apps | select('mapping')
-             | selectattr('path', 'defined')
              | selectattr('path', 'equalto', 'apps/sandbox-agent-router') | list }}
         _sandbox_router_path: "{{ _sandbox_router_paths | first }}"

@@ -1,0 +1,18 @@
+---
+# The apps domain's entries, with each secret-path grammar entry (service/instance/access, no path key) given the
+# path the shared role resolves it to, so path checks cover grammar entries too. The zone is a fixture: the real
+# one comes from the published arrangement, which tests cannot read.
+_apps_resolved: >-
+  {%- set ns = namespace(out=[]) -%}
+  {%- for p in (openbao_secrets_domains | selectattr('name', 'equalto', 'apps') | first).paths -%}
+  {%- if p is mapping and p.service is defined -%}
+  {%- set parts = p | dict2items
+        | selectattr('key', 'in', ['zone', 'service', 'instance', 'access', 'scope', 'config']) | items2dict -%}
+  {%- set services = [{'service': p.service, 'instances': [p.instance], 'zone': 'fixture-zone'}] -%}
+  {%- set ns.out = ns.out + [p | combine({'path': parts
+        | dryvist.homelab.secret_path(form='path', services=services)})] -%}
+  {%- else -%}
+  {%- set ns.out = ns.out + [p] -%}
+  {%- endif -%}
+  {%- endfor -%}
+  {{ ns.out }}
