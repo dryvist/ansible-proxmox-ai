@@ -9,6 +9,7 @@
   # would undo the per-task fixtures (bao_local_llm_secrets, the flags) below.
   vars_files:
     - fixtures/gated_optional_paths.yml
+    - fixtures/apps_paths_resolved.yml
     - ../../inventory/group_vars/all/00-core.yml
     - ../../inventory/group_vars/all/openbao_secrets/00-seed-vars.yml
     - ../../inventory/group_vars/all/openbao_secrets/10-domains-identities.yml
@@ -30,14 +31,31 @@
              | map(attribute='paths') | flatten
              | selectattr('optional', 'defined')
              | selectattr('optional')
+             | selectattr('path', 'defined')
              | map(attribute='path') | list }}
+        _optional_service_paths: >-
+          {%- set ns = namespace(paths=[]) -%}
+          {%- for domain in openbao_secrets_domains -%}
+          {%- for entry in domain.paths | select('mapping')
+                | selectattr('optional', 'defined') | selectattr('optional')
+                if entry.service is defined -%}
+          {%- set parts = entry | dict2items
+                | selectattr('key', 'in', ['service', 'instance', 'access', 'scope', 'config'])
+                | items2dict -%}
+          {%- set ns.paths = ns.paths + [parts] -%}
+          {%- endfor -%}
+          {%- endfor -%}
+          {{ ns.paths }}
 
     - name: Assert every optional path names its gate
       ansible.builtin.assert:
-        that: _optional_paths | reject('in', _gated_optional_paths) | list | length == 0
+        that:
+          - _optional_paths | reject('in', _gated_optional_paths) | list | length == 0
+          - _optional_service_paths | reject('in', _gated_optional_service_paths) | list | length == 0
         fail_msg: >-
           Optional KV paths with no declared consumer gate:
-          {{ _optional_paths | reject('in', _gated_optional_paths) | list }}.
+          paths={{ _optional_paths | reject('in', _gated_optional_paths) | list }};
+          service paths={{ _optional_service_paths | reject('in', _gated_optional_service_paths) | list }}.
           An optional path is only safe when its consumer renders nothing with
           the secret absent — add the gate, then record it here.
 
@@ -52,7 +70,7 @@
         llm_router_openhands_key_enabled: true
         llm_router_gpu_profiles_enabled: true
       vars:
-        _apps: "{{ (openbao_secrets_domains | selectattr('name', 'equalto', 'apps') | first).paths }}"
+        _apps: "{{ _apps_resolved }}"
 
     - name: Router direct keys stay scoped while switched optional paths stay gated
       ansible.builtin.assert:
@@ -66,7 +84,7 @@
           - _fetched_on | select('search', 'apps/benchmark') | list | length == 0
         fail_msg: "off={{ _fetched_off }} on={{ _fetched_on }}"
       vars:
-        _apps: "{{ (openbao_secrets_domains | selectattr('name', 'equalto', 'apps') | first).paths }}"
+        _apps: "{{ _apps_resolved }}"
         _fetched_on: >-
           {{ (_apps | select('mapping') | rejectattr('enabled', 'defined') | list
               + _apps | selectattr('enabled', 'defined') | selectattr('enabled') | list)
@@ -142,6 +160,7 @@
   hosts: llm-router-direct-key-fixture
   gather_facts: false
   vars_files:
+    - fixtures/apps_paths_resolved.yml
     - ../../inventory/group_vars/all/00-core.yml
     - ../../inventory/group_vars/all/openbao_secrets/00-seed-vars.yml
     - ../../inventory/group_vars/all/openbao_secrets/10-domains-identities.yml
@@ -157,8 +176,8 @@
     - name: Resolve the benchmark app path
       ansible.builtin.set_fact:
         _benchmark_app: >-
-          {{ (openbao_secrets_domains | selectattr('name', 'equalto', 'apps') | first).paths
-             | select('mapping') | selectattr('path', 'equalto', 'apps/benchmark') | first }}
+          {{ _apps_resolved | select('mapping')
+             | selectattr('path', 'equalto', 'apps/benchmark') | first }}
 
     - name: Render the benchmark app fetch gate
       ansible.builtin.set_fact:
@@ -299,3 +318,6 @@
         _seeded_by_alias: >-
           {{ dict(_seeded_registered | map(attribute='alias')
                   | zip(_seeded_registered | map(attribute='value'))) }}
+
+- name: The Hatchet work-loop router key's fetch gate and render (own playbook, same fixtures)
+  ansible.builtin.import_playbook: test_hatchet_work_loop_key_gated.yml

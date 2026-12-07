@@ -8,6 +8,7 @@
   # vars_files, not include_vars: include_vars binds the shipped flags above the
   # per-task overrides in the "every flag true" assertion below.
   vars_files:
+    - fixtures/apps_paths_resolved.yml
     - ../../inventory/group_vars/all/00-core.yml
     - ../../inventory/group_vars/all/openbao_secrets/00-seed-vars.yml
     - ../../inventory/group_vars/all/openbao_secrets/10-domains-identities.yml
@@ -16,7 +17,7 @@
   vars:
     _ungranted: [apps/recorder, apps/judge, apps/hermes-tracker-reporter]
     _apps_path: "{{ playbook_dir }}/../../inventory/group_vars/all/openbao_secrets/11-roster-domains.yml"
-    _apps: "{{ (openbao_secrets_domains | selectattr('name', 'equalto', 'apps') | first).paths }}"
+    _apps: "{{ _apps_resolved }}"
     _drawio_path: "{{ _apps | select('mapping') | selectattr('path', 'equalto', 'apps/next-ai-drawio') | first }}"
     # add_host only mutates the play-scoped inventory; the shipped gate is a
     # Jinja expression on the play-start group count, so this mirror proves the

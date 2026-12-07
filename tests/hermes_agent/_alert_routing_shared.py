@@ -88,7 +88,8 @@ def _resolve(env_overrides: dict[str, str]) -> dict[str, str]:
     # hermes_agent_id leads: every channel name below derives its env-var name
     # from it, so it has to be in the context before the first channel renders.
     names = ["hermes_agent_id", "hermes_agent_env_prefix"] + [
-        k for k in DEFAULTS if "channel" in k
+        k for k in DEFAULTS
+        if "channel" in k and k != "hermes_agent_slack_free_response_channels"
     ]
     source = DEFAULTS
     ctx: dict[str, str] = {}
