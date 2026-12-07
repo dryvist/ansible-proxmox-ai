@@ -226,6 +226,26 @@
       {%- endfor -%}
       {{ ns.by_profile }}
 
+- name: Index supplemental profiles declared by serving artifacts
+  ansible.builtin.set_fact:
+    llm_gpu_serving_registry_by_profile: >-
+      {%- set ns = namespace(by_profile=llm_gpu_serving_registry_by_profile) -%}
+      {%- for artifact in llm_gpu_serving_model_artifacts
+            if artifact.serving_profile is defined
+            and artifact.serving_profile in llm_gpu_serving_profiles
+            and artifact.serving_profile not in ns.by_profile
+            and artifact.use == 'serving'
+            and llm_gpu_serving_profiles[artifact.serving_profile].engine in artifact.engines -%}
+      {%- set entry = {
+            'profile': artifact.serving_profile,
+            'artifact_id': artifact.artifact_id,
+            'artifact': artifact,
+            'upstream_model_id': artifact.hf_repo
+          } -%}
+      {%- set _ = ns.by_profile.update({artifact.serving_profile: entry}) -%}
+      {%- endfor -%}
+      {{ ns.by_profile }}
+
 - name: Assert each serving profile resolves to exactly one artifact
   ansible.builtin.assert:
     that:
