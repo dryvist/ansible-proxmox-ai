@@ -104,6 +104,37 @@ def test_the_message_groups_by_cause_and_names_the_streak():
     assert "• wall-clock (1): p/c ×31" in text
 
 
+def test_paused_jobs_are_listed_separately_from_failures():
+    store_jobs = [("p", [{**job("paused", error="502"), "state": "paused"}]),
+                  ("default", [job("bad", error="HTTP 401"),
+                               {**job("paused", error="502"), "state": "paused"},
+                               {**job("off", enabled=False), "state": "paused"}])]
+    failing = MOD.failing_jobs(store_jobs, NOW)
+    assert failing == [row("default", "bad", 1, "auth")]
+    paused = MOD.paused_jobs(store_jobs)
+    assert paused == [("default", "paused"), ("p", "paused")]
+    text, state = MOD.decide(failing, {}, NOW, paused=paused)
+    assert text.splitlines() == [":rotating_light: 1 cron job(s) failing",
+                                 "• auth (1): bad", "• Paused: paused, p/paused"]
+    assert state["signature"] == ["default/bad:auth"]
+    assert "Paused:" not in MOD.build_message(failing)
+
+
+def test_only_paused_jobs_do_not_report_a_failure():
+    store_jobs = [("default", [{**job("paused", error="502"), "state": "paused"}])]
+    failing = MOD.failing_jobs(store_jobs, NOW)
+    paused = MOD.paused_jobs(store_jobs)
+    assert failing == []
+    assert MOD.decide(failing, {}, NOW, paused=paused) == (None, {})
+    _, state = MOD.decide([row("default", "paused", 1, "upstream-5xx")], {}, NOW)
+    text, state = MOD.decide(failing, state, NOW + 3600, paused=paused)
+    assert text.startswith(":white_check_mark:")
+    assert ":rotating_light:" not in text
+    assert "• Paused: paused" in text
+    assert state["signature"] == []
+    assert MOD.decide(failing, state, NOW + 7200, paused=paused) == (None, state)
+
+
 def test_a_job_past_its_cadence_is_stale_not_currently_failing():
     jobs = [timed("fresh", last_ago_h=9, cadence_h=24),
             timed("overdue", last_ago_h=50, cadence_h=24),
