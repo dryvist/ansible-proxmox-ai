@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.121.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.120.2...v2.121.0) (2026-12-07)
+
+
+### Features
+
+* **hermes_agent:** schedule the hourly PR shepherd sweep ([#3314](https://github.com/dryvist/ansible-proxmox-ai/issues/3314)) ([ab7692d](https://github.com/dryvist/ansible-proxmox-ai/commit/ab7692d7f894be8441fd1306e9ada184be8dcb50))
+* **llm_router:** classify fusion requests with a local LLM ([#3318](https://github.com/dryvist/ansible-proxmox-ai/issues/3318)) ([1d6db63](https://github.com/dryvist/ansible-proxmox-ai/commit/1d6db63e1e8c22b549caf59633335c41cabcaa31))
+
 ## [2.120.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.120.1...v2.120.2) (2026-12-07)
 
 
