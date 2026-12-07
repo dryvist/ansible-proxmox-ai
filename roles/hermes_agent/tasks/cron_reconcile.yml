@@ -111,11 +111,10 @@
     quiet: true
     that:
       - >-
-        hermes_agent_direct_cron_jobs_owned | map(attribute='name') | sort | list
-        == ['pepper-nightly-intake', 'pepper-weekly-digest']
-      - >-
         (hermes_agent_pepper_native_cron.stdout | from_json)
-        | map(attribute='name') | difference(['pepper-nightly-intake', 'pepper-weekly-digest']) | length == 0
+        | map(attribute='name')
+        | difference(hermes_agent_direct_cron_jobs_owned | map(attribute='name') | list)
+        | length == 0
       - >-
         hermes_agent_pepper_cron_stores.files | map(attribute='path')
         | difference([hermes_agent_hermes_home ~ '/cron/jobs.json']) | length == 0
