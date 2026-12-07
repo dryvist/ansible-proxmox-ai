@@ -86,6 +86,12 @@ _llm_router_static_virtual_keys:
     router_settings:
       enable_tag_filtering: true
     daily_budget: "{{ _llm_router_key_daily_budget }}"
+  # The Hatchet work-loop worker: Vikunja clerk and Pepper calls only. Seeded
+  # once llm_router_hatchet_work_loop_key_enabled lets the path above be read.
+  - alias: hatchet-work-loop
+    value: "{{ bao_apps_secrets.work_loop_llm_router_key | default('', true) }}"
+    models: [agent-vikunja-clerk, hermes-pepper]
+    models_authoritative: true
   # llamaindex's RAG indexer (llamaindex_embed_model): embedding calls only.
   - alias: llamaindex
     value: "{{ bao_apps_secrets.llamaindex_llm_router_key | default('', true) }}"
