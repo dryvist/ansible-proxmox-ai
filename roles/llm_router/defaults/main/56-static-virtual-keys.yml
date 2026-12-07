@@ -86,11 +86,21 @@ _llm_router_static_virtual_keys:
     router_settings:
       enable_tag_filtering: true
     daily_budget: "{{ _llm_router_key_daily_budget }}"
-  # The Hatchet work-loop worker: Vikunja clerk and Pepper calls only. Seeded
-  # once llm_router_hatchet_work_loop_key_enabled lets the path above be read.
+  # The Hatchet work-loop worker calls only the Vikunja clerk profile and Pepper agent.
   - alias: hatchet-work-loop
-    value: "{{ bao_apps_secrets.work_loop_llm_router_key | default('', true) }}"
-    models: [agent-vikunja-clerk, hermes-pepper]
+    value: >-
+      {{ (bao_apps_secrets | default({})).get(
+           {'service': 'llm-router', 'instance': 'hatchet-work-loop',
+            'access': 'ro', 'kind': 'API_KEY'}
+           | dryvist.homelab.secret_path(form='field'), '')
+         if llm_router_hatchet_work_loop_key_enabled | default(false) | bool else '' }}
+    models: >-
+      {{ ((_llm_router_hermes_locked_profile_models
+           | intersect(llm_router_vikunja_clerk_key_policy.roles.pepper.models))
+          + (llm_router_hermes_agent_identities | default({}) | dict2items
+             | selectattr('value', 'equalto', 'pepper')
+             | map(attribute='key') | list))
+         | unique | list }}
     models_authoritative: true
   # llamaindex's RAG indexer (llamaindex_embed_model): embedding calls only.
   - alias: llamaindex

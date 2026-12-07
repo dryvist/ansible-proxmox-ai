@@ -30,25 +30,56 @@
              | map(attribute='paths') | flatten
              | selectattr('optional', 'defined')
              | selectattr('optional')
+             | selectattr('path', 'defined')
              | map(attribute='path') | list }}
+        _optional_service_paths: >-
+          {%- set ns = namespace(paths=[]) -%}
+          {%- for domain in openbao_secrets_domains -%}
+          {%- for entry in domain.paths | select('mapping')
+                | selectattr('optional', 'defined') | selectattr('optional')
+                if entry.service is defined -%}
+          {%- set parts = entry | dict2items
+                | selectattr('key', 'in', ['service', 'instance', 'access', 'scope', 'config'])
+                | items2dict -%}
+          {%- set ns.paths = ns.paths + [parts] -%}
+          {%- endfor -%}
+          {%- endfor -%}
+          {{ ns.paths }}
 
     - name: Assert every optional path names its gate
       ansible.builtin.assert:
-        that: _optional_paths | reject('in', _gated_optional_paths) | list | length == 0
+        that:
+          - _optional_paths | reject('in', _gated_optional_paths) | list | length == 0
+          - _optional_service_paths | reject('in', _gated_optional_service_paths) | list | length == 0
         fail_msg: >-
           Optional KV paths with no declared consumer gate:
-          {{ _optional_paths | reject('in', _gated_optional_paths) | list }}.
+          paths={{ _optional_paths | reject('in', _gated_optional_paths) | list }};
+          service paths={{ _optional_service_paths | reject('in', _gated_optional_service_paths) | list }}.
           An optional path is only safe when its consumer renders nothing with
           the secret absent — add the gate, then record it here.
 
     # A path with `enabled: false` stays declared (so the gate above still
     # names its consumer) but fetch_domain.yml's loop leaves it unread — the
     # same filter expression, both directions.
+    - name: Disable the Hatchet router-key path for its fetch-gate check
+      ansible.builtin.set_fact:
+        llm_router_hatchet_work_loop_key_enabled: false
+
+    - name: Capture the Hatchet router-key fetch list while disabled
+      ansible.builtin.set_fact:
+        _hatchet_path_off: >-
+          {{ _apps | select('mapping') | selectattr('service', 'defined')
+             | selectattr('instance', 'equalto', 'hatchet-work-loop')
+             | selectattr('enabled', 'defined') | selectattr('enabled') | list }}
+      vars:
+        _apps: "{{ (openbao_secrets_domains | selectattr('name', 'equalto', 'apps') | first).paths }}"
+
     - name: Capture the disabled fetch list, then enable optional key paths
       ansible.builtin.set_fact:
         _fetched_off: >-
           {{ _apps | select('mapping') | rejectattr('enabled', 'defined') | map(attribute='path') | list }}
         llm_router_oss_ci_key_enabled: true
+        llm_router_hatchet_work_loop_key_enabled: true
         llm_router_openhands_key_enabled: true
         llm_router_gpu_profiles_enabled: true
       vars:
@@ -61,6 +92,9 @@
           - "'apps/github-actions-oss' in _optional_paths"
           - _fetched_off | select('search', 'github-actions-oss') | list | length == 0
           - _fetched_on | select('search', 'github-actions-oss') | list | length == 1
+          - _hatchet_path_off | length == 0
+          - _hatchet_path_on | length == 1
+          - (_hatchet_path_on | first).optional | bool
           - "'apps/benchmark' in _optional_paths"
           - _fetched_off | select('search', 'apps/benchmark') | list | length == 0
           - _fetched_on | select('search', 'apps/benchmark') | list | length == 0
@@ -69,8 +103,13 @@
         _apps: "{{ (openbao_secrets_domains | selectattr('name', 'equalto', 'apps') | first).paths }}"
         _fetched_on: >-
           {{ (_apps | select('mapping') | rejectattr('enabled', 'defined') | list
-              + _apps | selectattr('enabled', 'defined') | selectattr('enabled') | list)
+              + _apps | selectattr('enabled', 'defined') | selectattr('enabled')
+                | selectattr('path', 'defined') | list)
              | map(attribute='path') | list }}
+        _hatchet_path_on: >-
+          {{ _apps | select('mapping') | selectattr('service', 'defined')
+             | selectattr('instance', 'equalto', 'hatchet-work-loop')
+             | selectattr('enabled', 'defined') | selectattr('enabled') | list }}
 
     - name: Load the gateway defaults with no secrets available
       ansible.builtin.include_vars:
@@ -158,7 +197,8 @@
       ansible.builtin.set_fact:
         _benchmark_app: >-
           {{ (openbao_secrets_domains | selectattr('name', 'equalto', 'apps') | first).paths
-             | select('mapping') | selectattr('path', 'equalto', 'apps/benchmark') | first }}
+             | select('mapping') | selectattr('path', 'defined')
+             | selectattr('path', 'equalto', 'apps/benchmark') | first }}
 
     - name: Render the benchmark app fetch gate
       ansible.builtin.set_fact:
@@ -180,6 +220,12 @@
 - name: Verify the per-caller router keys render empty unseeded and populated seeded
   hosts: localhost
   gather_facts: false
+  vars_files:
+    - ../../inventory/group_vars/all/00-core.yml
+    - ../../inventory/group_vars/all/openbao_secrets/00-seed-vars.yml
+    - ../../inventory/group_vars/all/openbao_secrets/10-domains-identities.yml
+    - ../../inventory/group_vars/all/openbao_secrets/10-domains.yml
+    - ../../inventory/group_vars/all/openbao_secrets/11-roster-domains.yml
   vars:
     _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
     tofu_data:
@@ -208,10 +254,14 @@
     # from openbao_secrets_domains right now (see the ORDERING comment in
     # inventory/group_vars/all/). Re-add it here in
     # the same change that re-adds the path.
-    _optional_key_aliases: [open-webui, langgraph, langflow, glance, homeassistant]
+    _optional_key_aliases: [open-webui, langgraph, langflow, glance, homeassistant, hatchet-work-loop]
   tasks:
     - name: Load the router defaults and registry the way the converge does
       ansible.builtin.import_tasks: ../llm_router/tasks/parity_setup.yml
+
+    - name: Enable the Hatchet router-key fixture
+      ansible.builtin.set_fact:
+        llm_router_hatchet_work_loop_key_enabled: true
 
     # set_fact, not a play var: include_vars binds the role defaults above a
     # play var, and bao_apps_secrets is read at render time by the key entries.
@@ -256,12 +306,22 @@
 
     - name: Seed the optional key fields
       ansible.builtin.set_fact:
-        bao_apps_secrets:
-          open_webui_llm_router_key: sk-ow-under-test
-          langgraph_llm_router_key: sk-lg-under-test
-          langflow_llm_router_key: sk-lf-under-test
-          glance_llm_router_key: sk-gl-under-test
-          homeassistant_llm_router_key: sk-ha-under-test
+        bao_apps_secrets: >-
+          {{ {
+               'open_webui_llm_router_key': 'sk-ow-under-test',
+               'langgraph_llm_router_key': 'sk-lg-under-test',
+               'langflow_llm_router_key': 'sk-lf-under-test',
+               'glance_llm_router_key': 'sk-gl-under-test',
+               'homeassistant_llm_router_key': 'sk-ha-under-test'
+             } | combine({_hatchet_api_key_field: 'sk-hatchet-under-test'}) }}
+      vars:
+        _hatchet_api_key_field: >-
+          {{ ((openbao_secrets_domains | selectattr('name', 'equalto', 'apps') | first).paths
+               | select('mapping') | selectattr('service', 'defined')
+               | selectattr('instance', 'equalto', 'hatchet-work-loop') | first
+               | dict2items | selectattr('key', 'in', ['service', 'instance', 'access'])
+               | items2dict | combine({'kind': 'API_KEY'}))
+             | dryvist.homelab.secret_path(form='field') }}
 
     - name: Refresh cached router projections after seeding the fixture
       ansible.builtin.include_role:
@@ -285,6 +345,7 @@
           - _seeded_by_alias['langflow'] == 'sk-lf-under-test'
           - _seeded_by_alias['glance'] == 'sk-gl-under-test'
           - _seeded_by_alias['homeassistant'] == 'sk-ha-under-test'
+          - _seeded_by_alias['hatchet-work-loop'] == 'sk-hatchet-under-test'
         fail_msg: >-
           Seeded render registers
           {{ _seeded_registered | selectattr('alias', 'in', _optional_key_aliases) | map(attribute='alias') | list }}

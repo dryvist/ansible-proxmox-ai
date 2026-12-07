@@ -26,6 +26,23 @@
     - ../../inventory/group_vars/all/02-gpu-accelerator.yml
   vars:
     _defaults_dir: "{{ playbook_dir }}/../../roles/llm_router/defaults/main"
+    tofu_data:
+      constants:
+        service_ports:
+          llm_router_api: 4000
+          llm_fast_api: 10434
+          ollama_api: 11434
+          otel_traces_http: 4318
+          redis_default: 6379
+      hermes_agents:
+        hermes-agent:
+          api_url: "http://hermes-agent.example.invalid/v1"
+          model_name: hermes-agent
+        hermes-pepper:
+          api_url: "http://hermes-pepper.example.invalid/v1"
+          model_name: hermes-pepper
+    llm_router_hermes_vikunja_clerk_key_enabled: true
+    llm_router_hermes_vikunja_clerk_variants_enabled: true
     # The virtual-key scopes read the apps-domain secret map for their VALUES.
     # Only the model lists are under test, but Jinja renders the whole entry,
     # so the map has to exist. Empty is also the honest render of an unseeded
@@ -42,6 +59,20 @@
         llm_gpu_serving_co_resident_profiles:
           - small-k2-horizon
 
+    - name: Add the Hermes identities from the inventory fixture
+      ansible.builtin.add_host:
+        name: "{{ item.name }}"
+        ansible_connection: local
+        hermes_agent_identity: "{{ item.identity }}"
+      loop:
+        - {name: hermes-agent, identity: hermes}
+        - {name: hermes-pepper, identity: pepper}
+
+    - name: Load Hermes profiles the way the router converge does
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../../playbooks/tasks/load_hermes_profiles.yml"
+      vars:
+        _hermes_agent_role_dir: "{{ playbook_dir }}/../../roles/hermes_agent"
+
     - name: Load the role defaults as they ship
       ansible.builtin.include_vars:
         dir: "{{ _defaults_dir }}"
@@ -51,6 +82,8 @@
         llm_router_gpu_profiles_enabled: true
         llm_active_profile: small
         llm_router_studio_precheck_passed: true
+        llm_router_hermes_vikunja_clerk_key_enabled: true
+        llm_router_hermes_vikunja_clerk_variants_enabled: true
         _llm_router_live_models: ['medium']
 
     # The defaults are projections of the registry, so both have to be in scope
@@ -252,6 +285,7 @@
               + (llm_router_role_deployments | map(attribute='fallbacks') | flatten)
               + _llm_router_directly_callable_ladder_names
               + llm_router_auto_router_ids
+              + _llm_router_hermes_locked_profile_models
               + llm_router_agent_only_groups)
              | unique | list }}
         _key_scope_models: >-
