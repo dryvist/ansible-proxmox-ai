@@ -10,7 +10,12 @@
       model: {{ litellm_model(m) }}
       tags: {{ deployment_tags(m) }}
       complexity_router_config:
-        classifier_type: heuristic
+        classifier_type: {{ llm_router_d1_auto_router_classifier_type }}
+{% if llm_router_d1_auto_router_classifier_type in ['llm', 'llm_v2', 'heuristic_first', 'hybrid'] %}
+        classifier_llm_config:
+          model: {{ llm_router_d1_auto_router_classifier_model | to_json }}
+          max_output_tokens: {{ llm_router_d1_auto_router_classifier_max_output_tokens }}
+{% endif %}
         tiers: {{ llm_router_d1_auto_router_tiers | to_json }}
         default_model: {{ llm_router_d1_auto_initial_group | to_json }}
         # Raises the tier when the caller's recent tool calls repeat or fail.
