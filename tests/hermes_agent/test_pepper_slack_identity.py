@@ -4,7 +4,7 @@ import yaml
 from jinja2 import Environment
 from jinja2.nativetypes import NativeEnvironment
 
-from _pepper_identity_shared import ROLE, resolve
+from _pepper_identity_shared import ROLE, _secret_path_filter, resolve
 from _role_files import role_defaults
 
 
@@ -96,3 +96,38 @@ def test_pepper_digest_accepts_only_its_declared_destinations_and_empty_disables
     assert accepted('')
     assert enabled.render(hermes_agent_pepper_digest_deliver='') is False
     assert enabled.render(hermes_agent_pepper_digest_deliver=f'slack:{home_channel}') is True
+
+
+@pytest.mark.parametrize(
+    'source',
+    ('roster-list', 'roster-string', 'openbao-field', 'empty'),
+    ids=('roster-list', 'roster-string', 'openbao-field', 'empty'),
+)
+def test_pepper_slack_free_response_channels_are_normalized(source):
+    context = dict(
+        hermes_agent_id='pepper',
+        hermes_agent_identity='pepper',
+        hermes_agent_env_prefix='PEPPER',
+        hermes_agent_bao={},
+        environment={},
+    )
+
+    if source == 'roster-list':
+        context['ai_agents'] = {
+            'pepper': {'slack': {'free_response_channels': ['C1', ' C2 ', 'C1']}}
+        }
+        expected = 'C1,C2'
+    elif source == 'roster-string':
+        context['ai_agents'] = {'pepper': {'slack': {'free_response_channels': 'C1, C2'}}}
+        expected = 'C1,C2'
+    elif source == 'openbao-field':
+        field = _secret_path_filter()(
+            {'config': True, 'service': 'slack', 'instance': 'pepper', 'setting': 'FREE_RESPONSE_CHANNELS'},
+            form='field',
+        )
+        context['hermes_agent_bao'] = {field: 'C3'}
+        expected = 'C3'
+    else:
+        expected = ''
+
+    assert resolve('hermes_agent_slack_free_response_channels', context) == expected
