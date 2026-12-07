@@ -1,5 +1,80 @@
 # Changelog
 
+## [2.123.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.122.0...v2.123.0) (2026-12-07)
+
+
+### Features
+
+* **agent:** zcode run j-e624761db1c4aa1c ([8b1a70f](https://github.com/dryvist/ansible-proxmox-ai/commit/8b1a70f81edc7f5b6904e363c1e6efe5f25a4422))
+* **inventory:** enable the Hermes zammad-clerk profile ([#3329](https://github.com/dryvist/ansible-proxmox-ai/issues/3329)) ([4d67b8a](https://github.com/dryvist/ansible-proxmox-ai/commit/4d67b8aa5bced3a55929b46425cad5a4b064af29))
+
+
+### Bug Fixes
+
+* **hermes_agent:** name the failing isolated identity check ([#3333](https://github.com/dryvist/ansible-proxmox-ai/issues/3333)) ([8b1a70f](https://github.com/dryvist/ansible-proxmox-ai/commit/8b1a70f81edc7f5b6904e363c1e6efe5f25a4422))
+* **hermes_agent:** report paused cron jobs as paused in the failure rollup ([#3331](https://github.com/dryvist/ansible-proxmox-ai/issues/3331)) ([fbb7c90](https://github.com/dryvist/ansible-proxmox-ai/commit/fbb7c90a95807a6f4f5ad458d68dd45be002fcd4))
+
+## [2.122.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.121.1...v2.122.0) (2026-12-07)
+
+
+### Features
+
+* **agent:** zcode run j-b5669ed60a6e3a65 ([e9f8e24](https://github.com/dryvist/ansible-proxmox-ai/commit/e9f8e24b1640d5fffe0257149407f840e7c240b9))
+
+
+### Bug Fixes
+
+* **llm_router:** send the oMLX served id for the Studio primary model ([#3326](https://github.com/dryvist/ansible-proxmox-ai/issues/3326)) ([e9f8e24](https://github.com/dryvist/ansible-proxmox-ai/commit/e9f8e24b1640d5fffe0257149407f840e7c240b9))
+
+## [2.121.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.121.0...v2.121.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **hermes_agent:** keep Langfuse tracing off for isolated agents ([#3321](https://github.com/dryvist/ansible-proxmox-ai/issues/3321)) ([002c9fc](https://github.com/dryvist/ansible-proxmox-ai/commit/002c9fc68064cad5e74f0b95520fe22bb028444f))
+* **openbao:** keep ai/langfuse out of the local-llm domain so its Langfuse keys stop colliding with ai/hermes ([#3322](https://github.com/dryvist/ansible-proxmox-ai/issues/3322)) ([923d294](https://github.com/dryvist/ansible-proxmox-ai/commit/923d29455bf5de450a052e3aace5679ba366c0ff))
+
+## [2.121.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.120.2...v2.121.0) (2026-12-07)
+
+
+### Features
+
+* **hermes_agent:** schedule the hourly PR shepherd sweep ([#3314](https://github.com/dryvist/ansible-proxmox-ai/issues/3314)) ([ab7692d](https://github.com/dryvist/ansible-proxmox-ai/commit/ab7692d7f894be8441fd1306e9ada184be8dcb50))
+* **llm_router:** classify fusion requests with a local LLM ([#3318](https://github.com/dryvist/ansible-proxmox-ai/issues/3318)) ([1d6db63](https://github.com/dryvist/ansible-proxmox-ai/commit/1d6db63e1e8c22b549caf59633335c41cabcaa31))
+
+## [2.120.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.120.1...v2.120.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* **hermes_agent:** derive Pepper allowed cron jobs from its owned list ([#3313](https://github.com/dryvist/ansible-proxmox-ai/issues/3313)) ([6653d54](https://github.com/dryvist/ansible-proxmox-ai/commit/6653d548248cc2a8dbb7e59bc3aefdf72d370c72))
+* **hermes_agent:** derive Pepper's allowed cron jobs from its owned list ([6653d54](https://github.com/dryvist/ansible-proxmox-ai/commit/6653d548248cc2a8dbb7e59bc3aefdf72d370c72))
+
+## [2.120.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.120.0...v2.120.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **llm_router:** post router drift as one low-priority summary ([#3302](https://github.com/dryvist/ansible-proxmox-ai/issues/3302)) ([49534d0](https://github.com/dryvist/ansible-proxmox-ai/commit/49534d0a3b9efa111083c77e1eef50be16d5a73e))
+
+## [2.120.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.119.0...v2.120.0) (2026-12-06)
+
+
+### Features
+
+* **llm_router:** pin the ChatGPT login holder by inventory name ([#3298](https://github.com/dryvist/ansible-proxmox-ai/issues/3298)) ([11dc6a4](https://github.com/dryvist/ansible-proxmox-ai/commit/11dc6a4747adb6246886f7d52c0882bdc3b3e0a4))
+
+
+### Bug Fixes
+
+* **catalog:** reference ai-llm-prompts at floating v1 ([#3307](https://github.com/dryvist/ansible-proxmox-ai/issues/3307)) ([e1932f1](https://github.com/dryvist/ansible-proxmox-ai/commit/e1932f10a4f591f73714cf810e34270ce88bad8b))
+* **deps:** run homelab-contracts at floating v5 ([#3308](https://github.com/dryvist/ansible-proxmox-ai/issues/3308)) ([83b49b6](https://github.com/dryvist/ansible-proxmox-ai/commit/83b49b620ebd9f1e17627c75e2b0e143d4cc52c9))
+
+
+### Performance
+
+* **ci:** run only the router contracts a broad change can reach ([#3304](https://github.com/dryvist/ansible-proxmox-ai/issues/3304)) ([2c873e1](https://github.com/dryvist/ansible-proxmox-ai/commit/2c873e1d5cd8e2d2f548ead40fa82bc5f0f820fc))
+
 ## [2.119.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.118.0...v2.119.0) (2026-12-06)
 
 

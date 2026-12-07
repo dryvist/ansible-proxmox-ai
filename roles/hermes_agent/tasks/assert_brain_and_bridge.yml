@@ -1,6 +1,6 @@
 ---
 
-- name: Assert isolated identity boundaries
+- name: Assert the isolated identity uses its own router key
   ansible.builtin.assert:
     quiet: true
     that:
@@ -8,6 +8,17 @@
       - >-
         hermes_agent_model_api_key == (lookup('env', hermes_agent_env_prefix ~ '_AGENT_MODEL_API_KEY')
         or hermes_agent_bao.get((hermes_agent_id | replace('-', '_')) ~ '_llm_router_key', ''))
+    fail_msg: >-
+      Isolated identity: the router key is missing or is not this identity's own key
+      (expected the identity-scoped environment variable or <identity>_llm_router_key
+      in this identity's OpenBao domain).
+  no_log: true
+  when: (hermes_agent_is_isolated | bool)
+
+- name: Assert isolated identity boundaries
+  ansible.builtin.assert:
+    quiet: true
+    that:
       - hermes_agent_profiles | length == 0
       - hermes_agent_kanban_max_in_progress | int == 1
       - hermes_agent_kanban_max_in_progress_per_profile | int == 1
@@ -26,8 +37,7 @@
       - hermes_agent_memory_api_key | length == 0
       - hermes_agent_memory_bank_id | length == 0
       - not hermes_agent_kanban_goal_mode | bool
-    fail_msg: Isolated identity boundaries are not satisfied.
-  no_log: true
+    fail_msg: Isolated identity boundaries are not satisfied; the failed assertion above names the setting.
   when: (hermes_agent_is_isolated | bool)
 
 - name: Assert Pepper rollout prerequisites

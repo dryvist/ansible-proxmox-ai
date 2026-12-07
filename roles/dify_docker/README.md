@@ -102,9 +102,9 @@ and Agent Stub routes.
 
 ## Agent DSL imports
 
-The public agent list is read from `agents/dify/manifest.json` at the pinned
-`dify_docker_agent_dsl_commit`. The manifest itself and every listed DSL are
-verified against their pinned SHA-256 values before any public app is imported.
+The public agent list is read from `agents/dify/manifest.json` at the floating
+`v1` tag. Every listed DSL is verified against its SHA-256 entry in that
+manifest before any public app is imported.
 Catalog entries are imported as listed, including driver entries. The role
 lists every Dify app page before matching catalog names. Each app description
 records its catalog SHA-256 only after its workflow is published. A missing app
@@ -118,7 +118,7 @@ workflow imports are published so API callers receive the catalog version. API-k
 also runs for unchanged apps, which lets a later converge repair an app whose
 key was not stored. Import, confirmation, publication and catalog-hash update
 failures fail the converge. Check mode previews public and private app creates
-or overwrites, reads the pinned manifest and DSLs into memory, and writes no
+or overwrites, reads the v1 manifest and DSLs into memory, and writes no
 files to the target or Dify APIs.
 
 `dify_docker_agent_dsl_update_existing` (default `false`) re-imports every

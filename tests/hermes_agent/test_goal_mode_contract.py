@@ -164,7 +164,7 @@ def test_group_vars_reads_canonical_zammad_mcp_pair() -> None:
 
 
 def test_prompt_catalog_build_keeps_a_gc_root() -> None:
-    build_task = _task("Build the pinned prompt catalog on the controller")
+    build_task = _task("Build the v1 prompt catalog on the controller")
     command = build_task["ansible.builtin.command"]["cmd"]
     assert "--out-link /tmp/hermes-agent-prompts" in command
     assert "--no-link" not in command

@@ -100,7 +100,7 @@ def cadence_seconds(job):
 
 
 def failing_jobs(store_jobs, now):
-    """[(store, name, streak, cause, age, stale)] for every enabled job whose last run failed.
+    """[(store, name, streak, cause, age, stale)] for every active job whose last run failed.
 
     age is seconds since last_run_at (None when unknown). stale is set when the last
     run is older than the job's cadence plus STALE_MARGIN_SECONDS: the job has stopped
@@ -108,7 +108,8 @@ def failing_jobs(store_jobs, now):
     out = []
     for store, jobs in store_jobs:
         for j in jobs:
-            if not j.get("enabled", True) or j.get("last_status") != "error":
+            if (not j.get("enabled", True) or j.get("state") == "paused"
+                    or j.get("last_status") != "error"):
                 continue
             try:
                 streak = int(j.get("failure_streak") or 0)
@@ -121,6 +122,13 @@ def failing_jobs(store_jobs, now):
             out.append((store, j.get("name") or j.get("id") or "?", streak,
                         cause_of(j.get("last_error")), age, stale))
     return sorted(out, key=lambda row: row[:2])
+
+
+def paused_jobs(store_jobs):
+    """[(store, name)] for every enabled job that is deliberately paused."""
+    return sorted((store, j.get("name") or j.get("id") or "?")
+                  for store, jobs in store_jobs for j in jobs
+                  if j.get("enabled", True) and j.get("state") == "paused")
 
 
 MEMORY_BLOCKED_RE = re.compile(r"Memory is blocked after \d+ failures", re.I)
@@ -156,7 +164,7 @@ def ago(seconds):
     return f"{hours}h" if hours < 48 else f"{hours // 24}d"
 
 
-def build_message(failing, memory_blocked=()):
+def build_message(failing, memory_blocked=(), paused=()):
     by_cause, stale = {}, []
     for store, name, streak, cause, age, is_stale in failing:
         label = name if store == "default" else f"{store}/{name}"
@@ -179,6 +187,9 @@ def build_message(failing, memory_blocked=()):
     if memory_blocked:
         lines.append(f":brain: memory breaker tripped in the newest run of {len(memory_blocked)} "
                      f"job(s), their baselines may be stale: " + ", ".join(memory_blocked))
+    if paused:
+        lines.append("• Paused: " + ", ".join(name if store == "default" else f"{store}/{name}"
+                                             for store, name in paused))
     return "\n".join(lines)
 
 
@@ -199,26 +210,29 @@ def save_state(state):
     STATE_PATH.write_text(json.dumps(state), encoding="utf-8")
 
 
-def decide(failing, state, now, memory_blocked=()):
+def decide(failing, state, now, memory_blocked=(), paused=()):
     """(text_or_None, new_state)."""
     sig = signature(failing, memory_blocked)
     prev_sig = state.get("signature", [])
     age = now - float(state.get("posted_at") or 0)
     if not sig:
         if prev_sig:
-            return (":white_check_mark: Every cron job's last run succeeded and memory is unblocked.",
-                    {"signature": [], "posted_at": now})
+            text = ":white_check_mark: No active cron jobs are failing and memory is unblocked."
+            if paused:
+                text += "\n" + build_message([], paused=paused)
+            return text, {"signature": [], "posted_at": now}
         return None, state
     if sig != prev_sig or (HEARTBEAT_HOURS and age >= HEARTBEAT_HOURS * 3600):
-        return build_message(failing, memory_blocked), {"signature": sig, "posted_at": now}
+        return build_message(failing, memory_blocked, paused), {"signature": sig, "posted_at": now}
     return None, state
 
 
 def main():
     try:
         now = time.time()
-        failing = failing_jobs(((name, load_jobs(home)) for name, home in stores()), now)
-        text, state = decide(failing, load_state(), now, memory_blocked_jobs(now))
+        store_jobs = [(name, load_jobs(home)) for name, home in stores()]
+        failing = failing_jobs(store_jobs, now)
+        text, state = decide(failing, load_state(), now, memory_blocked_jobs(now), paused_jobs(store_jobs))
         save_state(state)
     except Exception as exc:  # noqa: BLE001 - a broken rollup is itself a finding
         print(f"{ISSUES_MARKER} :warning: cron-failure-rollup FAILED: {type(exc).__name__}: {exc}")

@@ -1,4 +1,4 @@
-"""Read literal prompt bodies from the role's pinned public catalog for tests."""
+"""Read literal prompt bodies from the role's floating v1 catalog for tests."""
 
 from functools import lru_cache
 import fcntl
@@ -9,25 +9,34 @@ import subprocess
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[2]
+CATALOG_REPOSITORY = "https://github.com/jpe-ai-agents/ai-llm-prompts.git"
 FRONTMATTER = r"(?s)^---\n.*?\n---\n"
 
 
 @lru_cache
-def catalog_files(pin, directory="auto-ai-agent"):
-    """Cache the immutable archive; never build Nix or contact a runtime."""
-    revision = re.search(r"ai-llm-prompts/([0-9a-f]{40})#", pin)[1]
-    cache = ROOT / ".pytest_cache" / f"{directory.replace('/', '-')}-catalog-{revision}.tar"
-    cache.parent.mkdir(parents=True, exist_ok=True)
-    with cache.with_suffix(".lock").open("a") as lock:
+def catalog_files(catalog_ref, directory="auto-ai-agent"):
+    """Archive the current v1 tree without building Nix or contacting a runtime."""
+    ref = re.search(r"ai-llm-prompts/(v1)#", catalog_ref)[1]
+    cache_dir = ROOT / ".pytest_cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    checkout = cache_dir / f"{directory.replace('/', '-')}-catalog-{ref}.git"
+    with (cache_dir / f"{directory.replace('/', '-')}-catalog-{ref}.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        if not checkout.exists():
+            subprocess.run(["git", "init", "--bare", str(checkout)], check=True,
+                           capture_output=True, timeout=30)
+        subprocess.run(
+            ["git", "-C", str(checkout), "-c", "credential.helper=", "fetch",
+             "--force", "--depth=1",
+             CATALOG_REPOSITORY, f"+refs/tags/{ref}:refs/tags/{ref}"],
+            check=True, capture_output=True, timeout=120,
+        )
+        revision = subprocess.check_output(
+            ["git", "-C", str(checkout), "rev-parse", f"refs/tags/{ref}^{{commit}}"],
+            text=True, timeout=30,
+        ).strip()
+        cache = cache_dir / f"{directory.replace('/', '-')}-catalog-{revision}.tar"
         if not cache.exists():
-            checkout = cache.parent / f"hermes-catalog-{revision}.git"
-            for args in (
-                ["init", "--bare", str(checkout)],
-                ["-C", str(checkout), "-c", "credential.helper=", "fetch", "--depth=1",
-                 "https://github.com/jpe-ai-agents/ai-llm-prompts.git", revision],
-            ):
-                subprocess.run(["git", *args], check=True, capture_output=True, timeout=120)
             cache.write_bytes(subprocess.check_output(
                 ["git", "-C", str(checkout), "archive", revision, directory],
                 timeout=60,
