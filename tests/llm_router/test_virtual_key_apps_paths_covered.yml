@@ -1,12 +1,12 @@
 ---
-# Every llm_router_virtual_keys alias reads its value from
-# bao_apps_secrets["<name>_llm_router_key"] (56-virtual-keys.yml), which is
-# populated ONLY from a path openbao_secrets_domains' `apps` entry actually
-# fetches. An alias added there with no matching `apps/<alias>` path renders
-# an empty value forever — no error, just a key that silently never seeds
-# (tasks/seed-keys.yml skips an empty value) — exactly the gap #775's review
-# found. This pins the two lists together so a future alias without its path
-# fails CI instead of shipping silently broken.
+# Every llm_router_virtual_keys alias reads its value from a field populated
+# ONLY by a path openbao_secrets_domains' `apps` entry actually fetches. Most
+# aliases use generated `bao_apps_secrets["<name>_llm_router_key"]` fields;
+# grammar-mapped entries use `dryvist.homelab.secret_path` to build the field.
+# An alias added there with no matching apps-domain path renders an empty value
+# forever — no error, just a key that silently never seeds (tasks/seed-keys.yml
+# skips an empty value) — exactly the gap #775's review found. This pins the two
+# lists together so a future alias without its path fails CI.
 #
 # Two aliases are DELIBERATELY excluded: github-actions and prometheus-scrape
 # have no domain path yet by design (see the ORDERING comment on
@@ -21,9 +21,23 @@
   vars:
     _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
     _group_vars_all: "{{ playbook_dir }}/../../inventory/group_vars/all"
+    _apps_domain_entries: >-
+      {{ (openbao_secrets_domains | selectattr('name', 'equalto', 'apps') | first).paths }}
+    _grammar_app_paths: >-
+      {%- set ns = namespace(paths={}) -%}
+      {%- for _p in _apps_domain_entries | select('mapping') | selectattr('service', 'defined') -%}
+      {%- set _parts = _p | dict2items
+            | selectattr('key', 'in', ['zone', 'service', 'instance', 'access', 'scope', 'config'])
+            | items2dict -%}
+      {%- set _services = [{'service': _p.service, 'instances': [_p.instance], 'zone': 'fixture-zone'}] -%}
+      {%- set _path = _parts | dryvist.homelab.secret_path(form='path', services=_services) -%}
+      {%- set ns.paths = ns.paths | combine({_p.instance: _path}) -%}
+      {%- endfor -%}
+      {{ ns.paths }}
     _homeassistant_path: >-
       {{ (_openbao_secrets_static_domains_fleet | selectattr('name', 'equalto', 'apps')
           | first).paths | select('mapping')
+         | selectattr('path', 'defined')
          | selectattr('path', 'equalto', 'apps/homeassistant') | first }}
     tofu_data:
       constants:
@@ -96,10 +110,14 @@
       ansible.builtin.set_fact:
         _apps_domain_paths: >-
           {%- set ns = namespace(paths=[]) -%}
-          {%- for _d in openbao_secrets_domains | selectattr('name', 'equalto', 'apps') -%}
-          {%- for _p in _d.paths -%}
-          {%- set ns.paths = ns.paths + [_p.path if _p is mapping else _p] -%}
-          {%- endfor -%}
+          {%- for _p in _apps_domain_entries -%}
+          {%- if _p is mapping and _p.path is defined -%}
+          {%- set ns.paths = ns.paths + [_p.path] -%}
+          {%- elif _p is mapping and _p.service is defined -%}
+          {%- set ns.paths = ns.paths + [_grammar_app_paths[_p.instance]] -%}
+          {%- else -%}
+          {%- set ns.paths = ns.paths + [_p] -%}
+          {%- endif -%}
           {%- endfor -%}
           {{ ns.paths }}
 
@@ -165,7 +183,8 @@
                 'sandbox-agent': 'apps/sandbox-agent-router',
                 'sandbox-agent-local': 'apps/sandbox-agent-router',
                 'grafana': 'apps/grafana-llm',
-                'inference-direct-only': 'apps/benchmark'}.get(_alias, 'apps/' ~ _alias) -%}
+                'inference-direct-only': 'apps/benchmark'}.get(
+                  _alias, _grammar_app_paths.get(_alias, 'apps/' ~ _alias)) -%}
           {%- if _alias not in _pending_grant_aliases and _path not in _apps_domain_paths -%}
           {%- set ns.bad = ns.bad + [_alias] -%}
           {%- endif -%}
