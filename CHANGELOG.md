@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.121.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.121.0...v2.121.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **hermes_agent:** keep Langfuse tracing off for isolated agents ([#3321](https://github.com/dryvist/ansible-proxmox-ai/issues/3321)) ([002c9fc](https://github.com/dryvist/ansible-proxmox-ai/commit/002c9fc68064cad5e74f0b95520fe22bb028444f))
+* **openbao:** keep ai/langfuse out of the local-llm domain so its Langfuse keys stop colliding with ai/hermes ([#3322](https://github.com/dryvist/ansible-proxmox-ai/issues/3322)) ([923d294](https://github.com/dryvist/ansible-proxmox-ai/commit/923d29455bf5de450a052e3aace5679ba366c0ff))
+
+## [2.121.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.120.2...v2.121.0) (2026-12-07)
+
+
+### Features
+
+* **hermes_agent:** schedule the hourly PR shepherd sweep ([#3314](https://github.com/dryvist/ansible-proxmox-ai/issues/3314)) ([ab7692d](https://github.com/dryvist/ansible-proxmox-ai/commit/ab7692d7f894be8441fd1306e9ada184be8dcb50))
+* **llm_router:** classify fusion requests with a local LLM ([#3318](https://github.com/dryvist/ansible-proxmox-ai/issues/3318)) ([1d6db63](https://github.com/dryvist/ansible-proxmox-ai/commit/1d6db63e1e8c22b549caf59633335c41cabcaa31))
+
 ## [2.120.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.120.1...v2.120.2) (2026-12-07)
 
 
