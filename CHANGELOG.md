@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.123.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.122.0...v2.123.0) (2026-12-07)
+
+
+### Features
+
+* **agent:** zcode run j-e624761db1c4aa1c ([8b1a70f](https://github.com/dryvist/ansible-proxmox-ai/commit/8b1a70f81edc7f5b6904e363c1e6efe5f25a4422))
+* **inventory:** enable the Hermes zammad-clerk profile ([#3329](https://github.com/dryvist/ansible-proxmox-ai/issues/3329)) ([4d67b8a](https://github.com/dryvist/ansible-proxmox-ai/commit/4d67b8aa5bced3a55929b46425cad5a4b064af29))
+
+
+### Bug Fixes
+
+* **hermes_agent:** name the failing isolated identity check ([#3333](https://github.com/dryvist/ansible-proxmox-ai/issues/3333)) ([8b1a70f](https://github.com/dryvist/ansible-proxmox-ai/commit/8b1a70f81edc7f5b6904e363c1e6efe5f25a4422))
+* **hermes_agent:** report paused cron jobs as paused in the failure rollup ([#3331](https://github.com/dryvist/ansible-proxmox-ai/issues/3331)) ([fbb7c90](https://github.com/dryvist/ansible-proxmox-ai/commit/fbb7c90a95807a6f4f5ad458d68dd45be002fcd4))
+
 ## [2.122.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.121.1...v2.122.0) (2026-12-07)
 
 
