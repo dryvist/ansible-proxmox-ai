@@ -1,0 +1,23 @@
+---
+# Hourly PR shepherd sweep: updates BEHIND agent-authored PRs and posts one
+# comment per head commit naming a conflict or failed check. It never commits,
+# pushes or merges; the org workflow arms eligible PRs. :22 avoids every other
+# hourly start.
+hermes_agent_pr_shepherd_enabled: true
+hermes_agent_pr_shepherd_cron_name: pr-shepherd-sweep
+hermes_agent_pr_shepherd_cron_schedule: "22 * * * *"
+
+# Appended to hermes_agent_direct_cron_jobs by 43-direct-cron-jobs-core.yml.
+hermes_agent_direct_cron_jobs_pr_shepherd:
+  - name: "{{ hermes_agent_pr_shepherd_cron_name }}"
+    schedule: "{{ hermes_agent_pr_shepherd_cron_schedule }}"
+    prompt_file: hermes-pr-shepherd-sweep.md
+    skill: hermes_agent/github-issues-api
+    deliver: "slack:{{ hermes_agent_slack_hermes_all_channel }}"
+    terse_when_healthy: true
+    enabled: >-
+      {{ hermes_agent_pr_shepherd_enabled | bool
+         and hermes_agent_github_identity_enabled | bool
+         and hermes_agent_slack_bot_token | length > 0
+         and hermes_agent_slack_app_token | length > 0
+         and hermes_agent_slack_home_channel | length > 0 }}

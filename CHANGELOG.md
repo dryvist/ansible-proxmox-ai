@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.120.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.120.1...v2.120.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* **hermes_agent:** derive Pepper allowed cron jobs from its owned list ([#3313](https://github.com/dryvist/ansible-proxmox-ai/issues/3313)) ([6653d54](https://github.com/dryvist/ansible-proxmox-ai/commit/6653d548248cc2a8dbb7e59bc3aefdf72d370c72))
+* **hermes_agent:** derive Pepper's allowed cron jobs from its owned list ([6653d54](https://github.com/dryvist/ansible-proxmox-ai/commit/6653d548248cc2a8dbb7e59bc3aefdf72d370c72))
+
+## [2.120.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.120.0...v2.120.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **llm_router:** post router drift as one low-priority summary ([#3302](https://github.com/dryvist/ansible-proxmox-ai/issues/3302)) ([49534d0](https://github.com/dryvist/ansible-proxmox-ai/commit/49534d0a3b9efa111083c77e1eef50be16d5a73e))
+
 ## [2.120.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.119.0...v2.120.0) (2026-12-06)
 
 
