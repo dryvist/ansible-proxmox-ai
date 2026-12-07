@@ -114,6 +114,9 @@ def test_pro6000_profiles_are_guarded_and_free(llm_model_catalog: list[dict]) ->
     qwen4_catalog_window = qwen4_catalog_profile.get(
         "context_window", qwen4_catalog_model["context_window"]
     )
+    qwen4_catalog_parallel_requests = qwen4_catalog_profile.get(
+        "max_parallel_requests", qwen4_catalog_model["max_parallel_requests"]
+    )
     assert qwen4["client_model_id"] == qwen4["profile"].removesuffix("-fp8-vllm-container")
     assert qwen4["artifact_id"] == "qwen4-35b-a3b-fp8-vllm-container"
     assert qwen4["enabled"] is True
@@ -121,11 +124,15 @@ def test_pro6000_profiles_are_guarded_and_free(llm_model_catalog: list[dict]) ->
     assert qwen4_projected["context_window"] + qwen4_projected["max_output_tokens"] == serving_profiles[
         qwen4["profile"]
     ]["max_model_len"]
-    assert qwen4["max_parallel_requests"] == serving_profiles[qwen4["profile"]]["max_num_seqs"]
-    assert qwen4["catalog_limit_overrides"] == ["context_window", "max_parallel_requests"]
-    assert qwen4_projected["max_parallel_requests"] == serving_profiles[
-        qwen4["profile"]
-    ]["max_num_seqs"]
+    assert "max_parallel_requests" not in qwen4
+    assert qwen4["catalog_limit_overrides"] == ["context_window"]
+    assert qwen4_projected["max_parallel_source"] == "catalog"
+    assert qwen4_projected["max_parallel_requests"] == qwen4_catalog_parallel_requests
+    assert serving_profiles[qwen4["profile"]]["max_num_seqs"] == 16
+    assert qwen4_projected["execution_width"] == 16
+    assert qwen4_projected["admitted_waiters"] == (
+        qwen4_catalog_parallel_requests - qwen4_projected["execution_width"]
+    )
     assert qwen4.get("stable_aliases", []) == []
     studio_entries = yaml.safe_load(
         (REPO_ROOT / "llm-models.d/10-large.yml").read_text(encoding="utf-8")
@@ -191,7 +198,7 @@ def test_pro6000_profiles_are_guarded_and_free(llm_model_catalog: list[dict]) ->
         assert entry["tier"] == "gpu"
         if entry["profile"] == qwen4["profile"]:
             assert entry["servable"] is True
-            assert serving_profiles[entry["profile"]]["max_num_seqs"] == 20
+            assert serving_profiles[entry["profile"]]["max_num_seqs"] == 16
             continue
         assert entry["servable"] is False
         if entry["enabled"]:

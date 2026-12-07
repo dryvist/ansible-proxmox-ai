@@ -27,4 +27,4 @@ def test_router_admission_supports_load_sweep_and_engine_slots() -> None:
     }
     assert caps == expected_caps
 
-    assert caps["qwen4-35b-a3b-fp8-vllm-container"] == 20
+    assert caps["qwen4-35b-a3b-fp8-vllm-container"] == 16
