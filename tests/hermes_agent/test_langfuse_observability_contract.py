@@ -103,11 +103,9 @@ def test_langfuse_requires_both_keys_and_renders_sanitized_config() -> None:
             assert "LANGFUSE_OTEL_TRACES_EXPORT_PATH" not in values
 
 
-def test_langfuse_enablement_depends_only_on_keys_for_any_identity() -> None:
-    for isolated in (False, True):
-        assert _enabled("pk-lf-test", "sk-lf-test", isolated=isolated)
-        assert not _enabled("", "sk-lf-test", isolated=isolated)
-        assert not _enabled("pk-lf-test", "", isolated=isolated)
+def test_langfuse_stays_off_for_an_isolated_identity_even_with_keys() -> None:
+    assert _enabled("pk-lf-test", "sk-lf-test")
+    assert not _enabled("pk-lf-test", "sk-lf-test", isolated=True)
 
 
 def test_root_and_profile_templates_share_the_gated_partials() -> None:
