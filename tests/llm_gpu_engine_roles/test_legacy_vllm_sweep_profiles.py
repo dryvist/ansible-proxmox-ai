@@ -11,6 +11,7 @@ from test_engine_profiles import (
     LEGACY_ROOT,
     VLLM_ROOT,
     _vllm_profiles as load_vllm_profiles,
+    _artifacts,
     _comment_filter,
     _exec_start,
     _registry_profiles,
@@ -37,7 +38,12 @@ def _sweep_profiles() -> dict:
 
 
 def _render_legacy(profile_name: str, profile: dict) -> str:
-    registry_model = _registry_profiles()[profile_name]
+    registry_model = _registry_profiles().get(profile_name)
+    if registry_model is None:
+        artifact = next(
+            artifact for artifact in _artifacts() if artifact["artifact_id"] == profile_name
+        )
+        registry_model = {"artifact": artifact, "upstream_model_id": artifact["hf_repo"]}
     env = jinja2.Environment(
         loader=jinja2.FileSystemLoader(LEGACY_ROOT / "templates"),
         trim_blocks=True,
