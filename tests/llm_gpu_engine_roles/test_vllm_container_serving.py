@@ -72,8 +72,31 @@ def test_qwen4_vllm_container_profile_declares_expected_serving_figures() -> Non
 
     assert qwen4["enabled"] is True
     assert qwen4["engine"] == "vllm_container"
-    assert qwen4["max_num_seqs"] == 20
+    assert qwen4["max_num_seqs"] == 16
     assert qwen4["max_model_len"] == 524288
+
+
+def test_inventory_selects_only_unassigned_guests_for_the_container_profile() -> None:
+    tasks = _load_yaml(REPO_ROOT / "inventory/load_tofu/add_profile_guest_groups.yml")
+    task = next(
+        item
+        for item in tasks
+        if item.get("ansible.builtin.add_host", {}).get("groups")
+        == "llm_gpu_serving_vllm_container_group"
+    )
+    environment = jinja2.Environment()
+
+    def selected(tags: list[str], identity: str | None, profile: str) -> bool:
+        context = {
+            "item": {"key": "fixture", "value": {"tags": tags, "llm_gpu_engine_identity": identity}},
+            "hostvars": {"fixture": {"llm_active_profile": profile}},
+        }
+        return all(environment.compile_expression(condition)(context) for condition in task["when"])
+
+    active = "qwen4-35b-a3b-fp8-vllm-container"
+    assert selected(["nvidia-gpu", "llm-vllm"], "", active)
+    assert not selected(["nvidia-gpu", "llm-vllm"], "", "qwen4-35b-a3b-ud-q6-k-xl")
+    assert not selected(["nvidia-gpu", "llm-vllm"], "vllm", active)
 
 
 def test_quadlet_template_renders_expected_qwen4_unit() -> None:
@@ -97,7 +120,7 @@ PodmanArgs=--ipc=host
 Volume={model_dir}:/model:ro
 Environment=VLLM_USE_RUST_FRONTEND=1
 Environment=HF_HUB_OFFLINE=1
-Exec=/model --host 0.0.0.0 --port {port} --served-model-name {served_model_names} --trust-remote-code --enable-prefix-caching --max-model-len 524288 --max-num-seqs 20 --max-num-batched-tokens 8192 --gpu-memory-utilization 0.95 --scheduling-policy priority --kv-cache-dtype nvfp4 --attention-config.indexer_kv_dtype fp8 --tool-call-parser qwen4 --reasoning-parser qwen4 --speculative-config '{{"method":"mtp","num_speculative_tokens":2,"index_share_for_mtp_iteration":true}}'
+Exec=/model --host 0.0.0.0 --port {port} --served-model-name {served_model_names} --trust-remote-code --enable-prefix-caching --max-model-len 524288 --max-num-seqs 16 --max-num-batched-tokens 8192 --gpu-memory-utilization 0.95 --scheduling-policy priority --kv-cache-dtype nvfp4 --attention-config.indexer_kv_dtype fp8 --tool-call-parser qwen4 --reasoning-parser qwen4 --speculative-config '{{"method":"mtp","num_speculative_tokens":2,"index_share_for_mtp_iteration":true}}'
 
 [Service]
 Restart=on-failure

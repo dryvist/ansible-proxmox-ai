@@ -256,27 +256,6 @@ def test_qwen131k_routes_only_unassigned_vllm_tagged_guests_to_llama_cpp_profile
     assert not selected(["nvidia-gpu", "llm-vllm"], "", "")
     assert not selected(["nvidia-gpu", "llm-vllm"], "", "", controller="qwen4-35b-a3b-ud-q6-k-xl")
 
-    vllm_container_task = next(
-        task
-        for task in profile_tasks
-        if task.get("ansible.builtin.add_host", {}).get("groups")
-        == "llm_gpu_serving_vllm_container_group"
-    )
-    vllm_container_conditions = vllm_container_task["when"]
-
-    def selected_vllm_container(tags: list[str], identity: str | None, profile: str) -> bool:
-        context = {
-            "item": {"key": "fixture", "value": {"tags": tags, "llm_gpu_engine_identity": identity}},
-            "hostvars": {"fixture": {"llm_active_profile": profile}},
-            "llm_active_profile": "qwen4-35b-a3b-ud-q6-k-xl",
-        }
-        return all(environment.compile_expression(cond)(context) for cond in vllm_container_conditions)
-
-    assert selected_vllm_container(["nvidia-gpu", "llm-vllm"], "", "qwen4-35b-a3b-fp8-vllm-container")
-    assert not selected_vllm_container(["nvidia-gpu", "llm-vllm"], "", "qwen4-35b-a3b-ud-q6-k-xl")
-    assert not selected_vllm_container(["nvidia-gpu", "llm-vllm"], "vllm", "qwen4-35b-a3b-fp8-vllm-container")
-
-
 def test_every_gpu_serving_play_is_engine_specific_and_before_the_router():
     plays = _serving_plays()
     hosts = [play.get("hosts") for play in plays]

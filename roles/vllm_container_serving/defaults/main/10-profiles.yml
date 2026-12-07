@@ -21,7 +21,7 @@ vllm_container_serving_profiles_core:
     trust_remote_code: true
     enable_prefix_caching: true
     max_model_len: 524288
-    max_num_seqs: 20
+    max_num_seqs: 16
     max_num_batched_tokens: 8192
     gpu_memory_utilization: 0.95
     scheduling_policy: priority
@@ -37,6 +37,16 @@ vllm_container_serving_profiles_core:
     restart: "{{ vllm_container_serving_restart }}"
     restart_sec: "{{ vllm_container_serving_restart_sec }}"
     timeout_start_sec: "{{ vllm_container_serving_timeout_start_sec }}"
+    floor:
+      concurrency: 1
+      input_len: 4096
+      output_len: 128
+      min_tok_s_per_agent: 150
+      max_ttft_p90_ms: 2500
+      evidence: >-
+        Conservative floor carried from the same Qwen4 model's 2026-12-04
+        llama-bench measurement on RTX PRO 6000, UD-Q6_K_XL; replace with
+        container-specific suite results when available (dryvist/ansible-proxmox-ai#3146).
 
 vllm_container_serving_profiles: >-
   {{ vllm_container_serving_profiles_core | combine(vllm_container_serving_profiles_specialized) }}
