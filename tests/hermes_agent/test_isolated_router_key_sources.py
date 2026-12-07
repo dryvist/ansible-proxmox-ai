@@ -64,7 +64,7 @@ def _grammar_field_name(identity):
 
 
 def _source_task():
-    tasks = yaml.safe_load((ROLE / "tasks/assert_brain_and_bridge.yml").read_text())
+    tasks = yaml.safe_load((ROLE / "tasks/record_isolated_router_key_sources.yml").read_text())
     return next(
         task for task in tasks
         if task.get("name") == "Record the isolated identity router key sources"
@@ -80,8 +80,15 @@ def _render_message(context):
         value if isinstance(value, bool) else str(value).strip().lower() in {"true", "yes", "on", "1"}
     )
     environment.globals["lookup"] = lambda kind, name: context.get("environment", {}).get(name, "")
+    render_context = dict(context)
+    for name, value in task.get("vars", {}).items():
+        render_context[name] = (
+            environment.from_string(value).render(**render_context)
+            if isinstance(value, str) and "{{" in value
+            else value
+        )
     message = {
-        name: environment.from_string(value).render(**context)
+        name: environment.from_string(value).render(**render_context)
         if isinstance(value, str) and "{{" in value
         else value
         for name, value in task["ansible.builtin.debug"]["msg"].items()
