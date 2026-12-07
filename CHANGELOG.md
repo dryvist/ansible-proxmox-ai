@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.122.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.121.1...v2.122.0) (2026-12-07)
+
+
+### Features
+
+* **agent:** zcode run j-b5669ed60a6e3a65 ([e9f8e24](https://github.com/dryvist/ansible-proxmox-ai/commit/e9f8e24b1640d5fffe0257149407f840e7c240b9))
+
+
+### Bug Fixes
+
+* **llm_router:** send the oMLX served id for the Studio primary model ([#3326](https://github.com/dryvist/ansible-proxmox-ai/issues/3326)) ([e9f8e24](https://github.com/dryvist/ansible-proxmox-ai/commit/e9f8e24b1640d5fffe0257149407f840e7c240b9))
+
 ## [2.121.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.121.0...v2.121.1) (2026-12-07)
 
 
