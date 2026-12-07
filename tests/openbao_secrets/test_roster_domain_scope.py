@@ -7,6 +7,7 @@ from jinja2.nativetypes import NativeEnvironment
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ROSTER_DEFAULTS = REPO_ROOT / "inventory/group_vars/all/openbao_secrets/11-roster-domains.yml"
+EXTRA_PATH_IDENTITIES = REPO_ROOT / "inventory/group_vars/all/openbao_secrets/12-extra-path-identities.yml"
 SITE = REPO_ROOT / "playbooks/site.yml"
 ROSTER = {"hermes-x": {"container": "hermes-x", "owns": []}, "ci-fixer": {"owns": []}}
 HOSTVARS = {
@@ -21,12 +22,27 @@ def _environment():
     environment.filters["extract"] = lambda key, container, attribute: container[key][attribute]
     environment.filters["flatten"] = lambda lists: [item for sub in lists for item in sub]
     environment.filters["unique"] = lambda items: list(dict.fromkeys(items))
+    environment.filters["bool"] = bool
     return environment
 
 
-def _domain_groups(ai_agents):
+def _extra_path_identities(ai_agents, extra_paths):
+    helper = yaml.safe_load(EXTRA_PATH_IDENTITIES.read_text(encoding="utf-8"))
+    expression = helper["openbao_secrets_extra_path_identities"]
+    return _environment().from_string(expression).render(
+        ai_agents=ai_agents,
+        openbao_secrets_agent_extra_paths=extra_paths,
+    )
+
+
+def _domain_groups(ai_agents, extra_paths=None):
+    extra_paths = extra_paths or {}
     roster = yaml.safe_load(ROSTER_DEFAULTS.read_text(encoding="utf-8"))
-    return _environment().from_string(roster["openbao_secrets_domain_groups"]).render(ai_agents=ai_agents)
+    return _environment().from_string(roster["openbao_secrets_domain_groups"]).render(
+        ai_agents=ai_agents,
+        openbao_secrets_agent_extra_paths=extra_paths,
+        openbao_secrets_extra_path_identities=_extra_path_identities(ai_agents, extra_paths),
+    )
 
 
 def _active_groups(play_hosts):
@@ -53,17 +69,26 @@ def test_hermes_agent_only_play_resolves_without_container_less_roster_domains()
     assert "ci-fixer" not in selected
 
 
-def _domain_names(ai_agents):
+def _domains(ai_agents, *, extra_paths=None, play_hosts=(), hostvars=None, runtime_selected=False):
+    extra_paths = extra_paths or {}
     roster = yaml.safe_load(ROSTER_DEFAULTS.read_text(encoding="utf-8"))
-    domains = _environment().from_string(roster["openbao_secrets_domains"]).render(
+    return _environment().from_string(roster["openbao_secrets_domains"]).render(
         _openbao_secrets_static_domains=[],
         ai_agents=ai_agents,
         ai_agent_owner={},
         ai_agent_gateway_key_fields={
             name: f"{name.replace('-', '_')}_agentgateway_key" for name in ai_agents
         },
+        openbao_secrets_agent_extra_paths=extra_paths,
+        openbao_secrets_extra_path_identities=_extra_path_identities(ai_agents, extra_paths),
+        openbao_secrets_agent_runtime_selected=runtime_selected,
+        ansible_play_hosts_all=play_hosts,
+        hostvars=hostvars or {},
     )
-    return [domain["name"] for domain in domains]
+
+
+def _domain_names(ai_agents):
+    return [domain["name"] for domain in _domains(ai_agents)]
 
 
 def test_router_play_requires_guest_backed_and_owning_roster_domains_only():
@@ -105,3 +130,65 @@ def test_clickhouse_wall_domain_is_fetched_only_by_the_clickhouse_play():
     assert "clickhouse-wall" not in router_play
     assert "clickhouse" in router_play
     assert "clickhouse-wall" in clickhouse_play
+
+
+def test_extra_path_identity_outside_roster_gets_its_selected_runtime_domain():
+    identity = "fixture-iso"
+    domains = _domains(
+        {},
+        extra_paths={identity: [{"path": "apps/fixture-iso-data"}]},
+        play_hosts=["fixture-runtime"],
+        hostvars={"fixture-runtime": {"hermes_agent_identity": identity}},
+        runtime_selected=True,
+    )
+
+    domain = next(domain for domain in domains if domain["name"] == identity)
+    assert domain["paths"] == ["apps/fixture-iso", {"path": "apps/fixture-iso-data"}]
+    assert domain["required"] is True
+
+
+def test_extra_path_identity_outside_roster_needs_a_matching_runtime_host():
+    domains = _domains(
+        {},
+        extra_paths={"fixture-iso": []},
+        play_hosts=["fixture-runtime"],
+        hostvars={"fixture-runtime": {"hermes_agent_identity": "fixture-other"}},
+        runtime_selected=True,
+    )
+
+    assert "fixture-iso" not in [domain["name"] for domain in domains]
+
+
+def test_extra_path_identity_outside_roster_needs_runtime_selection():
+    domains = _domains(
+        {},
+        extra_paths={"fixture-iso": []},
+        play_hosts=["fixture-runtime"],
+        hostvars={"fixture-runtime": {"hermes_agent_identity": "fixture-iso"}},
+        runtime_selected=False,
+    )
+
+    assert "fixture-iso" not in [domain["name"] for domain in domains]
+
+
+def test_extra_path_identity_outside_roster_is_excluded_from_router_and_gateway_paths():
+    identity = "fixture-iso"
+    domains = _domains(
+        ROSTER,
+        extra_paths={identity: []},
+        play_hosts=["fixture-runtime"],
+        hostvars={"fixture-runtime": {"hermes_agent_identity": identity}},
+        runtime_selected=True,
+    )
+    domains_by_name = {domain["name"]: domain for domain in domains}
+
+    router_paths = domains_by_name["llm-router-agent-keys"]["paths"]
+    assert all(identity not in path for path in router_paths)
+    gateway_paths = domains_by_name["agentgateway-agent-keys"]["paths"]
+    assert all(identity not in path["path"] for path in gateway_paths)
+
+
+def test_extra_path_identity_outside_roster_uses_only_hermes_group():
+    groups = _domain_groups({}, extra_paths={"fixture-iso": []})
+
+    assert groups["fixture-iso"] == ["hermes_agent_group"]
