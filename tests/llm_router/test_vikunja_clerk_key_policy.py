@@ -66,12 +66,21 @@ def test_key_roles_fail_closed_for_the_shared_proxy_and_exclude_ci() -> None:
     assert key_roles["hermes-default"] == "hermes"
     assert key_roles["claude-code"] == "workstation"
     assert key_roles["openhands"] == "openhands"
-    assert set(key_roles.values()) <= set(CALLING_ROLES)
+    assert set(key_roles.values()) <= set(CALLING_ROLES) | {"vikunja-pm"}
     excluded = set(policy["excluded_key_aliases"])
     assert {"github-actions", "github-actions-ci-fix", "github-actions-pr-review",
             "github-actions-oss"} <= excluded
     assert excluded.isdisjoint(key_roles)
     assert "evals" not in key_roles
+
+
+def test_vikunja_pm_key_gets_only_the_three_tracker_models_and_no_clerk_alias() -> None:
+    policy = _policy()
+    assert policy["key_roles"]["hermes-vikunja-pm"] == "vikunja-pm"
+    assert policy["roles"]["vikunja-pm"] == {
+        "aliases": {},
+        "models": ["agent-vikunja-triage", "agent-vikunja-nightly", "agent-vikunja-windows"],
+    }
 
 
 def test_evaluation_key_reaches_only_acceptance_variants() -> None:

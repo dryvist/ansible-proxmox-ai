@@ -79,6 +79,9 @@ def test_rows_follow_the_caller_role_policy() -> None:
 
     assert all(row["expect_role"] in roles for row in rows if row["expect_status"] == 200)
     for caller, role in key_roles.items():
+        # A role with no clerk alias (the vikunja-pm tracker grant) has no clerk row to ask.
+        if not roles[role].get("aliases"):
+            continue
         assert any(
             row["caller"] == caller
             and row["expect_status"] == 200
