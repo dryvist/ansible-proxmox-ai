@@ -1,0 +1,55 @@
+---
+# Waits for the active container profile to answer; on failure shows the unit
+# status and the recent journal, redacted, before failing.
+- name: Verify the active vLLM container serving profile is healthy
+  vars:
+    vllm_container_serving_active_unit: >-
+      {{ vllm_container_serving_profiles[vllm_container_serving_active_profile].unit_name }}.service
+  when: not ansible_check_mode
+  block:
+    - name: Probe the active vLLM container profile until it answers
+      ansible.builtin.uri:
+        url: >-
+          {{ 'http://' ~ vllm_container_serving_health_host ~ ':'
+             ~ (vllm_container_serving_profiles[vllm_container_serving_active_profile].port | string)
+             ~ '/v1/models' }}
+        status_code: 200
+      register: vllm_container_serving_health
+      retries: "{{ vllm_container_serving_health_retries }}"
+      delay: "{{ vllm_container_serving_health_delay }}"
+      until: vllm_container_serving_health.status == 200
+  rescue:
+    - name: Read the active vLLM container unit status and recent journal
+      ansible.builtin.command:
+        argv: "{{ item }}"
+      loop:
+        - [systemctl, status, "{{ vllm_container_serving_active_unit }}", --no-pager]
+        - - journalctl
+          - -u
+          - "{{ vllm_container_serving_active_unit }}"
+          - --no-pager
+          - -n
+          - "{{ vllm_container_serving_health_journal_lines }}"
+      register: vllm_container_serving_health_diagnostics
+      changed_when: false
+      failed_when: false
+      loop_control:
+        label: "{{ item[0] }}"
+
+    - name: Show the active vLLM container unit status and recent journal
+      ansible.builtin.debug:
+        msg: >-
+          {{ item.stdout_lines
+             | map('regex_replace', vllm_container_serving_health_redact_regex, '<redacted>')
+             | list }}
+      loop: "{{ vllm_container_serving_health_diagnostics.results }}"
+      loop_control:
+        label: "{{ item.item[0] }}"
+
+    - name: Fail with the health check outcome
+      ansible.builtin.fail:
+        msg: >-
+          vLLM container serving unit {{ vllm_container_serving_active_unit }} did not
+          answer /v1/models after {{ vllm_container_serving_health_retries }} attempts
+          {{ vllm_container_serving_health_delay }}s apart; the unit status and the last
+          {{ vllm_container_serving_health_journal_lines }} journal lines are shown above.

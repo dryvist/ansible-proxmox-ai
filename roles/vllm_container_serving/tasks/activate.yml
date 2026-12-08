@@ -1,0 +1,81 @@
+---
+- name: Set the active vLLM container profile fact
+  ansible.builtin.set_fact:
+    vllm_container_serving_profile: "{{ vllm_container_serving_profiles[vllm_container_serving_active_profile] }}"
+
+- name: Check that the model directory exists and contains config.json
+  ansible.builtin.stat:
+    path: "{{ vllm_container_serving_profile.model_dir }}/config.json"
+  register: vllm_container_serving_model_config
+  when: not (vllm_container_serving_render_only | default(false) | bool)
+
+- name: Assert the model directory and config.json are present before starting
+  ansible.builtin.assert:
+    that:
+      - vllm_container_serving_model_config.stat.exists
+      - vllm_container_serving_model_config.stat.isreg
+    fail_msg: >-
+      Model directory {{ vllm_container_serving_profile.model_dir }} must exist and
+      contain config.json on the guest before starting vLLM container serving.
+    quiet: true
+  when:
+    - not (vllm_container_serving_render_only | default(false) | bool)
+    - not ansible_check_mode
+
+- name: Stop and disable the previously active llama.cpp serving unit
+  ansible.builtin.systemd:
+    name: "{{ vllm_container_serving_profile.conflicts_unit }}"
+    state: stopped
+    enabled: false
+    daemon_reload: true
+  register: vllm_container_serving_stop_llamacpp
+  failed_when:
+    - vllm_container_serving_stop_llamacpp.failed | default(false)
+    - "'Could not find the requested service' not in (vllm_container_serving_stop_llamacpp.msg | default(''))"
+  when:
+    - not (vllm_container_serving_render_only | default(false) | bool)
+    - vllm_container_serving_profile.conflicts_unit | default('') | length > 0
+
+- name: Ensure the Podman Quadlet directory exists
+  ansible.builtin.file:
+    path: "{{ vllm_container_serving_quadlet_dir }}"
+    state: directory
+    owner: "{{ omit if vllm_container_serving_render_only | default(false) | bool else 'root' }}"
+    group: "{{ omit if vllm_container_serving_render_only | default(false) | bool else 'root' }}"
+    mode: "0755"
+
+- name: Render the vLLM Podman Quadlet unit
+  ansible.builtin.template:
+    src: vllm-container.container.j2
+    dest: "{{ vllm_container_serving_quadlet_dir }}/{{ vllm_container_serving_profile.unit_name }}.container"
+    owner: "{{ omit if vllm_container_serving_render_only | default(false) | bool else 'root' }}"
+    group: "{{ omit if vllm_container_serving_render_only | default(false) | bool else 'root' }}"
+    mode: "0644"
+  notify: Reload systemd and restart vLLM container service
+
+- name: Apply pending Quadlet unit reloads and service restarts
+  ansible.builtin.meta: flush_handlers
+
+- name: Ensure the generated vLLM container service is enabled and running
+  ansible.builtin.systemd:
+    name: "{{ vllm_container_serving_profile.unit_name }}.service"
+    state: "{{ 'stopped' if llm_gpu_serving_paused | default(false) | bool else 'started' }}"
+    enabled: true
+    daemon_reload: true
+  when: not (vllm_container_serving_render_only | default(false) | bool)
+
+- name: Publish the active profile's declared serving metrics
+  ansible.builtin.include_role:
+    name: llm_serving_declared_metrics
+    tasks_from: publish.yml
+  vars:
+    llm_serving_declared_metrics_profile: "{{ vllm_container_serving_active_profile }}"
+    llm_serving_declared_metrics_profiles: "{{ vllm_container_serving_profiles }}"
+    llm_serving_declared_metrics_engine: "{{ vllm_container_serving_engine }}"
+  when: not (vllm_container_serving_render_only | default(false) | bool)
+
+- name: Wait for the active vLLM container profile to answer
+  ansible.builtin.include_tasks: health-check.yml
+  when:
+    - not (vllm_container_serving_render_only | default(false) | bool)
+    - not (llm_gpu_serving_paused | default(false) | bool)
