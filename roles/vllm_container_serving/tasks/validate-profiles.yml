@@ -1,0 +1,31 @@
+---
+- name: Validate the active vLLM container serving profile
+  ansible.builtin.assert:
+    that:
+      - vllm_container_serving_active_profile in vllm_container_serving_profiles
+      - vllm_container_serving_profiles[vllm_container_serving_active_profile].enabled | default(true)
+      - vllm_container_serving_profiles[vllm_container_serving_active_profile].engine == vllm_container_serving_engine
+    fail_msg: >-
+      Select an enabled vllm_container_serving profile in vllm_container_serving_profiles.
+    quiet: true
+
+- name: Validate every enabled vLLM container serving profile
+  ansible.builtin.assert:
+    that:
+      - item.value.engine == vllm_container_serving_engine
+      - item.value.image is search('@sha256:[0-9a-f]{64}$')
+      - item.value.unit_name | default('') | length > 0
+      - item.value.container_name | default('') | length > 0
+      - item.value.model_dir | default('') | length > 0
+      - item.value.served_model_names | default([]) | length > 0
+      - item.value.max_model_len | int > 0
+      - item.value.max_num_seqs | int > 0
+      - item.value.port | int > 0
+      - item.value.gpu_memory_utilization | float > 0
+      - item.value.gpu_memory_utilization | float <= 1
+    fail_msg: "vLLM container serving profile {{ item.key }} is incomplete or invalid."
+    quiet: true
+  loop: "{{ vllm_container_serving_profiles | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  when: item.value.enabled | default(true)

@@ -60,9 +60,10 @@ def test_artifact_registry_is_the_only_source_for_model_files_and_quantization()
     assert profiles["max"]["servable"] is False
     assert profiles["max"]["artifact"]["use"] == "benchmark-only"
     assert profiles["small"]["artifact"]["engines"] == ["llama_cpp"]
-    primary = profiles["qwen4-35b-a3b-ud-q6-k-xl"]
-    assert primary["artifact_id"] == "qwen4-35b-a3b-ud-q6-k-xl"
-    assert primary["artifact"]["format"] == "GGUF"
+    primary = profiles["qwen4-35b-a3b-fp8-vllm-container"]
+    assert primary["artifact_id"] == "qwen4-35b-a3b-fp8-vllm-container"
+    assert primary["artifact"]["format"] == "safetensors"
+    assert primary["artifact"]["engines"] == ["vllm_container"]
 
 
 def test_flash_next_backup_artifact_has_no_serving_profile():
@@ -158,8 +159,8 @@ def test_qwen4_medium_profile_uses_no_mmap_for_the_cpu_ram_ngram_table():
         (LEGACY_ROOT / "defaults/main/10-profiles.yml").read_text(encoding="utf-8")
     )["llm_profiles"]
     profile = profiles["qwen4-35b-a3b-ud-q6-k-xl"]
-    registered = _registry_profiles()["qwen4-35b-a3b-ud-q6-k-xl"]
-    catalog_model = _catalog_model(registered["client_model_id"])
+    selected_model = _registry_profiles()["qwen4-35b-a3b-fp8-vllm-container"]
+    catalog_model = _catalog_model(selected_model["client_model_id"])
     assert profile["engine"] == "llama_cpp"
     assert profile["max_model_len"] == catalog_model["context_window"]
     assert profile["max_num_seqs"] == catalog_model["max_parallel_requests"]

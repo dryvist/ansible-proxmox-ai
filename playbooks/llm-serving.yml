@@ -72,7 +72,8 @@
       ansible.builtin.set_fact:
         _llm_router_gpu_engine_failures: >-
           {{ (groups['llm_gpu_serving_llama_cpp_group'] | default([])
-              + groups['llm_gpu_serving_vllm_group'] | default([]))
+              + groups['llm_gpu_serving_vllm_group'] | default([])
+              + groups['llm_gpu_serving_vllm_container_group'] | default([]))
              | map('extract', hostvars)
              | selectattr('llm_gpu_engine_convergence_failed', 'defined')
              | selectattr('llm_gpu_engine_convergence_failed', 'equalto', true)
@@ -83,7 +84,8 @@
         msg: >-
           GPU router gate={{ 'blocked' if _llm_router_gpu_engine_failures | length > 0 else 'clear' }};
           selected_engine_hosts={{ (groups['llm_gpu_serving_llama_cpp_group'] | default([])
-                                    + groups['llm_gpu_serving_vllm_group'] | default([])) | length }};
+                                    + groups['llm_gpu_serving_vllm_group'] | default([])
+                                    + groups['llm_gpu_serving_vllm_container_group'] | default([])) | length }};
           failed_engine_hosts={{ _llm_router_gpu_engine_failures | length }}.
 
     - name: Hold router projection until the selected GPU engine is healthy
