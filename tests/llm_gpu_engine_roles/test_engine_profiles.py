@@ -108,6 +108,14 @@ def _registry_profiles() -> dict:
             **entry,
             "artifact": by_id[entry["artifact_id"]],
             "upstream_model_id": by_id[entry["artifact_id"]]["hf_repo"],
+            "served_model_ids": [
+                entry["client_model_id"],
+                by_id[entry["artifact_id"]]["hf_repo"],
+                *[
+                    by_id[artifact_id]["hf_repo"]
+                    for artifact_id in entry.get("additional_served_model_artifact_ids", [])
+                ],
+            ],
         }
         for entry in entries
     }
@@ -264,8 +272,13 @@ def test_artifact_registry_is_the_only_source_for_model_files_and_quantization()
     assert profiles["max"]["artifact"]["artifact_id"] == "flash-next-iq3-s"
     assert profiles["max"]["artifact"]["use"] == "benchmark-only"
     assert profiles["small"]["artifact"]["engines"] == ["llama_cpp"]
-    assert profiles["qwen4-35b-a3b-ud-q6-k-xl"]["artifact"]["engines"] == ["llama_cpp"]
-    assert profiles["qwen4-35b-a3b-ud-q6-k-xl"]["artifact"]["format"] == "GGUF"
+    q6_artifact = next(
+        artifact
+        for artifact in artifacts
+        if artifact["artifact_id"] == "qwen4-35b-a3b-ud-q6-k-xl"
+    )
+    assert q6_artifact["engines"] == ["llama_cpp"]
+    assert q6_artifact["format"] == "GGUF"
 
 
 def test_registry_artifact_engine_check_uses_the_runtime_profile():

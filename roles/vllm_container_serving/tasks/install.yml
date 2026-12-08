@@ -1,0 +1,66 @@
+---
+- name: Install Podman from the distribution repository
+  ansible.builtin.apt:
+    name: podman
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  environment: "{{ llamacpp_release_proxy_environment }}"
+
+- name: Ensure the apt keyrings directory exists
+  ansible.builtin.file:
+    path: "{{ vllm_container_serving_apt_keyrings_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download the NVIDIA container toolkit signing key
+  ansible.builtin.get_url:
+    url: "{{ vllm_container_serving_toolkit_repo_key_url }}"
+    dest: "{{ vllm_container_serving_toolkit_keyring_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+  environment: "{{ llamacpp_release_proxy_environment }}"
+
+- name: Add the NVIDIA container toolkit apt repository
+  ansible.builtin.deb822_repository:
+    name: "{{ vllm_container_serving_toolkit_repo_name }}"
+    types: deb
+    uris: "{{ vllm_container_serving_toolkit_repo_uri }}"
+    suites: /
+    signed_by: "{{ vllm_container_serving_toolkit_keyring_path }}"
+    enabled: true
+    state: present
+  register: vllm_container_serving_toolkit_repo
+  environment: "{{ llamacpp_release_proxy_environment }}"
+
+- name: Install the NVIDIA container toolkit
+  ansible.builtin.apt:
+    name: nvidia-container-toolkit
+    state: present
+    update_cache: true
+  when: not (ansible_check_mode and (vllm_container_serving_toolkit_repo | default({})).changed | default(false))
+  environment: "{{ llamacpp_release_proxy_environment }}"
+  notify: Regenerate NVIDIA CDI specification
+
+- name: Ensure the CDI specification directory exists
+  ansible.builtin.file:
+    path: "{{ vllm_container_serving_cdi_spec_path | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Generate the NVIDIA CDI specification if missing
+  ansible.builtin.command:
+    argv:
+      - nvidia-ctk
+      - cdi
+      - generate
+      - "--output={{ vllm_container_serving_cdi_spec_path }}"
+    creates: "{{ vllm_container_serving_cdi_spec_path }}"
+
+- name: Apply pending CDI specification regeneration
+  ansible.builtin.meta: flush_handlers

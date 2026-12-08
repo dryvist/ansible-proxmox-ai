@@ -34,7 +34,7 @@ def test_model_store_registry_pins_every_artifact_and_covers_each_profile():
         "small",
         "small-k2-horizon",
         "qwen36-35b-a3b",
-        "qwen4-35b-a3b-ud-q6-k-xl",
+        "qwen4-35b-a3b-fp8-vllm-container",
         "max",
         "muse-glimmer-30b",
         "nemotron-lightning-30b-a3b",
@@ -43,7 +43,7 @@ def test_model_store_registry_pins_every_artifact_and_covers_each_profile():
         "moe1-qwen36-n14-s1",
         "speech",
     }
-    assert sum(artifact["model_store_size_bytes"] for artifact in model_store) == 738_627_333_059
+    assert sum(artifact["model_store_size_bytes"] for artifact in model_store) == 798_829_126_350
     assert all(len(artifact["revision"]) == 40 for artifact in model_store)
     assert all(set(artifact["revision"]) <= set("0123456789abcdef") for artifact in model_store)
     assert {
@@ -52,6 +52,7 @@ def test_model_store_registry_pins_every_artifact_and_covers_each_profile():
     } <= {artifact["artifact_id"] for artifact in model_store if artifact.get("model_size")}
     model_store_ids = {artifact["artifact_id"] for artifact in model_store}
     assert "qwen4-35b-a3b-ud-q6-k-xl" in model_store_ids
+    assert "qwen4-35b-a3b-fp8-vllm-container" in model_store_ids
     assert "qwen35-9b-q4-k-m" in model_store_ids
     assert {
         "mimo-9b-q4-k-m",

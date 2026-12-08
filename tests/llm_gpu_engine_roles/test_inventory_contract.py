@@ -74,6 +74,7 @@ def test_each_engine_profile_and_router_alias_follow_the_single_tofu_selector():
             for key in ("engine", "flash_attention", "gpu_layers", "kv_cache_dtype")
         }
     assert profiles_by_engine["vllm"] == "flash-next-64k-8-fp8-mtp"
+    assert profiles_by_engine["vllm_container"] == "qwen4-35b-a3b-fp8-vllm-container"
     sglang_profiles = _load(REPO_ROOT / "roles/sglang_serving/defaults/main/10-profiles.yml")[
         "sglang_serving_profiles"
     ]
@@ -175,10 +176,10 @@ def test_ada_small_profile_keeps_the_light_lane_and_selects_its_cache():
     assert "'llm-gpu' not in (item.value.tags | default([]))" in groups
 
 
-def test_medium_gpu_host_selects_qwen4_llamacpp_without_a_co_resident_profile():
+def test_medium_gpu_host_selects_qwen4_vllm_container_without_a_co_resident_profile():
     host_vars = _load(REPO_ROOT / "inventory/host_vars/llm-blackwell-7-96GB-medium.yml")
 
-    assert host_vars["llm_active_profile"] == "qwen4-35b-a3b-ud-q6-k-xl"
+    assert host_vars["llm_active_profile"] == "qwen4-35b-a3b-fp8-vllm-container"
     assert host_vars["llm_lane"] == "medium"
     assert "llm_gpu_serving_co_resident_profiles" not in host_vars
 
@@ -255,7 +256,6 @@ def test_qwen131k_routes_only_unassigned_vllm_tagged_guests_to_llama_cpp_profile
     assert not selected(["nvidia-gpu", "llm-vllm"], "", "")
     assert not selected(["nvidia-gpu", "llm-vllm"], "", "", controller="qwen4-35b-a3b-ud-q6-k-xl")
 
-
 def test_every_gpu_serving_play_is_engine_specific_and_before_the_router():
     plays = _serving_plays()
     hosts = [play.get("hosts") for play in plays]
@@ -267,12 +267,13 @@ def test_every_gpu_serving_play_is_engine_specific_and_before_the_router():
             "llm_gpu_legacy_group",
             "llm_gpu_serving_llama_cpp_group",
             "llm_gpu_serving_vllm_group",
+            "llm_gpu_serving_vllm_container_group",
             "llm_gpu_serving_sglang_group",
             "llm_gpu_serving_strata_group",
         }
     ]
 
-    assert len(gpu_plays) == 5
+    assert len(gpu_plays) == 6
     assert all(hosts.index(play["hosts"]) < router for play in gpu_plays)
     assert all("docker_engine" not in yaml.safe_dump(play) for play in gpu_plays)
 
