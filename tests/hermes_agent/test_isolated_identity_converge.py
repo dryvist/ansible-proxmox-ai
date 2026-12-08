@@ -1,5 +1,6 @@
 """Isolated identities keep their UI, cron delivery, and writable paths scoped."""
 
+import pytest
 import yaml
 from jinja2 import Environment
 
@@ -7,7 +8,10 @@ from conftest import ROLE_ROOT
 from _role_files import role_defaults, role_tasks
 
 
-def test_webui_default_follows_isolation_posture() -> None:
+@pytest.mark.parametrize(
+    "flag", ["hermes_agent_webui_enabled", "hermes_agent_studio_enabled"]
+)
+def test_companion_ui_default_follows_isolation_posture(flag: str) -> None:
     defaults = role_defaults(ROLE_ROOT)
     environment = Environment(autoescape=False)
     environment.filters["bool"] = bool
@@ -24,7 +28,7 @@ def test_webui_default_follows_isolation_posture() -> None:
             )
         )
         rendered = environment.from_string(
-            defaults["hermes_agent_webui_enabled"]
+            defaults[flag]
         ).render(**context)
         assert yaml.safe_load(rendered) is expected, overrides
 
