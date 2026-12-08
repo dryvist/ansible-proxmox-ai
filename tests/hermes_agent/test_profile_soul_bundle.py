@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import glob
+import hashlib
+import re
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -123,6 +126,89 @@ def test_mcp_tier_app_doc_is_appended_once_after_addendum(tmp_path: Path) -> Non
     assert doubled.count("## Listing tasks") == 1
 
 
+PRE_COMPOSITION_SHA256 = {
+    "eval": "1e288e5513f3842c4692771d4a3e87cb98983aab23316bc7b11a05332d697b24",
+    "github-maint": "a2ecc4fc5a26049eeadf914dcecf2de8cc9a10e5349c7c18644ccbb6dba20246",
+    "homelab-admin": "6a597cb9ee78fa37d320b06440f9ac5da58fa265f7a928ce65419e6b78691820",
+    "orchestrator": "de1b06d1658993460bb5b70a531b5a84fa9f472ee26056672463c71fe86cf79c",
+    "splunk-admin": "9aacaf07d40b0d2d2facd00adf1187a74c10441324b8228bc85377c627825ae4",
+    "tracker-reporter": "6b33c2cf48399ed15e0ec1af8f41ac456db6a9cb683e44bd2bde86f5d68c8550",
+    "vikunja-clerk": "4c5c0ec4a68985477461fb9f8460287f4cf6075b01d60dc42c77812343fe6309",
+    "vikunja-clerk-acceptance": "4c5c0ec4a68985477461fb9f8460287f4cf6075b01d60dc42c77812343fe6309",
+    "vikunja-clerk-hermes": "4c5c0ec4a68985477461fb9f8460287f4cf6075b01d60dc42c77812343fe6309",
+    "vikunja-clerk-inbox": "4c5c0ec4a68985477461fb9f8460287f4cf6075b01d60dc42c77812343fe6309",
+    "vikunja-clerk-jobs": "4c5c0ec4a68985477461fb9f8460287f4cf6075b01d60dc42c77812343fe6309",
+    "vikunja-clerk-openhands": "4c5c0ec4a68985477461fb9f8460287f4cf6075b01d60dc42c77812343fe6309",
+    "vikunja-clerk-pepper": "4c5c0ec4a68985477461fb9f8460287f4cf6075b01d60dc42c77812343fe6309",
+    "vikunja-clerk-untrusted": "4c5c0ec4a68985477461fb9f8460287f4cf6075b01d60dc42c77812343fe6309",
+    "vikunja-clerk-workstation": "4c5c0ec4a68985477461fb9f8460287f4cf6075b01d60dc42c77812343fe6309",
+    "vikunja-nightly": "4c5c0ec4a68985477461fb9f8460287f4cf6075b01d60dc42c77812343fe6309",
+    "vikunja-nightly-acceptance": "4c5c0ec4a68985477461fb9f8460287f4cf6075b01d60dc42c77812343fe6309",
+    "vikunja-pm": "ba5959619d547e838748d10ff7923411e38c4b8553614327bf58cee33b00d738",
+    "vikunja-triage": "4c5c0ec4a68985477461fb9f8460287f4cf6075b01d60dc42c77812343fe6309",
+    "vikunja-triage-acceptance": "4c5c0ec4a68985477461fb9f8460287f4cf6075b01d60dc42c77812343fe6309",
+    "vikunja-windows": "4c5c0ec4a68985477461fb9f8460287f4cf6075b01d60dc42c77812343fe6309",
+    "vikunja-windows-acceptance": "4c5c0ec4a68985477461fb9f8460287f4cf6075b01d60dc42c77812343fe6309",
+    "youtrack-clerk": "4c5c0ec4a68985477461fb9f8460287f4cf6075b01d60dc42c77812343fe6309",
+    "zammad-clerk": "4c5c0ec4a68985477461fb9f8460287f4cf6075b01d60dc42c77812343fe6309",
+    "zammad-ops": "7811f3602180cf05719a32ef50aa9ee37f706bb442abfcf9013cdc36f8993a2d",
+}
+
+
+def test_every_profile_soul_is_the_pinned_composition(tmp_path: Path) -> None:
+    # Both the SOUL writer and the source guard render soul-composition.j2 and nothing else.
+    for task_file in ("profiles.yml", "source_guard_check_file.yml"):
+        text = (ROLE_ROOT / "tasks" / task_file).read_text()
+        assert text.count("soul-composition.j2") == 1, task_file
+        assert "soul-app-docs.md.j2" not in text, task_file
+
+    # Pinned before the composition moved into the template: the output bytes are unchanged.
+    # The hashes include the MCP tiers' app-agent docs, so re-pin them when those docs change.
+    pack_souls = {
+        profile["soul_standalone_file"]: "Verified pack soul."
+        for profile in _profiles()
+        if profile.get("soul_standalone_file", "").endswith(".soul.md")
+    }
+    bundle_path = _fake_soul_bundle(tmp_path)
+    rendered = {
+        profile["name"]: _render_profile_soul(
+            profile, bundle_path, hermes_agent_profile_soul_content=pack_souls
+        )
+        for profile in _profiles()
+    }
+
+    assert {
+        name: hashlib.sha256(text.encode()).hexdigest() for name, text in rendered.items()
+    } == PRE_COMPOSITION_SHA256
+
+
+def test_app_doc_without_frontmatter_is_appended_whole(tmp_path: Path) -> None:
+    role_path = tmp_path / "hermes_agent"
+    role_path.mkdir()
+    llm_router = tmp_path / "llm_router"
+    (llm_router / "defaults" / "main").mkdir(parents=True)
+    (llm_router / "files" / "app-agents").mkdir(parents=True)
+    shutil.copy(
+        ROLE_ROOT.parent / "llm_router" / "defaults" / "main" / "81-app-agents.yml",
+        llm_router / "defaults" / "main" / "81-app-agents.yml",
+    )
+    (llm_router / "files" / "app-agents" / "vikunja.md").write_text(
+        "## Plain doc\n\nNo frontmatter here.\n"
+    )
+    env = _jinja_env()
+    env.filters["from_yaml"] = yaml.safe_load
+    env.filters["regex_replace"] = _regex_replace
+    env.globals["lookup"] = lambda plugin, source: (
+        Path(source).read_text().rstrip() if plugin == "ansible.builtin.file"
+        else sorted(glob.glob(source))
+    )
+    template = env.from_string((ROLE_ROOT / "templates" / "soul-app-docs.md.j2").read_text())
+
+    rendered = template.render(item={"mcp": ["vikunja_write"]}, role_path=str(role_path))
+
+    assert rendered == "\n\n## Plain doc\n\nNo frontmatter here."
+
+
 def _fake_soul_bundle(bundle_path: Path) -> Path:
     profiles_path = bundle_path / "soul" / "profiles"
     profiles_path.mkdir(parents=True)
@@ -132,6 +218,11 @@ def _fake_soul_bundle(bundle_path: Path) -> Path:
     (profiles_path / "splunk-admin.md").write_text("Splunk admin bundle addendum.")
     (profiles_path / "kanban-lifecycle.md").write_text("Kanban lifecycle bundle addendum.")
     return bundle_path
+
+
+def _regex_replace(value: str, pattern: str, replacement: str = "", ignorecase: bool = False,
+                   multiline: bool = False) -> str:
+    return re.sub(pattern, replacement, value)
 
 
 def _render_profile_soul(profile: dict[str, Any], bundle_path: Path, **extra: Any) -> str:
@@ -161,6 +252,7 @@ def _render_profile_soul(profile: dict[str, Any], bundle_path: Path, **extra: An
 
     env.globals["lookup"] = lookup
     env.filters["from_yaml"] = yaml.safe_load
+    env.filters["regex_replace"] = _regex_replace
     tasks = yaml.safe_load((ROLE_ROOT / "tasks" / "profiles.yml").read_text())
     task = next(task for task in tasks if task["name"].startswith("Render the pinned SOUL.md"))
     for name, value in task.get("vars", {}).items():
