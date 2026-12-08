@@ -28,6 +28,8 @@ LEGACY_SLACK_CONFIG = """platforms:
     reply_in_thread: true
     cron_continuable_surface: thread
     gateway_restart_notification: false
+    extra:
+      allow_bots: "none"
 """
 
 
@@ -92,7 +94,7 @@ def test_default_slack_config_routes_reactions_on_bot_posts() -> None:
             hermes_agent_slack_cron_continuable_surface="thread",
         )
     )["platforms"]["slack"]
-    assert slack["extra"] == {"reaction_triggers": True}
+    assert slack["extra"] == {"allow_bots": "none", "reaction_triggers": True}
 
 
 A2A_ENABLED_DEFAULT = (
