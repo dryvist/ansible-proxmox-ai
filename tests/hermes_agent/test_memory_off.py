@@ -1,8 +1,9 @@
 """Built-in memory is off except for the research posture, and old memory files move aside.
 
 Every config this role renders turns both built-in switches off, except the
-research branch of config.yaml.j2: a research identity has no external memory
-provider, so its built-in MEMORY.md/USER.md stores are its only memory. A local
+research branch of config.yaml.j2, which turns on only memory_enabled: a research
+identity has no external memory provider, so its built-in MEMORY.md is its only
+memory, and its user profile stays off. A local
 MEMORY.md/USER.md an older deploy left behind is the agent's own writing, so it moves into
 retired-memory/<profile>/ instead of ever being deleted.
 
@@ -97,12 +98,12 @@ def test_every_default_config_branch_sets_its_built_in_switches() -> None:
     assert pepper == {"nudge_interval": 10, **SWITCHES_OFF}
 
     research = _identity_config_memory("pepper", isolated=True, research=True)
-    assert research == {"nudge_interval": 10, "memory_enabled": True, "user_profile_enabled": True}
+    assert research == {"nudge_interval": 10, "memory_enabled": True}
 
 
 RESEARCH_MEMORY_BRANCH = re.compile(
     r"\{% if _pepper_research %\}\n(?:  #[^\n]*\n)*"
-    r"  memory_enabled: true\n  user_profile_enabled: true\n\{% elif _pepper %\}"
+    r"  memory_enabled: true\n\{% elif _pepper %\}"
 )
 
 
