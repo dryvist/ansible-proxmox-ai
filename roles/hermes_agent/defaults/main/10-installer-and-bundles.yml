@@ -100,10 +100,20 @@ hermes_agent_prompts_flake_ref: >-
 hermes_agent_profile_soul_ref: v1
 hermes_agent_profile_soul_base: >-
   https://raw.githubusercontent.com/jpe-ai-agents/ai-llm-prompts/{{ hermes_agent_profile_soul_ref }}
+# Reserved empty join point for the shared Slack A2A section, immediately after the verified base.
+hermes_agent_shared_a2a_section: ""
 hermes_agent_soul_composition: >-
-  {{ hermes_agent_soul_text
-     if hermes_agent_soul_text.startswith(hermes_agent_soul_base.rstrip('\n')) else
-       hermes_agent_soul_base.rstrip('\n') ~ "\n\n" ~ hermes_agent_soul_text }}
+  {%- set _base = hermes_agent_soul_base.rstrip('\n') -%}
+  {%- set _text = hermes_agent_soul_text -%}
+  {%- set _section = hermes_agent_shared_a2a_section | default('') | trim -%}
+  {%- if _section -%}
+    {%- if _text.startswith(_base) -%}
+      {%- set _text = _text[_base | length:].lstrip('\n') -%}
+    {%- endif -%}
+    {{- _base ~ "\n\n" ~ _section ~ ("\n\n" ~ _text if _text else "") -}}
+  {%- else -%}
+    {{- _text if _text.startswith(_base) else _base ~ "\n\n" ~ _text -}}
+  {%- endif -%}
 hermes_agent_webhook_prompt_file: hermes-inbound-webhook.md
 hermes_agent_curriculum_prompt_files:
   orient: hermes-curriculum-orient.md

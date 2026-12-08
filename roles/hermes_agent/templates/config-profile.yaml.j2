@@ -30,9 +30,18 @@ memory:
   # provider, and only for a profile that declares its own memory_bank_id; every
   # other profile gets the built-in provider, inert with both switches off.
   provider: {{ hermes_agent_memory_provider if _external_memory_on else 'builtin' }}
+{% if not _profile_locked %}
+  nudge_interval: {{ hermes_agent_memory_nudge_interval | int }}
+{% endif %}
   memory_enabled: false
   user_profile_enabled: false
 {{ context_limits.memory(hermes_agent_context_limits) }}
+
+{% if not _profile_locked %}
+skills:
+  creation_nudge_interval: {{ hermes_agent_skills_creation_nudge_interval | int }}
+  write_approval: {{ hermes_agent_skills_write_approval | to_json }}
+{% endif %}
 
 logging:
   level: {{ hermes_agent_log_level }}
@@ -154,6 +163,10 @@ auxiliary:
     api_mode: {{ hermes_agent_model_api_mode }}
     # Upstream reads the judge timeout from this key (goals.py _goal_judge_timeout).
     timeout: {{ hermes_agent_kanban_goal_judge_timeout_seconds | float }}
+{% endif %}
+{% if not _profile_locked %}
+curator:
+  enabled: {{ hermes_agent_curator_enabled | to_json }}
 {% endif %}
 
 {% include 'config-session-reset.yaml.j2' %}
