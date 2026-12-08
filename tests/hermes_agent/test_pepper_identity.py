@@ -181,7 +181,7 @@ def test_rendered_pepper_capabilities_and_existing_identity_behavior(identity, i
         assert provider == ''
         assert config['memory'] == {
             'nudge_interval': 0, 'memory_enabled': False, 'user_profile_enabled': False}
-        assert 'hindsight' not in config['plugins']['enabled']
+        assert 'hindsight' in config['plugins']['enabled']
         assert config['platform_toolsets'] == {
             platform: ['kanban'] for platform in ['cli', 'cron', 'api_server', 'slack']}
         assert set(['terminal', 'code_execution', 'web', 'search', 'browser', 'file',
@@ -210,13 +210,14 @@ def test_rendered_pepper_capabilities_and_existing_identity_behavior(identity, i
         assert config['auxiliary']['goal_judge']['model'] == 'fixture-judge'
 
 
-def test_pepper_memory_requires_no_key_or_bank_even_with_polluted_credentials():
+def test_pepper_memory_keeps_its_bank_name_without_accepting_shared_credentials():
     context = dict(hermes_agent_id='pepper', hermes_agent_identity='pepper',
                    hermes_agent_isolated=True,
                    hermes_agent_bao={'HINDSIGHT_API_KEY': 'poison', 'fixture': 'poison'},
                    bao_apps_secrets={}, hermes_agent_memory_gateway_key_field='fixture')
-    for field in ['api_key', 'bank_id', 'gateway_key']:
+    for field in ['api_key', 'gateway_key']:
         assert resolve('hermes_agent_memory_' + field, context) == ''
+    assert resolve('hermes_agent_memory_bank_id', context) == 'pepper'
     tasks = yaml.safe_load((ROLE / 'tasks/config_and_content.yml').read_text())
     for name in ['Ensure the hindsight config dir exists',
                  'Deploy the hindsight provider config (mode + embedded-daemon LLM)',

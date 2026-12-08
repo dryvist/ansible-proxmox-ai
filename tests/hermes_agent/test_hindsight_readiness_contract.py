@@ -143,14 +143,35 @@ def test_hindsight_client_is_managed_in_the_hermes_uv_venv() -> None:
     assert "hermes_agent_hindsight_client_version" in str(assert_pin)
 
 
-def test_service_containment_selects_builtin_memory_without_disabling_core_files() -> None:
+def test_selected_hindsight_client_is_verified_with_provider_activation_gated() -> None:
+    tasks = yaml.safe_load((ROLE_ROOT / "tasks" / "assert_plugins.yml").read_text())
+    read_version = next(t for t in tasks if t.get("register") == "hermes_agent_hindsight_client_version_installed")
+    assert_pin = next(t for t in tasks if t.get("name") == "Assert the Hermes venv has the pinned Hindsight client")
+    env = Environment()
+    for plugins in ([{"name": "hindsight"}], [], [{"name": "dryvist-guardrails"}]):
+        for provider in ("", "hindsight"):
+            for check_mode in (False, True):
+                context = dict(hermes_agent_plugins_selected=plugins,
+                               hermes_agent_memory_provider=provider,
+                               ansible_check_mode=check_mode)
+                for task in (read_version, assert_pin):
+                    conditions = task["when"]
+                    if isinstance(conditions, str):
+                        conditions = [conditions]
+                    selected = any(plugin["name"] == "hindsight" for plugin in plugins)
+                    expected = selected and (task is read_version or not check_mode)
+                    assert all(env.compile_expression(condition)(**context)
+                               for condition in conditions) is expected
+
+
+def test_hindsight_is_the_default_provider_and_local_memory_stays_off() -> None:
     defaults = role_defaults(ROLE_ROOT)
     provider_template = Environment().from_string(
         str(defaults["hermes_agent_memory_provider"])
     )
     provider_template.environment.filters["bool"] = lambda value: str(value).lower() in {"true", "1", "yes", "on"}
-    assert provider_template.render().strip() == "builtin"
-    assert provider_template.render(hindsight_service_enabled=False).strip() == "builtin"
+    assert provider_template.render().strip() == "hindsight"
+    assert provider_template.render(hindsight_service_enabled=False).strip() == "hindsight"
     assert provider_template.render(hindsight_service_enabled=True).strip() == "hindsight"
 
     for template_name in ("config.yaml.j2", "config-profile.yaml.j2"):
@@ -162,7 +183,7 @@ def test_service_containment_selects_builtin_memory_without_disabling_core_files
             assert "user_profile_enabled: false" in memory
         else:
             # Built-in memory is off for every profile; only a profile that
-            # declares its own memory_bank_id (with the Hindsight service on)
+            # declares its own memory_bank_id (with Hindsight selected)
             # renders the external provider, so the hindsight config
             # profiles.yml deploys for it is in use.
             assert "{% set _external_memory_on = _profile_memory_bank_id | length > 0 and hermes_agent_memory_provider == 'hindsight' %}" in source
@@ -249,8 +270,8 @@ def test_agents_share_hindsight_service_but_not_memory_banks() -> None:
     bank_id = bank_env.from_string(defaults["hermes_agent_memory_bank_id"])
     for identity in ['hermes', 'hermes-private', 'donna']:
         assert bank_id.render(hermes_agent_id=identity, hermes_agent_is_isolated=False) == identity
-    assert bank_id.render(hermes_agent_id='pepper', hermes_agent_is_isolated=True) == ''
-    assert bank_id.render(hermes_agent_id='tracker-x', hermes_agent_is_isolated=True) == ''
+    assert bank_id.render(hermes_agent_id='pepper', hermes_agent_is_isolated=True) == 'pepper'
+    assert bank_id.render(hermes_agent_id='tracker-x', hermes_agent_is_isolated=True) == 'tracker-x'
     assert hermes["mode"] == donna["mode"] == "local_external"
     assert hermes["api_url"] == donna["api_url"]
     assert hermes["api_key"] == donna["api_key"] == "fixture-hindsight-api-key"
