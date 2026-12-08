@@ -1,8 +1,9 @@
-"""Built-in memory is off everywhere, and old memory files move aside.
+"""Built-in memory is off except for the research posture, and old memory files move aside.
 
-Hermes keeps memory only through the external memory service now: every config
-this role renders turns both built-in switches off, and a local MEMORY.md/USER.md
-an older deploy left behind is the agent's own writing, so it moves into
+Every config this role renders turns both built-in switches off, except the
+research branch of config.yaml.j2: a research identity has no external memory
+provider, so its built-in MEMORY.md/USER.md stores are its only memory. A local
+MEMORY.md/USER.md an older deploy left behind is the agent's own writing, so it moves into
 retired-memory/<profile>/ instead of ever being deleted.
 
 Runs bare (``python3 tests/hermes_agent/test_memory_off.py``) or under pytest.
@@ -14,6 +15,7 @@ import re
 from pathlib import Path
 
 import yaml
+from jinja2.nativetypes import NativeEnvironment
 
 from test_context_limits import _render
 from test_eval_profile_contract import _render_config
@@ -63,12 +65,17 @@ def _identity_config_memory(
     is pre-resolved the way Ansible would.
     """
     defaults = _defaults()
+    provider = "" if identity == "pepper" else "hindsight"
+    nudge = NativeEnvironment().from_string(defaults["hermes_agent_memory_nudge_interval"]).render(
+        hermes_agent_memory_provider=provider
+    )
     _, parsed = _render(
         "config.yaml.j2", {},
         hermes_agent_id=identity,
         hermes_agent_isolated=isolated,
         hermes_agent_pepper_research_enabled=research,
-        hermes_agent_memory_provider="" if identity == "pepper" else "hindsight",
+        hermes_agent_memory_provider=provider,
+        hermes_agent_memory_nudge_interval=nudge,
         hermes_agent_kanban_goal_mode=identity != "pepper",
         hermes_agent_api_server_key="fixture", hermes_agent_slack_bot_token="fixture",
         hermes_agent_api_max_concurrent_runs=1,
@@ -82,24 +89,36 @@ def _identity_config_memory(
     return parsed["memory"]
 
 
-def test_every_default_config_branch_renders_both_switches_off() -> None:
+def test_every_default_config_branch_sets_its_built_in_switches() -> None:
     fleet = _identity_config_memory("hermes")
     assert fleet == {"provider": "hindsight", "nudge_interval": 0, **SWITCHES_OFF}
 
     pepper = _identity_config_memory("pepper", isolated=True)
-    assert pepper == {"nudge_interval": 0, **SWITCHES_OFF}
+    assert pepper == {"nudge_interval": 10, **SWITCHES_OFF}
 
     research = _identity_config_memory("pepper", isolated=True, research=True)
-    assert research == {"nudge_interval": 0, **SWITCHES_OFF}
+    assert research == {"nudge_interval": 10, "memory_enabled": True, "user_profile_enabled": True}
 
 
-def test_no_template_turns_a_built_in_memory_switch_on() -> None:
-    offenders = [
-        f"{path.relative_to(ROLE_ROOT)}: {line.strip()}"
-        for path in sorted(ROLE_ROOT.glob("templates/*.j2"))
-        for line in path.read_text().splitlines()
-        if re.search(r"\b(memory_enabled|user_profile_enabled): true\b", line)
-    ]
+RESEARCH_MEMORY_BRANCH = re.compile(
+    r"\{% if _pepper_research %\}\n(?:  #[^\n]*\n)*"
+    r"  memory_enabled: true\n  user_profile_enabled: true\n\{% elif _pepper %\}"
+)
+
+
+def test_no_template_turns_a_built_in_memory_switch_on_outside_research() -> None:
+    """Only the research branch of config.yaml.j2 may turn built-in memory on."""
+    offenders = []
+    for path in sorted(ROLE_ROOT.glob("templates/*.j2")):
+        text = path.read_text()
+        if path.name == "config.yaml.j2":
+            text, exempt = RESEARCH_MEMORY_BRANCH.subn("{% if _pepper_research %}\n{% elif _pepper %}", text)
+            assert exempt == 1, "config.yaml.j2 must hold exactly one research memory branch"
+        offenders += [
+            f"{path.relative_to(ROLE_ROOT)}: {line.strip()}"
+            for line in text.splitlines()
+            if re.search(r"\b(memory_enabled|user_profile_enabled): true\b", line)
+        ]
     assert not offenders, "\n".join(offenders)
 
 
