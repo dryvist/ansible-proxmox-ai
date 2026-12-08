@@ -1,11 +1,8 @@
-"""Guard the managed Hindsight dependency and agent-bank boundaries.
+"""Guard managed Hindsight dependencies and per-agent banks.
 
-Hindsight's plugin can try a lazy pip install when its client is absent, but
-Hermes's uv venv has neither pip nor ensurepip. The role, not a guest-side
-operator command, owns that dependency. These tests also pin the intended
-topology: agents share one external Hindsight service while each identity has
-its own bank; profiles inside an agent deliberately share that bank unless a
-profile entry sets memory_bank_id.
+Hermes's uv venv lacks pip/ensurepip, so the role owns client installation.
+Agents share a service but have separate banks; profiles share theirs unless
+they set memory_bank_id.
 """
 
 from __future__ import annotations
@@ -182,10 +179,8 @@ def test_hindsight_is_the_default_provider_and_local_memory_stays_off() -> None:
             assert "memory_enabled: false" in memory
             assert "user_profile_enabled: false" in memory
         else:
-            # Built-in memory is off for every profile; only a profile that
-            # declares its own memory_bank_id (with Hindsight selected)
-            # renders the external provider, so the hindsight config
-            # profiles.yml deploys for it is in use.
+            # Built-in memory stays off. A profile uses Hindsight only with its
+            # own memory_bank_id, matching the deployed config.
             assert "{% set _external_memory_on = _profile_memory_bank_id | length > 0 and hermes_agent_memory_provider == 'hindsight' %}" in source
             assert "{% set _profile_memory_bank_id = hermes_agent_profile.memory_bank_id | default('') | trim %}" in source
             assert "provider: {{ hermes_agent_memory_provider if _external_memory_on else 'builtin' }}" in memory
