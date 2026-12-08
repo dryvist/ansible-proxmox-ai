@@ -6,16 +6,21 @@ import yaml
 from ansible.plugins.filter.core import FilterModule
 from jinja2 import Environment, StrictUndefined
 
+from _pepper_identity_shared import _secret_path_filter
 from _role_files import role_defaults
 from test_a2a_config import ROLE_ROOT, _gateway_fragment, _slack_fragment
 from test_profile_slack_routes import BASE
 
 
-def _allow_bots(identity: str, roster: dict | None = None) -> str:
+def _allow_bots(
+    identity: str,
+    roster: dict | None = None,
+    environment_vars: dict[str, str] | None = None,
+) -> str:
     defaults = role_defaults(ROLE_ROOT)
     environment = Environment()
-    environment.filters["dryvist.homelab.secret_path"] = lambda value, form=None: ""
-    environment.globals["lookup"] = lambda kind, name: ""
+    environment.filters["dryvist.homelab.secret_path"] = _secret_path_filter()
+    environment.globals["lookup"] = lambda kind, name: (environment_vars or {}).get(name, "")
     return environment.from_string(defaults["hermes_agent_slack_allow_bots"]).render(
         ai_agents=roster or {},
         hermes_agent_bao={},
@@ -50,6 +55,12 @@ def test_hermes_pepper_and_donna_render_allow_bots_all() -> None:
         value = _allow_bots(identity)
         assert value == "all"
         assert _render_slack(value)["extra"]["allow_bots"] == "all"
+
+
+def test_identity_default_takes_precedence_over_the_removed_environment_override() -> None:
+    assert _allow_bots(
+        "hermes", environment_vars={"SLACK_HERMES_ALLOW_BOTS": "none"}
+    ) == "all"
 
 
 def test_roster_allow_bots_value_precedes_the_identity_default() -> None:
