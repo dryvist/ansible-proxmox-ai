@@ -23,6 +23,11 @@ hermes_agent_slack_allow_bots_defaults:
   pepper: all
   donna: all
 
+# Identities with their own Slack app answer untagged messages in their home channel.
+hermes_agent_slack_free_response_home_defaults:
+  pepper: true
+  donna: true
+
 hermes_agent_slack_allow_bots: >-
   {%- set source = (ai_agents | default({})).get(
          hermes_agent_id, {}).get('slack', {}).get('allow_bots') -%}
@@ -68,6 +73,15 @@ hermes_agent_slack_free_response_channels_effective: >-
   | map('extract', hermes_agent_slack_profile_channel_lists | default({}, true))
   | map('default', [], true)
   | sum(start=[])
+  )
+  +
+  (
+  [hermes_agent_slack_home_channel]
+  if (
+  (hermes_agent_slack_free_response_home_defaults | default({})).get(hermes_agent_id, false) | bool
+  and (hermes_agent_slack_home_channel | default('', true))
+  )
+  else []
   )
   )
   | map('string')
