@@ -21,7 +21,7 @@ def pytest_configure(config):
         out.write(subprocess.run(['ps', '-ef', '--forest'], capture_output=True, text=True).stdout)
         out.flush()
 
-    timer = threading.Timer(600, dump)
+    timer = threading.Timer(780, dump)
     timer.daemon = True
     timer.start()
 
