@@ -26,6 +26,8 @@ _RENDER_CONTEXT: dict[str, Any] = {
     "hermes_agent_model_shared_provider_name": "hermes-shared",
     "hermes_agent_model_shared_provider": "custom:hermes-shared",
     "hermes_agent_model_base_url": "https://llm.example.com/v1",
+    "hermes_agent_web_backend": "ddgs",
+    "hermes_agent_web_extract_backend": "",
     "hermes_agent_model_api_mode": "chat_completions",
     "hermes_agent_model_context_length": 65536,
     "hermes_agent_model_max_tokens": 8192,
