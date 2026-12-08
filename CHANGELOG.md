@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.124.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.123.0...v2.124.0) (2026-12-07)
+
+
+### Features
+
+* **hermes_agent:** record the isolated router key sources as booleans (3340) ([925aee8](https://github.com/dryvist/ansible-proxmox-ai/commit/925aee8f5e867e0d692651d11d5c3f9ad78196f7))
+* **hermes_agent:** render Slack free-response channels from the config leaf (3338) ([6b47bc6](https://github.com/dryvist/ansible-proxmox-ai/commit/6b47bc6cbb6d594bc02fc2520884f122665e5d3c))
+* **hermes_agent:** schedule Pepper's release watch on the status channel (3339) ([b69035d](https://github.com/dryvist/ansible-proxmox-ai/commit/b69035d721d595bf151b70ea5d841997b52cfbcf))
+
 ## [2.123.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.122.0...v2.123.0) (2026-12-07)
 
 

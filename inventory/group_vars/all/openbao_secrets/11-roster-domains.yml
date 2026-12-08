@@ -7,6 +7,7 @@ openbao_secrets_agent_extra_paths:
   pepper: >-
     {{ [
          {'service': 'slack', 'instance': 'pepper', 'access': 'rw'},
+         {'config': true, 'service': 'slack', 'instance': 'pepper'},
          {'service': 'youtrack', 'instance': 'pepper', 'access': 'rw'},
          openbao_secrets_youtrack_url_path,
          {'service': 'firecrawl', 'instance': 'pepper', 'access': 'ro'},
@@ -98,7 +99,7 @@ openbao_secrets_domains: >-
   {%- for domain in _openbao_secrets_static_domains -%}
     {%- set paths = [] -%}
     {%- for path in domain.paths -%}
-      {%- set kv_path = path.path if path is mapping else path -%}
+      {%- set kv_path = path.get('path', '') if path is mapping else path -%}
       {%- if not (kv_path.startswith('ai/mcp/') and kv_path[7:] in owners) -%}
         {%- set _ = paths.append(path) -%}
       {%- endif -%}
