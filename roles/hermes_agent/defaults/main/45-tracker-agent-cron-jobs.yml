@@ -1,13 +1,10 @@
 ---
-# --- Tracker agent schedules: one fixed-prompt cron per tracker agent --------
-# One row each for the inbox sweep, the nightly maintenance run with its
-# digest, and the maintenance-window sweep. Every row sends its fixed prompt
-# to that agent's public model name at the router (`agent-<profile name>`,
-# published by the router's hermes-agents model list) and delivers the final
-# reply through the same target expression the daily status row uses.
-#
-# The schedules are a watch cadence: one start an hour per row, so each run can
-# be read before the next one starts. A later change sets the normal times.
+# --- Tracker agent schedules: hourly sweeps and daily reports ----------------
+# The hourly inbox and maintenance-window sweeps stay in place. Daily rows add
+# due-today, stale-in-progress, activity-report, and nightly-maintenance runs.
+# Every row sends its fixed prompt to that agent's public model name at the
+# router (`agent-<profile name>`, published by the router's hermes-agents
+# model list) and delivers through the daily status row's target expression.
 # The prompt text comes from the prompt catalog (39-catalog-prompt-sources.yml).
 #
 # The keys every row shares are stated once in the anchor below. To schedule
@@ -16,8 +13,11 @@
 # time, so the agent's cached prompt opening is reused.
 hermes_agent_tracker_cron_enabled: true
 hermes_agent_tracker_triage_cron_schedule: "12 * * * *"
-hermes_agent_tracker_nightly_cron_schedule: "32 * * * *"
+hermes_agent_tracker_nightly_cron_schedule: "31 7 * * *"
 hermes_agent_tracker_windows_cron_schedule: "50 * * * *"
+hermes_agent_tracker_due_today_cron_schedule: "23 12 * * *"
+hermes_agent_tracker_stale_in_progress_cron_schedule: "17 17 * * *"
+hermes_agent_tracker_daily_activity_cron_schedule: "23 23 * * *"
 hermes_agent_tracker_cron_deliver: "slack:{{ hermes_agent_slack_hermes_all_channel }}"
 hermes_agent_tracker_cron_common: &tracker_cron_common
   skill: ""
@@ -40,3 +40,38 @@ hermes_agent_tracker_cron_jobs:
     schedule: "{{ hermes_agent_tracker_windows_cron_schedule }}"
     prompt_var: hermes_agent_tracker_windows_cron_prompt
     model: agent-vikunja-windows
+  - <<: *tracker_cron_common
+    name: vikunja-due-today
+    schedule: "{{ hermes_agent_tracker_due_today_cron_schedule }}"
+    prompt_var: hermes_agent_tracker_nightly_cron_prompt
+    prompt_tail: |-
+      Report the tasks whose due date is today. Use the due dates returned by
+      the tracker, include each task's title and current status, and do not
+      change any task. Before posting, check this job's sent record. Post each
+      finding only once in a rolling 24-hour period, then update that record.
+      If nothing changed since the last run, reply exactly [SILENT].
+    model: agent-vikunja-nightly
+  - <<: *tracker_cron_common
+    name: vikunja-stale-in-progress-nudge
+    schedule: "{{ hermes_agent_tracker_stale_in_progress_cron_schedule }}"
+    prompt_var: hermes_agent_tracker_triage_cron_prompt
+    prompt_tail: |-
+      Review tasks marked in progress and identify those with no recorded
+      activity since the previous run. Report the title, last-update age when
+      available, and a blocker or next action only if the tracker records one.
+      Do not change task status or add comments. Before posting, check this
+      job's sent record. Post each finding only once in a rolling 24-hour
+      period, then update that record. If nothing changed since the last run,
+      reply exactly [SILENT].
+    model: agent-vikunja-triage
+  - <<: *tracker_cron_common
+    name: vikunja-daily-created-closed-report
+    schedule: "{{ hermes_agent_tracker_daily_activity_cron_schedule }}"
+    prompt_var: hermes_agent_tracker_nightly_cron_prompt
+    prompt_tail: |-
+      Report tasks created today and tasks closed today, using the tracker
+      activity and timestamps as evidence. Keep the two groups separate and do
+      not change any task. Before posting, check this job's sent record. Post
+      each finding only once in a rolling 24-hour period, then update that
+      record. If nothing changed since the last run, reply exactly [SILENT].
+    model: agent-vikunja-nightly
