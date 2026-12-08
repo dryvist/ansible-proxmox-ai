@@ -127,6 +127,15 @@ def test_every_row_takes_its_shared_keys_from_one_anchor() -> None:
             assert row[key] == value, key
 
 
+def test_moved_rows_run_on_vikunja_pm_and_their_root_copies_are_withdrawn() -> None:
+    withdrawn = DEFAULTS["hermes_agent_tracker_moved_off_default_home_cron_names"]
+    for name in ROWS:
+        assert _rows()[name]["hermes_home"] == (
+            "{{ hermes_agent_hermes_home }}/profiles/vikunja-pm"
+        ), name
+        assert name in withdrawn, name
+
+
 def test_each_schedule_uses_one_non_quarter_hour_minute() -> None:
     for name in ROWS:
         schedule = _render(_rows()[name]["schedule"])
