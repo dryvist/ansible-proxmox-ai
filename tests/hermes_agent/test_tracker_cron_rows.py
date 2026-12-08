@@ -65,7 +65,12 @@ QUARTER_HOUR_MINUTES = {0, 15, 30, 45}
 
 
 def _rows() -> dict[str, dict]:
-    return {row["name"]: row for row in DEFAULTS["hermes_agent_tracker_cron_jobs"]}
+    # The zammad-ops rows share this list; test_zammad_ops_cron_rows.py covers them.
+    return {
+        row["name"]: row
+        for row in DEFAULTS["hermes_agent_tracker_cron_jobs"]
+        if row["name"].startswith("vikunja-")
+    }
 
 
 def _render(value: object, **overrides) -> str:
