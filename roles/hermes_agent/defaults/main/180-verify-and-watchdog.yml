@@ -32,11 +32,20 @@ hermes_agent_verify_hindsight_timeout: 60s
 # loud well inside the runner's own job cap instead of consuming most of it.
 hermes_agent_verify_browser_use_timeout: 120s
 # Page the Browser Use gate opens, and the text (matched case-insensitively) it must contain.
-# Isolated research guests override both in inventory/group_vars/hermes_agent_group/95-isolated.yml.
-hermes_agent_verify_browser_use_url: https://docs.cribl.io/stream/global-secrets-add-use/
-hermes_agent_verify_browser_use_markers:
-  - global secrets
-  - globalSecretId
+# Research guests use their allowlisted research page; every other posture uses Cribl.
+hermes_agent_verify_browser_use_research_url: https://en.wikipedia.org/wiki/Squid_(software)
+hermes_agent_verify_browser_use_research_markers:
+  - caching and forwarding HTTP web proxy
+hermes_agent_verify_browser_use_url: >-
+  {{ hermes_agent_verify_browser_use_research_url
+     if (hermes_agent_isolated | default(false) | bool)
+     and (hermes_agent_research_enabled | default(false) | bool)
+     else 'https://docs.cribl.io/stream/global-secrets-add-use/' }}
+hermes_agent_verify_browser_use_markers: >-
+  {{ hermes_agent_verify_browser_use_research_markers
+     if (hermes_agent_isolated | default(false) | bool)
+     and (hermes_agent_research_enabled | default(false) | bool)
+     else ['global secrets', 'globalSecretId'] }}
 
 # --- Brain-health watchdog: stop cron-failure spam during brain outages -------
 # The default brain (hermes_brain_model) is a single-deployment model (llm_router role) with no viable

@@ -13,25 +13,33 @@ ROOT = Path(__file__).resolve().parents[2]
 TASKS = ROOT / "roles/hermes_agent/tasks/verify_browser_use.yml"
 DEFAULTS = ROOT / "roles/hermes_agent/defaults/main/180-verify-and-watchdog.yml"
 GROUP = ROOT / "inventory/group_vars/hermes_agent_group/95-isolated.yml"
-PROBE = "Gate — Browser Use reads Cribl global-secrets documentation"
+PROBE = "Gate — Browser Use reads its verification page"
 
 OLD_PAGE = "Global secrets\nReference a secret as <secretFolderId>/<globalSecretId> in fields."
 NEW_PAGE = "Add, Use, and Deploy Global Secrets\nReference a secret as secretFolderId/globalSecretId."
-WIKI_PAGE = "Squid is a caching and forwarding HTTP web proxy."
+WIKI_PAGE = "Squid is a caching and forwarding HTTP web " + "proxy."
 
 
 def _defaults():
     return yaml.safe_load(DEFAULTS.read_text(encoding="utf-8"))
 
 
-def _posture(isolated, research):
-    group = yaml.safe_load(GROUP.read_text(encoding="utf-8"))
+def _posture(isolated=None, research=None):
+    defaults = _defaults()
+    context = {}
+    context["hermes_agent_verify_browser_use_research_url"] = defaults[
+        "hermes_agent_verify_browser_use_research_url"]
+    context["hermes_agent_verify_browser_use_research_markers"] = defaults[
+        "hermes_agent_verify_browser_use_research_markers"]
+    if isolated is not None:
+        context["hermes_agent_isolated"] = isolated
+    if research is not None:
+        context["hermes_agent_research_enabled"] = research
     env = NativeEnvironment()
     env.filters["bool"] = bool
 
     def value(name):
-        return env.from_string(group[name]).render(
-            hermes_agent_isolated=isolated, hermes_agent_research_enabled=research)
+        return env.from_string(defaults[name]).render(**context)
 
     return value("hermes_agent_verify_browser_use_url"), value("hermes_agent_verify_browser_use_markers")
 
@@ -64,30 +72,26 @@ def _run_probe(url, markers, page):
 
 @pytest.mark.parametrize("text", [OLD_PAGE, NEW_PAGE], ids=["old-copy", "new-copy"])
 def test_default_markers_accept_both_cribl_wordings(text):
-    defaults = _defaults()
-    _run_probe(defaults["hermes_agent_verify_browser_use_url"],
-               defaults["hermes_agent_verify_browser_use_markers"], text)
+    url, markers = _posture()
+    assert urlsplit(url).hostname == "docs.cribl.io"
+    _run_probe(url, markers, text)
 
 
 def test_default_markers_reject_an_unrelated_page():
-    defaults = _defaults()
+    url, markers = _posture()
     with pytest.raises(AssertionError):
-        _run_probe(defaults["hermes_agent_verify_browser_use_url"],
-                   defaults["hermes_agent_verify_browser_use_markers"], "Page not found")
+        _run_probe(url, markers, "Page not found")
 
 
 def test_isolated_research_guest_reads_an_allowlisted_page():
     url, markers = _posture(isolated=True, research=True)
     group = yaml.safe_load(GROUP.read_text(encoding="utf-8"))
     assert urlsplit(url).hostname in group["hermes_agent_research_egress_hosts"]
+    assert markers
     assert _run_probe(url, markers, WIKI_PAGE) == [url]
 
 
 @pytest.mark.parametrize("isolated,research", [(True, False), (False, True), (False, False)],
                          ids=["isolated-youtrack-client", "open-research", "open-youtrack-client"])
 def test_other_postures_keep_the_role_defaults(isolated, research):
-    defaults = _defaults()
-    assert _posture(isolated=isolated, research=research) == (
-        defaults["hermes_agent_verify_browser_use_url"],
-        defaults["hermes_agent_verify_browser_use_markers"],
-    )
+    assert _posture(isolated=isolated, research=research) == _posture()

@@ -13,7 +13,7 @@
   delay: 2
 
 # Bounded by hermes_agent_verify_browser_use_timeout; exit 124 = timed out.
-- name: Gate — Browser Use reads Cribl global-secrets documentation
+- name: Gate — Browser Use reads its verification page
   ansible.builtin.shell: |
     set -o pipefail
     timeout {{ hermes_agent_verify_browser_use_timeout }} \
@@ -50,7 +50,7 @@
     BU_CDP_URL: "{{ hermes_agent_browser_use_cdp_url }}"
   become: true
   become_user: "{{ hermes_agent_user }}"
-  register: hermes_agent_browser_use_cribl_probe
+  register: hermes_agent_browser_use_probe
   changed_when: false
 
 - name: Gate — Browser Use returned the expected page text
@@ -59,7 +59,7 @@
     that:
       - >-
         {{ hermes_agent_verify_browser_use_markers | map('lower')
-           | reject('in', hermes_agent_browser_use_cribl_probe.stdout | lower) | list | length == 0 }}
+           | reject('in', hermes_agent_browser_use_probe.stdout | lower) | list | length == 0 }}
     fail_msg: >-
       Browser Use could not retrieve {{ hermes_agent_verify_browser_use_url }}
       through the local CDP browser. Inspect hermes-browser-use-chromium,
