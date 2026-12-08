@@ -37,6 +37,17 @@ def test_tracker_clerk_soul_is_the_verified_prompt_pack_text(tmp_path: Path) -> 
     assert rendered == f"{SOUL_BASE}\n\nVerified pack soul."
 
 
+def test_zammad_ops_soul_is_its_addendum_over_the_shared_base(tmp_path: Path) -> None:
+    profile = next(profile for profile in _profiles() if profile["name"] == "zammad-ops")
+    addendum = (ROLE_ROOT / "templates" / profile["soul_addendum_file"]).read_text()
+
+    rendered = _render_profile_soul(profile, _fake_soul_bundle(tmp_path))
+
+    assert profile["soul_addendum_file"] == "soul-zammad-ops.md.j2"
+    assert rendered == f"{SOUL_BASE}\n\nShared bundle SOUL.\n\n{addendum.rstrip()}"
+    assert "Never delete a ticket" in rendered
+
+
 def test_bundle_profile_soul_is_bundle_base_plus_bundle_addendum(tmp_path: Path) -> None:
     profile = next(profile for profile in _profiles() if profile["name"] == "github-maint")
     bundle_path = _fake_soul_bundle(tmp_path)
