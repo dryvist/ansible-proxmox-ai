@@ -15,3 +15,33 @@ hermes_agent_slack_free_response_channels: >-
   {%- set channels = source if source is sequence and source is not string
          else (source | default('', true)).split(',') -%}
   {{ channels | map('trim') | reject('equalto', '') | unique | join(',') }}
+
+# Hermes accepts only: none, mentions, all. The hermes gateway carries the
+# tracker-agent profile channels. Hermes' bot loop guard bounds bot exchanges.
+hermes_agent_slack_allow_bots_defaults:
+  hermes: all
+  pepper: all
+  donna: all
+
+hermes_agent_slack_allow_bots: >-
+  {%- set source = (ai_agents | default({})).get(
+         hermes_agent_id, {}).get('slack', {}).get('allow_bots') -%}
+  {%- if source is none or source == '' -%}
+  {%-   set source = (hermes_agent_slack_allow_bots_defaults | default({})).get(hermes_agent_id, 'none') -%}
+  {%- endif -%}
+  {{ source | default('none', true) }}
+
+# Profile routes make their channel mention-free at the gateway. Preserve the
+# configured list first, then add unlocked profile channels in stable order.
+hermes_agent_slack_free_response_channels_effective: >-
+  {{ (((hermes_agent_slack_free_response_channels | default('', true)).split(',')
+  if hermes_agent_slack_free_response_channels is string
+  else (hermes_agent_slack_free_response_channels | default([], true)))
+  + (hermes_agent_profiles | default([]) | rejectattr('locked', 'equalto', true)
+  | selectattr('name', 'in', (hermes_agent_slack_profile_channel_lists
+  if hermes_agent_slack_profile_channel_lists is mapping else {}).keys() | list)
+  | map(attribute='name')
+  | map('extract', hermes_agent_slack_profile_channel_lists
+  if hermes_agent_slack_profile_channel_lists is mapping else {})
+  | sum(start=[])))
+  | map('string') | map('trim') | reject('equalto', '') | unique | join(',') }}

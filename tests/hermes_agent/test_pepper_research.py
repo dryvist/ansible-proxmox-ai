@@ -35,7 +35,8 @@ def _config(identity, research, *, isolated=False):
 def test_research_off_keeps_the_client_lockdown():
     defaults, config = _config('pepper', False, isolated=True)
     assert defaults['hermes_agent_pepper_research_enabled'] is False
-    assert config['memory'] == {'memory_enabled': False, 'user_profile_enabled': False}
+    assert config['memory'] == {
+        'nudge_interval': 0, 'memory_enabled': False, 'user_profile_enabled': False}
     assert config['platform_toolsets'] == {
         platform: ['kanban'] for platform in ['cli', 'cron', 'api_server', 'slack']}
     assert config['agent']['disabled_toolsets'] == defaults['hermes_agent_disabled_toolsets'] + CLIENT_DENIED
@@ -44,7 +45,8 @@ def test_research_off_keeps_the_client_lockdown():
 def test_research_on_opens_research_tools_and_keeps_the_rest_denied():
     defaults, config = _config('pepper', True, isolated=True)
     research = defaults['hermes_agent_pepper_research_toolsets']
-    assert config['memory'] == {'memory_enabled': False, 'user_profile_enabled': False}
+    assert config['memory'] == {
+        'nudge_interval': 0, 'memory_enabled': False, 'user_profile_enabled': False}
     assert 'provider' not in config['memory']
     assert config['platform_toolsets'] == {
         'cli': ['kanban'], 'cron': research, 'api_server': ['kanban'], 'slack': research}
