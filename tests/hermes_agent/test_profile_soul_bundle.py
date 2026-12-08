@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import glob
 from pathlib import Path
 from typing import Any
 
@@ -103,6 +104,25 @@ def test_only_orchestrator_soul_contains_bundle_lifecycle(tmp_path: Path) -> Non
     )
 
 
+def test_mcp_tier_app_doc_is_appended_once_after_addendum(tmp_path: Path) -> None:
+    profile = next(profile for profile in _profiles() if profile["name"] == "vikunja-pm")
+    addendum = (ROLE_ROOT / "templates" / profile["soul_addendum_file"]).read_text().rstrip()
+    bundle_path = _fake_soul_bundle(tmp_path)
+
+    rendered = _render_profile_soul(profile, bundle_path)
+    no_tier = _render_profile_soul({**profile, "mcp": []}, bundle_path)
+    doubled = _render_profile_soul(
+        {**profile, "mcp": ["vikunja_read", "vikunja_write"]}, bundle_path
+    )
+
+    assert rendered.startswith(f"{SOUL_BASE}\n\nShared bundle SOUL.\n\n{addendum}\n\n")
+    assert "## Listing tasks" in rendered
+    assert "Count, sort and filter only after all pages are fetched." in rendered
+    assert "type: reference" not in rendered
+    assert no_tier == f"{SOUL_BASE}\n\nShared bundle SOUL.\n\n{addendum}"
+    assert doubled.count("## Listing tasks") == 1
+
+
 def _fake_soul_bundle(bundle_path: Path) -> Path:
     profiles_path = bundle_path / "soul" / "profiles"
     profiles_path.mkdir(parents=True)
@@ -135,9 +155,12 @@ def _render_profile_soul(profile: dict[str, Any], bundle_path: Path, **extra: An
             return path.read_text().rstrip()
         if plugin == "ansible.builtin.template":
             return env.from_string(path.read_text()).render(**context)
+        if plugin == "ansible.builtin.fileglob":
+            return sorted(glob.glob(source))
         raise AssertionError(f"unexpected lookup plugin: {plugin}")
 
     env.globals["lookup"] = lookup
+    env.filters["from_yaml"] = yaml.safe_load
     tasks = yaml.safe_load((ROLE_ROOT / "tasks" / "profiles.yml").read_text())
     task = next(task for task in tasks if task["name"].startswith("Render the pinned SOUL.md"))
     for name, value in task.get("vars", {}).items():
