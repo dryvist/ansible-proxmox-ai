@@ -4,6 +4,11 @@
     file: "{{ playbook_dir }}/../../roles/llm_gpu_serving/defaults/main/10-profiles.yml"
     name: _serving_profiles
 
+- name: Load the vLLM container profiles' execution capacity
+  ansible.builtin.include_vars:
+    file: "{{ playbook_dir }}/../../roles/vllm_container_serving/defaults/main/10-profiles.yml"
+    name: _container_serving_profiles
+
 - name: Load shared tier 2 timeout inputs
   ansible.builtin.include_vars:
     file: "{{ playbook_dir }}/../../inventory/group_vars/all/00-core.yml"
@@ -26,7 +31,10 @@
   ansible.builtin.assert:
     quiet: true
     that:
-      - _profile.execution_width == _serving_profiles.llm_profiles[llm_active_profile].max_num_seqs | int
+      - >-
+        _profile.execution_width
+        == (_serving_profiles.llm_profiles | combine(_container_serving_profiles.vllm_container_serving_profiles_core))
+           [llm_active_profile].max_num_seqs | int
       - >-
         _profile.admitted_waiters
         == _profile.max_parallel_requests - _profile.execution_width

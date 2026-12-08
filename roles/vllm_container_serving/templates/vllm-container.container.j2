@@ -1,0 +1,27 @@
+[Unit]
+Description=vLLM serving {{ vllm_container_serving_profile.served_model_names[0] }}
+After=network-online.target
+{% if vllm_container_serving_profile.conflicts_unit | default('') | length > 0 %}
+Conflicts={{ vllm_container_serving_profile.conflicts_unit }}
+{% endif %}
+
+[Container]
+ContainerName={{ vllm_container_serving_profile.container_name }}
+Image={{ vllm_container_serving_profile.image }}
+AddDevice={{ vllm_container_serving_profile.device }}
+Network={{ vllm_container_serving_profile.network }}
+PodmanArgs={{ vllm_container_serving_profile.podman_args }}
+Volume={{ vllm_container_serving_profile.model_dir }}:/model:ro
+{% for env_key, env_val in (vllm_container_serving_profile.environment | default({})).items() %}
+Environment={{ env_key }}={{ env_val }}
+{% endfor %}
+Exec=/model --host {{ vllm_container_serving_profile.listen_host }} --port {{ vllm_container_serving_profile.port }} --served-model-name {{ vllm_container_serving_profile.served_model_names | join(' ') }}{% if vllm_container_serving_profile.trust_remote_code | default(false) %} --trust-remote-code{% endif %}{% if vllm_container_serving_profile.enable_prefix_caching | default(false) %} --enable-prefix-caching{% endif %} --max-model-len {{ vllm_container_serving_profile.max_model_len }} --max-num-seqs {{ vllm_container_serving_profile.max_num_seqs }}{% if vllm_container_serving_profile.max_num_batched_tokens is defined %} --max-num-batched-tokens {{ vllm_container_serving_profile.max_num_batched_tokens }}{% endif %} --gpu-memory-utilization {{ vllm_container_serving_profile.gpu_memory_utilization }}{% if vllm_container_serving_profile.scheduling_policy is defined %} --scheduling-policy {{ vllm_container_serving_profile.scheduling_policy }}{% endif %}{% if vllm_container_serving_profile.kv_cache_dtype is defined %} --kv-cache-dtype {{ vllm_container_serving_profile.kv_cache_dtype }}{% endif %}{% if vllm_container_serving_profile.attention_config_indexer_kv_dtype is defined %} --attention-config.indexer_kv_dtype {{ vllm_container_serving_profile.attention_config_indexer_kv_dtype }}{% endif %}{% if vllm_container_serving_profile.tool_call_parser is defined %} --tool-call-parser {{ vllm_container_serving_profile.tool_call_parser }}{% endif %}{% if vllm_container_serving_profile.reasoning_parser is defined %} --reasoning-parser {{ vllm_container_serving_profile.reasoning_parser }}{% endif %}{% if vllm_container_serving_profile.speculative_config is defined %} --speculative-config '{{ vllm_container_serving_profile.speculative_config | to_json(separators=(",", ":")) }}'{% endif %}
+
+
+[Service]
+Restart={{ vllm_container_serving_profile.restart }}
+RestartSec={{ vllm_container_serving_profile.restart_sec }}
+TimeoutStartSec={{ vllm_container_serving_profile.timeout_start_sec }}
+
+[Install]
+WantedBy=multi-user.target

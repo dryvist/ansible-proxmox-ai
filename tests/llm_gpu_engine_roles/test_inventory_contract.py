@@ -2,44 +2,18 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import jinja2
 import yaml
 
 from _group_vars import load_group_vars_all
-
-REPO_ROOT = Path(__file__).resolve().parents[2]
-SERVING_PLAYBOOK = REPO_ROOT / "playbooks/llm-serving.yml"
-GPU_ENGINE_PLAYBOOK = REPO_ROOT / "playbooks/llm-serving-gpu-engines.yml"
-SITE_PLAYBOOK = REPO_ROOT / "playbooks/site.yml"
-ROUTER_DEFAULTS = REPO_ROOT / "roles/llm_router/defaults/main/20-registry.yml"
-HOST_GROUP_TEMPLATE = REPO_ROOT / "inventory/load_tofu/add_lxc_host_groups.yml.j2"
-
-
-def _load(path: Path):
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
-
-
-def _serving_plays():
-    plays = []
-    for play in _load(SERVING_PLAYBOOK):
-        imported = play.get("import_playbook", play.get("ansible.builtin.import_playbook"))
-        if imported == GPU_ENGINE_PLAYBOOK.name:
-            plays.extend(_load(GPU_ENGINE_PLAYBOOK))
-        else:
-            plays.append(play)
-    return plays
-
-
-def _walk(node):
-    if isinstance(node, dict):
-        yield node
-        for value in node.values():
-            yield from _walk(value)
-    elif isinstance(node, list):
-        for item in node:
-            yield from _walk(item)
+from _inventory_contract import (
+    GPU_ENGINE_PLAYBOOK,
+    HOST_GROUP_TEMPLATE,
+    REPO_ROOT,
+    SITE_PLAYBOOK,
+    _load,
+    _walk,
+)
 
 
 def test_site_reaches_the_serving_playbook_without_a_tag_filter():
@@ -74,6 +48,7 @@ def test_each_engine_profile_and_router_alias_follow_the_single_tofu_selector():
             for key in ("engine", "flash_attention", "gpu_layers", "kv_cache_dtype")
         }
     assert profiles_by_engine["vllm"] == "flash-next-64k-8-fp8-mtp"
+    assert profiles_by_engine["vllm_container"] == "qwen4-35b-a3b-fp8-vllm-container"
     sglang_profiles = _load(REPO_ROOT / "roles/sglang_serving/defaults/main/10-profiles.yml")[
         "sglang_serving_profiles"
     ]
@@ -175,10 +150,10 @@ def test_ada_small_profile_keeps_the_light_lane_and_selects_its_cache():
     assert "'llm-gpu' not in (item.value.tags | default([]))" in groups
 
 
-def test_medium_gpu_host_selects_qwen4_llamacpp_without_a_co_resident_profile():
+def test_medium_gpu_host_selects_qwen4_vllm_container_without_a_co_resident_profile():
     host_vars = _load(REPO_ROOT / "inventory/host_vars/llm-blackwell-7-96GB-medium.yml")
 
-    assert host_vars["llm_active_profile"] == "qwen4-35b-a3b-ud-q6-k-xl"
+    assert host_vars["llm_active_profile"] == "qwen4-35b-a3b-fp8-vllm-container"
     assert host_vars["llm_lane"] == "medium"
     assert "llm_gpu_serving_co_resident_profiles" not in host_vars
 
@@ -254,58 +229,3 @@ def test_qwen131k_routes_only_unassigned_vllm_tagged_guests_to_llama_cpp_profile
     assert not selected(["nvidia-gpu", "llm-vllm"], "vllm", "qwen4-35b-a3b-ud-q6-k-xl")
     assert not selected(["nvidia-gpu", "llm-vllm"], "", "")
     assert not selected(["nvidia-gpu", "llm-vllm"], "", "", controller="qwen4-35b-a3b-ud-q6-k-xl")
-
-
-def test_every_gpu_serving_play_is_engine_specific_and_before_the_router():
-    plays = _serving_plays()
-    hosts = [play.get("hosts") for play in plays]
-    router = hosts.index("llm_router_group")
-    gpu_plays = [
-        play
-        for play in plays
-        if play.get("hosts") in {
-            "llm_gpu_legacy_group",
-            "llm_gpu_serving_llama_cpp_group",
-            "llm_gpu_serving_vllm_group",
-            "llm_gpu_serving_sglang_group",
-            "llm_gpu_serving_strata_group",
-        }
-    ]
-
-    assert len(gpu_plays) == 5
-    assert all(hosts.index(play["hosts"]) < router for play in gpu_plays)
-    assert all("docker_engine" not in yaml.safe_dump(play) for play in gpu_plays)
-
-    for play in gpu_plays:
-        assert "llm_gpu_serving" in play["tags"]
-        if play["hosts"] == "llm_gpu_legacy_group":
-            continue
-        assert play["any_errors_fatal"] is True
-        mark_failed = play["tasks"][0]["rescue"][-1]
-        assert any(task.get("ansible.builtin.include_tasks") == "tasks/record_isolated_failure.yml" for task in play["tasks"][0]["rescue"])
-        assert mark_failed["ansible.builtin.set_fact"]["llm_gpu_engine_convergence_failed"] is True
-
-    router_play = next(play for play in plays if play.get("hosts") == "llm_router_group")
-    router_pre_tasks = router_play["pre_tasks"]
-    assert "serial" not in router_play
-    assert router_play["any_errors_fatal"] is True
-    assert router_play["max_fail_percentage"] == 0
-    gate = next(
-        index for index, task in enumerate(router_pre_tasks)
-        if task.get("name") == "Hold router projection until the selected GPU engine is healthy"
-    )
-    assert any(task.get("name") == "Log the GPU serving health decision before router projection" for task in router_pre_tasks[:gate])
-    assert gate >= 2
-
-
-def test_router_projects_gpu_profiles_only_when_the_selected_host_group_has_a_member():
-    expression = load_group_vars_all()["llm_router_gpu_profiles_enabled"]
-    env = jinja2.Environment()
-
-    def render(groups: dict) -> str:
-        return env.from_string(expression).render(groups=groups)
-
-    assert render({}) == "False"
-    assert render({"llm_gpu_group": []}) == "False"
-    assert render({"llm_gpu_group": ["selected-engine-guest"]}) == "True"
-    assert _load(ROUTER_DEFAULTS)["llm_router_gpu_profiles_enabled"] is False

@@ -43,7 +43,7 @@
         groups: llm_gpu_group
         ansible_connection: local
         llm_gpu_accelerator: "{{ llm_gpu_accelerator_primary }}"
-        llm_active_profile: qwen4-35b-a3b-ud-q6-k-xl
+        llm_active_profile: qwen4-35b-a3b-fp8-vllm-container
         llm_gpu_serving_co_resident_profiles: [small-c4-64k, small-k2-horizon]
 
     - name: Add a GPU member the router reaches only through the small lane
@@ -97,7 +97,7 @@
         that:
           - >-
             llm_router_gpu_models | map(attribute='profile') | list | sort
-            == ['qwen4-35b-a3b-ud-q6-k-xl', 'small-c4-64k', 'small-k2-horizon']
+            == ['qwen4-35b-a3b-fp8-vllm-container', 'small-c4-64k', 'small-k2-horizon']
           - _small_members | length >= 3
           - _small_members | map(attribute='litellm_params.order') | map('int') | list | sort == [1, 2, 3]
           - _small_lane.litellm_params.order | int == 1
