@@ -3,7 +3,14 @@
 import yaml
 
 from _gpu_registry_small_alternatives import SMALL_CANDIDATES
-from test_gpu_registry import REPO_ROOT, REGISTRY_DEFAULTS, REGISTRY_TASKS, _entries
+from test_gpu_model_info_profile import _projected_entries
+from test_gpu_registry import (
+    ARTIFACT_FILES,
+    REPO_ROOT,
+    REGISTRY_DEFAULTS,
+    REGISTRY_TASKS,
+    _entries,
+)
 
 
 def test_router_consumes_the_shared_gpu_profile_projection() -> None:
@@ -23,7 +30,7 @@ def test_router_consumes_the_shared_gpu_profile_projection() -> None:
     aliases_by_profile = {
         entry["profile"]: entry.get("stable_aliases", []) for entry in entries
     }
-    qwen4_profile = "qwen4-35b-a3b-ud-q6-k-xl"
+    qwen4_profile = "qwen4-35b-a3b-fp8-vllm-container"
     assert aliases_by_profile[qwen4_profile] == []
     assert all(not aliases for aliases in aliases_by_profile.values())
 
@@ -69,3 +76,33 @@ def test_router_consumes_the_shared_gpu_profile_projection() -> None:
     assert qwen4_entry["enabled"] is True
     assert qwen4_entry["servable"] is True
     assert qwen4_entry["route_group"] == "medium"
+
+    medium_source_entries = [entry for entry in entries if entry.get("route_group") == "medium"]
+    medium_projected_entries = [
+        entry
+        for entry in _projected_entries()
+        if entry.get("tier") == "gpu" and entry.get("route_group") == "medium"
+    ]
+    artifacts = [
+        artifact
+        for path in ARTIFACT_FILES
+        for key, values in yaml.safe_load(path.read_text(encoding="utf-8")).items()
+        if key.startswith("_llm_model_artifacts") or key.endswith("_artifacts")
+        for artifact in values
+    ]
+    artifacts_by_id = {artifact["artifact_id"]: artifact for artifact in artifacts}
+    assert len(medium_source_entries) == 1
+    assert len(medium_projected_entries) == 1
+    medium_source = medium_source_entries[0]
+    medium_projected = medium_projected_entries[0]
+    expected_served_ids = [
+        medium_source["client_model_id"],
+        artifacts_by_id[medium_source["artifact_id"]]["hf_repo"],
+        *[
+            artifacts_by_id[artifact_id]["hf_repo"]
+            for artifact_id in medium_source.get("additional_served_model_artifact_ids", [])
+        ],
+    ]
+    assert medium_projected["served_model_ids"] == expected_served_ids
+    assert len(expected_served_ids) == 3
+    assert len(set(medium_projected["served_model_ids"])) == 3

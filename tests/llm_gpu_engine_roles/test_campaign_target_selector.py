@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from test_inventory_contract import REPO_ROOT, _load
+from _inventory_contract import REPO_ROOT, _load
 
 
 def _task(tasks, name):

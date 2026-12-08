@@ -1,6 +1,5 @@
 ---
-# Qwen4 GGUF files are pinned for benchmark cache requests; UD-Q6_K_XL is also
-# selected for llama.cpp serving on the medium GPU lane.
+# Qwen4 GGUF files remain pinned for benchmark cache requests and llama.cpp fallback.
 _llm_model_artifacts_qwen4:
   - artifact_id: qwen4-35b-a3b-ud-q3-k-xl
     hf_repo: unsloth/Qwen4-35B-A3B-GGUF
@@ -45,7 +44,7 @@ _llm_model_artifacts_qwen4:
     quantization: UD-Q6_K_XL
     serving_profile: qwen4-35b-a3b-ud-q6-k-xl
     model_store: true
-    model_store_profile: qwen4-35b-a3b-ud-q6-k-xl
+    model_store_profile: qwen4-35b-a3b-fp8-vllm-container
     model_store_size_bytes: 52211487008
     gpu_resident_size_bytes: 30450999392
     context_window_tokens: 1000000
@@ -53,6 +52,21 @@ _llm_model_artifacts_qwen4:
     gguf_file: UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf
     mmproj_file: mmproj-F16.gguf
     engines: [llama_cpp]
+    use: serving
+
+  - artifact_id: qwen4-35b-a3b-fp8-vllm-container
+    hf_repo: Qwen/Qwen4-35B-A3B-FP8
+    revision: 7e689cc8aa1658cac9c3186dacd502852f312385
+    include_globs: ["*"]
+    format: safetensors
+    quantization: FP8
+    policy_artifact_id: unsloth/Qwen4-35B-A3B-GGUF
+    context_window_tokens: 1048576
+    serving_profile: qwen4-35b-a3b-fp8-vllm-container
+    model_store: true
+    model_store_profile: qwen4-35b-a3b-fp8-vllm-container
+    model_store_size_bytes: 60201793291
+    engines: [vllm_container]
     use: serving
 
   - artifact_id: qwen4-35b-a3b-q8-0

@@ -8,7 +8,9 @@ from test_gpu_registry import (
     LLAMACPP_DEFAULTS,
     REPO_ROOT,
     SGLANG_DEFAULTS,
+    VLLM_CONTAINER_DEFAULTS,
     VLLM_DEFAULTS,
+    ARTIFACT_FILES,
     _serving_profiles,
 )
 
@@ -32,6 +34,7 @@ def test_local_registry_and_serving_profiles_fit_the_total_context_cap(
         ),
         (LLAMACPP_DEFAULTS, "llamacpp_serving_profiles"),
         (SGLANG_DEFAULTS, "sglang_serving_profiles"),
+        (VLLM_CONTAINER_DEFAULTS, "vllm_container_serving_profiles_core"),
         (LEGACY_DEFAULTS, "llm_profiles"),
     )
     serving_profiles = _serving_profiles()
@@ -63,18 +66,41 @@ def test_local_registry_and_serving_profiles_fit_the_total_context_cap(
         contract_parallel_requests = catalog_profile.get(
             "max_parallel_requests", catalog_model.get("max_parallel_requests")
         )
+        limit_overrides = set(gpu_entry.get("catalog_limit_overrides", []))
         assert isinstance(contract_context_window, int) and contract_context_window > 0
         assert isinstance(contract_parallel_requests, int) and contract_parallel_requests > 0
 
-        assert gpu_entry["context_window"] == (
-            contract_context_window - gpu_entry["max_output_tokens"]
-        )
         gpu_profile = serving_profiles[gpu_entry["profile"]]
-        assert gpu_profile["max_model_len"] == contract_context_window
-        assert gpu_profile["max_num_seqs"] == contract_parallel_requests
-        extra_args = gpu_profile.get("extra_args", [])
-        assert "--kv-unified" in extra_args
-        gpu_profile_context_caps[gpu_entry["profile"]] = contract_context_window
+        if "context_window" in limit_overrides:
+            assert (
+                gpu_entry["context_window"] + gpu_entry["max_output_tokens"]
+                == gpu_profile["max_model_len"]
+            )
+        else:
+            assert gpu_entry["context_window"] == (
+                contract_context_window - gpu_entry["max_output_tokens"]
+            )
+            assert gpu_profile["max_model_len"] == contract_context_window
+
+        if "max_parallel_requests" in limit_overrides:
+            assert gpu_entry["max_parallel_requests"] == gpu_profile["max_num_seqs"]
+        else:
+            assert gpu_profile["max_num_seqs"] == contract_parallel_requests
+        if gpu_profile["engine"] == "llama_cpp":
+            assert "--kv-unified" in gpu_profile.get("extra_args", [])
+
+        gpu_profile_context_caps[gpu_entry["profile"]] = (
+            gpu_entry["context_window"] + gpu_entry["max_output_tokens"]
+        )
+        for path in ARTIFACT_FILES:
+            artifact_groups = yaml.safe_load(path.read_text(encoding="utf-8"))
+            for artifacts in artifact_groups.values():
+                for artifact in artifacts:
+                    if (
+                        artifact.get("serving_profile")
+                        and artifact.get("hf_repo") == catalog_model.get("hf_repo")
+                    ):
+                        gpu_profile_context_caps[artifact["serving_profile"]] = contract_context_window
 
     for path, key in profile_sources:
         profiles = yaml.safe_load(path.read_text(encoding="utf-8"))[key]

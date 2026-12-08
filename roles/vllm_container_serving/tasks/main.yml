@@ -1,0 +1,19 @@
+---
+- name: Load shared APT proxy settings
+  ansible.builtin.include_role:
+    name: llamacpp_release
+    tasks_from: prepare.yml
+
+- name: Load the selected model identity from the shared GPU registry
+  ansible.builtin.include_role:
+    name: nvidia_gpu_guest
+    tasks_from: load-registry.yml
+
+- name: Validate the vLLM container profile set
+  ansible.builtin.include_tasks: validate-profiles.yml
+
+- name: Install Podman, NVIDIA container toolkit, and CDI spec
+  ansible.builtin.include_tasks: install.yml
+
+- name: Activate and verify the selected vLLM container profile
+  ansible.builtin.include_tasks: activate.yml
