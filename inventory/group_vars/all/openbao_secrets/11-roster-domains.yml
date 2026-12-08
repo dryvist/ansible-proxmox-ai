@@ -11,6 +11,10 @@ openbao_secrets_agent_extra_paths:
          {'service': 'firecrawl', 'instance': 'pepper', 'access': 'ro'},
          {'mount': openbao_secrets_kv_mount, 'path': 'apps/pepper'}
        ] }}
+  donna: >-
+    {{ [
+         {'config': true, 'service': 'slack', 'instance': 'donna'}
+       ] }}
 
 # Match the Hermes runtime play and task tags before its always-tagged prerequisites run.
 openbao_secrets_agent_runtime_selected: >-
@@ -97,6 +101,7 @@ openbao_secrets_domain_groups: >-
 openbao_secrets_domains: >-
   {%- set owners = ai_agent_owner | default({}) -%}
   {%- set domains = [] -%}
+  {%- set extra_paths_by_agent = openbao_secrets_agent_extra_paths | default({}) -%}
   {%- for domain in _openbao_secrets_static_domains -%}
     {%- set paths = [] -%}
     {%- for path in domain.paths -%}
@@ -105,6 +110,21 @@ openbao_secrets_domains: >-
         {%- set _ = paths.append(path) -%}
       {%- endif -%}
     {%- endfor -%}
+    {%- set extra_paths = extra_paths_by_agent.get(domain.name) -%}
+    {%- if extra_paths -%}
+      {%- set runtime_hosts = [] -%}
+      {%- for host in ansible_play_hosts_all | default([])
+            if hostvars[host].hermes_agent_identity | default('') == domain.name -%}
+        {%- set _ = runtime_hosts.append(host) -%}
+      {%- endfor -%}
+      {%- if runtime_hosts and openbao_secrets_agent_runtime_selected | bool -%}
+        {%- for extra_path in extra_paths | list -%}
+          {%- if extra_path not in paths -%}
+            {%- set _ = paths.append(extra_path) -%}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endif -%}
+    {%- endif -%}
     {%- set legacy_domain = domain.copy() -%}
     {%- set _ = legacy_domain.update({'paths': paths}) -%}
     {%- set _ = domains.append(legacy_domain) -%}
@@ -114,7 +134,6 @@ openbao_secrets_domains: >-
         {'mount': openbao_agent_tier_mount, 'path': reader.path, 'optional': true}]}) -%}
   {%- endfor -%}
   {%- set agents = ai_agents | default({}) -%}
-  {%- set extra_paths_by_agent = openbao_secrets_agent_extra_paths | default({}) -%}
   {%- set router_paths = [] -%}
   {%- set gateway_paths = [] -%}
   {%- for agent_name, agent in agents.items() -%}
