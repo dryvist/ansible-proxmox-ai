@@ -22,7 +22,7 @@ def test_orchestrator_is_the_only_profile_with_vikunja_and_has_a_bounded_soul() 
         "Kanban decomposition and assignment owner; reads the Vikunja backlog to assign work"
     )
     assert orchestrator["mcp"] == ["vikunja", "docs"]
-    assert orchestrator["env"] == []
+    assert orchestrator["env"] == ["vikunja"]
     assert orchestrator["skills"] == ["hermes_agent/github-issues-api"]
     readers = {profile["name"] for profile in profiles if "vikunja" in profile["mcp"]}
     assert readers == {"orchestrator", "tracker-reporter"}

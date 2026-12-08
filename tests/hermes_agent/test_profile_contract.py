@@ -49,6 +49,7 @@ _RENDER_CONTEXT: dict[str, Any] = {
     # Grep dials upstream directly, so use its public fixture URL.
     "hermes_agent_grep_mcp_url": "https://mcp.grep.app",
     "hermes_agent_vikunja_mcp_url": "https://mcp.example.com/vikunja",
+    "hermes_agent_vikunja_bridge_token": "",
     "hermes_agent_nautobot_mcp_url": "https://mcp.example.com/nautobot",
     "hermes_agent_splunk_mcp_enabled": True,
     "hermes_agent_splunk_access": True,
