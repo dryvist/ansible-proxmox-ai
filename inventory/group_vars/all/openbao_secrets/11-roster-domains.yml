@@ -99,6 +99,15 @@ openbao_secrets_domain_groups: >-
 
 # Remove owned MCP paths from static legacy domains before adding roster domains.
 openbao_secrets_domains: >-
+  {%- set selected_identities = [] -%}
+  {%- if openbao_secrets_agent_runtime_selected | default(false) -%}
+    {%- for host in ansible_play_hosts_all | default([]) -%}
+      {%- set identity = hostvars[host].hermes_agent_identity | default('') -%}
+      {%- if identity -%}
+        {%- set _ = selected_identities.append(identity) -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
   {%- set owners = ai_agent_owner | default({}) -%}
   {%- set domains = [] -%}
   {%- set extra_paths_by_agent = openbao_secrets_agent_extra_paths | default({}) -%}
@@ -112,12 +121,7 @@ openbao_secrets_domains: >-
     {%- endfor -%}
     {%- set extra_paths = extra_paths_by_agent.get(domain.name) -%}
     {%- if extra_paths -%}
-      {%- set runtime_hosts = [] -%}
-      {%- for host in ansible_play_hosts_all | default([])
-            if hostvars[host].hermes_agent_identity | default('') == domain.name -%}
-        {%- set _ = runtime_hosts.append(host) -%}
-      {%- endfor -%}
-      {%- if runtime_hosts and openbao_secrets_agent_runtime_selected | bool -%}
+      {%- if domain.name in selected_identities and openbao_secrets_agent_runtime_selected | bool -%}
         {%- for extra_path in extra_paths | list -%}
           {%- if extra_path not in paths -%}
             {%- set _ = paths.append(extra_path) -%}
@@ -146,12 +150,7 @@ openbao_secrets_domains: >-
       {%- if not has_app_path -%}
         {%- set paths = ['apps/' ~ agent_name] + paths -%}
       {%- endif -%}
-      {%- set runtime_hosts = [] -%}
-      {%- for host in ansible_play_hosts_all | default([])
-            if hostvars[host].hermes_agent_identity | default('') == agent_name -%}
-        {%- set _ = runtime_hosts.append(host) -%}
-      {%- endfor -%}
-      {%- if runtime_hosts and openbao_secrets_agent_runtime_selected | bool
+      {%- if agent_name in selected_identities and openbao_secrets_agent_runtime_selected | bool
             and agent_name not in domains | map(attribute='name') | list -%}
         {%- set _ = domains.append({'name': agent_name, 'paths': paths, 'required': true}) -%}
       {%- endif -%}
@@ -182,12 +181,7 @@ openbao_secrets_domains: >-
     {%- if not has_app_path -%}
       {%- set paths = ['apps/' ~ agent_name] + paths -%}
     {%- endif -%}
-    {%- set runtime_hosts = [] -%}
-    {%- for host in ansible_play_hosts_all | default([])
-          if hostvars[host].hermes_agent_identity | default('') == agent_name -%}
-      {%- set _ = runtime_hosts.append(host) -%}
-    {%- endfor -%}
-    {%- if runtime_hosts and openbao_secrets_agent_runtime_selected | bool
+    {%- if agent_name in selected_identities and openbao_secrets_agent_runtime_selected | bool
           and agent_name not in domains | map(attribute='name') | list -%}
       {%- set _ = domains.append({'name': agent_name, 'paths': paths, 'required': true}) -%}
     {%- endif -%}
