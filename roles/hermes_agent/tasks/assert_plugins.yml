@@ -11,7 +11,7 @@
   changed_when: false
   # Read-only; a check run needs the live value to preview Hindsight packages.
   check_mode: false
-  when: hermes_agent_memory_provider == 'hindsight'
+  when: "'hindsight' in (hermes_agent_plugins_selected | map(attribute='name') | list)"
 
 - name: Assert the Hermes venv has the pinned Hindsight client
   ansible.builtin.assert:
@@ -23,7 +23,7 @@
       | default('<missing>') }}, expected {{ hermes_agent_hindsight_client_version }}.
       Do not repair site-packages manually; re-run the managed Hermes converge.
   when:
-    - hermes_agent_memory_provider == 'hindsight'
+    - "'hindsight' in (hermes_agent_plugins_selected | map(attribute='name') | list)"
     - not ansible_check_mode
 
 - name: Read the installed Langfuse SDK version and required exports
