@@ -69,7 +69,7 @@ def test_job_entry_is_present_and_correctly_shaped():
     assert _render(job["schedule"]) == DEFAULTS["hermes_agent_self_audit_cron_schedule"]
     assert _render(job["prompt_file"]) == "hermes-self-audit.md"
     assert job["skill"] == ""
-    assert job["enabled_toolsets"] == "{{ hermes_agent_slack_toolsets }}"
+    assert job["enabled_toolsets"] == "{{ hermes_agent_cron_toolsets }}"
     assert job["deliver"] == "slack:{{ hermes_agent_slack_status_channel }}"
 
 

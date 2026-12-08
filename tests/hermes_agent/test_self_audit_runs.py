@@ -1,13 +1,17 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
 import yaml
 from jinja2 import Environment
 
+from _role_files import direct_plan_var
+
 
 ROOT = Path(__file__).resolve().parents[2]
+ROLE = ROOT / "roles" / "hermes_agent"
 ROLE_DEFAULTS = ROOT / "roles" / "hermes_agent" / "defaults" / "main"
 RUNS_FILE = ROLE_DEFAULTS / "145-self-audit.yml"
 AGGREGATION_FILE = ROLE_DEFAULTS / "43-direct-cron-jobs-core.yml"
@@ -102,7 +106,7 @@ def test_shared_audit_runs_are_declared_for_each_hermes_agent(identity: dict) ->
 def test_audit_runs_use_only_their_requested_toolsets(identity: dict) -> None:
     jobs = _jobs()
 
-    assert jobs["self-audit"]["enabled_toolsets"] == "{{ hermes_agent_slack_toolsets }}"
+    assert jobs["self-audit"]["enabled_toolsets"] == "{{ hermes_agent_cron_toolsets }}"
     assert jobs["operator-waits"]["enabled_toolsets"] == [
         "memory",
         "session_search",
@@ -115,6 +119,30 @@ def test_audit_runs_use_only_their_requested_toolsets(identity: dict) -> None:
         "todo",
         "mcp-vikunja",
     ]
+
+
+def test_fixed_layout_runs_skip_the_generic_cron_footer() -> None:
+    jobs = _jobs()
+    assert all(jobs[name]["append_generic_footer"] is False for name in EXPECTED)
+
+    expression = direct_plan_var(ROLE, "hermes_agent_direct_prompt_text")
+    env = Environment(autoescape=False)
+    env.filters["bool"] = bool
+    env.filters["regex_replace"] = lambda value, pattern, replacement="": re.sub(
+        pattern, replacement, value
+    )
+    env.globals["lookup"] = lambda source, name, **kwargs: (
+        "FIXED PROMPT" if source == "vars" else "GENERIC FOOTER"
+    )
+    render = env.from_string(expression)
+
+    for name in EXPECTED:
+        prompt = render.render(
+            item={**jobs[name], "prompt_var": "fixture_prompt"},
+            hermes_agent_direct_deliver="slack:C-STATUS",
+            hermes_agent_prompts_path="/prompts",
+        )
+        assert prompt == "FIXED PROMPT"
 
 
 @pytest.mark.parametrize("identity", AGENTS)
