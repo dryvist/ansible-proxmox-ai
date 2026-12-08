@@ -179,7 +179,8 @@ def test_rendered_pepper_capabilities_and_existing_identity_behavior(identity, i
     )
     if isolated:
         assert provider == ''
-        assert config['memory'] == {'memory_enabled': False, 'user_profile_enabled': False}
+        assert config['memory'] == {
+            'nudge_interval': 0, 'memory_enabled': False, 'user_profile_enabled': False}
         assert 'hindsight' not in config['plugins']['enabled']
         assert config['platform_toolsets'] == {
             platform: ['kanban'] for platform in ['cli', 'cron', 'api_server', 'slack']}

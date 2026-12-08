@@ -36,6 +36,7 @@ model:
 {% set _pepper = (hermes_agent_is_isolated | bool) %}
 {% set _pepper_research = _pepper and (hermes_agent_pepper_research_enabled | default(false) | bool) %}
 memory:
+  nudge_interval: {{ hermes_agent_memory_nudge_interval | int }}
 {% if _pepper_research %}
   # No external memory provider for this identity; the built-in MEMORY.md/USER.md
   # stores are off like everywhere else.
@@ -50,6 +51,10 @@ memory:
   user_profile_enabled: false
 {% endif %}
 {{ context_limits.memory(hermes_agent_context_limits) }}
+
+skills:
+  creation_nudge_interval: {{ hermes_agent_skills_creation_nudge_interval | int }}
+  write_approval: {{ hermes_agent_skills_write_approval | to_json }}
 
 # Minimum level for agent.log (hermes_logging.py; default INFO if unset).
 # See hermes_agent_log_level in defaults/main.yml for the rationale/volume note.
@@ -151,6 +156,8 @@ auxiliary:
     # constant (goals.py _goal_judge_timeout, #91022).
     timeout: {{ hermes_agent_kanban_goal_judge_timeout_seconds | float }}
 {% endif %}
+curator:
+  enabled: {{ hermes_agent_curator_enabled | to_json }}
 {% include 'config-session-reset.yaml.j2' %}
 
 {% include 'config-plugins.yaml.j2' %}
