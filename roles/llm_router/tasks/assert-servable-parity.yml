@@ -218,16 +218,6 @@
   vars:
     # The gate lists physical backend ids; aliases and key scopes still use
     # the client-facing llm_router_servable_models projection.
-    _llm_router_servable_served_ids: >-
-      {%- set ns = namespace(ids=[]) -%}
-      {%- for entry in llm_router_registry_enabled
-            | selectattr('servable', 'defined')
-            | selectattr('servable')
-            | selectattr('tier', 'equalto', 'local-large') -%}
-      {%- set ns.ids = ns.ids + [entry.upstream_model_id
-            | default(entry.client_model_id, true)] -%}
-      {%- endfor -%}
-      {{ ns.ids }}
     _llm_router_unserved: >-
       {{ _llm_router_servable_served_ids | difference(_llm_router_gate_probe.ids) }}
     # Against the FULL registry, deliberately. The serving host auto-registers
