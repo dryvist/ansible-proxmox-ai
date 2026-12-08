@@ -88,6 +88,9 @@ openbao_secrets_domain_groups: >-
           + (['hermes_agent_group'] if agent.container | default(none) else []) -%}
     {%- set _ = by_domain.update({agent_name: groups | unique | list}) -%}
   {%- endfor -%}
+  {%- for agent_name in openbao_secrets_extra_path_identities | default([]) -%}
+    {%- set _ = by_domain.update({agent_name: ['hermes_agent_group']}) -%}
+  {%- endfor -%}
   {#- The wall reader's static domain is read only by the ClickHouse guest's play. -#}
   {%- set _ = by_domain.update({'clickhouse-wall': ['clickhouse_group']}) -%}
   {{ by_domain }}
@@ -151,6 +154,25 @@ openbao_secrets_domains: >-
     {%- if agent.container | default(none) or agent.owns | default([]) -%}
       {%- set _ = domains.append({'name': agent_name, 'paths': paths, 'required': true}) -%}
     {%- endif -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- for agent_name in openbao_secrets_extra_path_identities | default([]) -%}
+    {%- set extra_paths = extra_paths_by_agent.get(agent_name) -%}
+    {#- An extra-path identity domain is read by its selected Hermes runtime. -#}
+    {%- set has_app_path = extra_paths | select('mapping') | selectattr('path', 'defined')
+          | selectattr('path', 'equalto', 'apps/' ~ agent_name) | list | length > 0 -%}
+    {%- set paths = extra_paths | list -%}
+    {%- if not has_app_path -%}
+      {%- set paths = ['apps/' ~ agent_name] + paths -%}
+    {%- endif -%}
+    {%- set runtime_hosts = [] -%}
+    {%- for host in ansible_play_hosts_all | default([])
+          if hostvars[host].hermes_agent_identity | default('') == agent_name -%}
+      {%- set _ = runtime_hosts.append(host) -%}
+    {%- endfor -%}
+    {%- if runtime_hosts and openbao_secrets_agent_runtime_selected | bool
+          and agent_name not in domains | map(attribute='name') | list -%}
+      {%- set _ = domains.append({'name': agent_name, 'paths': paths, 'required': true}) -%}
     {%- endif -%}
   {%- endfor -%}
   {%- for caller_name in ai_agent_gateway_key_fields | default({}) -%}
