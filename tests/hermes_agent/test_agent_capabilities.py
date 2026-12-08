@@ -1,6 +1,11 @@
 """The per-agent capability table: shared code reads it instead of agent names."""
 import re
 
+import pytest
+import yaml
+from ansible.module_utils.parsing.convert_bool import boolean
+from jinja2 import Environment, StrictUndefined
+
 from _pepper_identity_shared import ROOT, ROLE
 from _role_files import role_defaults
 
@@ -18,6 +23,22 @@ def test_both_profile_loaders_exclude_pepper():
         assert '.operational_profiles | default(true) | bool' in (ROOT / path).read_text()
     table = role_defaults(ROLE)['hermes_agent_capabilities_by_identity']
     assert {name for name, caps in table.items() if caps.get('operational_profiles') is False} == {
-        'hermes-private', 'pepper'}
+        'donna', 'hermes-private', 'pepper'}
     for path in ['playbooks/agents.yml', 'playbooks/recover-hermes-queue.yml']:
         assert 'codex_runner' not in (ROOT / path).read_text()
+
+
+@pytest.mark.parametrize(('identity', 'isolated', 'profiles_emptied'), [
+    ('pepper', True, True),
+    ('hermes-private', False, True),
+    ('donna', False, True),
+    ('hermes', False, False),
+])
+def test_operational_profiles_rule_empties_the_profile_list(identity, isolated, profiles_emptied):
+    table = role_defaults(ROLE)['hermes_agent_capabilities_by_identity']
+    main = yaml.safe_load((ROLE / 'tasks/main.yml').read_text())
+    guard = next(task for task in main if task.get('name') == 'Keep operational profiles off the private identity')
+    env = Environment(undefined=StrictUndefined)
+    env.filters['bool'] = boolean
+    rule = env.compile_expression(guard['when'])
+    assert rule(hermes_agent_capabilities=table.get(identity, {}), hermes_agent_isolated=isolated) is profiles_emptied
