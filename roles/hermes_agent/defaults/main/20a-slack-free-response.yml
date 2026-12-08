@@ -33,15 +33,46 @@ hermes_agent_slack_allow_bots: >-
 
 # Profile routes make their channel mention-free at the gateway. Preserve the
 # configured list first, then add unlocked profile channels in stable order.
+# Re-select unlocked names against the roster so missing `locked` keys do not
+# split the channel list into two passes.
 hermes_agent_slack_free_response_channels_effective: >-
-  {{ (((hermes_agent_slack_free_response_channels | default('', true)).split(',')
-  if hermes_agent_slack_free_response_channels is string
-  else (hermes_agent_slack_free_response_channels | default([], true)))
-  + (hermes_agent_profiles | default([]) | rejectattr('locked', 'equalto', true)
-  | selectattr('name', 'in', (hermes_agent_slack_profile_channel_lists
-  if hermes_agent_slack_profile_channel_lists is mapping else {}).keys() | list)
+  {{
+  (
+  (
+  (hermes_agent_slack_free_response_channels | default('', true)).split(',')
+  if (hermes_agent_slack_free_response_channels | default('', true)) is string
+  else (hermes_agent_slack_free_response_channels | default([], true))
+  )
+  +
+  (
+  hermes_agent_profiles | default([], true)
+  | selectattr(
+  'name',
+  'in',
+  (
+  hermes_agent_profiles | default([], true)
+  | selectattr('locked', 'undefined')
   | map(attribute='name')
-  | map('extract', hermes_agent_slack_profile_channel_lists
-  if hermes_agent_slack_profile_channel_lists is mapping else {})
-  | sum(start=[])))
-  | map('string') | map('trim') | reject('equalto', '') | unique | join(',') }}
+  | list
+  )
+  +
+  (
+  hermes_agent_profiles | default([], true)
+  | selectattr('locked', 'defined')
+  | rejectattr('locked')
+  | map(attribute='name')
+  | list
+  )
+  )
+  | map(attribute='name')
+  | map('extract', hermes_agent_slack_profile_channel_lists | default({}, true))
+  | map('default', [], true)
+  | sum(start=[])
+  )
+  )
+  | map('string')
+  | map('trim')
+  | reject('equalto', '')
+  | unique
+  | join(',')
+  }}
