@@ -87,7 +87,7 @@ def test_inventory_prefetch_and_play_target_the_tagged_service() -> None:
     drawio_paths = [
         path
         for path in apps["paths"]
-        if isinstance(path, dict) and path["path"] == "apps/next-ai-drawio"
+        if isinstance(path, dict) and path.get("path") == "apps/next-ai-drawio"
     ]
 
     assert "['next_ai_drawio_group', 'ai_orchestration_group']" in groups

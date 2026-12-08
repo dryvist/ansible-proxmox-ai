@@ -45,6 +45,7 @@ _STORE_SPECIFIC_KEYS = {
     "A2A_HOST",
     # Slack routing ids, read by the gateway's own emitters.
     "SLACK_FIREHOSE_CHANNEL",
+    "SLACK_FREE_RESPONSE_CHANNELS",
     "SLACK_HERMES_ALL_CHANNEL",
     "SLACK_HERMES_ISSUES_CHANNEL",
     "SLACK_HERMES_NOISE_CHANNEL",
@@ -121,6 +122,7 @@ def _context() -> dict[str, Any]:
         hermes_agent_slack_allowed_users="U_TEST",
         hermes_agent_slack_home_channel="C_HOME",
         hermes_agent_slack_home_channel_name="hermes-private",
+        hermes_agent_slack_free_response_channels="",
         hermes_agent_slack_firehose_channel="C_FIRE",
         hermes_agent_slack_hermes_all_channel="C_ALL",
         hermes_agent_slack_issues_channel="C_ISSUES",
