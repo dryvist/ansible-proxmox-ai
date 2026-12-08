@@ -15,8 +15,10 @@ def test_proxy_hostnames_follow_the_posture():
     env.filters['bool'] = bool
     names = lambda research: env.from_string(project['loop']).render(_hermes_agent_egress_research=research)
     assert names(False) == ['hermes_agent_isolated_router_host', 'hermes_agent_isolated_youtrack_host',
-                            'hermes_agent_isolated_openbao_host']
-    assert names(True) == ['hermes_agent_isolated_router_host', 'hermes_agent_isolated_openbao_host']
+                            'hermes_agent_isolated_openbao_host', 'hermes_agent_isolated_firecrawl_host',
+                            'hermes_agent_isolated_otel_host']
+    assert names(True) == ['hermes_agent_isolated_router_host', 'hermes_agent_isolated_openbao_host',
+                           'hermes_agent_isolated_firecrawl_host', 'hermes_agent_isolated_otel_host']
     extra = lambda research, inventory: env.from_string(research_hosts['loop']).render(
         _hermes_agent_egress_research=research, hermes_agent_egress_inventory=inventory,
         hermes_agent_research_egress_hosts=['fallback.example.test'])
