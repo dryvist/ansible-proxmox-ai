@@ -242,7 +242,12 @@ HAND_LISTED_READERS = [
 
 
 IDENTITY_VARS = yaml.safe_load(IDENTITY_DEFAULTS.read_text(encoding="utf-8"))
-EXTRA_TIERS = IDENTITY_VARS["openbao_agent_tier_reader_extra_tiers"]
+APP_AGENT_DEFAULTS = yaml.safe_load(
+    (REPO_ROOT / "roles/llm_router/defaults/main/81-app-agents.yml").read_text(encoding="utf-8")
+)
+EXTRA_TIERS = NativeEnvironment().from_string(
+    IDENTITY_VARS["openbao_agent_tier_reader_extra_tiers"]
+).render(llm_router_slack_clerk_app_tiers=APP_AGENT_DEFAULTS["llm_router_slack_clerk_app_tiers"])
 
 
 def _reader_domains(logins):
@@ -258,6 +263,7 @@ def _reader(tier):
 def test_reader_domains_derive_from_the_shared_app_login_rows():
     readers = _reader_domains(APP_LOGINS["agent_callers_app_logins"])
 
+    assert EXTRA_TIERS == ["slack-clerk-read", "slack-clerk-post"]
     assert readers == (
         [_reader(row["tier"]) for row in APP_LOGINS["agent_callers_app_logins"]]
         + [_reader(tier) for tier in EXTRA_TIERS]

@@ -8,6 +8,16 @@
 #
 #   pre_tasks:
 #     - ansible.builtin.import_tasks: tasks/load_agent_callers.yml
+- name: Load router app-agent defaults for shared identity projections
+  ansible.builtin.include_vars:
+    file: "{{ playbook_dir }}/../roles/llm_router/defaults/main/81-app-agents.yml"
+    name: _llm_router_app_agent_defaults
+
+- name: Publish the Slack clerk tier source when router defaults are not in scope
+  ansible.builtin.set_fact:
+    llm_router_slack_clerk_app_tiers: "{{ _llm_router_app_agent_defaults.llm_router_slack_clerk_app_tiers }}"
+  when: llm_router_slack_clerk_app_tiers is not defined
+
 - name: Load the harness caller registry
   ansible.builtin.include_role:
     name: dryvist.homelab.agent_callers

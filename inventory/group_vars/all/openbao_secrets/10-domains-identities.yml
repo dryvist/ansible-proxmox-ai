@@ -8,8 +8,9 @@
 # every app_logins caller, such as duet), so a new app login gets its reader
 # with no edit here. A scoped Hermes run that skips loading the registry reads
 # none of those, hence the empty default. Tiers that are not app logins, such
-# as the Slack clerk profiles, are listed by name.
-openbao_agent_tier_reader_extra_tiers: [slack-clerk-read, slack-clerk-post]
+# as the Slack clerk profiles, project their IDs from the router's app-agent defaults.
+openbao_agent_tier_reader_extra_tiers: >-
+  {{ llm_router_slack_clerk_app_tiers | map(attribute='id') | list }}
 openbao_app_agent_tier_reader_domains: >-
   {%- set readers = [] -%}
   {%- for tier in (agent_callers_app_logins | default([]) | map(attribute='tier') | list)

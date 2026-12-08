@@ -9,6 +9,8 @@
     - {file: "{{ playbook_dir }}/../fixtures/agent_app_logins.yml", name: _app_login_fixture}
     - {file: "{{ playbook_dir }}/../../inventory/group_vars/all/openbao_secrets/10-domains-identities.yml",
        name: _identity_vars}
+    - {file: "{{ playbook_dir }}/../../roles/llm_router/defaults/main/81-app-agents.yml",
+       name: _llm_router_app_agent_defaults}
 
 - name: Read the app-agent tier readers from inventory
   ansible.builtin.set_fact:
@@ -21,6 +23,7 @@
          | selectattr('name', 'equalto', 'local-llm') | first).paths }}
   vars:
     agent_callers_app_logins: "{{ _app_login_fixture.agent_callers_app_logins }}"
+    llm_router_slack_clerk_app_tiers: "{{ _llm_router_app_agent_defaults.llm_router_slack_clerk_app_tiers }}"
     openbao_agent_tier_reader_extra_tiers: "{{ _identity_vars.openbao_agent_tier_reader_extra_tiers }}"
 
 - name: Require one optional reader domain per exact tier leaf
