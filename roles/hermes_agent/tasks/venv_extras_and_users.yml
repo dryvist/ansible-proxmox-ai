@@ -187,6 +187,22 @@
     group: "{{ hermes_agent_user }}"
     mode: "0700"
 
+- name: Ensure the Hermes log directory is owned by the runtime user
+  ansible.builtin.file:
+    path: "{{ hermes_agent_log_directory }}"
+    state: directory
+    owner: "{{ hermes_agent_user }}"
+    group: "{{ hermes_agent_user }}"
+    recurse: true
+
+- name: Ensure the Hermes backups directory is owned by the runtime user
+  ansible.builtin.file:
+    path: "{{ hermes_agent_hermes_home }}/backups"
+    state: directory
+    owner: "{{ hermes_agent_user }}"
+    group: "{{ hermes_agent_user }}"
+    recurse: true
+
 # The model-catalog cache is a child of HERMES_HOME, and the runtime writes temp
 # files into it. A cache directory owned by another user makes every catalog
 # write fail with EACCES, so claim it for the runtime user like HERMES_HOME.
