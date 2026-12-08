@@ -40,14 +40,37 @@ THINKING_OFF = {"chat_template_kwargs": {"enable_thinking": False}}
 # Exact render of splunk-admin from origin/develop with the fixture job list.
 NON_TRACKER_BASELINE_SHA256 = "31a6275c37263aa979fadb3da2dc183f9a08144930c4580cb93853f144530cca"
 CRON_JOB_NAME = "vikunja-triage-sweep"
+NEW_DAILY_CRON_NAMES = frozenset(
+    {
+        "assistant-nightly-inbox-groom",
+        "pepper-ai-news-digest",
+        "pepper-open-items-follow-up",
+        "pepper-daily-summary",
+        "pepper-intake-memory-tidy",
+        "vikunja-due-today",
+        "vikunja-stale-in-progress-nudge",
+        "vikunja-daily-created-closed-report",
+    }
+)
 
 
 def _profiles_by_name() -> dict[str, dict]:
     return {profile["name"]: profile for profile in _defaults()["hermes_agent_profiles"]}
 
 
-def _render_profile_with_cron_providers(profile: dict) -> tuple[str, dict]:
+def _render_profile_with_cron_providers(
+    profile: dict, *, exclude_job_names: frozenset[str] = frozenset()
+) -> tuple[str, dict]:
     _, jobs, telemetry, _ = _projection()
+    if exclude_job_names:
+        names = {job["name"] for job in jobs}
+        assert exclude_job_names <= names
+        jobs = [job for job in jobs if job["name"] not in exclude_job_names]
+        telemetry = {
+            name: value
+            for name, value in telemetry.items()
+            if name not in exclude_job_names
+        }
     rendered = _render_profile(
         profile,
         hermes_agent_direct_cron_jobs=jobs,
@@ -111,7 +134,10 @@ def test_tracker_profile_requests_disable_thinking_in_every_provider(profile_nam
 def test_non_tracker_profile_render_matches_origin_develop_baseline() -> None:
     profile = _profiles_by_name()["splunk-admin"]
     assert "thinking" not in profile
-    rendered, telemetry = _render_profile_with_cron_providers(profile)
+    # The daily cron rows add provider entries; exclude them so the pinned render covers the rest.
+    rendered, telemetry = _render_profile_with_cron_providers(
+        profile, exclude_job_names=NEW_DAILY_CRON_NAMES
+    )
     config = yaml.safe_load(rendered)
     providers = {provider["name"]: provider for provider in config["custom_providers"]}
 
