@@ -84,13 +84,13 @@ def _identity_config_memory(
 
 def test_every_default_config_branch_renders_both_switches_off() -> None:
     fleet = _identity_config_memory("hermes")
-    assert fleet == {"provider": "hindsight", **SWITCHES_OFF}
+    assert fleet == {"provider": "hindsight", "nudge_interval": 0, **SWITCHES_OFF}
 
     pepper = _identity_config_memory("pepper", isolated=True)
-    assert pepper == SWITCHES_OFF
+    assert pepper == {"nudge_interval": 0, **SWITCHES_OFF}
 
     research = _identity_config_memory("pepper", isolated=True, research=True)
-    assert research == SWITCHES_OFF
+    assert research == {"nudge_interval": 0, **SWITCHES_OFF}
 
 
 def test_no_template_turns_a_built_in_memory_switch_on() -> None:
