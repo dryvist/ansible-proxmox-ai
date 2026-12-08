@@ -46,8 +46,9 @@ def test_research_on_opens_research_tools_and_keeps_the_rest_denied():
     defaults, config = _config('pepper', True, isolated=True)
     research = defaults['hermes_agent_pepper_research_toolsets']
     assert config['memory'] == {
-        'nudge_interval': 0, 'memory_enabled': True}
+        'nudge_interval': 0, 'memory_enabled': False, 'user_profile_enabled': False}
     assert 'provider' not in config['memory']
+    assert 'memory' in research  # Native Hindsight tools use this toolset too.
     assert config['platform_toolsets'] == {
         'cli': ['kanban'], 'cron': research, 'api_server': ['kanban'], 'slack': research}
     denied = set(config['agent']['disabled_toolsets'])

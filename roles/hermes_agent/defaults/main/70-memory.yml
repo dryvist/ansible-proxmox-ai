@@ -1,19 +1,17 @@
 ---
 # --- Memory: best self-hostable as of June 2026 (Agy-validated) ---
-# Hindsight: local knowledge-graph + multi-strategy retrieval. Runs alongside the
-# always-on built-in MEMORY.md/USER.md. The whole HERMES_HOME is the durable surface.
+# Hindsight owns agent memory; built-in MEMORY.md/USER.md stores stay disabled.
 # The provider name alone is NOT enough: hindsight defaults to CLOUD mode, and
 # with no HINDSIGHT_API_KEY its is_available() returns false — every memory
 # tool call warns "Memory is not available" (the recurring digest warning).
 # local_embedded runs the daemon in-guest (hindsight-embed, a requirement of
 # the Hindsight plugin in 155-plugins.yml) and needs an LLM for entity extraction — pointed at the same router
 # alias the agent brain uses, so memory never adds an external dependency.
-# Default to Hermes's native memory provider unless the shared desired state
-# explicitly enables the Hindsight service. This keeps containment fail-closed
-# while preserving Hermes's built-in MEMORY.md and USER.md support.
+# Hindsight is the provider for every non-isolated identity. Isolated identities
+# keep activation gated until their own route and credentials are provisioned;
+# built-in memory stays off while they wait.
 hermes_agent_memory_provider: >-
-  {{ '' if hermes_agent_is_isolated | bool
-     else ('hindsight' if (hindsight_service_enabled | default(false) | bool) else 'builtin') }}
+  {{ '' if hermes_agent_is_isolated | bool else 'hindsight' }}
 # local_external: the plugin dials the standalone HA Hindsight service (two
 # stateless replicas behind the Traefik pool) instead of running the embedded
 # daemon in-guest. The upstream plugin's mode set is
@@ -76,9 +74,8 @@ hermes_agent_hindsight_config_bank_id: >-
 # here would silently reverse that decision for every profile. Isolate agents,
 # not profiles.
 #
-# The value matches the plugin's own static default for the existing agent, so
-# this is a no-op for it and only takes effect for a differently-named agent.
-hermes_agent_memory_bank_id: "{{ '' if hermes_agent_is_isolated | bool else hermes_agent_id }}"
+# Bank names are identity-derived even while isolation gates provider activation.
+hermes_agent_memory_bank_id: "{{ hermes_agent_id }}"
 # The one bank every Splunk job (the splunk-admin profile) recalls from and
 # retains into. On the agent that owns the splunk system its agent bank already
 # holds only Splunk work, so the profile keeps it; any other agent gives the
