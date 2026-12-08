@@ -119,6 +119,19 @@ def test_new_prompts_end_quietly_and_check_their_sent_record() -> None:
         ), name
 
 
+def test_pepper_weekly_scouting_row_uses_the_scouting_prompt_on_the_research_gate() -> None:
+    jobs = {
+        _JINJA.from_string(row["name"]).render(**DEFAULTS): row
+        for row in DEFAULTS["hermes_agent_direct_cron_jobs"]
+    }
+    row = jobs["pepper-weekly-scouting"]
+    assert _render_schedule(row) == "33 3 * * 0"
+    assert row["prompt_var"] == "hermes_agent_pepper_scouting_cron_prompt"
+    assert row["identities"] == ["pepper"]
+    assert row["deliver"] == "slack:{{ hermes_agent_slack_status_channel }}"
+    assert "hermes_agent_pepper_scouting_cron_prompt" in DEFAULTS["hermes_agent_catalog_prompt_sources"]
+
+
 def test_tracker_nightly_maintenance_is_not_hourly() -> None:
     tracker = _owned_jobs(OWNERS["vikunja"])
     schedule = _render_schedule(tracker["vikunja-nightly-maintenance"])

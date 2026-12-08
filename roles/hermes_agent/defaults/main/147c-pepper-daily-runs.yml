@@ -1,7 +1,7 @@
 ---
-# Pepper's four additional daily runs. The cron clock is UTC, like the rest
-# of this role; each row is owned by the pepper identity and uses the existing
-# status or AI-news delivery setting.
+# Pepper's additional runs: four daily and one weekly scouting report. The cron
+# clock is UTC, like the rest of this role; each row is owned by the pepper
+# identity and uses the existing status or AI-news delivery setting.
 hermes_agent_direct_cron_jobs_pepper_daily_runs:
   - name: pepper-ai-news-digest
     schedule: "11 12 * * *"
@@ -50,6 +50,18 @@ hermes_agent_direct_cron_jobs_pepper_daily_runs:
       posting, check this job's sent record. Post each finding only once in a
       rolling 24-hour period, then update that record. If nothing changed since
       the last run, reply exactly [SILENT].
+    skill: ""
+    enabled_toolsets: "{{ hermes_agent_pepper_research_toolsets }}"
+    deliver: "slack:{{ hermes_agent_slack_status_channel }}"
+    identities: [pepper]
+    enabled: >-
+      {{ hermes_agent_pepper_research_enabled | bool
+         and hermes_agent_slack_status_channel | length > 0
+         and hermes_agent_slack_bot_token | length > 0
+         and hermes_agent_slack_app_token | length > 0 }}
+  - name: pepper-weekly-scouting
+    schedule: "33 3 * * 0"
+    prompt_var: hermes_agent_pepper_scouting_cron_prompt
     skill: ""
     enabled_toolsets: "{{ hermes_agent_pepper_research_toolsets }}"
     deliver: "slack:{{ hermes_agent_slack_status_channel }}"

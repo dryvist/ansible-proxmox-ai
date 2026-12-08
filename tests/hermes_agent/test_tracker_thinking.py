@@ -48,6 +48,7 @@ NEW_DAILY_CRON_NAMES = frozenset(
         "pepper-open-items-follow-up",
         "pepper-daily-summary",
         "pepper-intake-memory-tidy",
+        "pepper-weekly-scouting",
         "vikunja-due-today",
         "vikunja-stale-in-progress-nudge",
         "vikunja-daily-created-closed-report",
