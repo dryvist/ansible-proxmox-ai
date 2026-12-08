@@ -33,6 +33,7 @@
       hermes_github_maint_llm_router_key: sk-fixture-hermes-github-maint
       hermes_tracker_reporter_llm_router_key: sk-fixture-hermes-tracker-reporter
       hermes_vikunja_pm_llm_router_key: sk-fixture-hermes-vikunja-pm
+      hermes_zammad_ops_llm_router_key: sk-fixture-hermes-zammad-ops
       hermes_orchestrator_llm_router_key: sk-fixture-hermes-orchestrator
       hermes_eval_llm_router_key: sk-fixture-hermes-eval
       hermes_private_llm_router_key: sk-fixture-hermes-private
@@ -49,6 +50,8 @@
     hermes_brain_model: medium
     hindsight_retain_model: qwen3-4b
     hermes_goal_judge_model: judge
+    # Gates the zammad-ops profile in the loader; inventory/group_vars/all/00-core.yml sets it true.
+    llm_router_hermes_zammad_ops_key_enabled: true
   tasks:
     - name: Load the inventory-selected Hermes cron model
       ansible.builtin.include_vars:
@@ -341,3 +344,25 @@
         fail_msg: >-
           cron model argv={{ _hermes_cron_test_argv }}
           inventory={{ _cron_inventory.hermes_agent_cron_model }}
+
+    - name: Assert zammad-ops takes the resolved primary and large models while vikunja-pm keeps the derived list
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _zammad_ops.enabled
+          - >-
+            _zammad_ops.models | unique | sort
+            == [llm_router_primary_model, llm_router_large_model, llm_router_review_aliases.local] | unique | sort
+          - llm_router_small_capability_name in _vikunja_pm.models
+          - "'large' in _vikunja_pm.models"
+          - _vikunja_pm.models | length > 2
+        fail_msg: >-
+          zammad-ops models={{ _zammad_ops.models }} vikunja-pm models={{ _vikunja_pm.models }}
+        success_msg: "zammad-ops={{ _zammad_ops.models }}"
+      vars:
+        _zammad_ops: >-
+          {{ _llm_router_hermes_profile_keys
+             | selectattr('alias', 'equalto', 'hermes-zammad-ops') | first }}
+        _vikunja_pm: >-
+          {{ _llm_router_hermes_profile_keys
+             | selectattr('alias', 'equalto', 'hermes-vikunja-pm') | first }}
