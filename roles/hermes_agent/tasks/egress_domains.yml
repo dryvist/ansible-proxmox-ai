@@ -16,8 +16,7 @@
   # The research posture has no client endpoints, so the tracker hostname is not projected.
   loop: >-
     {{ ['hermes_agent_isolated_router_host', 'hermes_agent_isolated_youtrack_host',
-        'hermes_agent_isolated_openbao_host', 'hermes_agent_isolated_firecrawl_host',
-        'hermes_agent_isolated_otel_host']
+        'hermes_agent_isolated_openbao_host']
        | reject('in', ['hermes_agent_isolated_youtrack_host'] if _hermes_agent_egress_research | bool else [])
        | list }}
   ansible.builtin.include_tasks: egress_host.yml
@@ -30,6 +29,22 @@
     {{ ((hermes_agent_egress_inventory | default({})).hermes_agent_research_egress_hosts
         | default(hermes_agent_research_egress_hosts | default([])))
        if _hermes_agent_egress_research | bool else [] }}
+  ansible.builtin.include_tasks: egress_host.yml
+
+# Firecrawl fetches arbitrary public pages, so its host is admitted only in the research posture
+# and only when Firecrawl is enabled. The telemetry host is admitted for every isolated guest.
+# A host whose source URL is empty is skipped, never projected as an empty name.
+- name: Validate and project the Firecrawl and telemetry hostnames
+  vars:
+    _hermes_agent_egress_research: *egress_research
+    _hermes_agent_egress_host: "{{ item }}"
+  loop: >-
+    {{ ([hermes_agent_isolated_firecrawl_host]
+        if (_hermes_agent_egress_research | bool and hermes_agent_firecrawl_enabled | bool
+            and hermes_agent_firecrawl_api_url | default('', true) | length > 0)
+        else [])
+       + ([hermes_agent_isolated_otel_host]
+          if hermes_agent_otel_endpoint | default('', true) | length > 0 else []) }}
   ansible.builtin.include_tasks: egress_host.yml
 
 - name: Validate and project each runtime install hostname

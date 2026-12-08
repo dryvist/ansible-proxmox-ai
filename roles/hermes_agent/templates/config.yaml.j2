@@ -84,21 +84,19 @@ terminal:
   backend: local
   timeout: 180
 
-# Web research backend, pinned so auto-detect can never silently fall back to
-# a keyless firecrawl default that fails every call (its state until
-# 2026-07-31). ddgs = keyless DuckDuckGo, search-only, installed by
-# tasks/browser.yml.
-#
-# SEARCH and EXTRACT are separate backends. ddgs finds pages but cannot read
-# one; extraction points at the self-hosted Firecrawl service, which reads a
-# page and returns markdown. curling raw HTML is obsolete; web_extract is the
-# supported path.
+# Web research backend, pinned so auto-detect can never select a keyless default.
+# With Firecrawl enabled, web.backend is firecrawl: search and extract both go to the
+# self-hosted Firecrawl service, so no search engine is reached from the guest.
+# Otherwise it is ddgs, which searches only and is installed by tasks/browser.yml.
+# web_extract is the supported path for reading a page.
 web:
-  backend: ddgs
-{{ context_limits.web(hermes_agent_context_limits) }}
 {% if hermes_agent_firecrawl_enabled | bool %}
+  backend: firecrawl
   extract_backend: firecrawl
+{% else %}
+  backend: ddgs
 {% endif %}
+{{ context_limits.web(hermes_agent_context_limits) }}
 
 {% include 'config-browser.yaml.j2' %}
 
