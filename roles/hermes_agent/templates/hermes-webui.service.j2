@@ -20,9 +20,9 @@ Environment=HERMES_WEBUI_PORT={{ hermes_agent_webui_port }}
 Environment=HERMES_WEBUI_HOST={{ hermes_agent_webui_host }}
 EnvironmentFile=-{{ hermes_agent_hermes_home }}/.env
 # bootstrap.py resolves dependencies at start, so an isolated guest reaches them through its egress proxy.
-{% for key, value in hermes_agent_guest_environment | dictsort %}
-Environment={{ key }}={{ value }}
-{% endfor %}
+{% if hermes_agent_is_isolated | bool %}
+EnvironmentFile={{ hermes_agent_proxy_environment_file }}
+{% endif %}
 # bootstrap.py is upstream's ONLY entrypoint — it resolves dependencies and
 # then becomes the server. `--foreground` is the flag its own help text says to
 # use "under launchd / systemd / supervisord": it os.execv's server.py in this

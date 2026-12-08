@@ -20,6 +20,17 @@ def test_companion_uis_default_on_regardless_of_isolation() -> None:
         assert defaults[flag] is True, flag
 
 
+def test_webui_unit_loads_the_proxy_file_only_on_an_isolated_guest() -> None:
+    """bootstrap.py resolves dependencies at start, so the unit needs the proxy too."""
+    template = (ROLE_ROOT / "templates" / "hermes-webui.service.j2").read_text()
+
+    assert (
+        "{% if hermes_agent_is_isolated | bool %}\n"
+        "EnvironmentFile={{ hermes_agent_proxy_environment_file }}\n"
+        "{% endif %}"
+    ) in template
+
+
 def test_companion_ui_network_steps_use_the_guest_environment() -> None:
     """Every companion UI download reaches upstream through the guest egress proxy."""
     tasks = yaml.safe_load((ROLE_ROOT / "tasks" / "companion_uis.yml").read_text())
