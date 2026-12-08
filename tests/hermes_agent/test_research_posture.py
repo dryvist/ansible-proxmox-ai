@@ -46,6 +46,9 @@ def test_inventory_selects_research_unless_tagged_youtrack_client():
     assert research.render(host_tags=['hermes-agent', 'hermes-isolated', 'youtrack-client']) is False
     hosts = inventory['hermes_agent_research_egress_hosts']
     assert hosts
+    assert {'duckduckgo.com', 'html.duckduckgo.com', 'lite.duckduckgo.com', 'search.yahoo.com',
+            'www.mojeek.com', 'www.startpage.com', 'search.brave.com', 'en.wikipedia.org',
+            'grokipedia.com'} <= set(hosts)
     for host in hosts:
         assert re.fullmatch(r'[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+', host)
 
