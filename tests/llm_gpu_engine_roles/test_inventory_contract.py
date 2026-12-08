@@ -298,6 +298,41 @@ def test_every_gpu_serving_play_is_engine_specific_and_before_the_router():
     assert any(task.get("name") == "Log the GPU serving health decision before router projection" for task in router_pre_tasks[:gate])
     assert gate >= 2
 
+    failure_task = next(
+        task for task in router_pre_tasks
+        if task.get("name") == "Resolve failed selected GPU serving guests before router projection"
+    )
+    failure_expression = failure_task["ansible.builtin.set_fact"][
+        "_llm_router_gpu_engine_failures"
+    ]
+    decision_task = next(
+        task for task in router_pre_tasks
+        if task.get("name") == "Log the GPU serving health decision before router projection"
+    )
+    selected_hosts_expression = decision_task["ansible.builtin.debug"]["msg"].split(
+        "selected_engine_hosts={{", 1
+    )[1].split("}}", 1)[0]
+    container_hostvars = {
+        "container-gpu-1": {"llm_gpu_engine_convergence_failed": True}
+    }
+    context = {
+        "groups": {"llm_gpu_serving_vllm_container_group": ["container-gpu-1"]},
+        "hostvars": container_hostvars,
+    }
+    env = jinja2.Environment()
+    env.filters["extract"] = lambda host, hostvars: hostvars[host]
+
+    failures = env.compile_expression(
+        failure_expression.removeprefix("{{").removesuffix("}}").strip()
+    )(**context)
+    selected_hosts = env.compile_expression(selected_hosts_expression.strip())(**context)
+
+    assert failures == [container_hostvars["container-gpu-1"]]
+    assert selected_hosts == 1
+    assert router_pre_tasks[gate]["ansible.builtin.assert"]["that"] == [
+        "_llm_router_gpu_engine_failures | length == 0"
+    ]
+
 
 def test_router_projects_gpu_profiles_only_when_the_selected_host_group_has_a_member():
     expression = load_group_vars_all()["llm_router_gpu_profiles_enabled"]

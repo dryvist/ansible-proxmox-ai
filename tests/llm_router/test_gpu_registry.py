@@ -199,6 +199,7 @@ def test_pro6000_profiles_are_guarded_and_free(llm_model_catalog: list[dict]) ->
         if entry["profile"] == qwen4["profile"]:
             assert entry["servable"] is True
             assert serving_profiles[entry["profile"]]["max_num_seqs"] == 16
+            assert serving_profiles[entry["profile"]]["floor"]["concurrency"] == 1
             continue
         assert entry["servable"] is False
         if entry["enabled"]:
