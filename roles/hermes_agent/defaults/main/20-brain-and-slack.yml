@@ -190,15 +190,6 @@ hermes_agent_slack_allowed_users: >-
   {{ ((lookup('env', 'SLACK_MEMBER_ID') | default('', true)) ~ ','
       ~ (lookup('env', 'SLACK_' ~ hermes_agent_env_prefix ~ '_MEMBER_ID') | default('', true))).split(',')
      | map('trim') | select | unique | join(',') }}
-hermes_agent_slack_home_channel: >-
-  {{ (ai_agents | default({})).get(hermes_agent_id, {}).get('slack', {}).get('home_channel')
-     | default(lookup('env', 'SLACK_' ~ hermes_agent_env_prefix ~ '_HOME_CHANNEL')
-       | default(lookup('env', 'SLACK_HOME_CHANNEL') if hermes_agent_id == 'hermes' else '', true), true)
-     | default('', true) }}
-hermes_agent_slack_home_channel_name: >-
-  {{ lookup('env', 'SLACK_' ~ hermes_agent_env_prefix ~ '_HOME_CHANNEL_NAME')
-     | default(lookup('env', 'SLACK_HOME_CHANNEL_NAME') if hermes_agent_id == 'hermes' else '', true)
-     | default('', true) }}
 
 # Routine work and findings use the agent's home channel. Native cron failures
 # use the configured issues channel; an empty setting leaves the failure on its
