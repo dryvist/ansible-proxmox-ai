@@ -15,7 +15,6 @@ from test_profile_contract import (
     _RENDER_CONTEXT as _PROFILE_CONFIG_CONTEXT,
     _defaults as _profile_defaults,
     _jinja_env as _profile_jinja_env,
-    _profiles,
 )
 from test_profile_env_parity import _context as _profile_env_context
 from test_profile_env_parity import _env_values as _profile_env_values
@@ -43,7 +42,13 @@ def _profile_homed_cron_jobs() -> dict[tuple[str, str], dict]:
 def test_profile_homed_crons_never_receive_slack_tokens() -> None:
     jobs = _profile_homed_cron_jobs()
     assert jobs, "role defaults contain no profile-homed cron jobs"
-    profiles = {profile["name"]: profile for profile in _profiles()}
+    # The job table also contains feature-gated profiles. Validate their
+    # declared definitions even when the current inventory gate is off; the
+    # profile home must still resolve to a real, safe profile if enabled.
+    profiles = {
+        profile["name"]: profile
+        for profile in _profile_defaults()["hermes_agent_profiles"]
+    }
     env = _profile_jinja_env()
     profile_env_context = _profile_env_context()
     defaults = _profile_defaults()
