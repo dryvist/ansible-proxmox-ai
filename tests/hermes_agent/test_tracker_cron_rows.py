@@ -126,7 +126,8 @@ def test_the_shared_switch_renders_all_rows_enabled_then_disabled() -> None:
 def test_every_row_takes_its_shared_keys_from_one_anchor() -> None:
     common = DEFAULTS["hermes_agent_tracker_cron_common"]
     source = (ROLE / "defaults" / "main" / "45-tracker-agent-cron-jobs.yml").read_text()
-    assert source.count("<<: *tracker_cron_common") == len(ROWS)
+    # The six Vikunja rows, plus the zammad-ops anchor that merges the tracker anchor.
+    assert source.count("<<: *tracker_cron_common") == len(ROWS) + 1
     for row in _rows().values():
         for key, value in common.items():
             assert row[key] == value, key

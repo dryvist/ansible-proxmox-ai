@@ -88,58 +88,32 @@ hermes_agent_tracker_cron_jobs:
     hermes_home: "{{ hermes_agent_hermes_home }}/profiles/vikunja-pm"
   # zammad-ops (the Ops incident responder) runs on its own profile home. Its
   # model is the fleet cron default: the profile publishes no agent-<name> model.
-  # Bodies come from the v1 prompt catalog. The rows spell out the tracker
-  # anchor keys because their deliver target and enabled gate differ.
-
-  - name: zammad-ops-hourly-dedupe
+  # Bodies come from the v1 prompt catalog.
+  - &zammad_ops_cron
+    <<: *tracker_cron_common
+    name: zammad-ops-hourly-dedupe
     schedule: "{{ hermes_agent_zammad_ops_hourly_cron_schedule }}"
     prompt_var: hermes_agent_zammad_ops_hourly_cron_prompt
-    skill: ""
-    enabled_toolsets: []
     deliver: "{{ hermes_agent_zammad_ops_cron_deliver }}"
     model: "{{ hermes_agent_cron_model }}"
     hermes_home: "{{ hermes_agent_hermes_home }}/profiles/zammad-ops"
     enabled: "{{ hermes_agent_zammad_ops_cron_enabled }}"
-
-  - name: zammad-ops-morning-open-summary
+  - <<: *zammad_ops_cron
+    name: zammad-ops-morning-open-summary
     schedule: "{{ hermes_agent_zammad_ops_morning_cron_schedule }}"
     prompt_var: hermes_agent_zammad_ops_morning_cron_prompt
-    skill: ""
-    enabled_toolsets: []
-    deliver: "{{ hermes_agent_zammad_ops_cron_deliver }}"
-    model: "{{ hermes_agent_cron_model }}"
-    hermes_home: "{{ hermes_agent_hermes_home }}/profiles/zammad-ops"
-    enabled: "{{ hermes_agent_zammad_ops_cron_enabled }}"
-
-  - name: zammad-ops-midday-stale-nudge
+  - <<: *zammad_ops_cron
+    name: zammad-ops-midday-stale-nudge
     schedule: "{{ hermes_agent_zammad_ops_midday_cron_schedule }}"
     prompt_var: hermes_agent_zammad_ops_midday_cron_prompt
-    skill: ""
-    enabled_toolsets: []
-    deliver: "{{ hermes_agent_zammad_ops_cron_deliver }}"
-    model: "{{ hermes_agent_cron_model }}"
-    hermes_home: "{{ hermes_agent_hermes_home }}/profiles/zammad-ops"
-    enabled: "{{ hermes_agent_zammad_ops_cron_enabled }}"
-
-  - name: zammad-ops-evening-review
+  - <<: *zammad_ops_cron
+    name: zammad-ops-evening-review
     schedule: "{{ hermes_agent_zammad_ops_evening_cron_schedule }}"
     prompt_var: hermes_agent_zammad_ops_evening_cron_prompt
-    skill: ""
-    enabled_toolsets: []
-    deliver: "{{ hermes_agent_zammad_ops_cron_deliver }}"
-    model: "{{ hermes_agent_cron_model }}"
-    hermes_home: "{{ hermes_agent_hermes_home }}/profiles/zammad-ops"
-    enabled: "{{ hermes_agent_zammad_ops_cron_enabled }}"
-
-  - name: zammad-ops-nightly-cleanup
+  - <<: *zammad_ops_cron
+    name: zammad-ops-nightly-cleanup
     schedule: "{{ hermes_agent_zammad_ops_nightly_cron_schedule }}"
     prompt_var: hermes_agent_zammad_ops_nightly_cron_prompt
-    skill: ""
-    enabled_toolsets: []
-    deliver: "{{ hermes_agent_zammad_ops_cron_deliver }}"
-    model: "{{ hermes_agent_cron_model }}"
-    hermes_home: "{{ hermes_agent_hermes_home }}/profiles/zammad-ops"
-    enabled: "{{ hermes_agent_zammad_ops_cron_enabled }}"
 
 # The zammad-ops profile's own report channel, from the per-profile map in
 # 152-profile-slack-routes.yml. Empty until the map has a zammad-ops entry.
