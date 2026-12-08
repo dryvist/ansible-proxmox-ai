@@ -62,6 +62,10 @@ def test_the_ddgs_backend_is_installed_into_the_venv() -> None:
                      MAIN_TASKS), "no uv pip install of ddgs into the Hermes venv"
 
 
+def test_firecrawl_is_off_until_the_self_hosted_service_is_deployed() -> None:
+    assert DEFAULTS["hermes_agent_firecrawl_enabled"] is False
+
+
 def test_config_pins_the_web_backend_to_the_shared_variable() -> None:
     """Pinned, not cascaded: the cascade's terminal default is a backend this
     deployment has no key for, and it fails only at call time. The value comes
