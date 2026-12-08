@@ -17,8 +17,8 @@ RUNS_FILE = ROLE_DEFAULTS / "145-self-audit.yml"
 AGGREGATION_FILE = ROLE_DEFAULTS / "43-direct-cron-jobs-core.yml"
 EXPECTED = {
     "self-audit": ("41 6 * * *", "hermes-self-audit.md"),
-    "operator-waits": ("53 6 * * *", "hermes-operator-waits.md"),
-    "simplify": ("23 3 * * *", "hermes-nightly-simplify.md"),
+    "operator-waits": ("53 6 * * *", "hermes-assistant-nudge.md"),
+    "simplify": ("23 3 * * *", "hermes-curriculum-improve.md"),
 }
 AGENTS = [
     pytest.param(
