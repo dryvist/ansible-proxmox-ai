@@ -13,6 +13,16 @@ hermes_agent_research_egress_hosts:
   - search.brave.com
   - en.wikipedia.org
   - grokipedia.com
+# Isolated research guests gate on a page their egress allowlist holds (en.wikipedia.org above);
+# docs.cribl.io is on no allowlist. Other guests keep the role defaults in 180-verify-and-watchdog.yml.
+hermes_agent_verify_browser_use_url: >-
+  {{ 'https://en.wikipedia.org/wiki/Squid_(software)'
+     if hermes_agent_isolated | bool and hermes_agent_research_enabled | bool
+     else 'https://docs.cribl.io/stream/global-secrets-add-use/' }}
+hermes_agent_verify_browser_use_markers: >-
+  {{ ['caching and forwarding HTTP web proxy']
+     if hermes_agent_isolated | bool and hermes_agent_research_enabled | bool
+     else ['global secrets', 'globalSecretId'] }}
 hermes_agent_kanban_goal_mode: "{{ not (hermes_agent_isolated | bool) }}"
 hermes_agent_youtrack_mcp_enabled: >-
   {{ hermes_agent_isolated | bool and not (hermes_agent_research_enabled | bool) }}
