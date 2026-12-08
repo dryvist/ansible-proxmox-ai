@@ -164,14 +164,14 @@ _llm_router_static_virtual_keys:
     models_authoritative: true
     allowed_routes: ["/health", "/health/", "/v2/model/info", "/v2/model/info/"]
   # The docs site's scheduled router snapshot reads /v2/model/info for every
-  # servable deployment and every general role, so its models are both lists. Same read-only routes and
-  # apps-domain contract as glance: no-op until seeded, cannot complete a request.
+  # servable deployment and general role, except roles limited to dedicated keys.
+  # It has the same read-only routes and apps-domain contract as glance.
   - alias: docs-router-snapshot
     value: "{{ bao_apps_secrets.docs_router_snapshot_llm_router_key | default('', true) }}"
     models: >-
       {{ (llm_router_all_servable_models
           + (llm_router_role_deployments | map(attribute='role')
-             | reject('equalto', 'large') | list)) | unique | list }}
+             | reject('in', ['large', 'openhands-local-max']) | list)) | unique | list }}
     allowed_routes: ["/health", "/health/", "/v2/model/info", "/v2/model/info/"]
   # Zammad's AI provider is scoped to the local small capability.
   - alias: zammad
@@ -245,7 +245,7 @@ _llm_router_static_virtual_keys:
          if llm_router_openhands_key_enabled | default(false) | bool else '' }}
     priority_tier: 1
     allowed_classes: [local]
-    models: "{{ [llm_router_primary_model, llm_router_large_model] }}"
+    models: "{{ [llm_router_primary_model, llm_router_large_model, 'openhands-local-max'] | unique | list }}"
     models_authoritative: true
     tags: ['&zdr', '!free', '!retains', '&local']
     metadata:
