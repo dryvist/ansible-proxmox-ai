@@ -3,10 +3,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 import yaml
 
 from _shell_harness_shared import render
 from test_profile_contract import _RENDER_CONTEXT, ROLE_ROOT, _defaults, _jinja_env
+from test_crawl4ai_mcp_entry import _config, _mcp_servers, _render_config
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -159,3 +161,26 @@ def test_locked_profile_guard_allows_role_facts() -> None:
     allowed_keys = guard[0]["ansible.builtin.assert"]["that"]
     difference = next(rule for rule in allowed_keys if "difference(" in rule)
     assert "'role_facts'" in difference
+
+
+@pytest.mark.parametrize(("identity", "token"), [("donna", "donna-token"), ("hermes", "")])
+def test_vikunja_mcp_uses_identity_stdio_or_keeps_gateway(identity: str, token: str) -> None:
+    overrides = {
+        "hermes_agent_id": identity,
+        "hermes_agent_vikunja_bridge_token": token,
+        "hermes_agent_vikunja_mcp_api_url": "https://vikunja.example.invalid/api/v1",
+        "hermes_agent_vikunja_mcp_command": "/opt/node-v26.14.0/bin/npx",
+    }
+    server = _mcp_servers(_render_config(_config(**overrides)))["vikunja"]
+    if token:
+        assert server["command"] == "/opt/node-v26.14.0/bin/npx"
+        assert server["args"] == ["-y", "@democratize-technology/vikunja-mcp@0.2.0"]
+        assert server["env"]["VIKUNJA_API_TOKEN"] == "${VIKUNJA_API_TOKEN}"
+        assert server["env"]["VIKUNJA_URL"] == "https://vikunja.example.invalid/api/v1"
+        assert "url" not in server
+    else:
+        assert server["url"] == _RENDER_CONTEXT["hermes_agent_vikunja_mcp_url"]
+        assert "command" not in server
+
+    env_source = (ROLE_ROOT / "templates/hermes-env.j2").read_text()
+    assert "VIKUNJA_API_TOKEN=" + "{{ hermes_agent_vikunja_bridge_token }}" in env_source

@@ -26,6 +26,7 @@ def test_profile_env_template_blanks_every_ungranted_credential() -> None:
         hermes_agent_slack_home_channel="C1",
         hermes_agent_slack_home_channel_name="home",
         hermes_agent_splunk_mcp_token="SPLUNKTOK",
+        hermes_agent_vikunja_bridge_token="VIKTOKEN",
         hermes_agent_zammad_url="https://zammad.example.com",
         hermes_agent_zammad_api_token="ZAMTOK",
         hermes_agent_wiki_enabled=True,
@@ -40,6 +41,7 @@ def test_profile_env_template_blanks_every_ungranted_credential() -> None:
     always_blank = ("CONTEXT7_API_KEY", "SLACK_BOT_TOKEN", "SLACK_APP_TOKEN")
     section_keys = {
         "splunk": ("SPLUNK_MCP_URL", "SPLUNK_MCP_TOKEN"),
+        "vikunja": ("VIKUNJA_API_TOKEN",),
         "zammad": ("ZAMMAD_URL", "ZAMMAD_API_TOKEN"),
         "github": ("GH_PAT_WRITE_PROJECT_ISSUES",),
         "homeassistant": ("HASS_TOKEN", "HASS_URL"),
