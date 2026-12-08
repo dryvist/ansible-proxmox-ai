@@ -1,7 +1,8 @@
 ---
 # Pins both Hermes keys to their intended routing boundaries. The private key
 # has only the local and asserted-ZDR ladder; the original retains the full
-# chain.
+# chain. The profile-key model and cap assertions live in
+# test_hermes_profile_key_models.yml.
 #
 # Run from the repository root:
 #   ansible-playbook tests/llm_router/test_hermes_private_key_zdr.yml -i localhost, -c local
@@ -33,6 +34,7 @@
       hermes_github_maint_llm_router_key: sk-fixture-hermes-github-maint
       hermes_tracker_reporter_llm_router_key: sk-fixture-hermes-tracker-reporter
       hermes_vikunja_pm_llm_router_key: sk-fixture-hermes-vikunja-pm
+      hermes_zammad_ops_llm_router_key: sk-fixture-hermes-zammad-ops
       hermes_orchestrator_llm_router_key: sk-fixture-hermes-orchestrator
       hermes_eval_llm_router_key: sk-fixture-hermes-eval
       hermes_private_llm_router_key: sk-fixture-hermes-private
@@ -49,6 +51,8 @@
     hermes_brain_model: medium
     hindsight_retain_model: qwen3-4b
     hermes_goal_judge_model: judge
+    # Gates the zammad-ops profile in the loader; inventory/group_vars/all/00-core.yml sets it true.
+    llm_router_hermes_zammad_ops_key_enabled: true
   tasks:
     - name: Load the inventory-selected Hermes cron model
       ansible.builtin.include_vars:
@@ -78,10 +82,6 @@
     - name: Resolve the rendered keys and model classes once
       ansible.builtin.set_fact:
         _hermes_private_test_keys: "{{ llm_router_virtual_keys }}"
-        _hermes_cron_test_keys: >-
-          {{ _llm_router_hermes_profile_keys
-             + (llm_router_virtual_keys
-                | selectattr('alias', 'in', ['hermes-private', 'donna']) | list) }}
         _retaining_names: >-
           {{ llm_router_deployment_tags_by_model | dict2items
              | selectattr('value', 'contains', 'retains') | map(attribute='key')
@@ -257,87 +257,3 @@
 
     # The caps are honestly 0 until the router database is in the inventory,
     # so give it one here and render the keys again.
-    - name: Give the router a database so the key budgets are not zero
-      ansible.builtin.set_fact:
-        llm_router_db_host: db.example.test
-
-    - name: Refresh cached router projections after fixture input changes [hermes-private-key-zdr-1]
-      ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
-
-    - name: Assert every Hermes key carries the Hermes daily cap
-      ansible.builtin.assert:
-        quiet: true
-        that:
-          - _hermes_caps | unique == [2.0]
-          - _hermes_caps | length == _hermes_aliases | length
-        fail_msg: "hermes aliases={{ _hermes_aliases }} caps={{ _hermes_caps }}"
-        success_msg: "Hermes keys cap at {{ _hermes_caps | unique }} per 24h"
-      vars:
-        _hermes_aliases: >-
-          {{ _llm_router_hermes_profile_keys | map(attribute='alias') | list
-             + ['hermes-private', 'donna'] }}
-        _hermes_caps: >-
-          {{ llm_router_virtual_keys | selectattr('alias', 'in', _hermes_aliases)
-             | map(attribute='daily_budget') | map('float') | list }}
-
-    - name: Assert every Hermes key can call the local cron model
-      ansible.builtin.assert:
-        quiet: true
-        that:
-          - llm_router_review_aliases.local in item.models
-        fail_msg: "{{ item.alias }} cannot call the local Hermes cron model"
-      loop: "{{ _hermes_cron_test_keys }}"
-      loop_control:
-        label: "{{ item.alias }}"
-
-    - name: Assert the local cron model's chain stays on local rungs
-      ansible.builtin.assert:
-        quiet: true
-        that:
-          # The primary profile remains directly addressable, outside shared local rungs.
-          - llm_router_primary_model not in llm_router_d1_rungs_by_class['local']
-          - llm_router_review_local_chain == []
-        fail_msg: >-
-          review-local chain={{ llm_router_review_local_chain }}
-          local rungs={{ llm_router_d1_rungs_by_class['local'] }}
-
-    - name: Define a direct cron job with no per-job model
-      ansible.builtin.set_fact:
-        _hermes_cron_test_job:
-          name: model-default-contract
-          schedule: "*/5 * * * *"
-
-    - name: Resolve the cron job's effective model and provider
-      ansible.builtin.set_fact:
-        _hermes_cron_test_model: >-
-          {{ _hermes_cron_test_job.model
-             | default(_cron_inventory.hermes_agent_cron_model) }}
-        _hermes_cron_test_provider: >-
-          {{ _hermes_cron_test_job.model_provider
-             | default(_hermes_cron_role_defaults.hermes_agent_cron_model_provider) }}
-
-    - name: Render the model and provider argv for that direct cron job
-      ansible.builtin.set_fact:
-        _hermes_cron_test_argv: >-
-          {{ (['--model', _hermes_cron_test_model]
-              if _hermes_cron_test_model | length > 0 else [])
-             + (['--provider', _hermes_cron_test_provider]
-                if _hermes_cron_test_model | length > 0 else []) }}
-        _hermes_cron_reconcile_source: >-
-          {{ lookup('ansible.builtin.file',
-                    _hermes_agent_role_dir ~ '/tasks/reconcile_direct_cron_plan.yml') }}
-
-    - name: Assert a model-less direct cron renders the inventory model and the reconcile uses it
-      ansible.builtin.assert:
-        quiet: true
-        that:
-          - _hermes_cron_test_argv[0] == '--model'
-          - _hermes_cron_test_argv[1] == _cron_inventory.hermes_agent_cron_model
-          - _hermes_cron_test_argv[2] == '--provider'
-          - _hermes_cron_test_argv[3] == _hermes_cron_role_defaults.hermes_agent_cron_model_provider
-          - "'item.model | default(hermes_agent_cron_model)' in _hermes_cron_reconcile_source"
-          - "\"'--model', hermes_agent_direct_model\" in _hermes_cron_reconcile_source"
-          - "\"'model': hermes_agent_direct_model\" in _hermes_cron_reconcile_source"
-        fail_msg: >-
-          cron model argv={{ _hermes_cron_test_argv }}
-          inventory={{ _cron_inventory.hermes_agent_cron_model }}

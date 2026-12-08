@@ -26,6 +26,8 @@ _RENDER_CONTEXT: dict[str, Any] = {
     "hermes_agent_model_shared_provider_name": "hermes-shared",
     "hermes_agent_model_shared_provider": "custom:hermes-shared",
     "hermes_agent_model_base_url": "https://llm.example.com/v1",
+    "hermes_agent_web_backend": "ddgs",
+    "hermes_agent_web_extract_backend": "",
     "hermes_agent_model_api_mode": "chat_completions",
     "hermes_agent_model_context_length": 65536,
     "hermes_agent_model_max_tokens": 8192,
@@ -148,6 +150,7 @@ def test_profile_env_lists_never_grant_a_forbidden_credential_section() -> None:
         "splunk-admin": {"zammad", "github"},
         "homelab-admin": {"splunk", "github"},
         "github-maint": {"splunk", "zammad"},
+        "zammad-ops": {"splunk", "github", "homeassistant"},
     }
     for profile in _profiles():
         forbidden = forbidden_sections.get(profile["name"], set())
@@ -164,6 +167,7 @@ def test_profile_mcp_lists_never_grant_a_forbidden_server() -> None:
         "splunk-admin": {"codex", "context7", "vikunja", "nautobot"},
         "homelab-admin": {"splunk", "codex", "context7", "vikunja"},
         "github-maint": {"splunk", "codex", "context7", "vikunja", "nautobot"},
+        "zammad-ops": {"splunk", "codex", "context7", "vikunja", "nautobot"},
     }
     for profile in _profiles():
         forbidden = forbidden_mcp.get(profile["name"], set())
@@ -182,6 +186,7 @@ def test_profile_skill_lists_never_grant_a_forbidden_skill() -> None:
         # docs-pr is the SIGNED-COMMIT path — a read-only profile must never
         # carry it, and that is the one GitHub skill github-maint is denied.
         "github-maint": {"dryvist/splunk-monitor", "dryvist/zammad-incidents", "dryvist/docs-pr"},
+        "zammad-ops": {"dryvist/splunk-monitor", "dryvist/github-issues", "dryvist/docs-pr"},
     }
     for profile in _profiles():
         forbidden = forbidden_skills.get(profile["name"], set())

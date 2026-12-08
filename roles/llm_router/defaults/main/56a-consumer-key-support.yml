@@ -101,6 +101,14 @@ _llm_router_hermes_profile_object_permissions:
     mcp_servers: [docs, vikunja]
   vikunja-pm:
     mcp_servers: [vikunja_write]
+# Named profiles whose key reaches only these model groups instead of the derived
+# list. zammad-ops: the primary capability, the large role for the incident review, and
+# the local review alias, which every Hermes key must reach for the local cron model.
+_llm_router_hermes_profile_model_narrowing:
+  zammad-ops:
+    - "{{ llm_router_primary_model }}"
+    - "{{ llm_router_large_model }}"
+    - "{{ llm_router_review_aliases.local }}"
 _llm_router_zdr_overlay:
   tags: ['&zdr', '!free', '!retains']
   router_settings:
@@ -180,6 +188,9 @@ _llm_router_hermes_profile_keys: >-
           if _locked_profile else llm_router_mcp_default_object_permission),
         'rpm_limit': 30,
       }) -%}
+  {%- endif -%}
+  {%- if _name in _llm_router_hermes_profile_model_narrowing -%}
+  {%- set _profile = _profile | combine({'models': _llm_router_hermes_profile_model_narrowing[_name]}) -%}
   {%- endif -%}
   {%- set _discard = _items.append(_profile) -%}
   {%- endfor -%}

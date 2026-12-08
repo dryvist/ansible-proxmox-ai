@@ -8,6 +8,7 @@
 # --- hermes-webui -------------------------------------------------------------
 - name: Install and run hermes-webui
   when: hermes_agent_webui_enabled | bool
+  environment: "{{ hermes_agent_guest_environment }}"
   block:
     # Pinned to a release TAG and moved on every converge, exactly like the
     # agent checkout. A `creates:`-guarded clone would bind the pin only on a
@@ -62,6 +63,7 @@
 # --- hermes-studio ------------------------------------------------------------
 - name: Install and run hermes-studio
   when: hermes_agent_studio_enabled | bool
+  environment: "{{ hermes_agent_guest_environment }}"
   block:
     - name: Fetch the pinned Node runtime for hermes-studio (checksum-verified)
       ansible.builtin.get_url:
@@ -151,6 +153,16 @@
       register: hermes_agent_studio_package_json
       when: hermes_agent_studio_package_stat.stat.exists
 
+    # node-pty has no linux-x64 prebuild on npm, so bun falls back to node-gyp,
+    # which needs a compiler, make and python3 on the guest.
+    - name: Install the native build toolchain for hermes-studio dependencies
+      ansible.builtin.apt:
+        name:
+          - build-essential
+          - python3
+        state: present
+        update_cache: false
+
     # Version pinned explicitly rather than `latest`, so a converge cannot
     # silently move the UI. --trust runs the package's postinstalls
     # (agent-browser, protobufjs); bun blocks them by default and the CLI needs
@@ -160,9 +172,11 @@
         cmd: >-
           {{ hermes_agent_bun_install_root }}/bin/bun add --global --trust
           {{ hermes_agent_studio_package }}@{{ hermes_agent_studio_version }}
-      environment:
-        BUN_INSTALL: "{{ hermes_agent_bun_install_root }}"
-        BUN_INSTALL_GLOBAL_DIR: "{{ hermes_agent_bun_install_root }}/install/global"
+      # A task-level environment replaces the block's, so the guest proxy is merged in here.
+      environment: >-
+        {{ hermes_agent_guest_environment | combine({
+             'BUN_INSTALL': hermes_agent_bun_install_root,
+             'BUN_INSTALL_GLOBAL_DIR': hermes_agent_bun_install_root ~ '/install/global'}) }}
       register: hermes_agent_studio_install
       when:
         - >-

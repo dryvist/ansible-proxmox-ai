@@ -1,0 +1,52 @@
+---
+vllm_container_serving_active_profile: >-
+  {{ llm_active_profile | default(llm_gpu_active_profiles_by_engine.vllm_container) }}
+
+vllm_container_serving_profiles_core:
+  qwen4-35b-a3b-fp8-vllm-container:
+    enabled: true
+    engine: vllm_container
+    unit_name: "{{ vllm_container_serving_unit_name }}"
+    container_name: "{{ vllm_container_serving_container_name }}"
+    image: "{{ vllm_container_serving_image }}"
+    device: "{{ vllm_container_serving_device }}"
+    network: "{{ vllm_container_serving_network }}"
+    podman_args: "{{ vllm_container_serving_podman_args }}"
+    model_dir: "{{ vllm_container_serving_model_cache_path }}/{{ vllm_container_serving_model_subdirectory }}"
+    environment: "{{ vllm_container_serving_environment }}"
+    listen_host: "{{ vllm_container_serving_listen_host }}"
+    port: "{{ vllm_container_serving_api_port }}"
+    served_model_names: >-
+      {{ nvidia_gpu_guest_registry_by_profile[vllm_container_serving_active_profile].served_model_ids }}
+    trust_remote_code: true
+    enable_prefix_caching: true
+    max_model_len: 524288
+    max_num_seqs: 16
+    max_num_batched_tokens: 8192
+    gpu_memory_utilization: 0.95
+    scheduling_policy: priority
+    kv_cache_dtype: nvfp4
+    attention_config_indexer_kv_dtype: fp8
+    tool_call_parser: qwen4
+    reasoning_parser: qwen4
+    speculative_config:
+      method: mtp
+      num_speculative_tokens: 2
+      index_share_for_mtp_iteration: true
+    conflicts_unit: "{{ vllm_container_serving_previous_llamacpp_unit }}"
+    restart: "{{ vllm_container_serving_restart }}"
+    restart_sec: "{{ vllm_container_serving_restart_sec }}"
+    timeout_start_sec: "{{ vllm_container_serving_timeout_start_sec }}"
+    floor:
+      concurrency: 1
+      input_len: 4096
+      output_len: 128
+      min_tok_s_per_agent: 150
+      max_ttft_p90_ms: 2500
+      evidence: >-
+        Conservative floor carried from the same Qwen4 model's 2026-12-04
+        llama-bench measurement on RTX PRO 6000, UD-Q6_K_XL; replace with
+        container-specific suite results when available (dryvist/ansible-proxmox-ai#3146).
+
+vllm_container_serving_profiles: >-
+  {{ vllm_container_serving_profiles_core | combine(vllm_container_serving_profiles_specialized) }}

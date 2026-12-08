@@ -17,6 +17,7 @@ TRACKER_PROFILE_NAMES = frozenset(
     {
         "tracker-reporter",
         "vikunja-pm",
+        "zammad-ops",
         "youtrack-clerk",
         "vikunja-clerk",
         "zammad-clerk",
@@ -37,8 +38,8 @@ TRACKER_PROFILE_NAMES = frozenset(
     }
 )
 THINKING_OFF = {"chat_template_kwargs": {"enable_thinking": False}}
-# Exact render of splunk-admin from origin/develop with the fixture job list.
-NON_TRACKER_BASELINE_SHA256 = "31a6275c37263aa979fadb3da2dc183f9a08144930c4580cb93853f144530cca"
+# Exact render of splunk-admin with the fixture job list.
+NON_TRACKER_BASELINE_SHA256 = "968e3383d8101b2ddd6cfe6d5cb2dfde5ffe2893ae27327a8c7c2f5aa111e38d"
 CRON_JOB_NAME = "vikunja-triage-sweep"
 NEW_DAILY_CRON_NAMES = frozenset(
     {
@@ -47,9 +48,15 @@ NEW_DAILY_CRON_NAMES = frozenset(
         "pepper-open-items-follow-up",
         "pepper-daily-summary",
         "pepper-intake-memory-tidy",
+        "pepper-weekly-scouting",
         "vikunja-due-today",
         "vikunja-stale-in-progress-nudge",
         "vikunja-daily-created-closed-report",
+        "zammad-ops-hourly-dedupe",
+        "zammad-ops-morning-open-summary",
+        "zammad-ops-midday-stale-nudge",
+        "zammad-ops-evening-review",
+        "zammad-ops-nightly-cleanup",
     }
 )
 

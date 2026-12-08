@@ -5,7 +5,9 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-from jinja2 import Environment
+import pytest
+from jinja2 import Environment, StrictUndefined
+from jinja2.nativetypes import NativeEnvironment
 
 from _role_files import role_defaults
 
@@ -87,6 +89,45 @@ def test_pepper_rows_do_not_use_donnas_assistant_prompts() -> None:
     )
 
 
+def test_pepper_daily_runs_deliver_to_the_news_channel() -> None:
+    for row in DEFAULTS["hermes_agent_direct_cron_jobs_pepper_daily_runs"]:
+        assert row["deliver"] == "slack:{{ hermes_agent_ai_news_hourly_channel }}", row["name"]
+
+
+def test_no_pepper_scheduled_job_delivers_to_the_status_channel() -> None:
+    pepper_rows = _owned_jobs(OWNERS["pepper"])
+    assert pepper_rows
+    for name, row in pepper_rows.items():
+        assert "hermes_agent_slack_status_channel" not in row.get("deliver", ""), name
+
+
+@pytest.mark.parametrize(
+    ("news_channel", "status_channel", "expected"),
+    [("", "CSTATUS", False), ("CNEWS", "", True)],
+)
+def test_pepper_news_runs_require_their_delivery_channel(
+    news_channel: str, status_channel: str, expected: bool
+) -> None:
+    env = NativeEnvironment(undefined=StrictUndefined)
+    env.filters["bool"] = bool
+    context = {
+        "hermes_agent_ai_news_hourly_enabled": True,
+        "hermes_agent_pepper_release_watch_enabled": True,
+        "hermes_agent_pepper_research_enabled": True,
+        "hermes_agent_ai_news_hourly_channel": news_channel,
+        "hermes_agent_slack_status_channel": status_channel,
+        "hermes_agent_slack_bot_token": "fixture-bot-token",
+        "hermes_agent_slack_app_token": "fixture-app-token",
+    }
+    rows = (
+        DEFAULTS["hermes_agent_direct_cron_jobs_ai_news_hourly"]
+        + DEFAULTS["hermes_agent_direct_cron_jobs_pepper_release_watch"]
+        + DEFAULTS["hermes_agent_direct_cron_jobs_pepper_daily_runs"]
+    )
+    for row in rows:
+        assert env.from_string(row["enabled"]).render(**context) is expected, row["name"]
+
+
 def test_new_daily_rows_use_staggered_non_quarter_hour_start_times() -> None:
     jobs = {
         _JINJA.from_string(row["name"]).render(**DEFAULTS): row
@@ -117,6 +158,19 @@ def test_new_prompts_end_quietly_and_check_their_sent_record() -> None:
         assert tail.endswith(
             "If nothing changed since the last run, reply exactly [SILENT]."
         ), name
+
+
+def test_pepper_weekly_scouting_row_uses_the_scouting_prompt_on_the_research_gate() -> None:
+    jobs = {
+        _JINJA.from_string(row["name"]).render(**DEFAULTS): row
+        for row in DEFAULTS["hermes_agent_direct_cron_jobs"]
+    }
+    row = jobs["pepper-weekly-scouting"]
+    assert _render_schedule(row) == "33 3 * * 0"
+    assert row["prompt_var"] == "hermes_agent_pepper_scouting_cron_prompt"
+    assert row["identities"] == ["pepper"]
+    assert row["deliver"] == "slack:{{ hermes_agent_ai_news_hourly_channel }}"
+    assert "hermes_agent_pepper_scouting_cron_prompt" in DEFAULTS["hermes_agent_catalog_prompt_sources"]
 
 
 def test_tracker_nightly_maintenance_is_not_hourly() -> None:

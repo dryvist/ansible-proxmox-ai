@@ -1,0 +1,43 @@
+---
+# Tracker agent profiles: the Vikunja task expert and the Ops Zammad incident
+# responder. Concatenated after the core list in 150-fleet-health-profiles.yml
+# (`hermes_agent_profiles`), the same way 151-slack-clerk-profiles.yml is.
+_hermes_agent_tracker_profiles:
+  - name: vikunja-pm
+    description: Vikunja task expert (finds, files, updates, labels, relates and comments on tasks; never deletes)
+    thinking: false
+    # vikunja_write: the router's Vikunja write tier, called with this profile's own router key.
+    mcp: [vikunja_write]
+    env: []
+    skills: []
+    memory_bank_id: "{{ hermes_agent_vikunja_memory_bank_id }}"
+    soul_addendum_file: soul-vikunja-pm.md.j2
+    # Served on the gateway A2A listener under /vikunja-pm.
+    a2a:
+      name: Vikunja task expert
+      advertised_toolsets: [vikunja_write]
+  - name: zammad-ops
+    description: Ops incident responder for Zammad (dedupe, evidence-before-resolve; never deletes)
+    thinking: false
+    # No MCP server: the Zammad API is reached through this profile's env and skill.
+    mcp: []
+    env: [zammad]
+    skills: [dryvist/zammad-incidents]
+    memory_bank_id: "{{ hermes_agent_memory_bank_id ~ '-zammad-ops' }}"
+    soul_addendum_file: soul-zammad-ops.md.j2
+    feature_gate: llm_router_hermes_zammad_ops_key_enabled
+    # Served on the gateway A2A listener under /zammad-ops.
+    a2a:
+      name: Ops incident responder
+      advertised_toolsets: []
+
+# Tracker jobs that run on the vikunja-pm profile home (45-tracker-agent-cron-jobs.yml).
+# The default-home removal in ssh_and_cron_drift.yml withdraws any copy of them
+# left on the default home.
+hermes_agent_tracker_moved_off_default_home_cron_names:
+  - vikunja-triage-sweep
+  - vikunja-stale-in-progress-nudge
+  - vikunja-nightly-maintenance
+  - vikunja-due-today
+  - vikunja-daily-created-closed-report
+  - vikunja-windows-sweep

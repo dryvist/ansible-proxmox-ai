@@ -49,19 +49,6 @@ _hermes_agent_profiles_core:
     toolsets:
       cron: []
     soul_addendum_file: soul-tracker-reporter.md.j2
-  - name: vikunja-pm
-    description: Vikunja task expert (finds, files, updates, labels, relates and comments on tasks; never deletes)
-    thinking: false
-    # vikunja_write: the router's Vikunja write tier, called with this profile's own router key.
-    mcp: [vikunja_write]
-    env: []
-    skills: []
-    memory_bank_id: "{{ hermes_agent_vikunja_memory_bank_id }}"
-    soul_addendum_file: soul-vikunja-pm.md.j2
-    # Served on the gateway A2A listener under /vikunja-pm.
-    a2a:
-      name: Vikunja task expert
-      advertised_toolsets: [vikunja_write]
   - name: youtrack-clerk
     description: Narrow tracker agent for YouTrack requests
     thinking: false
@@ -235,7 +222,9 @@ _hermes_agent_profiles_core:
     feature_gate: llm_router_hermes_vikunja_clerk_variants_enabled
     soul_standalone_file: vikunja-windows.soul.md
 
-hermes_agent_profiles: "{{ _hermes_agent_profiles_core + _hermes_agent_slack_clerk_profiles }}"
+hermes_agent_profiles: >-
+  {{ _hermes_agent_profiles_core + _hermes_agent_tracker_profiles
+     + _hermes_agent_slack_clerk_profiles }}
 
 # Card-filing Cron jobs declare Kanban in their per-job tool allowlist. Most
 # run from the orchestrator profile; credential-bound jobs keep their own

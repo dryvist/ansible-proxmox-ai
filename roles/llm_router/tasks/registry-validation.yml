@@ -61,7 +61,8 @@
       {%- set ns = namespace(entries=[]) -%}
       {%- for model in llm_router_model_registry -%}
       {%- set concurrency = llm_router_catalog_concurrency_by_id.get(model.client_model_id) -%}
-      {%- if concurrency is not none -%}
+      {%- if concurrency is not none
+            and 'max_parallel_requests' not in (model.catalog_limit_overrides | default([])) -%}
       {%- set ns.entries = ns.entries + [
             model | combine({'max_parallel_requests': concurrency})
           ] -%}

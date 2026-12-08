@@ -1,0 +1,23 @@
+{#- The full SOUL text for one profile, given as `item`. Used by the SOUL writer and the
+    source guard, so both compute the same bytes.
+    A verified prompt-pack SOUL (.soul.md) is returned as-is, with no app-agent docs.
+    Otherwise the text is the standalone template, or the shared bundle SOUL plus the
+    profile's addendum and extra addendum, followed by the app-agent docs for its MCP tiers. -#}
+{%- if (item.soul_standalone_file | default('')).endswith('.soul.md') -%}
+{{ hermes_agent_profile_soul_content[item.soul_standalone_file] }}
+{%- else -%}
+{%- if item.soul_standalone_file is defined -%}
+{%- set _soul = lookup('ansible.builtin.template', role_path ~ '/templates/' ~ item.soul_standalone_file) -%}
+{%- else -%}
+{%- if item.soul_addendum_bundle | default(false) -%}
+{%- set _addendum = lookup('ansible.builtin.file', hermes_agent_bundle_path ~ '/soul/profiles/' ~ item.name ~ '.md') -%}
+{%- else -%}
+{%- set _addendum = lookup('ansible.builtin.template', role_path ~ '/templates/' ~ item.soul_addendum_file) -%}
+{%- endif -%}
+{%- set _soul = lookup('ansible.builtin.file', hermes_agent_bundle_path ~ '/SOUL.md') ~ "\n\n" ~ _addendum -%}
+{%- if item.soul_addendum_bundle_extra_file is defined -%}
+{%- set _soul = _soul ~ "\n\n" ~ lookup('ansible.builtin.file', hermes_agent_bundle_path ~ '/soul/profiles/' ~ item.soul_addendum_bundle_extra_file) -%}
+{%- endif -%}
+{%- endif -%}
+{{ _soul }}{{ lookup('ansible.builtin.template', role_path ~ '/templates/soul-app-docs.md.j2') }}
+{%- endif -%}

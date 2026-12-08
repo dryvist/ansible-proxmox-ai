@@ -65,7 +65,12 @@ QUARTER_HOUR_MINUTES = {0, 15, 30, 45}
 
 
 def _rows() -> dict[str, dict]:
-    return {row["name"]: row for row in DEFAULTS["hermes_agent_tracker_cron_jobs"]}
+    # The zammad-ops rows share this list; test_zammad_ops_cron_rows.py covers them.
+    return {
+        row["name"]: row
+        for row in DEFAULTS["hermes_agent_tracker_cron_jobs"]
+        if row["name"].startswith("vikunja-")
+    }
 
 
 def _render(value: object, **overrides) -> str:
@@ -121,10 +126,20 @@ def test_the_shared_switch_renders_all_rows_enabled_then_disabled() -> None:
 def test_every_row_takes_its_shared_keys_from_one_anchor() -> None:
     common = DEFAULTS["hermes_agent_tracker_cron_common"]
     source = (ROLE / "defaults" / "main" / "45-tracker-agent-cron-jobs.yml").read_text()
-    assert source.count("<<: *tracker_cron_common") == len(ROWS)
+    # The six Vikunja rows, plus the zammad-ops anchor that merges the tracker anchor.
+    assert source.count("<<: *tracker_cron_common") == len(ROWS) + 1
     for row in _rows().values():
         for key, value in common.items():
             assert row[key] == value, key
+
+
+def test_moved_rows_run_on_vikunja_pm_and_their_root_copies_are_withdrawn() -> None:
+    withdrawn = DEFAULTS["hermes_agent_tracker_moved_off_default_home_cron_names"]
+    for name in ROWS:
+        assert _rows()[name]["hermes_home"] == (
+            "{{ hermes_agent_hermes_home }}/profiles/vikunja-pm"
+        ), name
+        assert name in withdrawn, name
 
 
 def test_each_schedule_uses_one_non_quarter_hour_minute() -> None:

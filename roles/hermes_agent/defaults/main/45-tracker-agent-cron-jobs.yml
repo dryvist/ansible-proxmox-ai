@@ -18,6 +18,11 @@ hermes_agent_tracker_windows_cron_schedule: "50 * * * *"
 hermes_agent_tracker_due_today_cron_schedule: "23 12 * * *"
 hermes_agent_tracker_stale_in_progress_cron_schedule: "17 17 * * *"
 hermes_agent_tracker_daily_activity_cron_schedule: "23 23 * * *"
+hermes_agent_zammad_ops_hourly_cron_schedule: "58 * * * *"
+hermes_agent_zammad_ops_morning_cron_schedule: "43 8 * * *"
+hermes_agent_zammad_ops_midday_cron_schedule: "43 12 * * *"
+hermes_agent_zammad_ops_evening_cron_schedule: "29 18 * * *"
+hermes_agent_zammad_ops_nightly_cron_schedule: "53 2 * * *"
 hermes_agent_tracker_cron_deliver: "slack:{{ hermes_agent_slack_hermes_all_channel }}"
 hermes_agent_tracker_cron_common: &tracker_cron_common
   skill: ""
@@ -30,16 +35,19 @@ hermes_agent_tracker_cron_jobs:
     schedule: "{{ hermes_agent_tracker_triage_cron_schedule }}"
     prompt_var: hermes_agent_tracker_triage_cron_prompt
     model: agent-vikunja-triage
+    hermes_home: "{{ hermes_agent_hermes_home }}/profiles/vikunja-pm"
   - <<: *tracker_cron_common
     name: vikunja-nightly-maintenance
     schedule: "{{ hermes_agent_tracker_nightly_cron_schedule }}"
     prompt_var: hermes_agent_tracker_nightly_cron_prompt
     model: agent-vikunja-nightly
+    hermes_home: "{{ hermes_agent_hermes_home }}/profiles/vikunja-pm"
   - <<: *tracker_cron_common
     name: vikunja-windows-sweep
     schedule: "{{ hermes_agent_tracker_windows_cron_schedule }}"
     prompt_var: hermes_agent_tracker_windows_cron_prompt
     model: agent-vikunja-windows
+    hermes_home: "{{ hermes_agent_hermes_home }}/profiles/vikunja-pm"
   - <<: *tracker_cron_common
     name: vikunja-due-today
     schedule: "{{ hermes_agent_tracker_due_today_cron_schedule }}"
@@ -51,6 +59,7 @@ hermes_agent_tracker_cron_jobs:
       finding only once in a rolling 24-hour period, then update that record.
       If nothing changed since the last run, reply exactly [SILENT].
     model: agent-vikunja-nightly
+    hermes_home: "{{ hermes_agent_hermes_home }}/profiles/vikunja-pm"
   - <<: *tracker_cron_common
     name: vikunja-stale-in-progress-nudge
     schedule: "{{ hermes_agent_tracker_stale_in_progress_cron_schedule }}"
@@ -64,6 +73,7 @@ hermes_agent_tracker_cron_jobs:
       period, then update that record. If nothing changed since the last run,
       reply exactly [SILENT].
     model: agent-vikunja-triage
+    hermes_home: "{{ hermes_agent_hermes_home }}/profiles/vikunja-pm"
   - <<: *tracker_cron_common
     name: vikunja-daily-created-closed-report
     schedule: "{{ hermes_agent_tracker_daily_activity_cron_schedule }}"
@@ -75,3 +85,40 @@ hermes_agent_tracker_cron_jobs:
       each finding only once in a rolling 24-hour period, then update that
       record. If nothing changed since the last run, reply exactly [SILENT].
     model: agent-vikunja-nightly
+    hermes_home: "{{ hermes_agent_hermes_home }}/profiles/vikunja-pm"
+  # zammad-ops (the Ops incident responder) runs on its own profile home. Its
+  # model is the fleet cron default: the profile publishes no agent-<name> model.
+  # Bodies come from the v1 prompt catalog.
+  - &zammad_ops_cron
+    <<: *tracker_cron_common
+    name: zammad-ops-hourly-dedupe
+    schedule: "{{ hermes_agent_zammad_ops_hourly_cron_schedule }}"
+    prompt_var: hermes_agent_zammad_ops_hourly_cron_prompt
+    deliver: "{{ hermes_agent_zammad_ops_cron_deliver }}"
+    model: "{{ hermes_agent_cron_model }}"
+    hermes_home: "{{ hermes_agent_hermes_home }}/profiles/zammad-ops"
+    enabled: "{{ hermes_agent_zammad_ops_cron_enabled }}"
+  - <<: *zammad_ops_cron
+    name: zammad-ops-morning-open-summary
+    schedule: "{{ hermes_agent_zammad_ops_morning_cron_schedule }}"
+    prompt_var: hermes_agent_zammad_ops_morning_cron_prompt
+  - <<: *zammad_ops_cron
+    name: zammad-ops-midday-stale-nudge
+    schedule: "{{ hermes_agent_zammad_ops_midday_cron_schedule }}"
+    prompt_var: hermes_agent_zammad_ops_midday_cron_prompt
+  - <<: *zammad_ops_cron
+    name: zammad-ops-evening-review
+    schedule: "{{ hermes_agent_zammad_ops_evening_cron_schedule }}"
+    prompt_var: hermes_agent_zammad_ops_evening_cron_prompt
+  - <<: *zammad_ops_cron
+    name: zammad-ops-nightly-cleanup
+    schedule: "{{ hermes_agent_zammad_ops_nightly_cron_schedule }}"
+    prompt_var: hermes_agent_zammad_ops_nightly_cron_prompt
+
+# The zammad-ops profile's own report channel, from the per-profile map in
+# 152-profile-slack-routes.yml. Empty until the map has a zammad-ops entry.
+hermes_agent_zammad_ops_cron_deliver: "{{ hermes_agent_slack_profile_deliver_targets.get('zammad-ops', '') }}"
+hermes_agent_zammad_ops_cron_enabled: >-
+  {{ hermes_agent_tracker_cron_enabled | bool
+     and llm_router_hermes_zammad_ops_key_enabled | bool
+     and 'zammad-ops' in hermes_agent_slack_profile_deliver_targets }}

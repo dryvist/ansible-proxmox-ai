@@ -21,14 +21,36 @@
 - name: Load GPU model artifacts
   ansible.builtin.import_tasks: registry-artifacts.yml
 
+- name: Assert additional served model artifacts are registered
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - >-
+        profile.additional_served_model_artifact_ids | default([])
+        | difference(llm_router_model_artifacts_by_id.keys() | list) | length == 0
+    fail_msg: >-
+      GPU profile {{ profile.profile }} references an unregistered additional
+      served model artifact.
+  loop: "{{ llm_router_registry_gpu_profiles }}"
+  loop_control:
+    loop_var: profile
+    label: "{{ profile.profile }}"
+
 - name: Resolve GPU router upstream ids from artifact references
   ansible.builtin.set_fact:
     llm_router_gpu_profile_registry: >-
       {%- set ns = namespace(entries=[]) -%}
       {%- for profile in llm_router_registry_gpu_profiles -%}
       {%- set artifact = llm_router_model_artifacts_by_id[profile.artifact_id] -%}
+      {%- set extra_ids = namespace(names=[]) -%}
+      {%- for artifact_id in profile.additional_served_model_artifact_ids | default([]) -%}
+      {%- set extra_ids.names = extra_ids.names + [llm_router_model_artifacts_by_id[artifact_id].hf_repo] -%}
+      {%- endfor -%}
       {%- set ns.entries = ns.entries + [
-            profile | combine({'upstream_model_id': artifact.hf_repo})
+            profile | combine({
+              'upstream_model_id': artifact.hf_repo,
+              'served_model_ids': [profile.client_model_id, artifact.hf_repo] + extra_ids.names
+            })
           ] -%}
       {%- endfor -%}
       {{ ns.entries }}
