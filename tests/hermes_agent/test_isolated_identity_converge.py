@@ -29,25 +29,17 @@ def test_webui_default_follows_isolation_posture() -> None:
         assert yaml.safe_load(rendered) is expected, overrides
 
 
-def test_pepper_home_jobs_and_ai_news_keep_distinct_delivery() -> None:
+def test_no_pepper_scheduled_job_delivers_to_the_home_channel() -> None:
+    """The main-channel rule keeps scheduled output out of the home channel."""
     defaults = role_defaults(ROLE_ROOT)
-    environment = Environment(autoescape=False)
-    jobs = {
-        environment.from_string(job["name"]).render(**defaults): job
-        for job in defaults["hermes_agent_direct_cron_jobs"]
-    }
+    pepper_jobs = [
+        job for job in defaults["hermes_agent_direct_cron_jobs"]
+        if "pepper" in (job.get("identities") or [])
+    ]
 
-    for name in (
-        "pepper-open-items-follow-up",
-        "pepper-daily-summary",
-        "pepper-intake-memory-tidy",
-        "pepper-release-watch",
-    ):
-        assert jobs[name]["deliver"] == "slack:{{ hermes_agent_slack_home_channel }}", name
-        assert "hermes_agent_slack_home_channel | length > 0" in jobs[name]["enabled"], name
-
-    for name in ("pepper-ai-news-digest", "ai-news-hourly"):
-        assert "hermes_agent_slack_home_channel" not in jobs[name]["deliver"], name
+    assert pepper_jobs
+    for job in pepper_jobs:
+        assert "hermes_agent_slack_home_channel" not in str(job.get("deliver", "")), job["name"]
 
 
 def test_writable_runtime_directories_are_owned_recursively() -> None:
