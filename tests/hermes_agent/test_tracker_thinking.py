@@ -17,6 +17,7 @@ TRACKER_PROFILE_NAMES = frozenset(
     {
         "tracker-reporter",
         "vikunja-pm",
+        "zammad-ops",
         "youtrack-clerk",
         "vikunja-clerk",
         "zammad-clerk",

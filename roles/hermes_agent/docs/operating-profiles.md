@@ -63,6 +63,7 @@ profile.
 | `orchestrator` | Kanban decomposition and assignment | Vikunja + Docs MCP; follow-up card creation | Operational MCP servers and credentials |
 | `tracker-reporter` | Change-only task and incident summaries | Vikunja + router incident MCP; own bank | Kanban, env, skills, other MCP |
 | `vikunja-pm` | Task filing, updates, labels, relations and comments | Router Vikunja write tier (no delete); own bank | Kanban, env, skills, other MCP |
+| `zammad-ops` | Ops incident lifecycle; never deletes | Zammad env, `zammad-incidents`; own bank | MCP, Splunk, GitHub, Home Assistant, Kanban |
 | `youtrack-clerk` | Narrow YouTrack requests | Router write tier; local model; own bank | Native toolsets, memory tools, skills, plugins, A2A, other MCP |
 | `vikunja-clerk` | Narrow Vikunja task requests | Router clerk tier; local model; own bank | Native toolsets, memory tools, skills, plugins, A2A, other MCP |
 | `zammad-clerk` | Narrow Zammad ticket requests | Router write tier; local model; own bank | Native toolsets, memory tools, skills, plugins, A2A, other MCP |
@@ -72,6 +73,7 @@ profile.
 The `tracker-reporter` profile and its two report jobs exist only while
 `llm_router_hermes_tracker_reporter_key_enabled` is on. The `vikunja-pm`
 profile exists only while `llm_router_hermes_vikunja_pm_key_enabled` is on.
+The `zammad-ops` profile exists only while `llm_router_hermes_zammad_ops_key_enabled` is on.
 Each clerk profile (`youtrack-clerk`, `vikunja-clerk`, `zammad-clerk`,
 `semaphore-converge`) and its router model exist only while its
 `llm_router_hermes_<name>_key_enabled` switch is on. Its own `.env` carries its API-server key, and the router serves it
