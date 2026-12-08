@@ -7,14 +7,14 @@
       - _llm_router_gpu_unregistered | length == 0
     fail_msg: >-
       Pro6000 model listing disagrees with llm-models.d/60-gpu.yml:
-      missing upstream id(s) {{ _llm_router_gpu_unserved }}; unregistered
+      missing served id(s) {{ _llm_router_gpu_unserved }}; unregistered
       listed id(s) {{ _llm_router_gpu_unregistered }}.
     success_msg: >-
       The Pro6000 model listing contains exactly the enabled GPU registry ids.
   when: _llm_router_gpu_probe.state == 'verified'
   vars:
     _llm_router_gpu_expected_ids: >-
-      {{ llm_router_gpu_models | default([]) | map(attribute='upstream_model_id') | list }}
+      {{ llm_router_gpu_models | default([]) | map(attribute='served_model_ids') | flatten | list }}
     _llm_router_gpu_unserved: >-
       {{ _llm_router_gpu_expected_ids | difference(_llm_router_gpu_probe.ids) }}
     _llm_router_gpu_unregistered: >-

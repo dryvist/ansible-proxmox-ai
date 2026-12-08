@@ -48,7 +48,7 @@
     # Split out to stay under this file's per-file token budget — see that
     # file's own header. Still inside this block, so the shared rescue below
     # covers a failure in any of its three gates.
-    - name: Gate — Browser Use reaches Chromium and reads the Cribl docs
+    - name: Gate — Browser Use reads its verification page
       ansible.builtin.include_tasks:
         file: verify_browser_use.yml
         apply:
@@ -125,6 +125,7 @@
             asyncio.run(main())
       become: true
       become_user: "{{ hermes_agent_user }}"
+      environment: "{{ hermes_agent_guest_environment }}"
       register: hermes_agent_hindsight_recall_probe
       retries: "{{ hermes_agent_verify_probe_retries }}"
       delay: "{{ hermes_agent_verify_probe_delay }}"
@@ -170,6 +171,7 @@
           stream: false
         timeout: "{{ hermes_agent_verify_probe_timeout }}"
         return_content: true
+      environment: "{{ hermes_agent_guest_environment }}"
       register: hermes_agent_verify_probe
       retries: "{{ hermes_agent_verify_probe_retries }}"
       delay: "{{ hermes_agent_verify_probe_delay }}"

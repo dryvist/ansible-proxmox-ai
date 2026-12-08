@@ -96,6 +96,12 @@ def test_medium_lane_slots_match_published_concurrency_and_other_profiles_declar
             ],
         }
     )
+    container_dir = REPO_ROOT / "roles/vllm_container_serving/defaults/main"
+    profiles.update(
+        yaml.safe_load((container_dir / "10-profiles.yml").read_text())[
+            "vllm_container_serving_profiles_core"
+        ]
+    )
     for path, key in (
         (REPO_ROOT / "roles/llm_gpu_serving/defaults/main/10-profiles.yml", "llm_profiles"),
         (REPO_ROOT / "roles/llamacpp_serving/defaults/main/10-profiles.yml", "llamacpp_serving_profiles"),
