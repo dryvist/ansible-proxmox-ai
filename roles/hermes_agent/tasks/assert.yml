@@ -33,6 +33,14 @@
       Roster agent home {{ hermes_agent_home }} must be a dedicated mount point.
   when: hermes_agent_id in (ai_agents | default({}))
 
+- name: Assert the Slack bot-message policy is supported
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - hermes_agent_slack_allow_bots in ['none', 'mentions', 'all']
+    fail_msg: >-
+      hermes_agent_slack_allow_bots must be one of none, mentions, or all.
+
 - name: Resolve and require the managed Slack credential pair
   ansible.builtin.import_tasks: slack_credentials.yml
   tags: hermes_runtime_install
@@ -43,6 +51,10 @@
 
 - name: Assert the inbound A2A listener has a bearer token when enabled
   ansible.builtin.import_tasks: assert_a2a.yml
+  tags: hermes_runtime_install
+
+- name: Record the isolated identity router key sources
+  ansible.builtin.import_tasks: record_isolated_router_key_sources.yml
   tags: hermes_runtime_install
 
 - name: Assert brain-wiring, goal-mode, and Vikunja bridge contracts

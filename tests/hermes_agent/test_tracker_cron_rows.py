@@ -1,11 +1,11 @@
-"""The three tracker-agent schedules: one fixed prompt each, fleet-free minutes.
+"""Tracker-agent hourly sweeps and daily reports, with fleet-free minutes.
 
 The rows live in 45-tracker-agent-cron-jobs.yml and reach the gateway through
 the ``hermes_agent_direct_cron_jobs`` join in 43-direct-cron-jobs-core.yml.
 What is pinned here is the part the generic fleet tests cannot express for
-three specific rows: each row names its agent's public router model, one
-switch gates all three rows, the schedules stay off the quarter-hour ticks
-and at least four minutes apart, and each prompt is a prompt catalog file.
+these rows: each row names its agent's public router model, one switch gates
+all rows, schedules avoid quarter-hour ticks and remain at least four minutes
+apart, the nightly run fires once a day, and prompts come from the catalog.
 
 The fleet-wide half of the minute choice — no start minute any other enabled
 job already uses — is test_cron_stagger.py; the minutes in the defaults file
@@ -44,6 +44,21 @@ ROWS = {
         "prompt_var": "hermes_agent_tracker_windows_cron_prompt",
         "model": "agent-vikunja-windows",
     },
+    "vikunja-due-today": {
+        "schedule_var": "hermes_agent_tracker_due_today_cron_schedule",
+        "prompt_var": "hermes_agent_tracker_nightly_cron_prompt",
+        "model": "agent-vikunja-nightly",
+    },
+    "vikunja-stale-in-progress-nudge": {
+        "schedule_var": "hermes_agent_tracker_stale_in_progress_cron_schedule",
+        "prompt_var": "hermes_agent_tracker_triage_cron_prompt",
+        "model": "agent-vikunja-triage",
+    },
+    "vikunja-daily-created-closed-report": {
+        "schedule_var": "hermes_agent_tracker_daily_activity_cron_schedule",
+        "prompt_var": "hermes_agent_tracker_nightly_cron_prompt",
+        "model": "agent-vikunja-nightly",
+    },
 }
 
 QUARTER_HOUR_MINUTES = {0, 15, 30, 45}
@@ -58,13 +73,16 @@ def _render(value: object, **overrides) -> str:
     return _JINJA_ENV.from_string(str(value)).render(**context).strip()
 
 
-def _row_minutes(schedule: str) -> set[int]:
-    minute_field, hour_field = schedule.split()[0], schedule.split()[1]
-    assert hour_field == "*", f"{schedule!r} must fire in every hour"
-    return {int(part) for part in minute_field.split(",")}
+def _minute_of_day(schedule: str) -> set[int]:
+    minute_field, hour_field = schedule.split()[:2]
+    minutes = {int(part) for part in minute_field.split(",")}
+    hours = set(range(24)) if hour_field == "*" else {
+        int(part) for part in hour_field.split(",")
+    }
+    return {hour * 60 + minute for hour in hours for minute in minutes}
 
 
-def test_the_three_rows_name_their_agent_model_prompt_and_shared_switch() -> None:
+def test_rows_name_their_agent_model_prompt_and_shared_switch() -> None:
     rows = _rows()
     assert set(rows) == set(ROWS)
     for name, expected in ROWS.items():
@@ -78,6 +96,12 @@ def test_the_three_rows_name_their_agent_model_prompt_and_shared_switch() -> Non
         assert row["enabled"] == "{{ hermes_agent_tracker_cron_enabled | bool }}"
 
 
+def test_due_today_uses_the_nightly_clerk_variant() -> None:
+    row = _rows()["vikunja-due-today"]
+    assert row["model"] == "agent-vikunja-nightly"
+    assert row["prompt_var"] == "hermes_agent_tracker_nightly_cron_prompt"
+
+
 def test_the_shared_deliver_target_is_the_daily_status_row_expression() -> None:
     daily_status = next(
         row
@@ -87,7 +111,7 @@ def test_the_shared_deliver_target_is_the_daily_status_row_expression() -> None:
     assert DEFAULTS["hermes_agent_tracker_cron_deliver"] == daily_status["deliver"]
 
 
-def test_the_shared_switch_renders_all_three_rows_enabled_then_disabled() -> None:
+def test_the_shared_switch_renders_all_rows_enabled_then_disabled() -> None:
     assert DEFAULTS[SWITCH] is True
     for row in _rows().values():
         assert _render(row["enabled"]) == "True"
@@ -103,27 +127,35 @@ def test_every_row_takes_its_shared_keys_from_one_anchor() -> None:
             assert row[key] == value, key
 
 
-def test_each_schedule_fires_once_an_hour_off_the_quarter_hour() -> None:
+def test_each_schedule_uses_one_non_quarter_hour_minute() -> None:
     for name in ROWS:
         schedule = _render(_rows()[name]["schedule"])
-        minutes = _row_minutes(schedule)
-        assert len(minutes) == 1, f"{name}: {schedule!r} is not an hourly cadence"
+        minutes = {int(part) for part in schedule.split()[0].split(",")}
+        assert len(minutes) == 1, f"{name}: {schedule!r} uses more than one minute"
         assert not minutes & QUARTER_HOUR_MINUTES, f"{name}: {schedule!r}"
 
 
 def test_any_two_tracker_rows_start_at_least_four_minutes_apart() -> None:
     schedules = [
-        sorted(_row_minutes(_render(_rows()[name]["schedule"]))) for name in ROWS
+        sorted(_minute_of_day(_render(_rows()[name]["schedule"]))) for name in ROWS
     ]
     for index, first in enumerate(schedules):
         for second in schedules[index + 1 :]:
             for a in first:
                 for b in second:
-                    gap = min((a - b) % 60, (b - a) % 60)
+                    gap = min((a - b) % 1440, (b - a) % 1440)
                     assert gap >= 4, (
-                        f"{first} vs {second}: minutes {a:02d} and {b:02d} "
+                        f"{first} vs {second}: minutes-of-day {a} and {b} "
                         f"are only {gap} apart"
                     )
+
+
+def test_tracker_nightly_schedule_fires_once_a_day() -> None:
+    schedule = _render(_rows()["vikunja-nightly-maintenance"]["schedule"])
+    minute, hour, day, month, weekday = schedule.split()
+    assert minute.isdigit(), schedule
+    assert hour.isdigit(), schedule
+    assert (day, month, weekday) == ("*", "*", "*"), schedule
 
 
 def test_the_joined_fleet_list_carries_each_row_exactly_once() -> None:
