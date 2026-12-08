@@ -38,7 +38,7 @@ def test_tracker_clerk_soul_is_the_verified_prompt_pack_text(tmp_path: Path) -> 
 
 
 def test_zammad_ops_soul_is_its_addendum_over_the_shared_base(tmp_path: Path) -> None:
-    profile = next(profile for profile in _profiles() if profile["name"] == "zammad-ops")
+    profile = next(p for p in _defaults()["hermes_agent_profiles"] if p["name"] == "zammad-ops")
     addendum = (ROLE_ROOT / "templates" / profile["soul_addendum_file"]).read_text()
 
     rendered = _render_profile_soul(profile, _fake_soul_bundle(tmp_path))
