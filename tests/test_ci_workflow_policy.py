@@ -121,8 +121,8 @@ def test_promotion_timeout_is_sixty_only_for_same_repo_develop_into_main(
 
 ROUTER_TIMEOUT = "${{ inputs.timeout_minutes < 30 && 30 || inputs.timeout_minutes }}"
 ROUTER_DEPENDENCIES_TIMEOUT = "${{ github.event_name == 'pull_request' && 5 || inputs.timeout_minutes }}"
-# The broad pytest job documents a timeout-exception in the workflow: the suite plus a cold install passes ten.
-ROLE_SELF_CHECKS_TIMEOUT = "${{ github.event_name == 'pull_request' && 15 || inputs.timeout_minutes }}"
+# The broad pytest job documents a timeout-exception: the full suite takes up to 15 minutes on hosted runners.
+ROLE_SELF_CHECKS_TIMEOUT = "${{ github.event_name == 'pull_request' && 25 || inputs.timeout_minutes }}"
 # The merge gate only aggregates results, so it takes the shared policy's five-minute PR cap.
 GATE_TIMEOUT = "${{ github.event_name == 'pull_request' && 5 || 10 }}"
 
