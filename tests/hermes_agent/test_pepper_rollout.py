@@ -42,7 +42,8 @@ def test_pepper_secret_domain_is_selected_only_for_its_runtime(identities, run_t
     static = (fleet['_openbao_secrets_static_domains_fleet']
               + identity_domains['_openbao_secrets_static_domains_identities'])
     # Include an unprovisioned roster entry: only the selected runtime may require its domain.
-    context = dict(_openbao_secrets_static_domains=static, ai_agents={'pepper': {'container': 'fixture'}},
+    context = dict(_openbao_secrets_static_domains=static,
+                   ai_agents={'pepper': {'container': 'fixture'}, 'donna': {'container': 'fixture'}},
                    ai_agent_owner={}, ai_callers={}, openbao_app_agent_tier_reader_domains=[],
                    ansible_play_hosts_all=identities, ansible_run_tags=run_tags, ansible_skip_tags=skip_tags,
                    openbao_secrets_kv_mount=seed_vars['openbao_secrets_kv_mount'],
@@ -52,8 +53,10 @@ def test_pepper_secret_domain_is_selected_only_for_its_runtime(identities, run_t
     env.filters.update(intersect=lambda a, b: list(set(a) & set(b)),
                        difference=lambda a, b: list(set(a) - set(b)), bool=bool)
     context['openbao_secrets_agent_extra_paths'] = {
-        'pepper': env.from_string(
-            roster['openbao_secrets_agent_extra_paths']['pepper']).render(context)}
+        identity: env.from_string(roster['openbao_secrets_agent_extra_paths'][identity]).render(context)
+        for identity in ('pepper', 'donna')
+        if identity in roster['openbao_secrets_agent_extra_paths']
+    }
     context['openbao_secrets_agent_runtime_selected'] = env.from_string(
         roster['openbao_secrets_agent_runtime_selected']).render(context)
     assert context['openbao_secrets_agent_runtime_selected'] is selected
@@ -65,9 +68,27 @@ def test_pepper_secret_domain_is_selected_only_for_its_runtime(identities, run_t
         {'service': 'firecrawl', 'instance': 'pepper', 'access': 'ro'},
         {'mount': seed_vars['openbao_secrets_kv_mount'], 'path': 'apps/pepper'},
     ]
+    donna = [d for d in domains if d['name'] == 'donna']
+    donna_slack_config_paths = [
+        path for domain in donna for path in domain['paths']
+        if isinstance(path, dict) and path.get('config') is True
+        and path.get('service') == 'slack' and path.get('instance') == 'donna'
+    ]
     assert pepper == ([{'name': 'pepper', 'paths': expected_paths, 'required': True}]
                       if 'pepper' in identities and selected else [])
-    assert [d for d in domains if d['name'] in {s['name'] for s in static}] == static
+    assert donna_slack_config_paths == (
+        [{'config': True, 'service': 'slack', 'instance': 'donna'}]
+        if 'donna' in identities and selected else []
+    )
+    expected_static = []
+    for domain in static:
+        expected = domain.copy()
+        donna_slack_config_path = {'config': True, 'service': 'slack', 'instance': 'donna'}
+        if (domain['name'] == 'donna' and 'donna' in identities and selected
+                and donna_slack_config_path not in domain['paths']):
+            expected['paths'] = [*domain['paths'], donna_slack_config_path]
+        expected_static.append(expected)
+    assert [d for d in domains if d['name'] in {s['name'] for s in static}] == expected_static
     assert all(path != 'ai/pepper'
                for domain in domains for path in domain['paths'])
     play = yaml.safe_load((ROOT / 'playbooks/agents.yml').read_text())[0]
