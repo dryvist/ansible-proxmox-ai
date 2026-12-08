@@ -7,7 +7,7 @@ from typing import Any
 import yaml
 from jinja2 import Environment
 
-from _role_files import include_file, role_defaults, role_defaults_text, task_tags
+from _role_files import _task_items, include_file, role_defaults, role_defaults_text, task_tags
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -18,15 +18,6 @@ FULL_PROFILE_LIST = re.compile(r"(?<![\w])hermes_agent_profiles(?![\w])")
 
 def _defaults() -> dict[str, Any]:
     return role_defaults(ROLE_ROOT)
-
-
-def _task_items(tasks: list[dict[str, Any]]):
-    for task in tasks:
-        yield task
-        for key in ("block", "rescue", "always"):
-            children = task.get(key)
-            if isinstance(children, list):
-                yield from _task_items(children)
 
 
 def _tagged_tasks(

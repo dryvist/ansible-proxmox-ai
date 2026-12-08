@@ -37,19 +37,11 @@ model:
 {% set _pepper_research = _pepper and (hermes_agent_pepper_research_enabled | default(false) | bool) %}
 memory:
   nudge_interval: {{ hermes_agent_memory_nudge_interval | int }}
-{% if _pepper_research %}
-  # Research identities keep built-in MEMORY.md on, because they have no external
-  # memory provider. The user profile stays off; the operator profile is seeded
-  # separately.
-  memory_enabled: true
-{% elif _pepper %}
-  memory_enabled: false
-  user_profile_enabled: false
-{% else %}
+{% if hermes_agent_memory_provider | length > 0 %}
   provider: {{ hermes_agent_memory_provider }}
+{% endif %}
   memory_enabled: false
   user_profile_enabled: false
-{% endif %}
 {{ context_limits.memory(hermes_agent_context_limits) }}
 
 skills:

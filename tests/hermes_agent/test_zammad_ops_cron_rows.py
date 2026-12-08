@@ -76,16 +76,25 @@ def test_rows_render_only_with_the_profile_key_and_a_profile_channel() -> None:
 
 
 def test_schedules_avoid_quarter_hours_and_stay_four_minutes_apart() -> None:
-    minutes = []
+    occurrences = []
     for name in SCHEDULES:
         minute_field, hour_field = _render(_rows()[name]["schedule"]).split()[:2]
         assert int(minute_field) not in QUARTER_HOUR_MINUTES, name
-        hour = int(hour_field) if hour_field != "*" else 0
-        minutes.append(hour * 60 + int(minute_field))
-    for index, first in enumerate(minutes):
-        for second in minutes[index + 1 :]:
-            gap = abs(first - second)
-            assert min(gap, 1440 - gap) >= 4, (first, second)
+        hours = range(24) if hour_field == "*" else (int(hour_field),)
+        occurrences.extend(
+            (hour * 60 + int(minute_field), name) for hour in hours
+        )
+    for index, (first_minute, first_name) in enumerate(occurrences):
+        for second_minute, second_name in occurrences[index + 1 :]:
+            gap = abs(first_minute - second_minute)
+            gap = min(gap, 1440 - gap)
+            assert gap >= 4, (
+                first_name,
+                first_minute,
+                second_name,
+                second_minute,
+                gap,
+            )
 
 
 def test_each_row_points_at_its_catalog_prompt() -> None:

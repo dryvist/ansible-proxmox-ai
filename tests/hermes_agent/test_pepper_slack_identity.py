@@ -98,31 +98,32 @@ def test_pepper_digest_accepts_only_its_declared_destinations_and_empty_disables
     assert enabled.render(hermes_agent_pepper_digest_deliver=f'slack:{home_channel}') is True
 
 
+@pytest.mark.parametrize(('identity', 'prefix'), [('pepper', 'PEPPER'), ('donna', 'DONNA')])
 @pytest.mark.parametrize(
     'source',
     ('roster-list', 'roster-string', 'openbao-field', 'empty'),
     ids=('roster-list', 'roster-string', 'openbao-field', 'empty'),
 )
-def test_pepper_slack_free_response_channels_are_normalized(source):
+def test_slack_free_response_channels_are_normalized(identity, prefix, source):
     context = dict(
-        hermes_agent_id='pepper',
-        hermes_agent_identity='pepper',
-        hermes_agent_env_prefix='PEPPER',
+        hermes_agent_id=identity,
+        hermes_agent_identity=identity,
+        hermes_agent_env_prefix=prefix,
         hermes_agent_bao={},
         environment={},
     )
 
     if source == 'roster-list':
         context['ai_agents'] = {
-            'pepper': {'slack': {'free_response_channels': ['C1', ' C2 ', 'C1']}}
+            identity: {'slack': {'free_response_channels': ['C1', ' C2 ', 'C1']}}
         }
         expected = 'C1,C2'
     elif source == 'roster-string':
-        context['ai_agents'] = {'pepper': {'slack': {'free_response_channels': 'C1, C2'}}}
+        context['ai_agents'] = {identity: {'slack': {'free_response_channels': 'C1, C2'}}}
         expected = 'C1,C2'
     elif source == 'openbao-field':
         field = _secret_path_filter()(
-            {'config': True, 'service': 'slack', 'instance': 'pepper', 'setting': 'FREE_RESPONSE_CHANNELS'},
+            {'config': True, 'service': 'slack', 'instance': identity, 'setting': 'FREE_RESPONSE_CHANNELS'},
             form='field',
         )
         context['hermes_agent_bao'] = {field: 'C3'}

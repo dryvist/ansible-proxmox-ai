@@ -1,0 +1,103 @@
+---
+# Every Hermes agent deployment is a private agentic endpoint. Its failure must
+# stay an error instead of falling through to the router's hosted catchall.
+# Run: ansible-playbook tests/llm_router/test_agent_empty_fallback_render.yml -i localhost, -c local
+- name: Verify agent deployments have explicit empty fallback lists
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - policy_fixture.yml
+    - ../../inventory/group_vars/all/02-gpu-accelerator.yml
+  vars:
+    _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
+    tofu_data:
+      constants:
+        service_ports:
+          llm_router_api: 4000
+          llm_fast_api: 10434
+          ollama_api: 11434
+          otel_traces_http: 4318
+          redis_default: 6379
+      hermes_agents:
+        agent-vikunja-clerk:
+          api_url: http://localhost:8642/v1
+          model_name: agent-vikunja-clerk
+        agent-zammad-clerk:
+          api_url: http://localhost:8642/v1
+          model_name: agent-zammad-clerk
+    hermes_agent_identity_fixtures:
+      agent-vikunja-clerk: hermes
+      agent-zammad-clerk: hermes
+    bao_local_llm_secrets:
+      HERMES_API_SERVER_KEY: test-agent-bearer
+    openbao_secrets_by_domain: {}
+    ai_default_model: "{{ llm_router_primary_model }}"
+    llm_large_serving_host: llm-large
+    llm_router_subdomain: pve.example.test
+    llm_router_master_key: sk-test-master
+    llm_router_llm_large_bearer: test-bearer-token
+    ai_router_request_timeout_seconds: 2400
+    ai_stream_read_timeout_seconds: 1800
+    ai_router_retry_after_seconds: 2
+    ai_ingress_response_header_timeout_seconds: 120
+    hermes_brain_model: medium
+    hindsight_retain_model: qwen3-4b
+    hermes_goal_judge_model: judge
+    ai_orchestration_otel_endpoint: http://fixture-otel.example.invalid:4318
+  tasks:
+    - name: Add the Hermes inventory hosts with their resolved identity host vars
+      ansible.builtin.add_host:
+        name: "{{ item.key }}"
+        hermes_agent_identity: "{{ item.value }}"
+      loop: "{{ hermes_agent_identity_fixtures | dict2items }}"
+
+    - name: Load the role defaults as they ship
+      ansible.builtin.include_vars:
+        dir: "{{ _role_dir }}/defaults/main"
+
+    - name: Load the fabric model registry the way the converge does
+      ansible.builtin.include_role:
+        name: llm_router
+        tasks_from: registry.yml
+
+    - name: Materialize the router inputs from the current fixture values
+      ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
+
+    - name: Re-bind role defaults after the fixture inputs are available
+      ansible.builtin.include_vars:
+        dir: "{{ _role_dir }}/defaults/main"
+
+    - name: Render and parse the real router config
+      ansible.builtin.set_fact:
+        _config: "{{ lookup('template', _role_dir ~ '/templates/config.yaml.j2') | from_yaml }}"
+
+    - name: Every rendered agent has an exact empty entry and no fallback targets an agent
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _agent_model_names | length == 2
+          - _agent_model_names | difference(_fallback_map.keys() | list) | length == 0
+          - _agent_fallback_entries | length == _agent_model_names | length
+          - _agent_fallback_entries | selectattr('value', 'equalto', []) | list | length == _agent_model_names | length
+          - _fallback_targets | intersect(_agent_model_names) | length == 0
+        fail_msg: >-
+          Agent fallback contract failed. Models={{ _agent_model_names }},
+          agent entries={{ _agent_fallback_entries }},
+          all fallback targets={{ _fallback_targets }}.
+        success_msg: >-
+          Every rendered agent has an explicit empty fallback entry, and no
+          fallback list targets an agent.
+      vars:
+        _agent_model_names: >-
+          {{ _config.model_list | map(attribute='model_name')
+             | select('match', '^agent-') | list }}
+        _fallback_entries: >-
+          {{ _config.router_settings.fallbacks | default([])
+             | map('dict2items') | flatten }}
+        _fallback_map: >-
+          {{ dict(_fallback_entries | map(attribute='key')
+                  | zip(_fallback_entries | map(attribute='value'))) }}
+        _agent_fallback_entries: >-
+          {{ _fallback_entries | selectattr('key', 'in', _agent_model_names) | list }}
+        _fallback_targets: >-
+          {{ _fallback_entries | map(attribute='value') | flatten | list }}
