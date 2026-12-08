@@ -105,7 +105,6 @@ def test_public_registry_caller_without_gateway_key_gets_no_gateway_objects() ->
         for route in a2a_routes
     )
 
-
 def test_trusted_app_logins_caller_without_gateway_key_gets_no_gateway_objects() -> None:
     # duet's registry shape: a trusted interactive caller with its own app logins
     # and no gateway key gets no key, no bank and no A2A grant, like any keyless caller.
@@ -124,7 +123,6 @@ def test_trusted_app_logins_caller_without_gateway_key_gets_no_gateway_objects()
     context = _hindsight_context(agents=ROSTER, keys=supplied_keys, registry=registry)
     assert "example-duet" not in context["agentgateway_docker_hindsight_agent_banks"]
     assert "example-duet" not in _render_hindsight(agents=ROSTER, keys=supplied_keys, registry=registry)
-
 
 def test_registry_gateway_key_true_or_absent_keeps_key_fields() -> None:
     registry = {

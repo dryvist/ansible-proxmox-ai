@@ -1,0 +1,133 @@
+---
+- name: Verify the Hatchet work-loop router key path is fetched only when its flag is on
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - fixtures/apps_paths_resolved.yml
+    - ../../inventory/group_vars/all/00-core.yml
+    - ../../inventory/group_vars/all/openbao_secrets/00-seed-vars.yml
+    - ../../inventory/group_vars/all/openbao_secrets/10-domains-identities.yml
+    - ../../inventory/group_vars/all/openbao_secrets/10-domains.yml
+    - ../../inventory/group_vars/all/openbao_secrets/11-roster-domains.yml
+  tasks:
+    - name: The Hatchet path is excluded while its flag is off.
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _fetched | select('search', 'hatchet-work-loop') | list | length == 0
+      vars:
+        llm_router_hatchet_work_loop_key_enabled: false
+        _fetched: >-
+          {{ (_apps_resolved | select('mapping') | rejectattr('enabled', 'defined') | list
+              + _apps_resolved | selectattr('enabled', 'defined') | selectattr('enabled') | list)
+             | map(attribute='path') | list }}
+
+    - name: The Hatchet path is fetched and optional while its flag is on.
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _fetched | select('search', 'hatchet-work-loop') | list | length == 1
+          - _hatchet_entries | length == 1
+          - (_hatchet_entries | first).optional | bool
+      vars:
+        llm_router_hatchet_work_loop_key_enabled: true
+        _fetched: >-
+          {{ (_apps_resolved | select('mapping') | rejectattr('enabled', 'defined') | list
+              + _apps_resolved | selectattr('enabled', 'defined') | selectattr('enabled') | list)
+             | map(attribute='path') | list }}
+        _hatchet_entries: >-
+          {{ _apps_resolved | select('mapping')
+             | selectattr('service', 'defined') | selectattr('instance', 'defined')
+             | selectattr('instance', 'equalto', 'hatchet-work-loop') | list }}
+
+- name: Verify the Hatchet work-loop router key renders empty unseeded and its own field seeded
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - ../../inventory/group_vars/all/00-core.yml
+    - ../../inventory/group_vars/all/openbao_secrets/00-seed-vars.yml
+    - ../../inventory/group_vars/all/openbao_secrets/10-domains-identities.yml
+    - ../../inventory/group_vars/all/openbao_secrets/10-domains.yml
+    - ../../inventory/group_vars/all/openbao_secrets/11-roster-domains.yml
+  vars:
+    _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
+    tofu_data:
+      constants:
+        service_ports:
+          llm_router_api: 4000
+          llm_fast_api: 10434
+          ollama_api: 11434
+          otel_traces_http: 4318
+          postgres_default: 5432
+    bao_local_llm_secrets: {}
+    ai_default_model: "{{ llm_router_primary_model }}"
+    llm_large_serving_host: llm-large
+    llm_router_subdomain: "pve.example.test"
+    llm_router_master_key: sk-test-master
+    llm_router_llm_large_bearer: test-bearer-token
+    ai_router_request_timeout_seconds: 2400
+    ai_stream_read_timeout_seconds: 1800
+    ai_router_retry_after_seconds: 40
+    hermes_brain_model: hermes-default
+    hindsight_retain_model: qwen3-4b
+    hermes_goal_judge_model: judge
+  tasks:
+    - name: Load the router defaults and registry as converge does.
+      ansible.builtin.import_tasks: ../llm_router/tasks/parity_setup.yml
+
+    - name: Enable the Hatchet router-key fixture.
+      ansible.builtin.set_fact:
+        llm_router_hatchet_work_loop_key_enabled: true
+
+    - name: Render the key entries with no apps secrets.
+      ansible.builtin.set_fact:
+        bao_apps_secrets: {}
+
+    - name: Capture the unseeded virtual keys.
+      ansible.builtin.set_fact:
+        _unseeded: "{{ llm_router_virtual_keys }}"
+
+    - name: Derive the unseeded registered virtual keys.
+      ansible.builtin.set_fact:
+        _unseeded_registered: >-
+          {{ _unseeded | rejectattr('value', 'equalto', '') | list }}
+
+    - name: Assert the unseeded Hatchet key is empty and unregistered.
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _hatchet_keys | length == 1
+          - (_hatchet_keys | first).value == ''
+          - "'hatchet-work-loop' not in _unseeded_registered_aliases"
+      vars:
+        _hatchet_keys: >-
+          {{ _unseeded | selectattr('alias', 'equalto', 'hatchet-work-loop') | list }}
+        _unseeded_registered_aliases: >-
+          {{ _unseeded_registered | map(attribute='alias') | list }}
+
+    - name: Seed the Hatchet router key field.
+      ansible.builtin.set_fact:
+        bao_apps_secrets: "{{ {_hatchet_api_key_field: 'sk-hatchet-under-test'} }}"
+      vars:
+        _hatchet_api_key_field: >-
+          {{ ((openbao_secrets_domains | selectattr('name', 'equalto', 'apps') | first).paths
+               | select('mapping') | selectattr('service', 'defined')
+               | selectattr('instance', 'equalto', 'hatchet-work-loop') | first
+               | dict2items | selectattr('key', 'in', ['service', 'instance', 'access'])
+               | items2dict | combine({'kind': 'API_KEY'}))
+             | dryvist.homelab.secret_path(form='field') }}
+
+    - name: Refresh cached router projections after seeding the fixture.
+      ansible.builtin.include_role:
+        name: llm_router
+        tasks_from: assertion-inputs.yml
+
+    - name: Assert the seeded Hatchet alias reads its own field.
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _seeded_hatchet_keys | length == 1
+          - (_seeded_hatchet_keys | first).value == 'sk-hatchet-under-test'
+      vars:
+        _seeded_hatchet_keys: >-
+          {{ llm_router_virtual_keys | selectattr('alias', 'equalto', 'hatchet-work-loop') | list }}

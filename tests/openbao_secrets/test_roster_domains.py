@@ -230,8 +230,6 @@ def test_each_hermes_identity_reads_only_its_own_optional_gateway_leaf():
         domain = by_name[identity]
         assert {"path": f"apps/{identity}-gw", "optional": True} in domain["paths"]
         assert f"apps/{other}-gw" not in domain["paths"]
-
-
 APP_LOGINS = yaml.safe_load((REPO_ROOT / "tests/fixtures/agent_app_logins.yml").read_text(encoding="utf-8"))
 # The reader domains the inventory listed by hand before they came from the shared rows.
 HAND_LISTED_READERS = [
