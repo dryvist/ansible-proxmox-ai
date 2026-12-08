@@ -92,13 +92,13 @@ terminal:
 {% if not _profile_locked %}
 # Same pin as the default profile's config.yaml; without it the backend rides
 # the key/env auto-detect cascade, which a stray provider key could redirect.
-# ddgs is installed once into the shared venv (tasks/main.yml).
+# The backend is hermes_agent_web_backend (75-browser.yml), the same value as config.yaml.j2.
 web:
-  backend: ddgs
-{{ context_limits.web(hermes_agent_context_limits) }}
-{% if hermes_agent_firecrawl_enabled | bool %}
-  extract_backend: firecrawl
+  backend: {{ hermes_agent_web_backend }}
+{% if hermes_agent_web_extract_backend %}
+  extract_backend: {{ hermes_agent_web_extract_backend }}
 {% endif %}
+{{ context_limits.web(hermes_agent_context_limits) }}
 
 {% include 'config-browser.yaml.j2' %}
 {% endif %}

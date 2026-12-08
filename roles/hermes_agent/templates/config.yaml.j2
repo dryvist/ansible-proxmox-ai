@@ -85,16 +85,13 @@ terminal:
   timeout: 180
 
 # Web research backend, pinned so auto-detect can never select a keyless default.
-# With Firecrawl enabled, web.backend is firecrawl: search and extract both go to the
-# self-hosted Firecrawl service, so no search engine is reached from the guest.
-# Otherwise it is ddgs, which searches only and is installed by tasks/browser.yml.
-# web_extract is the supported path for reading a page.
+# hermes_agent_web_backend (75-browser.yml) is firecrawl when Firecrawl is enabled, so search
+# and extract share the self-hosted service; otherwise ddgs, which searches only and is
+# installed by tasks/browser.yml. web_extract is the supported path for reading a page.
 web:
-{% if hermes_agent_firecrawl_enabled | bool %}
-  backend: firecrawl
-  extract_backend: firecrawl
-{% else %}
-  backend: ddgs
+  backend: {{ hermes_agent_web_backend }}
+{% if hermes_agent_web_extract_backend %}
+  extract_backend: {{ hermes_agent_web_extract_backend }}
 {% endif %}
 {{ context_limits.web(hermes_agent_context_limits) }}
 

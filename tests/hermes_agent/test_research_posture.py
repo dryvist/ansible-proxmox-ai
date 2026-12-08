@@ -69,3 +69,14 @@ def test_firecrawl_host_needs_research_and_enabled_and_telemetry_is_always_admit
     assert admitted(True, False) == ['otel.example.test']
     assert admitted(True, True, firecrawl_url='') == ['otel.example.test']
     assert admitted(False, True, otel_url='') == []
+
+
+def test_web_backend_comes_from_one_variable_except_the_public_gateway():
+    for name in ('config.yaml.j2', 'config-profile.yaml.j2'):
+        text = (ROLE / 'templates' / name).read_text()
+        assert re.search(r'^  backend: \{\{ hermes_agent_web_backend \}\}$', text, re.M), name
+        assert 'backend: ddgs' not in text and 'backend: firecrawl' not in text, name
+    gateway = (ROLE / 'templates/config-public-gateway.yaml.j2').read_text()
+    assert re.search(r'^  backend: \{\{ hermes_agent_public_gateway_web_backend \}\}$', gateway, re.M)
+    defaults = yaml.safe_load((ROLE / 'defaults/main/52-github-public-gateway.yml').read_text())
+    assert defaults['hermes_agent_public_gateway_web_backend'] == 'ddgs'
