@@ -182,7 +182,8 @@ def _verify_isolated_proxy_policy(tmp_path, endpoint_store, youtrack, valid, tag
                                'issues.example.test', 'secrets.example.test',
                                'github.com', 'raw.githubusercontent.com', 'objects.githubusercontent.com',
                                'release-assets.githubusercontent.com', 'pypi.org', 'files.pythonhosted.org',
-                               'hermes-assets.nousresearch.com', 'nodejs.org'])),
+                               'hermes-assets.nousresearch.com', 'nodejs.org',
+                               'registry.npmjs.org'])),
     ]
     playbook = tmp_path / 'verify.yml'
     playbook.write_text(yaml.safe_dump([
