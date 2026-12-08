@@ -51,6 +51,7 @@ def test_missing_channel_inputs_render_as_empty(identity: str) -> None:
     context.update(
         hermes_agent_id=identity,
         hermes_agent_env_prefix=identity.upper(),
+        hermes_agent_slack_home_channel="",
         # These are resolved role defaults; the roster, secret, and environment
         # sources above provide no channel inputs.
         hermes_agent_slack_free_response_channels=free_response,
@@ -70,3 +71,31 @@ def test_missing_channel_inputs_render_as_empty(identity: str) -> None:
     )
     rendered = _jinja_env().get_template("hermes-env.j2").render(**template_context)
     assert "SLACK_FREE_RESPONSE_CHANNELS=" + result in rendered.splitlines()
+
+
+@pytest.mark.parametrize(
+    ("identity", "channels", "home_channel", "expected"),
+    (
+        ("donna", "", "C_HOME", "C_HOME"),
+        ("donna", "C_A", "C_HOME", "C_A,C_HOME"),
+        ("hermes", "", "C_HOME", ""),
+        ("donna", "", "", ""),
+    ),
+)
+def test_home_channel_free_response_defaults(
+    identity: str, channels: str, home_channel: str, expected: str
+) -> None:
+    defaults = role_defaults(ROLE_ROOT)
+    context = dict(defaults)
+    context.update(
+        hermes_agent_id=identity,
+        hermes_agent_slack_free_response_channels=channels,
+        hermes_agent_slack_profile_channel_lists={},
+        hermes_agent_slack_home_channel=home_channel,
+        hermes_agent_profiles=[],
+    )
+    expression = trust_as_template(
+        defaults["hermes_agent_slack_free_response_channels_effective"]
+    )
+    result = Templar(loader=DataLoader(), variables=context).template(expression)
+    assert result == expected

@@ -39,3 +39,19 @@ def test_profile_config_backup_directories_follow_profile_defaults() -> None:
     assert file_task["group"] == "{{ hermes_agent_user }}"
     assert file_task["mode"] == "{{ hermes_agent_profile_backup_directory_mode }}"
     assert defaults["hermes_agent_profile_backup_directory_mode"] == "0750"
+
+
+def test_profile_config_backups_are_reowned_recursively_without_a_mode() -> None:
+    """Root-written backups go back to the runtime user, file modes untouched."""
+    profile_tasks = yaml.safe_load((ROLE_ROOT / "tasks" / "profiles.yml").read_text())
+    file_task = next(
+        task
+        for task in profile_tasks
+        if task.get("name", "").startswith("Return config backups to the runtime user for profile")
+    )["ansible.builtin.file"]
+
+    assert file_task["path"].endswith("/profiles/{{ item.name }}/backups")
+    assert file_task["recurse"] is True
+    assert file_task["owner"] == "{{ hermes_agent_user }}"
+    assert file_task["group"] == "{{ hermes_agent_user }}"
+    assert "mode" not in file_task

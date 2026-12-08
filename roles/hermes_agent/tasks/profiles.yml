@@ -64,6 +64,16 @@
     loop_var: hermes_agent_profile_backup_directory
     label: "{{ item.name }}/{{ hermes_agent_profile_backup_directory }}"
 
+# A backup a root-run command wrote stays root-owned, and the runtime user can then not back up the config.
+# Ownership only: the files keep their own modes.
+- name: "Return config backups to the runtime user for profile {{ item.name }}"
+  ansible.builtin.file:
+    path: "{{ hermes_agent_hermes_home }}/profiles/{{ item.name }}/backups"
+    state: directory
+    owner: "{{ hermes_agent_user }}"
+    group: "{{ hermes_agent_user }}"
+    recurse: true
+
 - name: "Read the Hermes-owned keys from the live config.yaml for {{ item.name }}"
   ansible.builtin.import_tasks: config_app_state.yml
   vars:

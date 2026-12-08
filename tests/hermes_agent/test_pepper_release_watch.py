@@ -1,4 +1,4 @@
-"""The Pepper release watch is scheduled with its catalog prompt and status delivery."""
+"""The Pepper release watch uses its catalog prompt and status delivery."""
 
 from pathlib import Path
 

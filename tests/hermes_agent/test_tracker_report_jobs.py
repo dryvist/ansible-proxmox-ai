@@ -16,10 +16,10 @@ def _jobs() -> list[dict]:
     return role_defaults(ROLE_ROOT)["hermes_agent_direct_cron_jobs_tracker_report"]
 
 
-def test_the_profile_reads_both_trackers_and_holds_no_credential_env() -> None:
+def test_the_profile_reads_both_trackers_and_receives_its_vikunja_credential() -> None:
     profile = next(p for p in _profiles() if p["name"] == PROFILE)
     assert profile["mcp"] == ["vikunja", "zammad"]
-    assert profile["env"] == []
+    assert profile["env"] == ["vikunja"]
 
 
 def test_the_two_jobs_differ_only_in_their_run_specific_fields() -> None:

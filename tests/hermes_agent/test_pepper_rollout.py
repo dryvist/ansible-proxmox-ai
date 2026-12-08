@@ -62,8 +62,6 @@ def test_pepper_secret_domain_is_selected_only_for_its_runtime(identities, run_t
     expected_paths = [
         {'service': 'slack', 'instance': 'pepper', 'access': 'rw'},
         {'config': True, 'service': 'slack', 'instance': 'pepper'},
-        {'service': 'youtrack', 'instance': 'pepper', 'access': 'rw'},
-        {'config': True, 'service': 'youtrack', 'instance': 'main'},
         {'service': 'firecrawl', 'instance': 'pepper', 'access': 'ro'},
         {'mount': seed_vars['openbao_secrets_kv_mount'], 'path': 'apps/pepper'},
     ]
