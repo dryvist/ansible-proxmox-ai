@@ -38,7 +38,7 @@ TRACKER_PROFILE_NAMES = frozenset(
     }
 )
 THINKING_OFF = {"chat_template_kwargs": {"enable_thinking": False}}
-# Exact render of splunk-admin with the fixture job list, web backend firecrawl (Firecrawl enabled).
+# Exact render of splunk-admin with the fixture job list.
 NON_TRACKER_BASELINE_SHA256 = "968e3383d8101b2ddd6cfe6d5cb2dfde5ffe2893ae27327a8c7c2f5aa111e38d"
 CRON_JOB_NAME = "vikunja-triage-sweep"
 NEW_DAILY_CRON_NAMES = frozenset(
