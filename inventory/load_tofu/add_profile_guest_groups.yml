@@ -13,3 +13,16 @@
     - item.value.llm_gpu_engine_identity | default('', true) == ''
     - "'nvidia-gpu' in (item.value.tags | default([]))"
     - "'llm-vllm' in (item.value.tags | default([]))"
+
+- name: Add the vLLM container profile group to unassigned legacy GPU guests
+  ansible.builtin.add_host:
+    name: "{{ item.key }}"
+    groups: llm_gpu_serving_vllm_container_group
+  loop: "{{ tofu_data.containers | default({}) | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  when:
+    - (hostvars[item.key].llm_active_profile | default('')) == 'qwen4-35b-a3b-fp8-vllm-container'
+    - item.value.llm_gpu_engine_identity | default('', true) == ''
+    - "'nvidia-gpu' in (item.value.tags | default([]))"
+    - "'llm-vllm' in (item.value.tags | default([]))"

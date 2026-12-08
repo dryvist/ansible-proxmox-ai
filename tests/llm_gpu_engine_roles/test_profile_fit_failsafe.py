@@ -29,7 +29,12 @@ def _evaluate_facts(
     guest_memory_mb: int = 49152,
 ) -> tuple[dict, list[bool]]:
     profile = _profiles_by_name()[name]
-    artifact = _registry_profiles()[name]["artifact"]
+    registered_profile = _registry_profiles().get(name)
+    artifact = (
+        registered_profile["artifact"]
+        if registered_profile is not None
+        else next(artifact for artifact in _artifacts() if artifact["artifact_id"] == name)
+    )
     facts = {
         "nvidia_gpu_guest_active_profile": name,
         "nvidia_gpu_guest_profiles": {name: profile},

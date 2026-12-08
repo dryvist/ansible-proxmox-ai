@@ -1,0 +1,17 @@
+---
+- name: Regenerate NVIDIA CDI specification
+  ansible.builtin.command:
+    argv:
+      - nvidia-ctk
+      - cdi
+      - generate
+      - "--output={{ vllm_container_serving_cdi_spec_path }}"
+  changed_when: true
+
+- name: Reload systemd and restart vLLM container service
+  ansible.builtin.systemd:
+    name: "{{ vllm_container_serving_profiles[vllm_container_serving_active_profile].unit_name }}.service"
+    state: "{{ 'stopped' if llm_gpu_serving_paused | default(false) | bool else 'restarted' }}"
+    enabled: true
+    daemon_reload: true
+  when: not (vllm_container_serving_render_only | default(false) | bool)

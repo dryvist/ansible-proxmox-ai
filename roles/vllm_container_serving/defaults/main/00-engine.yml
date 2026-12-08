@@ -1,0 +1,55 @@
+---
+# Upstream vLLM container image, Podman Quadlet, and NVIDIA container toolkit settings.
+vllm_container_serving_engine: vllm_container
+
+# Pinned by digest so container updates are explicit and reproducible.
+vllm_container_serving_image: >-
+  docker.io/vllm/vllm-openai@sha256:63a160daa7b2c7eac713d2097c6d84d52d4ccf9a935788acdd610a563d39d286
+
+vllm_container_serving_quadlet_dir: /etc/containers/systemd
+vllm_container_serving_unit_name: vllm-qwen4
+vllm_container_serving_container_name: vllm-qwen4
+vllm_container_serving_device: nvidia.com/gpu=all
+vllm_container_serving_network: host
+vllm_container_serving_podman_args: --ipc=host
+vllm_container_serving_listen_host: "0.0.0.0"
+
+vllm_container_serving_environment:
+  VLLM_USE_RUST_FRONTEND: "1"
+  HF_HUB_OFFLINE: "1"
+
+vllm_container_serving_restart: on-failure
+vllm_container_serving_restart_sec: 20
+vllm_container_serving_timeout_start_sec: 1800
+
+# Previously active llama.cpp unit on the same GPU guest; stopped and disabled
+# (never deleted) when vllm_container_serving is active.
+vllm_container_serving_previous_llamacpp_unit: llm-gpu-serving-qwen4-35b-a3b-ud-q6-k-xl.service
+
+# Shared API port used by the primary GPU guest.
+vllm_container_serving_api_port: "{{ tofu_data.constants.service_ports.llm_fast_api }}"
+
+# Local model cache path on the guest; never downloaded by this role.
+vllm_container_serving_model_cache_mount_path: "{{ container_models_cache_mount_path | default('/var/cache', true) }}"
+vllm_container_serving_model_cache_path: "{{ vllm_container_serving_model_cache_mount_path }}/models"
+vllm_container_serving_model_subdirectory: >-
+  {{ nvidia_gpu_guest_registry_by_profile[vllm_container_serving_active_profile].upstream_model_id }}
+
+# NVIDIA container toolkit apt repository and CDI specification.
+vllm_container_serving_apt_keyrings_dir: /etc/apt/keyrings
+vllm_container_serving_toolkit_repo_name: nvidia-container-toolkit
+vllm_container_serving_toolkit_repo_uri: https://nvidia.github.io/libnvidia-container/stable/deb/amd64
+vllm_container_serving_toolkit_repo_key_url: https://nvidia.github.io/libnvidia-container/gpgkey
+vllm_container_serving_toolkit_keyring_path: >-
+  {{ vllm_container_serving_apt_keyrings_dir }}/nvidia-container-toolkit.asc
+vllm_container_serving_cdi_spec_path: /etc/cdi/nvidia.yaml
+
+# Readiness probe: 240 x 5 s allows up to 20 minutes for cold model load and
+# CUDA graph capture.
+vllm_container_serving_health_host: >-
+  {{ (ansible_facts.default_ipv4 | default({})).address | default('127.0.0.1', true) }}
+vllm_container_serving_health_retries: 240
+vllm_container_serving_health_delay: 5
+vllm_container_serving_health_journal_lines: 80
+vllm_container_serving_health_redact_regex: >-
+  (?i)(bearer\s+|api[-_]?key[=\s:]+|token[=\s:]+|\bhf_|\bsk-)[A-Za-z0-9._~+/=-]+
