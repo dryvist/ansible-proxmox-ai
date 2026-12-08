@@ -110,7 +110,7 @@ def test_splunk_and_the_vikunja_clerk_opt_out_on_their_own_rows() -> None:
     splunk = next(t for t in ROLE_DEFAULTS["agentgateway_docker_mcp_targets"] if t["name"] == "splunk")
 
     assert splunk["duet"] is False
-    assert "'name': 'vikunja-clerk', 'duet': false" in ROLE_DEFAULTS["agentgateway_docker_mcp_catalog"]
+    assert ROLE_DEFAULTS["agentgateway_docker_mcp_catalog_duet_flags"]["vikunja-clerk"] is False
 
 
 def test_every_catalog_server_reaches_duet_except_the_opt_outs() -> None:

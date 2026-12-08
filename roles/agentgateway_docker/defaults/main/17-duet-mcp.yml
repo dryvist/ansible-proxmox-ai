@@ -36,12 +36,28 @@ agentgateway_docker_duet_enabled: true
 agentgateway_docker_duet_access_team_domain: "{{ lookup('env', 'DUET_ACCESS_TEAM_DOMAIN') }}"
 agentgateway_docker_duet_access_audience: "{{ lookup('env', 'DUET_ACCESS_AUD') }}"
 
+# Read every catalog-row opt-out once. The live catalog depends on Duet's
+# Zammad token, so derive this from its source rows instead of the live catalog.
+agentgateway_docker_duet_opt_out_services: >-
+  {%- set out = [] -%}
+  {%- set targets = (agentgateway_docker_mcp_targets | default([]))
+        + (agentgateway_docker_proxied_mcp_targets | default([])) -%}
+  {%- for target in targets if not target.get('duet', true) -%}
+    {%- set _ = out.append(target.name) -%}
+  {%- endfor -%}
+  {%- for name, enabled in (agentgateway_docker_mcp_catalog_duet_flags | default({})).items()
+        if not enabled -%}
+    {%- set _ = out.append(name) -%}
+  {%- endfor -%}
+  {{ out }}
+
 # Duet's seeded app logins, app -> token: each Duet row of agent_callers_app_logins,
 # read from its tier's reader domain and field. An unseeded login is left out.
 agentgateway_docker_duet_app_tokens: >-
   {%- set tokens = {} -%}
   {%- set by_domain = openbao_secrets_by_domain | default({}, true) -%}
-  {%- for login in agent_callers_app_logins | default([]) if login.agent == 'duet' -%}
+  {%- for login in agent_callers_app_logins | default([])
+        if login.agent == 'duet' and login.app not in agentgateway_docker_duet_opt_out_services -%}
     {%- set token = by_domain.get('app-agent-' ~ login.tier, {}).get(login.token_field, '') | trim -%}
     {%- if token | length > 0 -%}
       {%- set _ = tokens.update({login.app: token}) -%}
@@ -49,13 +65,13 @@ agentgateway_docker_duet_app_tokens: >-
   {%- endfor -%}
   {{ tokens }}
 
-# Every catalog server without duet: false, as /duet's target list, each on
-# Duet's own login where it has one. A target name is the tool prefix on /duet,
-# and the gateway splits a prefixed name at its first underscore, so
+# Every catalog server not in the shared opt-out set is /duet's target list,
+# each on Duet's own login where it has one. A target name is the tool prefix on
+# /duet, and the gateway splits a prefixed name at its first underscore, so
 # underscores become hyphens.
 agentgateway_docker_duet_entries: >-
   {%- set out = [] -%}
-  {%- for e in agentgateway_docker_mcp_catalog if e.get('duet', true) -%}
+  {%- for e in agentgateway_docker_mcp_catalog if e.name not in agentgateway_docker_duet_opt_out_services -%}
     {%- set name = e.name | replace('_', '-') -%}
     {%- set token = agentgateway_docker_duet_app_tokens.get(e.name, '') -%}
     {%- if token and e.login_target is defined -%}

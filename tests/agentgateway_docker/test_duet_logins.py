@@ -25,9 +25,27 @@ from test_duet_route import (
 from test_sidecar_dependencies import _services
 
 
-def _app_tokens(logins: list[dict[str, Any]], leaves: dict[str, Any]) -> dict[str, str]:
+def _opt_out_services(catalog_rows: list[dict[str, Any]]) -> list[str]:
     rendered = _default(
-        "agentgateway_docker_duet_app_tokens", agent_callers_app_logins=logins, openbao_secrets_by_domain=leaves
+        "agentgateway_docker_duet_opt_out_services",
+        agentgateway_docker_mcp_targets=catalog_rows,
+        agentgateway_docker_proxied_mcp_targets=[],
+        agentgateway_docker_mcp_catalog_duet_flags=ROLE_DEFAULTS[
+            "agentgateway_docker_mcp_catalog_duet_flags"
+        ],
+    )
+    return yaml.safe_load(rendered)
+
+
+def _app_tokens(
+    logins: list[dict[str, Any]], leaves: dict[str, Any], catalog_rows: list[dict[str, Any]] | None = None
+) -> dict[str, str]:
+    opt_out_services = _opt_out_services(catalog_rows or [])
+    rendered = _default(
+        "agentgateway_docker_duet_app_tokens",
+        agent_callers_app_logins=logins,
+        openbao_secrets_by_domain=leaves,
+        agentgateway_docker_duet_opt_out_services=opt_out_services,
     )
     return yaml.safe_load(rendered)
 
@@ -53,6 +71,38 @@ def test_a_new_app_login_reaches_duet_with_no_edit() -> None:
     leaves = {"app-agent-example-duet": {"EXAMPLE_AGENT_DUET_TOKEN": "example-token"}}
 
     assert _app_tokens([*APP_LOGINS, row], leaves) == {"example": "example-token"}
+
+
+def test_opted_out_catalog_row_removes_its_login_and_route_entry() -> None:
+    catalog_rows = [
+        {
+            "name": "splunk",
+            "host": "https://splunk.example.com/services/mcp",
+            "tls_insecure": True,
+            "duet": False,
+        },
+        {"name": "context7", "host": "https://context7.example.com/mcp", "tls_insecure": False},
+        {"name": "zammad", "host": "https://zammad.example.com/mcp", "tls_insecure": False, "duet": False},
+    ]
+    leaves = ON["openbao_secrets_by_domain"]
+    original_tokens = _app_tokens(APP_LOGINS, leaves)
+    tokens = _app_tokens(APP_LOGINS, leaves, catalog_rows)
+    opted_out = _opt_out_services(catalog_rows)
+
+    assert tokens == {name: token for name, token in original_tokens.items() if name != "zammad"}
+    assert "zammad" not in tokens
+    assert (
+        _default(
+            "agentgateway_docker_zammad_mcp_token",
+            agentgateway_docker_duet_app_tokens={"zammad": ZAMMAD_TOKEN},
+            agentgateway_docker_duet_opt_out_services=opted_out,
+        )
+        == ""
+    )
+
+    before = _targets(_duet_route(ON))
+    after = _targets(_duet_route({**ON, "agentgateway_docker_mcp_targets": catalog_rows}))
+    assert after == {name: target for name, target in before.items() if name != "zammad"}
 
 
 def test_vikunja_login_target_is_the_native_mcp_endpoint_on_the_same_vhost() -> None:
@@ -118,5 +168,19 @@ def test_zammad_sidecar_runs_only_while_zammad_is_on_duet() -> None:
 def test_zammad_sidecar_holds_duets_own_zammad_login() -> None:
     tokens = {"vikunja": VIKUNJA_TOKEN, "zammad": ZAMMAD_TOKEN}
 
-    assert _default("agentgateway_docker_zammad_mcp_token", agentgateway_docker_duet_app_tokens=tokens) == ZAMMAD_TOKEN
-    assert _default("agentgateway_docker_zammad_mcp_token", agentgateway_docker_duet_app_tokens={}) == ""
+    assert (
+        _default(
+            "agentgateway_docker_zammad_mcp_token",
+            agentgateway_docker_duet_app_tokens=tokens,
+            agentgateway_docker_duet_opt_out_services=_opt_out_services([]),
+        )
+        == ZAMMAD_TOKEN
+    )
+    assert (
+        _default(
+            "agentgateway_docker_zammad_mcp_token",
+            agentgateway_docker_duet_app_tokens={},
+            agentgateway_docker_duet_opt_out_services=_opt_out_services([]),
+        )
+        == ""
+    )

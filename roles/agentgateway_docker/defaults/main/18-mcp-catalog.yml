@@ -1,4 +1,9 @@
 ---
+# Static catalog rows assembled below use this map for their Duet opt-outs.
+# The shared opt-out set combines these flags with the target-row flags.
+agentgateway_docker_mcp_catalog_duet_flags:
+  vikunja-clerk: false
+
 # =============================================================================
 # MCP catalog: every MCP server this gateway can reach, written ONCE.
 #
@@ -19,7 +24,7 @@
 # gates the routes always had), so the catalog is the live set. Per-path routes
 # in config.yaml.j2 keep their own caller policies but take their target block
 # and tool allow-list from here, and the /duet route (17-duet-mcp.yml) takes
-# every entry without `duet: false`. A new MCP server added here reaches Duet
+# every entry outside its shared opt-out set. A new MCP server added here reaches Duet
 # with no Duet-specific edit.
 # =============================================================================
 agentgateway_docker_mcp_catalog: >-
@@ -29,10 +34,13 @@ agentgateway_docker_mcp_catalog: >-
     {%- if t.tls_insecure | default(false) -%}
       {%- set _ = target.update({'policies': {'backendTLS': {'insecure': true}}}) -%}
     {%- endif -%}
-    {%- set _ = catalog.append({'name': t.name, 'duet': t.get('duet', true), 'target': target}) -%}
+    {%- set _ = catalog.append({'name': t.name,
+          'duet': t.name not in agentgateway_docker_duet_opt_out_services,
+          'target': target}) -%}
   {%- endfor -%}
   {%- for t in agentgateway_docker_proxied_mcp_targets | default([]) -%}
-    {%- set _ = catalog.append({'name': t.name, 'duet': t.get('duet', true),
+    {%- set _ = catalog.append({'name': t.name,
+          'duet': t.name not in agentgateway_docker_duet_opt_out_services,
           'allowed_tools': t.allowed_tools, 'target': {
           'name': t.name,
           'mcp': {'host': t.host},
@@ -65,7 +73,8 @@ agentgateway_docker_mcp_catalog: >-
         and agentgateway_docker_vikunja_clerk_http_token | trim | length >= 32 -%}
     {#- duet: false, because the route forwards the Dify clerk's own bearer and the
         clerk writes to Vikunja as the clerk; Duet has its own Vikunja login. -#}
-    {%- set _ = catalog.append({'name': 'vikunja-clerk', 'duet': false,
+    {%- set _ = catalog.append({'name': 'vikunja-clerk',
+          'duet': 'vikunja-clerk' not in agentgateway_docker_duet_opt_out_services,
           'target': {'name': 'vikunja-clerk', 'mcp': {
             'host': 'http://mcp-vikunja-clerk:' ~ agentgateway_docker_vikunja_clerk_port ~ '/mcp'}}}) -%}
   {%- endif -%}
@@ -128,7 +137,9 @@ agentgateway_docker_vikunja_native_mcp_url: >-
 # basher83/Zammad-MCP under Duet's own Zammad login (agent_callers_app_logins), the
 # version the router already runs (llm_router_mcp_zammad_args). Zammad has no
 # native MCP endpoint, so the sidecar holds the login instead of the gateway.
-agentgateway_docker_zammad_mcp_token: "{{ agentgateway_docker_duet_app_tokens.get('zammad', '') }}"
+agentgateway_docker_zammad_mcp_token: >-
+  {{ agentgateway_docker_duet_app_tokens.get('zammad', '')
+     if 'zammad' not in agentgateway_docker_duet_opt_out_services else '' }}
 # The Zammad API base the apps converge publishes at ai/mcp/zammad (ends in /api/v1).
 agentgateway_docker_zammad_url: >-
   {{ (bao_local_llm_secrets | default({})).get('ZAMMAD_MCP_URL', '') | trim }}

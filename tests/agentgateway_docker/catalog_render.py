@@ -39,6 +39,7 @@ CATALOG_INPUTS = {
     "agentgateway_docker_vikunja_url": "https://vikunja.example.com/api/v1",
     "agentgateway_docker_zammad_url": "",
     "agentgateway_docker_agentmail_key": "",
+    "agentgateway_docker_mcp_catalog_duet_flags": ROLE_DEFAULTS["agentgateway_docker_mcp_catalog_duet_flags"],
     **{
         name: ROLE_DEFAULTS[name]
         for name in (
@@ -53,6 +54,7 @@ CATALOG_INPUTS = {
 }
 # Role defaults a play derives from the inputs, in dependency order.
 CATALOG_DERIVED = (
+    "agentgateway_docker_duet_opt_out_services",
     "agentgateway_docker_duet_app_tokens",
     "agentgateway_docker_zammad_mcp_token",
     "agentgateway_docker_vikunja_native_mcp_url",
