@@ -27,14 +27,6 @@ hermes_agent_slack_allow_bots: >-
   {%- set source = (ai_agents | default({})).get(
          hermes_agent_id, {}).get('slack', {}).get('allow_bots') -%}
   {%- if source is none or source == '' -%}
-  {%-   set source = (hermes_agent_bao | default({})).get(
-         {'config': true, 'service': 'slack', 'instance': hermes_agent_id, 'setting': 'ALLOW_BOTS'}
-         | dryvist.homelab.secret_path(form='field')) -%}
-  {%- endif -%}
-  {%- if source is none or source == '' -%}
-  {%-   set source = lookup('env', 'SLACK_' ~ hermes_agent_env_prefix ~ '_ALLOW_BOTS') -%}
-  {%- endif -%}
-  {%- if source is none or source == '' -%}
   {%-   set source = (hermes_agent_slack_allow_bots_defaults | default({})).get(hermes_agent_id, 'none') -%}
   {%- endif -%}
   {{ source | default('none', true) }}
