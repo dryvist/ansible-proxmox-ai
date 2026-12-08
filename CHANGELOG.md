@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.125.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.124.0...v2.125.0) (2026-12-08)
+
+
+### Features
+
+* **hermes_agent:** answer bots and untagged messages in agent channels ([#3346](https://github.com/dryvist/ansible-proxmox-ai/issues/3346)) ([1130fbf](https://github.com/dryvist/ansible-proxmox-ai/commit/1130fbffb2de27771eeb1e54eea0afd14bea791a))
+* **llm_router:** add the Hatchet work-loop static key ([#3317](https://github.com/dryvist/ansible-proxmox-ai/issues/3317)) ([133aa00](https://github.com/dryvist/ansible-proxmox-ai/commit/133aa0067dc44a3a376f32f310251f4e7981f986))
+
 ## [2.124.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.123.0...v2.124.0) (2026-12-07)
 
 
