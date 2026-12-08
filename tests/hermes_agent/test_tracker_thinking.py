@@ -51,6 +51,11 @@ NEW_DAILY_CRON_NAMES = frozenset(
         "vikunja-due-today",
         "vikunja-stale-in-progress-nudge",
         "vikunja-daily-created-closed-report",
+        "zammad-ops-hourly-dedupe",
+        "zammad-ops-morning-open-summary",
+        "zammad-ops-midday-stale-nudge",
+        "zammad-ops-evening-review",
+        "zammad-ops-nightly-cleanup",
     }
 )
 

@@ -23,11 +23,6 @@ hermes_agent_zammad_ops_morning_cron_schedule: "43 8 * * *"
 hermes_agent_zammad_ops_midday_cron_schedule: "43 12 * * *"
 hermes_agent_zammad_ops_evening_cron_schedule: "29 18 * * *"
 hermes_agent_zammad_ops_nightly_cron_schedule: "53 2 * * *"
-# The zammad-ops rows share the tracker anchor but gate on their profile's
-# feature key, so they render only when the profile renders.
-hermes_agent_zammad_ops_cron_enabled: >-
-  {{ hermes_agent_tracker_cron_enabled | bool
-     and llm_router_hermes_zammad_ops_key_enabled | bool }}
 hermes_agent_tracker_cron_deliver: "slack:{{ hermes_agent_slack_hermes_all_channel }}"
 hermes_agent_tracker_cron_common: &tracker_cron_common
   skill: ""
@@ -93,84 +88,63 @@ hermes_agent_tracker_cron_jobs:
     hermes_home: "{{ hermes_agent_hermes_home }}/profiles/vikunja-pm"
   # zammad-ops (the Ops incident responder) runs on its own profile home. Its
   # model is the fleet cron default: the profile publishes no agent-<name> model.
-  # These rows spell out the tracker anchor keys: their enabled gate differs.
+  # Bodies come from the v1 prompt catalog. The rows spell out the tracker
+  # anchor keys because their deliver target and enabled gate differ.
+
   - name: zammad-ops-hourly-dedupe
     schedule: "{{ hermes_agent_zammad_ops_hourly_cron_schedule }}"
-    prompt_var: hermes_agent_zammad_ops_cron_prompt
+    prompt_var: hermes_agent_zammad_ops_hourly_cron_prompt
     skill: ""
     enabled_toolsets: []
-    deliver: "{{ hermes_agent_tracker_cron_deliver }}"
-    prompt_tail: |-
-      Dedupe new tickets. List the incident tickets created since the previous
-      run. Search for an existing duplicate of each one before taking any
-      action. Merge or link a ticket to its duplicate only when the evidence
-      shows both describe the same incident, and state that evidence with the
-      ticket ids.
+    deliver: "{{ hermes_agent_zammad_ops_cron_deliver }}"
     model: "{{ hermes_agent_cron_model }}"
     hermes_home: "{{ hermes_agent_hermes_home }}/profiles/zammad-ops"
     enabled: "{{ hermes_agent_zammad_ops_cron_enabled }}"
+
   - name: zammad-ops-morning-open-summary
     schedule: "{{ hermes_agent_zammad_ops_morning_cron_schedule }}"
-    prompt_var: hermes_agent_zammad_ops_cron_prompt
+    prompt_var: hermes_agent_zammad_ops_morning_cron_prompt
     skill: ""
     enabled_toolsets: []
-    deliver: "{{ hermes_agent_tracker_cron_deliver }}"
-    prompt_tail: |-
-      Summarize open incidents. List every open incident ticket with its
-      title, state, priority and age. Do not change any ticket.
+    deliver: "{{ hermes_agent_zammad_ops_cron_deliver }}"
     model: "{{ hermes_agent_cron_model }}"
     hermes_home: "{{ hermes_agent_hermes_home }}/profiles/zammad-ops"
     enabled: "{{ hermes_agent_zammad_ops_cron_enabled }}"
+
   - name: zammad-ops-midday-stale-nudge
     schedule: "{{ hermes_agent_zammad_ops_midday_cron_schedule }}"
-    prompt_var: hermes_agent_zammad_ops_cron_prompt
+    prompt_var: hermes_agent_zammad_ops_midday_cron_prompt
     skill: ""
     enabled_toolsets: []
-    deliver: "{{ hermes_agent_tracker_cron_deliver }}"
-    prompt_tail: |-
-      Nudge stale tickets. List open tickets with no update in the last 48
-      hours, each with its title, owner and age. Do not change any ticket and
-      do not add a comment.
+    deliver: "{{ hermes_agent_zammad_ops_cron_deliver }}"
     model: "{{ hermes_agent_cron_model }}"
     hermes_home: "{{ hermes_agent_hermes_home }}/profiles/zammad-ops"
     enabled: "{{ hermes_agent_zammad_ops_cron_enabled }}"
+
   - name: zammad-ops-evening-review
     schedule: "{{ hermes_agent_zammad_ops_evening_cron_schedule }}"
-    prompt_var: hermes_agent_zammad_ops_cron_prompt
+    prompt_var: hermes_agent_zammad_ops_evening_cron_prompt
     skill: ""
     enabled_toolsets: []
-    deliver: "{{ hermes_agent_tracker_cron_deliver }}"
-    prompt_tail: |-
-      Review incidents. List the tickets closed today and the tickets created
-      today, as two separate groups, using the ticket timestamps as evidence.
-      Do not change any ticket.
+    deliver: "{{ hermes_agent_zammad_ops_cron_deliver }}"
     model: "{{ hermes_agent_cron_model }}"
     hermes_home: "{{ hermes_agent_hermes_home }}/profiles/zammad-ops"
     enabled: "{{ hermes_agent_zammad_ops_cron_enabled }}"
+
   - name: zammad-ops-nightly-cleanup
     schedule: "{{ hermes_agent_zammad_ops_nightly_cron_schedule }}"
-    prompt_var: hermes_agent_zammad_ops_cron_prompt
+    prompt_var: hermes_agent_zammad_ops_nightly_cron_prompt
     skill: ""
     enabled_toolsets: []
-    deliver: "{{ hermes_agent_tracker_cron_deliver }}"
-    prompt_tail: |-
-      Clean up. Merge only confirmed duplicates and state the evidence for each.
-      Close a ticket only when it links a merged fix, and name that link as the
-      evidence. Report every change with its ticket id.
+    deliver: "{{ hermes_agent_zammad_ops_cron_deliver }}"
     model: "{{ hermes_agent_cron_model }}"
     hermes_home: "{{ hermes_agent_hermes_home }}/profiles/zammad-ops"
     enabled: "{{ hermes_agent_zammad_ops_cron_enabled }}"
 
-# Shared body for the zammad-ops rows. Each row appends its own prompt_tail.
-# The body is fixed text; the run facts arrive last, at run time.
-hermes_agent_zammad_ops_cron_prompt: |-
-  You are the Ops incident responder for Zammad. Use the zammad-incidents
-  skill for every Zammad read and write. Never delete a ticket. Close or merge
-  a ticket only with stated evidence.
-
-  Post only when something changed since your last run. If nothing changed,
-  post nothing and reply exactly [SILENT].
-
-  Before posting, read this profile's memory for the findings you already
-  posted. Never post the same finding twice in 24 hours. After posting, record
-  each posted finding with its time in memory.
+# The zammad-ops profile's own report channel, from the per-profile map in
+# 152-profile-slack-routes.yml. Empty until the map has a zammad-ops entry.
+hermes_agent_zammad_ops_cron_deliver: "{{ hermes_agent_slack_profile_deliver_targets.get('zammad-ops', '') }}"
+hermes_agent_zammad_ops_cron_enabled: >-
+  {{ hermes_agent_tracker_cron_enabled | bool
+     and llm_router_hermes_zammad_ops_key_enabled | bool
+     and 'zammad-ops' in hermes_agent_slack_profile_deliver_targets }}
