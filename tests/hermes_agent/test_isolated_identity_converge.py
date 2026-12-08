@@ -1,32 +1,48 @@
 """Isolated identities keep their UI, cron delivery, and writable paths scoped."""
 
 import yaml
-from jinja2 import Environment
 
 from conftest import ROLE_ROOT
 from _role_files import role_defaults, role_tasks
 
 
-def test_webui_default_follows_isolation_posture() -> None:
-    defaults = role_defaults(ROLE_ROOT)
-    environment = Environment(autoescape=False)
-    environment.filters["bool"] = bool
+COMPANION_UI_BLOCKS = {
+    "Install and run hermes-webui": "hermes_agent_webui_enabled",
+    "Install and run hermes-studio": "hermes_agent_studio_enabled",
+}
+GUEST_ENVIRONMENT = "{{ hermes_agent_guest_environment }}"
 
-    for overrides, expected in (
-        ({"hermes_agent_isolated": True}, False),
-        ({"hermes_agent_isolated": False}, True),
-        ({}, True),
-    ):
-        context = {**defaults, **overrides}
-        context["hermes_agent_is_isolated"] = yaml.safe_load(
-            environment.from_string(defaults["hermes_agent_is_isolated"]).render(
-                **context
-            )
-        )
-        rendered = environment.from_string(
-            defaults["hermes_agent_webui_enabled"]
-        ).render(**context)
-        assert yaml.safe_load(rendered) is expected, overrides
+
+def test_companion_uis_default_on_regardless_of_isolation() -> None:
+    defaults = role_defaults(ROLE_ROOT)
+
+    for flag in COMPANION_UI_BLOCKS.values():
+        assert defaults[flag] is True, flag
+
+
+def test_webui_unit_loads_the_proxy_file_only_on_an_isolated_guest() -> None:
+    """bootstrap.py resolves dependencies at start, so the unit needs the proxy too."""
+    template = (ROLE_ROOT / "templates" / "hermes-webui.service.j2").read_text()
+
+    assert (
+        "{% if hermes_agent_is_isolated | bool %}\n"
+        "EnvironmentFile={{ hermes_agent_proxy_environment_file }}\n"
+        "{% endif %}"
+    ) in template
+
+
+def test_companion_ui_network_steps_use_the_guest_environment() -> None:
+    """Every companion UI download reaches upstream through the guest egress proxy."""
+    tasks = yaml.safe_load((ROLE_ROOT / "tasks" / "companion_uis.yml").read_text())
+    blocks = {task["name"]: task for task in tasks if task.get("name") in COMPANION_UI_BLOCKS}
+
+    assert set(blocks) == set(COMPANION_UI_BLOCKS)
+    for name, block in blocks.items():
+        assert block.get("environment") == GUEST_ENVIRONMENT, name
+        for task in block["block"]:
+            # A task-level environment replaces the block's, so it must carry the guest one too.
+            if "environment" in task:
+                assert "hermes_agent_guest_environment" in str(task["environment"]), task["name"]
 
 
 def test_no_pepper_scheduled_job_delivers_to_the_home_channel() -> None:
