@@ -14,6 +14,7 @@ ROLE = Path(__file__).resolve().parents[2] / "roles" / "hermes_agent"
 def _assemble(item: dict) -> str:
     expression = direct_plan_var(ROLE, "hermes_agent_direct_prompt_text")
     environment = Environment(autoescape=False)
+    environment.filters["bool"] = bool
     environment.filters["regex_replace"] = lambda value, pattern, replacement="": re.sub(
         pattern, replacement, value
     )

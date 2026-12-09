@@ -94,14 +94,15 @@
                   keep_trailing_newline=true)
             if item.prompt_file is defined or item.prompt_files is defined else []))
           | map('regex_replace', '(?s)^---\n.*?\n---\n', '') | join('') | trim)
-         ~ '\n\n' ~
-         (lookup('ansible.builtin.file', hermes_agent_prompts_path ~ '/'
-             ~ ('hermes-direct-cron-footer-quiet.md' if item.channel_when_healthy is defined
-                else 'hermes-direct-cron-footer.md'), rstrip=false)
-          | regex_replace('(?s)^---\n.*?\n---\n', '')
-          | replace('${DELIVER}', hermes_agent_direct_deliver)
-          | replace('${CHANNEL_WHEN_HEALTHY}', item.channel_when_healthy | default(''))
-          | trim)
+         ~ (('\n\n' ~
+             (lookup('ansible.builtin.file', hermes_agent_prompts_path ~ '/'
+                 ~ ('hermes-direct-cron-footer-quiet.md' if item.channel_when_healthy is defined
+                    else 'hermes-direct-cron-footer.md'), rstrip=false)
+              | regex_replace('(?s)^---\n.*?\n---\n', '')
+              | replace('${DELIVER}', hermes_agent_direct_deliver)
+              | replace('${CHANNEL_WHEN_HEALTHY}', item.channel_when_healthy | default(''))
+              | trim))
+            if (item.append_generic_footer | default(true) | bool) else '')
          ~ (('\n\n' ~ item.prompt_tail | trim) if item.prompt_tail is defined else '') }}
     hermes_agent_direct_prompt_paths: >-
       {{ (item.prompt_files | default([item.prompt_file | default('')]))

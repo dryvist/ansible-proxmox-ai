@@ -69,6 +69,7 @@ def test_prompt_carries_the_memory_and_feedback_protocol() -> None:
 def test_seed_queries_survive_the_cron_prompt_delivery_path() -> None:
     load_prompt = direct_plan_var(ROLE, "hermes_agent_direct_prompt_text")
     environment = Environment(autoescape=False)
+    environment.filters["bool"] = bool
     environment.filters["regex_replace"] = lambda value, pattern, replacement="": re.sub(
         pattern, replacement, value
     )
