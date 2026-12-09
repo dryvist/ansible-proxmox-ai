@@ -16,6 +16,8 @@ def test_profile_env_template_blanks_every_ungranted_credential() -> None:
     context = dict(_RENDER_CONTEXT)
     context.update(
         hermes_agent_model_api_key="MODELKEY",
+        hermes_agent_id="pepper",
+        hermes_agent_grafana_cloud_admin_api_key="GRAFANA-FIXTURE-KEY",
         # Empty — the mandatory filter is stubbed to a passthrough above, so
         # a missing field renders blank. Router-key selection itself is
         # pinned in test_profile_router_key_selection.py, not here.
@@ -45,6 +47,7 @@ def test_profile_env_template_blanks_every_ungranted_credential() -> None:
         "zammad": ("ZAMMAD_URL", "ZAMMAD_API_TOKEN"),
         "github": ("GH_PAT_WRITE_PROJECT_ISSUES",),
         "homeassistant": ("HASS_TOKEN", "HASS_URL"),
+        "grafana_cloud_admin": ("GRAFANA_CLOUD_ADMIN_API_KEY",),
     }
 
     for profile in _profiles():
@@ -87,3 +90,11 @@ def test_profile_env_template_blanks_every_ungranted_credential() -> None:
         assert values["GH_PAT_WRITE_PROJECT_ISSUES"] == expected_github_token, (
             f"{profile['name']}: only the read-only GitHub token may reach a github-granted profile"
         )
+
+    non_pepper = dict(context, hermes_agent_id="hermes")
+    admin_profile = next(profile for profile in _profiles() if profile["name"] == "homelab-admin")
+    rendered = env.from_string(src).render(hermes_agent_profile=admin_profile, **non_pepper)
+    values = dict(
+        line.split("=", 1) for line in rendered.splitlines() if "=" in line and not line.startswith("#")
+    )
+    assert values["GRAFANA_CLOUD_ADMIN_API_KEY"] == ""

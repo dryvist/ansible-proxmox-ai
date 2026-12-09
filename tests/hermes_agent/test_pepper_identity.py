@@ -6,7 +6,7 @@ import yaml
 from jinja2 import Environment, StrictUndefined
 from jinja2.nativetypes import NativeEnvironment
 
-from _pepper_identity_shared import ROOT, ROLE, resolve
+from _pepper_identity_shared import ROOT, ROLE, _secret_path_filter, resolve
 from _role_files import role_defaults, resolve_isolated
 from test_context_limits import _render
 from test_profile_contract import _jinja_env
@@ -41,6 +41,61 @@ def test_polluted_controller_cannot_supply_shared_credentials():
         'hermes_default_llm_router_key': 'poison'})) == ''
     context['hermes_agent_bao'] = {'pepper_llm_router_key': 'own'}
     assert resolve('hermes_agent_model_api_key', context) == 'own'
+
+
+def test_grafana_admin_leaf_and_field_are_scoped_to_pepper():
+    roster_path = ROOT / 'inventory/group_vars/all/openbao_secrets/11-roster-domains.yml'
+    roster = yaml.safe_load(roster_path.read_text())
+    paths = NativeEnvironment().from_string(
+        roster['openbao_secrets_agent_extra_paths']['pepper']
+    ).render(
+        openbao_secrets_youtrack_url_path=roster['openbao_secrets_youtrack_url_path'],
+        openbao_secrets_kv_mount='secret',
+    )
+    admin_entry = next(
+        path for path in paths
+        if isinstance(path, dict) and path.get('service') == 'grafana-cloud'
+    )
+    assert _secret_path_filter()(admin_entry).split('/') == [
+        'admin', 'ext-saas', 'grafana-cloud', 'main', 'management'
+    ]
+
+    non_admin_path = _secret_path_filter()(
+        {'service': 'firecrawl', 'instance': 'pepper', 'access': 'ro'},
+        services=[{'zone': 'int', 'service': 'firecrawl', 'instances': ['pepper']}],
+    )
+    assert non_admin_path.split('/') == ['int', 'firecrawl', 'pepper', 'ro']
+
+    own_value = 'pepper-fixture-value'
+    assert resolve('hermes_agent_grafana_cloud_admin_api_key', {
+        'hermes_agent_identity': 'pepper',
+        'hermes_agent_id': 'pepper',
+        'hermes_agent_bao': {'GRAFANA_CLOUD_ADMIN_API_KEY': own_value},
+    }) == own_value
+    assert resolve('hermes_agent_grafana_cloud_admin_api_key', {
+        'hermes_agent_identity': 'hermes',
+        'hermes_agent_id': 'hermes',
+        'hermes_agent_bao': {'GRAFANA_CLOUD_ADMIN_API_KEY': 'unrelated-fixture-value'},
+    }) == ''
+
+
+def test_default_env_exports_grafana_admin_key_only_for_pepper():
+    source = (ROLE / 'templates/hermes-env.j2').read_text()
+    start = source.index('# Grafana Cloud account-management key.')
+    end = source.index('# Zammad ITSM client', start)
+    template = Environment(undefined=StrictUndefined).from_string(source[start:end])
+
+    pepper = template.render(
+        hermes_agent_id='pepper',
+        hermes_agent_grafana_cloud_admin_api_key='GRAFANA-FIXTURE-KEY',
+    )
+    assert 'GRAFANA_CLOUD_ADMIN_API_KEY=GRAFANA-FIXTURE-KEY' in pepper
+
+    other = template.render(
+        hermes_agent_id='hermes',
+        hermes_agent_grafana_cloud_admin_api_key='UNRELATED-FIXTURE-KEY',
+    )
+    assert 'GRAFANA_CLOUD_ADMIN_API_KEY=' not in other
 
 
 def test_youtrack_rendering_uses_isolated_posture_and_environment_substitution():
