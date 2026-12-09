@@ -28,6 +28,7 @@ def run_tasks(tmp_path, records, tasks, **variables):
             "llm_router_default_team_settings": [{
                 "team_id": "default-settings", "models": ["fixture-local"],
             }],
+            "llm_router_freellmapi_only_model_ids": [],
             **variables,
         },
         "tasks": [{"ansible.builtin.include_role": {
