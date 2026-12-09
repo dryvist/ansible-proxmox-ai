@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.129.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.128.0...v2.129.0) (2026-12-09)
+
+
+### Features
+
+* **freellmapi_docker:** run freellmapi behind a Gluetun VPN tunnel ([#3393](https://github.com/dryvist/ansible-proxmox-ai/issues/3393)) ([aefd4de](https://github.com/dryvist/ansible-proxmox-ai/commit/aefd4dedb934e2c84eb3867e9c9fe051e4466b4c))
+
 ## [2.128.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.127.0...v2.128.0) (2026-12-09)
 
 
