@@ -38,8 +38,8 @@ TRACKER_PROFILE_NAMES = frozenset(
     }
 )
 THINKING_OFF = {"chat_template_kwargs": {"enable_thinking": False}}
-# Exact render of splunk-admin with the fixture job list.
-NON_TRACKER_BASELINE_SHA256 = "cd4cec918805f0dd7dad4fee47af711a842e29615f1c442481b63f1b42db3aa6"
+# Exact render of splunk-admin with shared learning defaults and the fixture job list.
+NON_TRACKER_BASELINE_SHA256 = "9a5e6705057af7745673d4074c1aaf8838c2705608e99c5550b28a66458b59d7"
 CRON_JOB_NAME = "vikunja-triage-sweep"
 NEW_DAILY_CRON_NAMES = frozenset(
     {
@@ -138,7 +138,7 @@ def test_tracker_profile_requests_disable_thinking_in_every_provider(profile_nam
     }
 
 
-def test_non_tracker_profile_render_matches_origin_develop_baseline() -> None:
+def test_non_tracker_profile_render_matches_shared_learning_baseline() -> None:
     profile = _profiles_by_name()["splunk-admin"]
     assert "thinking" not in profile
     # The daily cron rows add provider entries; exclude them so the pinned render covers the rest.
