@@ -61,7 +61,7 @@
       ansible.builtin.assert:
         quiet: true
         that:
-          - _local_roles == [_recorder.role, 'recorder-medium', 'sensitivity']
+          - _local_roles == [_recorder.role, 'recorder-medium', 'sensitivity', 'openhands-local-max']
           - _local_roles | difference(_fallback_names) | length == 0
           - _nonempty | length == 0
           - _judge.fallbacks == llm_router_d1_zdr_ladder_groups
@@ -121,6 +121,22 @@
         success_msg: "judge disables thinking."
       vars:
         _judge: "{{ llm_router_role_deployments | selectattr('role', 'equalto', 'judge') | first }}"
+
+    - name: The OpenHands maximum reasoning role stays local and enables high effort
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _openhands_local_max.role == 'openhands-local-max'
+          - _openhands_local_max.model == llm_router_primary_serving_model
+          - _openhands_local_max.fallbacks == []
+          - _openhands_local_max.litellm_params.extra_body.chat_template_kwargs.enable_thinking is sameas true
+          - _openhands_local_max.litellm_params.extra_body.chat_template_kwargs.reasoning_effort == 'high'
+        fail_msg: "OpenHands max role: {{ _openhands_local_max }}"
+        success_msg: "OpenHands max uses the local primary with thinking and high effort, without fallbacks."
+      vars:
+        _openhands_local_max: >-
+          {{ llm_router_role_deployments
+             | selectattr('role', 'equalto', 'openhands-local-max') | first }}
 
     - name: No local-only name reaches a hosted rung through default_fallbacks or any chain
       ansible.builtin.assert:

@@ -107,7 +107,9 @@
           - >-
             _pr_review.models == ([llm_router_primary_model, llm_router_review_aliases.private]
                                   + llm_router_review_local_chain + llm_router_studio_model_names) | unique | list
-          - _openhands.models == ([llm_router_primary_model, llm_router_large_model] | unique | list)
+          - >-
+            _openhands.models | sort
+            == _openhands_expected_models
           - llm_router_ci_luna_groups | intersect(_pr_review.models) | length == 0
           - _ci_fix.allowed_classes == ['local']
           - _pr_review.allowed_classes == ['local']
@@ -125,11 +127,18 @@
           - _pr_review.metadata.trace_defaults.agent_trigger == 'review-event'
           - _openhands.metadata.trace_defaults.agent_flow == 'openhands-ticket-to-pr'
           - _openhands.metadata.trace_defaults.agent_trigger == 'vikunja-label'
-        fail_msg: "ci-fix={{ _ci_fix }} pr-review={{ _pr_review }} openhands={{ _openhands }}"
+        fail_msg: >-
+          Local key models ci-fix={{ _ci_fix.models }} pr-review={{ _pr_review.models }}
+          openhands-rendered={{ _openhands.models | sort }}
+          openhands-expected={{ _openhands_expected_models }}
       vars:
         _ci_fix: "{{ llm_router_virtual_keys | selectattr('alias', 'equalto', 'github-actions-ci-fix') | first }}"
         _pr_review: "{{ llm_router_virtual_keys | selectattr('alias', 'equalto', 'github-actions-pr-review') | first }}"
         _openhands: "{{ llm_router_virtual_keys | selectattr('alias', 'equalto', 'openhands') | first }}"
+        _openhands_expected_models: >-
+          {{ ([llm_router_primary_model, llm_router_primary_serving_model]
+              + ([] if 'openhands-local-max' in _llm_router_roles_off
+                 else ['openhands-local-max'])) | unique | sort }}
 
     # LiteLLM checks a key's models against its team's allowlist, so a tier team
     # must admit the caller-specific clerk model a member key holds, and only then.
