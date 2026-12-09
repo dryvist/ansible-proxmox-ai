@@ -21,6 +21,7 @@ def _enabled(expression: str, service_enabled: bool) -> bool:
         "hermes_agent_splunk_health_enabled": True,
         "hermes_agent_llm_stats_hourly_enabled": service_enabled,
         "hermes_agent_self_audit_enabled": True,
+        "hermes_agent_self_audit_cron_enabled": True,
         "hermes_agent_splunk_monitor_enabled": True,
         "hermes_agent_splunk_mcp_url": "https://mcp.example.test/splunk",
         "hermes_agent_slack_bot_token": "set",
@@ -44,7 +45,7 @@ def test_only_hindsight_dependent_crons_follow_hindsight_containment() -> None:
     assert _enabled(pulse["enabled"], True)
     assert _enabled(splunk_health["enabled"], False)
     assert _enabled(splunk_health["enabled"], True)
-    assert not _enabled(audit["enabled"], False)
+    assert _enabled(audit["enabled"], False)
     assert _enabled(audit["enabled"], True)
     hourly = yaml.safe_load((DEFAULTS / "49-llm-stats-hourly.yml").read_text())
     assert "hindsight_service_enabled | default(false) | bool" in hourly[

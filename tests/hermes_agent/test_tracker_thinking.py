@@ -59,6 +59,8 @@ NEW_DAILY_CRON_NAMES = frozenset(
         "zammad-ops-evening-review",
         "zammad-ops-nightly-cleanup",
         "slack-nightly-noise-review",
+        "operator-waits",
+        "simplify",
     }
 )
 

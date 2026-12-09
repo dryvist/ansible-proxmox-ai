@@ -110,3 +110,16 @@ VIKUNJA_API_TOKEN={{ hermes_agent_vikunja_bridge_token if 'vikunja' in (hermes_a
 FIRECRAWL_API_URL={{ hermes_agent_firecrawl_api_url }}
 FIRECRAWL_API_KEY={{ hermes_agent_firecrawl_api_key }}
 {% endif %}
+
+# Every profile overrides inherited Grafana Cloud values; the env section
+# grants access only to profiles that need the client.
+GRAFANA_CLOUD_URL={{ hermes_agent_grafana_cloud_url
+   if hermes_agent_id | default('') == 'pepper'
+      and 'grafana_cloud' in (hermes_agent_profile.env | default([]))
+      and not (hermes_agent_profile.locked | default(false) | bool)
+   else '' }}
+GRAFANA_CLOUD_TOKEN={{ hermes_agent_grafana_cloud_token
+   if hermes_agent_id | default('') == 'pepper'
+      and 'grafana_cloud' in (hermes_agent_profile.env | default([]))
+      and not (hermes_agent_profile.locked | default(false) | bool)
+   else '' }}

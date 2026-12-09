@@ -66,6 +66,7 @@ def test_pepper_secret_domain_is_selected_only_for_its_runtime(identities, run_t
         {'service': 'slack', 'instance': 'pepper', 'access': 'rw'},
         {'config': True, 'service': 'slack', 'instance': 'pepper'},
         {'service': 'firecrawl', 'instance': 'pepper', 'access': 'ro'},
+        {'zone': 'ext-saas', 'service': 'grafana-cloud', 'instance': 'main', 'access': 'rw'},
         {'mount': seed_vars['openbao_secrets_kv_mount'], 'path': 'apps/pepper'},
     ]
     donna = [d for d in domains if d['name'] == 'donna']
