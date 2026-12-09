@@ -148,6 +148,7 @@ def test_identity_prefix_channels_are_free_response_except_loop_guard_suffixes()
     merged = NativeEnvironment().from_string(
         defaults["hermes_agent_slack_free_response_channels_merged"]
     ).render(
+        hermes_agent_community_channel="",
         hermes_agent_slack_free_response_channels_effective=(
             "configured-id,fixture-alpha-noise"
         ),
@@ -168,6 +169,26 @@ def test_identity_prefix_channels_are_free_response_except_loop_guard_suffixes()
     assert "public_channel%2Cprivate_channel" in channel_list_uri["url"]
     assert "limit=1000" in channel_list_uri["url"]
     assert channel_list_tasks[0]["no_log"] is True
+
+
+def test_community_channel_is_excluded_from_every_identity_free_response_list() -> None:
+    defaults = role_defaults(ROLE_ROOT)
+    expression = defaults["hermes_agent_slack_free_response_channels_merged"]
+    community_channel = "community-channel-value"
+
+    for identity in ("alpha", "beta"):
+        merged = NativeEnvironment().from_string(expression).render(
+            hermes_agent_community_channel=community_channel,
+            hermes_agent_slack_free_response_channels_effective=(
+                f"{community_channel},configured-channel"
+            ),
+            hermes_agent_slack_free_response_prefix_channels={
+                "channel_ids": [community_channel, f"{identity}-channel"],
+                "excluded_channel_ids": [],
+            },
+        )
+
+        assert merged == f"configured-channel,{identity}-channel"
 
 
 def test_prefix_channel_belongs_to_the_longest_matching_agent_name() -> None:

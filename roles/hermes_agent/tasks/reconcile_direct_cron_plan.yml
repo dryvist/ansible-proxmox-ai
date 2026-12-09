@@ -90,8 +90,9 @@
     hermes_agent_direct_prompt: "{{ '' if hermes_agent_direct_no_agent else hermes_agent_direct_prompt_text }}"
     hermes_agent_direct_prompt_text: >-
       {{ (([lookup('vars', item.prompt_var)] if item.prompt_var is defined else
-           query('ansible.builtin.template', *hermes_agent_direct_prompt_paths,
-                 keep_trailing_newline=true))
+           (query('ansible.builtin.template', *hermes_agent_direct_prompt_paths,
+                  keep_trailing_newline=true)
+            if item.prompt_file is defined or item.prompt_files is defined else []))
           | map('regex_replace', '(?s)^---\n.*?\n---\n', '') | join('') | trim)
          ~ '\n\n' ~
          (lookup('ansible.builtin.file', hermes_agent_prompts_path ~ '/'
