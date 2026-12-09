@@ -94,6 +94,29 @@ def _defaults() -> dict[str, Any]:
     return role_defaults(ROLE_ROOT)
 
 
+def _managed_learning_render_context(memory_provider: str) -> dict[str, Any]:
+    defaults = _defaults()
+    return {
+        "hermes_agent_skills_creation_nudge_interval": defaults[
+            "hermes_agent_skills_creation_nudge_interval"
+        ],
+        "hermes_agent_skills_write_approval": defaults[
+            "hermes_agent_skills_write_approval"
+        ],
+        "hermes_agent_memory_nudge_interval": int(
+            _jinja_env()
+            .from_string(str(defaults["hermes_agent_memory_nudge_interval"]))
+            .render(hermes_agent_memory_provider=memory_provider)
+        ),
+        "hermes_agent_curator_enabled": defaults["hermes_agent_curator_enabled"],
+    }
+
+
+_RENDER_CONTEXT.update(
+    _managed_learning_render_context(str(_RENDER_CONTEXT["hermes_agent_memory_provider"]))
+)
+
+
 def _group_vars_all() -> dict[str, Any]:
     """all.yml plus the tofu_data it derives ai_llm_concurrency from.
 

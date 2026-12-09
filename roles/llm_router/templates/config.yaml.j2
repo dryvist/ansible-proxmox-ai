@@ -45,7 +45,9 @@ router_settings:
     {{ alias | to_json }}: {{ target | to_json }}
 {% endfor %}
 {% endif %}
-{% if _hermes_default_fallback_chain | length > 0 or _benchmark_fallback_overrides | length > 0 %}
+{% if _hermes_default_fallback_chain | length > 0
+      or _benchmark_fallback_overrides | length > 0
+      or llm_router_hermes_agents | length > 0 %}
   # The source-verified fallback key is the name the caller of that invocation
   # TYPED — captured on entry, so it is never the complexity-selected local
   # group. It is equally never an alias resolved to its target: model_group_alias
@@ -115,6 +117,9 @@ router_settings:
 {% endfor %}
 {% endif %}
 {% endif %}
+{% for _name in llm_router_hermes_agents %}
+    - {{ _name | to_json }}: {{ _fallback_map[_name] | to_json }}
+{% endfor %}
 {% for _override in _benchmark_fallback_overrides %}
     - {{ _override.key | to_json }}: {{ _override.value | to_json }}
 {% endfor %}

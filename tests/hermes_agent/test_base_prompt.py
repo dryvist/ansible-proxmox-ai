@@ -27,14 +27,17 @@ def test_every_soul_writer_uses_the_shared_composition() -> None:
 def test_shared_composition_prefixes_once_and_preserves_existing_prefix() -> None:
     expression = _defaults()[COMPOSITION]
 
-    def compose(soul: str) -> str:
+    def compose(soul: str, section: str = "") -> str:
         return _jinja_env().from_string(expression).render(
             hermes_agent_soul_base="BASE\n",
             hermes_agent_soul_text=soul,
+            hermes_agent_shared_a2a_section=section,
         )
 
     assert compose("SOUL") == "BASE\n\nSOUL"
     assert compose("BASE\n\nSOUL") == "BASE\n\nSOUL"
+    assert compose("SOUL", "A2A section") == "BASE\n\nA2A section\n\nSOUL"
+    assert compose("BASE\n\nSOUL", "A2A section") == "BASE\n\nA2A section\n\nSOUL"
 
 
 def test_base_manifest_guards_fail_before_every_soul_writer() -> None:

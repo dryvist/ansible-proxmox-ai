@@ -39,6 +39,7 @@ def test_every_clerk_is_minimal_off_by_default_and_prompted(profile: dict) -> No
     name = profile["name"]
     vikunja_variant = name.startswith("vikunja-") and name != "vikunja-clerk"
     slack_variant = name.startswith("slack-clerk-")
+    slack_nightly = name == "slack-nightly"
     variant = vikunja_variant or slack_variant
     # test_vikunja_agent_profiles.py pins which variants hold a bank.
     banked = name.endswith("-clerk") or (variant and "memory_bank_id" in profile)
@@ -50,6 +51,7 @@ def test_every_clerk_is_minimal_off_by_default_and_prompted(profile: dict) -> No
     assert len(profile["mcp"]) == 1
     gate = (
         "llm_router_hermes_vikunja_clerk_variants_enabled" if vikunja_variant
+        else "llm_router_hermes_slack_clerk_key_enabled" if slack_nightly
         else "llm_router_hermes_slack_clerk_variants_enabled" if slack_variant
         else f"llm_router_hermes_{name.replace('-', '_')}_key_enabled"
     )
@@ -80,7 +82,7 @@ def test_the_clerk_set_is_the_declared_four() -> None:
         "youtrack-clerk", "vikunja-clerk", "zammad-clerk", "semaphore-converge",
         "vikunja-clerk-workstation", "vikunja-clerk-hermes", "vikunja-clerk-pepper",
         "vikunja-clerk-untrusted", "vikunja-clerk-openhands", "vikunja-clerk-jobs", "vikunja-clerk-inbox",
-        "slack-clerk", "slack-clerk-workstation", "slack-clerk-hermes", "slack-clerk-pepper",
+        "slack-clerk", "slack-nightly", "slack-clerk-workstation", "slack-clerk-hermes", "slack-clerk-pepper",
         "slack-clerk-openhands", "slack-clerk-jobs",
         "vikunja-triage", "vikunja-nightly", "vikunja-windows",
         "vikunja-clerk-acceptance", "vikunja-triage-acceptance",

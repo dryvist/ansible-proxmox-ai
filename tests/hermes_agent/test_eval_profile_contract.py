@@ -6,6 +6,7 @@ import yaml
 from test_profile_contract import (
     _RENDER_CONTEXT,
     ROLE_ROOT,
+    _managed_learning_render_context,
     _defaults,
     _jinja_env,
     _profiles,
@@ -24,7 +25,7 @@ PRIVILEGED_TOOLSETS = {
 }
 
 
-def _render_config(profile: dict[str, Any], memory_provider: str) -> dict[str, Any]:
+def _render_config(profile: dict[str, Any], memory_provider: str, **overrides: Any) -> dict[str, Any]:
     defaults = _defaults()
     context = dict(_RENDER_CONTEXT)
     context["hermes_agent_memory_provider"] = memory_provider
@@ -35,6 +36,8 @@ def _render_config(profile: dict[str, Any], memory_provider: str) -> dict[str, A
     context["hermes_agent_cron_toolsets"] = defaults["hermes_agent_api_server_toolsets"]
     context["hermes_agent_context_limits"] = {}
     context["hermes_agent_auxiliary_tasks"] = defaults["hermes_agent_auxiliary_tasks"]
+    context.update(_managed_learning_render_context(memory_provider))
+    context.update(overrides)
     src = (ROLE_ROOT / "templates" / "config-profile.yaml.j2").read_text()
     return yaml.safe_load(_jinja_env().from_string(src).render(hermes_agent_profile=profile, **context))
 

@@ -5,15 +5,12 @@ import re
 from pathlib import Path
 
 import yaml
+from _role_files import role_defaults
 from jinja2 import Environment
-from jinja2.nativetypes import NativeEnvironment
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ROLE = REPO_ROOT / "roles" / "hermes_agent"
-DEFAULTS_ROOT = ROLE / "defaults" / "main"
-DEFAULTS = {}
-for _path in sorted(DEFAULTS_ROOT.glob("*.yml")):
-    DEFAULTS.update(yaml.safe_load(_path.read_text()) or {})
+DEFAULTS = role_defaults(ROLE)
 
 _JINJA_ENV = Environment(autoescape=False)
 
@@ -23,23 +20,13 @@ def _render(value: str) -> str:
 
 
 def _self_audit_job() -> dict:
-    jobs = [
-        job for job in _direct_jobs()
-        if _render(job["name"]) == DEFAULTS["hermes_agent_self_audit_cron_name"]
-    ]
+    jobs = [job for job in DEFAULTS["hermes_agent_direct_cron_jobs"]
+            if _render(job["name"]) == DEFAULTS["hermes_agent_self_audit_cron_name"]]
     assert len(jobs) == 1, (
         f"expected exactly one self-audit entry in hermes_agent_direct_cron_jobs, "
         f"found {len(jobs)}"
     )
     return jobs[0]
-
-
-def _direct_jobs() -> list[dict]:
-    aggregate = NativeEnvironment(autoescape=False).from_string(
-        DEFAULTS["hermes_agent_direct_cron_jobs"]
-    ).render(**DEFAULTS)
-    assert isinstance(aggregate, list)
-    return aggregate
 
 
 def _expand_field(field: str, span: int) -> set[int]:
@@ -103,7 +90,7 @@ def test_create_guards_match_the_complete_cron_name_field():
 
 def test_schedule_does_not_start_in_the_same_minute_as_another_enabled_job():
     mine = _minutes(DEFAULTS["hermes_agent_self_audit_cron_schedule"])
-    for job in _direct_jobs():
+    for job in DEFAULTS["hermes_agent_direct_cron_jobs"]:
         if job.get("enabled") is False:
             continue
         name = _render(job["name"])

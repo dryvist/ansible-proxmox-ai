@@ -23,10 +23,43 @@ hermes_agent_slack_allow_bots_defaults:
   pepper: all
   donna: all
 
-# Identities with their own Slack app answer untagged messages in their home channel.
-hermes_agent_slack_free_response_home_defaults:
-  pepper: true
-  donna: true
+# A channel belongs to the longest agent name it matches, so an agent named
+# "alpha" never claims "alpha-beta-*" channels when "alpha-beta" is an agent.
+# Prefix channels are discovered with the identity's bot token because Hermes
+# accepts channel IDs, not names or name patterns. These suffixes stay
+# mention-only so peer-agent alert channels cannot form a bot reply loop.
+hermes_agent_slack_free_response_exclude_suffixes:
+  - alerts
+  - critical-alerts
+  - noise
+
+hermes_agent_slack_free_response_prefix_channels: >-
+  {%- set ns = namespace(channel_ids=[], excluded_channel_ids=[]) -%}
+  {%- set prefix = hermes_agent_id ~ '-' -%}
+  {%- set longer_names = (ai_agents | default({})) | list
+        | select('string') | reject('equalto', hermes_agent_id) | list -%}
+  {%- for channel in hermes_agent_slack_workspace_channels | default([], true) -%}
+  {%-   set name = channel.get('name', '') -%}
+  {%-   set channel_id = channel.get('id', '') -%}
+  {%-   set owner = namespace(longer=false) -%}
+  {%-   for other in longer_names -%}
+  {%-     if other.startswith(prefix) and (name == other or name.startswith(other ~ '-')) -%}
+  {%-       set owner.longer = true -%}
+  {%-     endif -%}
+  {%-   endfor -%}
+  {%-   if owner.longer -%}
+  {%-   elif channel_id and name == hermes_agent_id -%}
+  {%-     set _ = ns.channel_ids.append(channel_id) -%}
+  {%-   elif channel_id and name.startswith(prefix) -%}
+  {%-     set suffix = name[prefix | length:] -%}
+  {%-     if suffix in hermes_agent_slack_free_response_exclude_suffixes -%}
+  {%-       set _ = ns.excluded_channel_ids.append(channel_id) -%}
+  {%-     else -%}
+  {%-       set _ = ns.channel_ids.append(channel_id) -%}
+  {%-     endif -%}
+  {%-   endif -%}
+  {%- endfor -%}
+  {{ {'channel_ids': ns.channel_ids, 'excluded_channel_ids': ns.excluded_channel_ids} }}
 
 hermes_agent_slack_allow_bots: >-
   {%- set source = (ai_agents | default({})).get(
@@ -74,15 +107,6 @@ hermes_agent_slack_free_response_channels_effective: >-
   | map('default', [], true)
   | sum(start=[])
   )
-  +
-  (
-  [hermes_agent_slack_home_channel]
-  if (
-  (hermes_agent_slack_free_response_home_defaults | default({})).get(hermes_agent_id, false)
-  and (hermes_agent_slack_home_channel | default('', true))
-  )
-  else []
-  )
   )
   | map('string')
   | map('trim')
@@ -90,3 +114,20 @@ hermes_agent_slack_free_response_channels_effective: >-
   | unique
   | join(',')
   }}
+
+# Prefix-derived exclusions override any configured/profile route for the same
+# channel. The final ID list is installed after conversations.list completes.
+hermes_agent_slack_free_response_channels_merged: >-
+  {%- set ns = namespace(channel_ids=[]) -%}
+  {%- set excluded = hermes_agent_slack_free_response_prefix_channels.excluded_channel_ids -%}
+  {%- for channel_id in (hermes_agent_slack_free_response_channels_effective | default('', true)).split(',') -%}
+  {%-   if channel_id and channel_id not in excluded -%}
+  {%-     set _ = ns.channel_ids.append(channel_id) -%}
+  {%-   endif -%}
+  {%- endfor -%}
+  {%- for channel_id in hermes_agent_slack_free_response_prefix_channels.channel_ids -%}
+  {%-   if channel_id and channel_id not in ns.channel_ids -%}
+  {%-     set _ = ns.channel_ids.append(channel_id) -%}
+  {%-   endif -%}
+  {%- endfor -%}
+  {{ ns.channel_ids | join(',') }}

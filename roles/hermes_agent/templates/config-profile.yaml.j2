@@ -30,6 +30,9 @@ memory:
   # provider, and only for a profile that declares its own memory_bank_id; every
   # other profile gets the built-in provider, inert with both switches off.
   provider: {{ hermes_agent_memory_provider if _external_memory_on else 'builtin' }}
+{% if not _profile_locked %}
+  nudge_interval: {{ hermes_agent_memory_nudge_interval | int }}
+{% endif %}
   memory_enabled: false
   user_profile_enabled: false
 {{ context_limits.memory(hermes_agent_context_limits) }}
@@ -158,7 +161,7 @@ auxiliary:
 
 {% include 'config-session-reset.yaml.j2' %}
 
-{% if not _profile_locked %}{% include 'config-plugins.yaml.j2' %}{% endif %}
+{% if not _profile_locked %}{% include 'config-plugins.yaml.j2' %}{% include 'config-learning.yaml.j2' %}{% endif %}
 {% if not _profile_locked and 'homeassistant' in (hermes_agent_profile.plugins | default([])) | select('in', hermes_agent_profile_plugins_open | default([])) | list %}
 
 # The profile uses the plugin's tools only. The plugin's platform adapter stays off, so the profile

@@ -245,7 +245,7 @@ def walk_tagged_tasks(
     return walked
 
 
-def role_tasks(role_root: Path, entry: str = "main.yml") -> list:
+def role_tasks(role_root: Path, entry: str = "main.yml", _stack: tuple[str, ...] = ()) -> list:
     """Resolve tasks/<entry> into the flat task list Ansible would actually
     run, in REAL execution order — not alphabetical file order.
 
@@ -253,8 +253,13 @@ def role_tasks(role_root: Path, entry: str = "main.yml") -> list:
     (recursively, since a split file like assert.yml is itself a thin
     wrapper over further files); a real task is kept as-is. This is what
     yaml.safe_load(tasks/main.yml) returned before the split, order included
-    — tests that assert "task A runs before task B" depend on that order.
+    — tests that assert "task A runs before task B" depend on that order. A
+    recursive include is expanded once per include chain; Ansible continues
+    following that edge at runtime until its task condition ends the loop.
     """
+    if entry in _stack:
+        return []
+    stack = (*_stack, entry)
     raw = yaml.safe_load((role_root / "tasks" / entry).read_text()) or []
     flat: list = []
     for item in raw:
@@ -265,7 +270,7 @@ def role_tasks(role_root: Path, entry: str = "main.yml") -> list:
                 target = include_target
                 break
         if target:
-            flat.extend(role_tasks(role_root, target))
+            flat.extend(role_tasks(role_root, target, stack))
         else:
             flat.append(item)
     return flat
@@ -291,15 +296,21 @@ def _split_top_level_items(text: str) -> list[str]:
     return items
 
 
-def role_tasks_text(role_root: Path, entry: str = "main.yml") -> str:
+def role_tasks_text(
+    role_root: Path, entry: str = "main.yml", _stack: tuple[str, ...] = ()
+) -> str:
     """Concatenate the UNMODIFIED text of every task in main.yml's
     include/import chain, in REAL execution order — an include/import item
     is replaced by its target file's own resolved text; a real task keeps
     its exact source text. Preserves exact source formatting (quoting,
     indentation, a `block: |` scalar's original layout) — a reformatting
     round-trip (e.g. yaml.dump) would silently change quote style and break
-    substring/regex assertions written against the source text.
+    substring/regex assertions written against the source text. Recursive
+    includes are spliced once per chain; Ansible follows the edge at runtime.
     """
+    if entry in _stack:
+        return ""
+    stack = (*_stack, entry)
     file_text = (role_root / "tasks" / entry).read_text()
     raw = yaml.safe_load(file_text) or []
     chunks = _split_top_level_items(file_text)
@@ -321,7 +332,7 @@ def role_tasks_text(role_root: Path, entry: str = "main.yml") -> str:
         # whatever moved into the target file.
         parts.append(chunk)
         if target:
-            parts.append(role_tasks_text(role_root, target))
+            parts.append(role_tasks_text(role_root, target, stack))
     return "\n".join(parts)
 
 

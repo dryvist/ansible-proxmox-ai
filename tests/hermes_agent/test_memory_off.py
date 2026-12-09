@@ -32,6 +32,12 @@ def _profile_memory(profile: dict, provider: str) -> dict:
     return _render_config(profile, provider)["memory"]
 
 
+def _unlocked_nudge(provider: str) -> dict:
+    """An unlocked profile also carries the memory nudge: off under an external
+    provider, every 10 turns with the built-in one."""
+    return {"nudge_interval": 0 if provider == "hindsight" else 10}
+
+
 def test_a_locked_profile_with_a_bank_serves_the_fleet_memory_provider() -> None:
     """The lock itself never switched memory off — it only removed tools. With
     the built-in stores off, the declared bank is what keeps the external
@@ -47,12 +53,12 @@ def test_a_locked_profile_without_a_bank_stays_builtin() -> None:
 
 def test_a_profile_level_memory_enabled_true_no_longer_turns_the_switches_on() -> None:
     memory = _profile_memory({**_profile("splunk-admin"), "memory_enabled": True}, "hindsight")
-    assert memory == {"provider": "hindsight", **SWITCHES_OFF}
+    assert memory == {"provider": "hindsight", **SWITCHES_OFF, **_unlocked_nudge("hindsight")}
 
 
 def test_with_the_memory_service_off_any_profile_renders_builtin() -> None:
     memory = _profile_memory(_profile("splunk-admin"), "builtin")
-    assert memory == {"provider": "builtin", **SWITCHES_OFF}
+    assert memory == {"provider": "builtin", **SWITCHES_OFF, **_unlocked_nudge("builtin")}
 
 
 def _identity_config_memory(
