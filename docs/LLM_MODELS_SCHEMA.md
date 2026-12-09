@@ -39,9 +39,9 @@ Required on every entry:
                     a per-node login file credentials it).
   tier              `local-large` | `light` | `cpu-moe` | `cpu-9b` | `vllm` |
                     `opencode` | `hermes-router` | `hermes-cloud` |
-                    `openrouter` | `auto-router`. Selects the deployment
-                    shape; `auto-router` entries are complexity routers that
-                    pick a tier group per request; light entries
+                    `openrouter` | `freellmapi` | `auto-router`. Selects
+                    the deployment shape; `auto-router` entries are complexity
+                    routers that pick a tier group per request; light entries
                     become two same-name deployments (GPU + CPU standby);
                     cpu-moe and cpu-9b each become two same-name deployments
                       against the CPU pool instances (warm + scaled).
@@ -170,7 +170,7 @@ Optional:
                       provider key field. REQUIRED,
                       together with key_field, on every entry of a
                       credential-gated tier (`opencode`, `hermes-cloud`,
-                      `openrouter`). The env, probe and
+                      `openrouter`, `freellmapi`). The env, probe and
                       role projections read both fields bare off the entry;
                       there is no per-tier default to fall back on, so an
                       entry missing either fails the render rather than
