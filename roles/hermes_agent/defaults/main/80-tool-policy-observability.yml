@@ -30,8 +30,9 @@
 #  4. platform_toolsets.slack — allowlist for the interactive Slack surface
 #     (operator-driven, allowed-users gate). It gets the cron base plus
 #     `clarify`: unlike headless cron/API runs, Slack has a human available
-#     to answer, and clarify has no side effect. Kanban is kept off this
-#     ordinary interactive surface.
+#     to answer, and clarify has no side effect. It also gets `messaging`, so
+#     the agent can start a new post or thread in its own channel, not only
+#     reply. Kanban is kept off this ordinary interactive surface.
 hermes_agent_disabled_toolsets:
   - image_gen
   - video_gen
@@ -65,7 +66,7 @@ hermes_agent_cron_toolsets:
   - context_engine
   - session_search
 hermes_agent_slack_toolsets: >-
-  {{ hermes_agent_api_server_toolsets + ['clarify']
+  {{ hermes_agent_api_server_toolsets + ['clarify', 'messaging']
      + (['a2a'] if hermes_agent_a2a_peers | length > 0 else []) }}
 
 # Pinned to UTC (workspace policy: no custom timezones), independent of the
