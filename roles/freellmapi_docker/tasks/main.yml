@@ -35,6 +35,76 @@
     mode: "0750"
 
 # =============================================================================
+# Encryption key (generated once, stable across converges)
+# =============================================================================
+
+- name: Check for an existing freellmapi encryption key
+  ansible.builtin.stat:
+    path: "{{ freellmapi_docker_encryption_key_path }}"
+  register: freellmapi_docker_encryption_key_stat
+
+- name: Generate the freellmapi encryption key once
+  ansible.builtin.command:
+    argv:
+      - od
+      - -An
+      - -N32
+      - -tx1
+      - /dev/urandom
+  register: freellmapi_docker_encryption_key_generated
+  changed_when: false
+  no_log: true
+  when: not freellmapi_docker_encryption_key_stat.stat.exists
+
+- name: Store the generated freellmapi encryption key at 0600
+  ansible.builtin.copy:
+    dest: "{{ freellmapi_docker_encryption_key_path }}"
+    content: "{{ freellmapi_docker_encryption_key_generated.stdout | trim | replace(' ', '') }}\n"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  when: not freellmapi_docker_encryption_key_stat.stat.exists
+
+- name: Read the freellmapi encryption key
+  ansible.builtin.slurp:
+    src: "{{ freellmapi_docker_encryption_key_path }}"
+  register: freellmapi_docker_encryption_key_file
+  no_log: true
+
+- name: Load the freellmapi encryption key for rendering
+  ansible.builtin.set_fact:
+    freellmapi_docker_encryption_key: >-
+      {{ freellmapi_docker_encryption_key_file.content | b64decode | trim }}
+  no_log: true
+
+# =============================================================================
+# Declarative startup config
+# =============================================================================
+
+# Keyed entries whose store value is empty are left out entirely (upstream
+# would only skip them with a boot warning); the anonymous entries always
+# apply. Values are provider keys, so the fact is kept out of the log.
+- name: Build the declarative provider keys list
+  ansible.builtin.set_fact:
+    freellmapi_docker_declarative_keys: >-
+      {{ freellmapi_docker_declarative_keyed_providers
+         | rejectattr('key', 'equalto', '')
+         | list
+         + freellmapi_docker_declarative_anonymous_providers }}
+  no_log: true
+
+- name: Deploy the freellmapi declarative provider config
+  ansible.builtin.template:
+    src: freellmapi.config.json.j2
+    dest: "{{ freellmapi_docker_data_dir }}/freellmapi.config.json"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart freellmapi stack
+
+# =============================================================================
 # Deploy via Docker Compose
 # =============================================================================
 
@@ -58,3 +128,17 @@
 # the stack, so later steps see the converged containers.
 - name: Apply pending freellmapi stack restarts
   ansible.builtin.meta: flush_handlers
+
+- name: Wait for the freellmapi port inside the tunnel namespace
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ freellmapi_docker_port }}"
+    timeout: 120
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: First-boot seeding (follow-up job seam)
+  ansible.builtin.include_tasks: seeding.yml
+
+- name: Converge checks (follow-up job seam)
+  ansible.builtin.include_tasks: converge_checks.yml
