@@ -245,7 +245,10 @@ _llm_router_static_virtual_keys:
          if llm_router_openhands_key_enabled | default(false) | bool else '' }}
     priority_tier: 1
     allowed_classes: [local]
-    models: "{{ [llm_router_primary_model, llm_router_large_model, 'openhands-local-max'] | unique | list }}"
+    models: >-
+      {{ ([llm_router_primary_model, llm_router_large_model]
+          + ([] if 'openhands-local-max' in _llm_router_roles_off
+             else ['openhands-local-max'])) | unique | list }}
     models_authoritative: true
     tags: ['&zdr', '!free', '!retains', '&local']
     metadata:
