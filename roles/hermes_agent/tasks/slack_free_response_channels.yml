@@ -1,0 +1,54 @@
+---
+- name: Require the loaded Slack bot token for channel discovery
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - hermes_agent_slack_bot_token is defined
+      - hermes_agent_slack_bot_token | length > 0
+    fail_msg: A Slack bot token is required to discover identity-prefix channels.
+  no_log: true
+
+# One page of up to 1000 conversations (the API maximum) covers this workspace;
+# a further page fails the converge rather than silently missing channels.
+- name: List public and private Slack conversations
+  ansible.builtin.uri:
+    url: >-
+      {{ 'https://slack.com/api/conversations.list?limit=1000'
+         ~ '&types=public_channel%2Cprivate_channel&exclude_archived=true' }}
+    method: GET
+    headers:
+      Authorization: "Bearer {{ hermes_agent_slack_bot_token }}"
+    return_content: true
+    status_code: 200
+    validate_certs: true
+    follow_redirects: none
+    use_proxy: false
+    use_netrc: false
+  delegate_to: localhost
+  register: hermes_agent_slack_channels_page
+  changed_when: false
+  failed_when: >-
+    not ((hermes_agent_slack_channels_page.json | default({})).get('ok', false) | bool)
+    or ((hermes_agent_slack_channels_page.json | default({})).get('channels', none)) is not sequence
+    or ((hermes_agent_slack_channels_page.json | default({})).get('channels', none)) is string
+  no_log: true
+
+- name: Require the whole channel list in one page
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - >-
+        ((hermes_agent_slack_channels_page.json.response_metadata | default({}))
+         .get('next_cursor', '') | trim | length) == 0
+    fail_msg: Slack returned more than one page of conversations; prefix channels would be missed.
+
+- name: Record discovered Slack channels
+  ansible.builtin.set_fact:
+    hermes_agent_slack_workspace_channels: "{{ hermes_agent_slack_channels_page.json.channels }}"
+  changed_when: false
+
+- name: Merge discovered identity-prefix channels into free-response routing
+  ansible.builtin.set_fact:
+    hermes_agent_slack_free_response_channels_effective: >-
+      {{ hermes_agent_slack_free_response_channels_merged }}
+  changed_when: false

@@ -11,7 +11,7 @@ from jinja2.nativetypes import NativeEnvironment
 import pytest
 
 from _pepper_identity_shared import _secret_path_filter
-from _role_files import role_defaults
+from _role_files import role_defaults, role_tasks
 from conftest import ROLE_ROOT
 from test_profile_router_key_selection import _base_context, _jinja_env
 
@@ -76,13 +76,13 @@ def test_missing_channel_inputs_render_as_empty(identity: str) -> None:
 @pytest.mark.parametrize(
     ("identity", "channels", "home_channel", "expected"),
     (
-        ("donna", "", "C_HOME", "C_HOME"),
-        ("donna", "C_A", "C_HOME", "C_A,C_HOME"),
+        ("donna", "", "C_HOME", ""),
+        ("donna", "C_A", "C_HOME", "C_A"),
         ("hermes", "", "C_HOME", ""),
         ("donna", "", "", ""),
     ),
 )
-def test_home_channel_free_response_defaults(
+def test_home_channel_is_not_a_per_identity_free_response_override(
     identity: str, channels: str, home_channel: str, expected: str
 ) -> None:
     defaults = role_defaults(ROLE_ROOT)
@@ -99,3 +99,92 @@ def test_home_channel_free_response_defaults(
     )
     result = Templar(loader=DataLoader(), variables=context).template(expression)
     assert result == expected
+
+
+def test_identity_prefix_channels_are_free_response_except_loop_guard_suffixes() -> None:
+    defaults = role_defaults(ROLE_ROOT)
+    names = (
+        "alpha",
+        "alpha-all",
+        "alpha-ops",
+        "alphax",
+        "beta-all",
+        "other",
+        "alpha-alerts",
+        "alpha-critical-alerts",
+        "alpha-noise",
+    )
+    channels = [{"id": f"fixture-{name}", "name": name} for name in names]
+    expression = defaults["hermes_agent_slack_free_response_prefix_channels"]
+
+    alpha = NativeEnvironment().from_string(expression).render(
+        hermes_agent_id="alpha",
+        hermes_agent_slack_workspace_channels=channels,
+        hermes_agent_slack_free_response_exclude_suffixes=(
+            defaults["hermes_agent_slack_free_response_exclude_suffixes"]
+        ),
+    )
+    assert alpha == {
+        "channel_ids": ["fixture-alpha", "fixture-alpha-all", "fixture-alpha-ops"],
+        "excluded_channel_ids": [
+            "fixture-alpha-alerts",
+            "fixture-alpha-critical-alerts",
+            "fixture-alpha-noise",
+        ],
+    }
+
+    beta = NativeEnvironment().from_string(expression).render(
+        hermes_agent_id="beta",
+        hermes_agent_slack_workspace_channels=channels,
+        hermes_agent_slack_free_response_exclude_suffixes=(
+            defaults["hermes_agent_slack_free_response_exclude_suffixes"]
+        ),
+    )
+    assert beta == {
+        "channel_ids": ["fixture-beta-all"],
+        "excluded_channel_ids": [],
+    }
+
+    merged = NativeEnvironment().from_string(
+        defaults["hermes_agent_slack_free_response_channels_merged"]
+    ).render(
+        hermes_agent_slack_free_response_channels_effective=(
+            "configured-id,fixture-alpha-noise"
+        ),
+        hermes_agent_slack_free_response_prefix_channels=alpha,
+    )
+    assert merged == "configured-id,fixture-alpha,fixture-alpha-all,fixture-alpha-ops"
+
+    env_template = (ROLE_ROOT / "templates" / "hermes-env.j2").read_text()
+    assert "SLACK_REACTIONS=" not in env_template
+
+    channel_list_tasks = [
+        task for task in role_tasks(ROLE_ROOT)
+        if task.get("name") == "List public and private Slack conversations"
+    ]
+    assert len(channel_list_tasks) == 1
+    channel_list_uri = channel_list_tasks[0]["ansible.builtin.uri"]
+    assert "conversations.list" in channel_list_uri["url"]
+    assert "public_channel%2Cprivate_channel" in channel_list_uri["url"]
+    assert "limit=1000" in channel_list_uri["url"]
+    assert channel_list_tasks[0]["no_log"] is True
+
+
+def test_prefix_channel_belongs_to_the_longest_matching_agent_name() -> None:
+    defaults = role_defaults(ROLE_ROOT)
+    names = ("alpha-all", "alpha-beta", "alpha-beta-all")
+    channels = [{"id": f"fixture-{name}", "name": name} for name in names]
+    expression = defaults["hermes_agent_slack_free_response_prefix_channels"]
+    roster = {"alpha": {}, "alpha-beta": {}}
+    suffixes = defaults["hermes_agent_slack_free_response_exclude_suffixes"]
+
+    def owned(agent: str) -> list[str]:
+        return NativeEnvironment().from_string(expression).render(
+            hermes_agent_id=agent,
+            ai_agents=roster,
+            hermes_agent_slack_workspace_channels=channels,
+            hermes_agent_slack_free_response_exclude_suffixes=suffixes,
+        )["channel_ids"]
+
+    assert owned("alpha") == ["fixture-alpha-all"]
+    assert owned("alpha-beta") == ["fixture-alpha-beta", "fixture-alpha-beta-all"]
