@@ -183,6 +183,25 @@ _openbao_secrets_static_domains_identities:
                        #   A fresh value cannot decrypt what the existing value
                        #   encrypted, and nothing reports an error when that
                        #   happens.
+      # freellmapi (roles/freellmapi_docker) — named-section leaves read with
+      # the secret-path grammar (service/instance/access). The tunnel
+      # credentials are required (the gateway cannot start without them);
+      # the vendor keys are optional until seeded, each leaving its provider
+      # unrendered rather than failing the converge.
+      - service: protonvpn
+        instance: freellmapi
+        access: rw     # PROTON_WG_IFACE_{PRIVATE_KEY,ADDRESS}, PROTON_WG_PEER_{PUBLIC_KEY,ENDPOINT}
+      - service: groq
+        instance: freellmapi
+        access: rw
+        optional: true # GROQ_API_KEY
+      - service: ollama
+        instance: freellmapi
+        access: rw
+        optional: true # OLLAMA_API_KEY
+      - service: freellmapi
+        instance: main
+        access: rw     # the gateway's own store credentials
   # The ClickHouse domain reads internal datastore credentials from secret/.
   # Its AppRole and policy are declared in the secrets-management repository.
   - name: clickhouse

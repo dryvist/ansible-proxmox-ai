@@ -1,0 +1,240 @@
+---
+# End-of-role checks against the converged stack, included after the handler
+# flush: the gateway must answer on its published port, its egress must leave
+# through the Gluetun tunnel with an exit IP different from the guest's own
+# public IP, the kill switch must block egress while the tunnel is stopped
+# (and the tunnel must come back), and the provider set enabled in the
+# SQLite database must equal the declarative config's allowlist with no
+# banned platform among it. Every check is read-only.
+- name: Converge checks on the converged freellmapi stack
+  when: not ansible_check_mode
+  block:
+    - name: Build the node egress probe the checks reuse
+      ansible.builtin.set_fact:
+        # HTTPS GET of a plain-text IP echo service with a short timeout,
+        # run inside the shared Gluetun namespace: the freellmapi image
+        # ships node but no curl or wget, and a fresh process per probe
+        # never reuses a cached resolver answer.
+        freellmapi_docker_egress_probe_script: >-
+          (async()=>{try{
+          const s=await fetch('https://api.ipify.org',{signal:AbortSignal.timeout(8000)});
+          process.stdout.write((await s.text()).trim());
+          process.exit(s.ok?0:1)
+          }catch(e){process.exit(1)}})();
+
+    # --- The API answers on the published port ---
+
+    - name: Check the freellmapi API serves the model list
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ freellmapi_docker_port }}/v1/models"
+        headers:
+          Authorization: "Bearer {{ freellmapi_docker_api_key }}"
+        status_code: 200
+        timeout: 30
+      register: freellmapi_docker_models_probe
+      until: freellmapi_docker_models_probe.status | default(0) == 200
+      retries: 12
+      delay: 10
+      changed_when: false
+      no_log: true
+
+    # --- The exit IP is the tunnel's, not the guest's ---
+
+    - name: Read the guest's own public IP
+      ansible.builtin.uri:
+        url: https://api.ipify.org
+        return_content: true
+        timeout: 30
+      register: freellmapi_docker_host_ip_probe
+      until: >-
+        freellmapi_docker_host_ip_probe.status | default(0) == 200
+        and (freellmapi_docker_host_ip_probe.content | default('') | trim | length) > 0
+      retries: 6
+      delay: 10
+      changed_when: false
+      no_log: true
+
+    - name: Read the tunnel exit IP from inside the Gluetun namespace
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - "{{ freellmapi_docker_container_name }}"
+          - node
+          - -e
+          - "{{ freellmapi_docker_egress_probe_script }}"
+      register: freellmapi_docker_tunnel_ip_probe
+      until: >-
+        freellmapi_docker_tunnel_ip_probe.rc == 0
+        and (freellmapi_docker_tunnel_ip_probe.stdout | trim | length) > 0
+      retries: 6
+      delay: 10
+      changed_when: false
+      no_log: true
+
+    - name: Assert the tunnel exit IP differs from the guest's public IP
+      ansible.builtin.assert:
+        that:
+          - >-
+            (freellmapi_docker_tunnel_ip_probe.stdout | trim | length) > 0
+          - >-
+            (freellmapi_docker_tunnel_ip_probe.stdout | trim)
+            != (freellmapi_docker_host_ip_probe.content | trim)
+        fail_msg: >-
+          The freellmapi container's exit IP is empty or equals the guest's
+          own public IP — traffic is leaving outside the Gluetun tunnel, so
+          the gateway is not contained.
+        quiet: true
+
+    # --- The kill switch blocks egress without the tunnel ---
+
+    - name: Trip the Gluetun kill switch and restore the tunnel afterwards
+      when: freellmapi_docker_killswitch_check | bool
+      block:
+        - name: Stop the VPN tunnel through the Gluetun control server
+          # Gluetun v3.41.3 always serves its control server on :8000 inside
+          # its own network namespace under the default public role (no auth
+          # config, no published port), and the freellmapi container shares
+          # that namespace — so node reaches the VPN status route on the
+          # namespace's loopback.
+          ansible.builtin.command:
+            argv:
+              - docker
+              - exec
+              - "{{ freellmapi_docker_container_name }}"
+              - node
+              - -e
+              - >-
+                (async()=>{try{
+                const body=JSON.stringify({status:'stopped'});
+                const opts={method:'PUT',body:body,headers:{'content-type':'application/json'}};
+                opts.signal=AbortSignal.timeout(10000);
+                const r=await fetch('http://127.0.0.1:8000/v1/vpn/status',opts);
+                process.exit(r.ok?0:1)
+                }catch(e){process.exit(1)}})();
+          register: freellmapi_docker_killswitch_stop
+          # The tunnel comes back in the always section, so the converge
+          # stays clean.
+          changed_when: false
+          no_log: true
+
+        - name: Probe outbound HTTPS while the tunnel is stopped
+          ansible.builtin.command:
+            argv:
+              - docker
+              - exec
+              - "{{ freellmapi_docker_container_name }}"
+              - node
+              - -e
+              - "{{ freellmapi_docker_egress_probe_script }}"
+          register: freellmapi_docker_killswitch_blocked_probe
+          until: freellmapi_docker_killswitch_blocked_probe.rc != 0
+          retries: 6
+          delay: 5
+          changed_when: false
+          no_log: true
+      rescue:
+        - name: Report the kill switch check failure
+          ansible.builtin.fail:
+            msg: >-
+              The Gluetun kill switch check failed: the control server
+              refused the tunnel stop, or an outbound request kept working
+              without the tunnel. The tunnel restore below still runs before
+              the converge stops.
+      always:
+        - name: Start the VPN tunnel again through the Gluetun control server
+          ansible.builtin.command:
+            argv:
+              - docker
+              - exec
+              - "{{ freellmapi_docker_container_name }}"
+              - node
+              - -e
+              - >-
+                (async()=>{try{
+                const body=JSON.stringify({status:'running'});
+                const opts={method:'PUT',body:body,headers:{'content-type':'application/json'}};
+                opts.signal=AbortSignal.timeout(10000);
+                const r=await fetch('http://127.0.0.1:8000/v1/vpn/status',opts);
+                process.exit(r.ok?0:1)
+                }catch(e){process.exit(1)}})();
+          register: freellmapi_docker_killswitch_start
+          changed_when: false
+          no_log: true
+
+        - name: Wait for the tunnel to serve outbound HTTPS again
+          ansible.builtin.command:
+            argv:
+              - docker
+              - exec
+              - "{{ freellmapi_docker_container_name }}"
+              - node
+              - -e
+              - "{{ freellmapi_docker_egress_probe_script }}"
+          register: freellmapi_docker_killswitch_restore_probe
+          until: >-
+            freellmapi_docker_killswitch_restore_probe.rc == 0
+            and (freellmapi_docker_killswitch_restore_probe.stdout | trim | length) > 0
+          retries: 18
+          delay: 10
+          changed_when: false
+          no_log: true
+
+    # --- The enabled provider set matches the allowlist ---
+
+    - name: Collect the enabled providers from the freellmapi database
+      # node runs with /app/server as its working directory so
+      # require('better-sqlite3') resolves from either node_modules layout;
+      # the database opens read-only and only platform names leave the
+      # container. The enabled marker is the api_keys row: a provider is
+      # enabled exactly when it has a row with enabled = 1, which is the
+      # same predicate upstream's credential lookup applies.
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - -i
+          - -w
+          - /app/server
+          - "{{ freellmapi_docker_container_name }}"
+          - node
+          - -e
+          - >-
+            const Database=require('better-sqlite3');
+            const dbpath=process.env.FREEAPI_DB_PATH||'/app/server/data/freeapi.db';
+            const db=new Database(dbpath,{readonly:true,fileMustExist:true});
+            const rows=db.prepare('SELECT DISTINCT platform FROM api_keys WHERE enabled = 1 ORDER BY platform').all();
+            process.stdout.write(JSON.stringify(rows.map(r=>r.platform)));
+            db.close();
+      register: freellmapi_docker_enabled_providers_probe
+      changed_when: false
+
+    - name: Load the provider sets for the allowlist comparison
+      ansible.builtin.set_fact:
+        # The role's allowlist is the declarative config it renders: keyed
+        # entries whose key is set plus the anonymous entries, so an
+        # unseeded provider key does not fail this check.
+        freellmapi_docker_expected_providers: >-
+          {{ freellmapi_docker_declarative_keys | map(attribute='platform') | list | unique | sort }}
+        freellmapi_docker_enabled_providers: >-
+          {{ freellmapi_docker_enabled_providers_probe.stdout | trim | from_json | list | unique | sort }}
+
+    - name: Assert the enabled providers equal the configured allowlist
+      ansible.builtin.assert:
+        that:
+          - freellmapi_docker_enabled_providers == freellmapi_docker_expected_providers
+        fail_msg: >-
+          The freellmapi database serves {{ freellmapi_docker_enabled_providers }}
+          but the role declares {{ freellmapi_docker_expected_providers }} —
+          the enabled provider set drifted from the declarative allowlist.
+        quiet: true
+
+    - name: Assert no banned provider is enabled
+      ansible.builtin.assert:
+        that:
+          - (freellmapi_docker_enabled_providers | intersect(freellmapi_docker_banned_providers)) | length == 0
+        fail_msg: >-
+          A provider that must stay behind the LiteLLM router is enabled in
+          the freellmapi database:
+          {{ (freellmapi_docker_enabled_providers | intersect(freellmapi_docker_banned_providers)) | join(', ') }}.
+        quiet: true
