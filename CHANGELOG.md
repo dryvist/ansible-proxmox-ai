@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.128.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.127.0...v2.128.0) (2026-12-09)
+
+
+### Features
+
+* **hermes_agent:** add a daily reflection post to the community channel ([#3388](https://github.com/dryvist/ansible-proxmox-ai/issues/3388)) ([6405b18](https://github.com/dryvist/ansible-proxmox-ai/commit/6405b18dc2f0c367f71bbc8361d966cca22256a3))
+
 ## [2.127.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.126.0...v2.127.0) (2026-12-09)
 
 
