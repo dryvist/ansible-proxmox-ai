@@ -68,9 +68,13 @@ services:
       # listener starts. The JSON carries plaintext provider keys, so the
       # host-side file is 0600 and the mount is read-only.
       FREEAPI_CONFIG_PATH: /app/server/data/freellmapi.config.json
+{% if freellmapi_docker_catalog_sync_disabled | bool %}
+      CATALOG_SYNC_DISABLED: "1"
+{% endif %}
     volumes:
       - freellmapi-data:/app/server/data
       - {{ freellmapi_docker_data_dir }}/freellmapi.config.json:/app/server/data/freellmapi.config.json:ro
 
 volumes:
   freellmapi-data:
+    name: "{{ freellmapi_docker_data_volume_name }}"

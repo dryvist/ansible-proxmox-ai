@@ -25,6 +25,11 @@ freellmapi_docker_container_name: freellmapi
 # provider config, encryption key). The freellmapi SQLite database lives in
 # the named data volume rendered in docker-compose.yml.j2, not here.
 freellmapi_docker_data_dir: /opt/freellmapi
+freellmapi_docker_data_volume_name: "{{ freellmapi_docker_data_dir | basename }}_freellmapi-data"
+# FREEAPI_DB_PATH is unset in Compose, so upstream stores the database here.
+freellmapi_docker_database_path: /app/server/data/freeapi.db
+freellmapi_docker_seed_marker_path: "{{ freellmapi_docker_data_dir }}/settings-seeded"
+freellmapi_docker_catalog_sync_disabled: false
 # freellmapi's fixed upstream port; published on the LXC through Gluetun's
 # namespace (the gateway service has no network stack of its own).
 freellmapi_docker_port: 3001
@@ -75,8 +80,8 @@ freellmapi_docker_proton_wg_endpoint_port: >-
 # inventory/group_vars/all/openbao_secrets/). Both are optional: an empty
 # value leaves the provider out of the declarative config entirely, never
 # fails the converge, and never fakes a key. The unified API token the router
-# presents is a DATABASE settings row, not a config field — the follow-up
-# seeding job owns it.
+# presents is a settings row; the role seeds it after migration because the
+# upstream config has no field for it.
 freellmapi_docker_groq_api_key: >-
   {{ (bao_local_llm_secrets | default({})).GROQ_API_KEY
      | default(lookup('env', 'GROQ_API_KEY'), true) }}

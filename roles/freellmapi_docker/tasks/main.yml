@@ -34,6 +34,42 @@
     group: root
     mode: "0750"
 
+- name: Ensure the freellmapi database volume exists
+  community.docker.docker_volume:
+    name: "{{ freellmapi_docker_data_volume_name }}"
+    state: present
+  when: not ansible_check_mode
+
+- name: Inspect the freellmapi database volume
+  community.docker.docker_volume_info:
+    name: "{{ freellmapi_docker_data_volume_name }}"
+  register: freellmapi_docker_database_volume
+  when: not ansible_check_mode
+
+- name: Check whether the freellmapi database exists
+  ansible.builtin.stat:
+    path: >-
+      {{ freellmapi_docker_database_volume.volume.Mountpoint }}/{{ freellmapi_docker_database_path | basename }}
+  register: freellmapi_docker_database_stat
+  when: not ansible_check_mode
+
+- name: Check whether freellmapi settings have been seeded
+  ansible.builtin.stat:
+    path: "{{ freellmapi_docker_seed_marker_path }}"
+  register: freellmapi_docker_seed_marker
+  when: not ansible_check_mode
+
+- name: Set the freellmapi catalog mode before startup
+  ansible.builtin.set_fact:
+    freellmapi_docker_seed_pending: >-
+      {{ (not freellmapi_docker_database_stat.stat.exists)
+         or (not freellmapi_docker_seed_marker.stat.exists) }}
+    freellmapi_docker_catalog_sync_disabled: >-
+      {{ (not freellmapi_docker_database_stat.stat.exists)
+         or (not freellmapi_docker_seed_marker.stat.exists) }}
+  changed_when: false
+  when: not ansible_check_mode
+
 # =============================================================================
 # Encryption key (generated once, stable across converges)
 # =============================================================================
@@ -115,6 +151,7 @@
     owner: root
     group: root
     mode: "0600"
+  register: freellmapi_docker_compose_template
   no_log: true
   notify: Restart freellmapi stack
 
@@ -122,10 +159,11 @@
   community.docker.docker_compose_v2:
     project_src: "{{ freellmapi_docker_data_dir }}"
     state: present
+  when:
+    - not ansible_check_mode
+    - not (freellmapi_docker_compose_template.changed | default(false))
 
-# A compose-only change (the rendered template) does not recreate containers
-# by itself; the Restart handler does. Run it before anything that talks to
-# the stack, so later steps see the converged containers.
+# A changed compose template starts or recreates the stack through its handler.
 - name: Apply pending freellmapi stack restarts
   ansible.builtin.meta: flush_handlers
 
@@ -137,8 +175,9 @@
   changed_when: false
   when: not ansible_check_mode
 
-- name: First-boot seeding (follow-up job seam)
+- name: Seed freellmapi settings
   ansible.builtin.include_tasks: seeding.yml
+  when: not ansible_check_mode
 
-- name: Converge checks (follow-up job seam)
+- name: Run freellmapi converge checks
   ansible.builtin.include_tasks: converge_checks.yml
