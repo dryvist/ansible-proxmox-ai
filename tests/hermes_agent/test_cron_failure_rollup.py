@@ -22,6 +22,7 @@ FIXTURE = {
     "HERMES_HOME": f'Path("{TMP}")',
     "STATE_PATH": f'Path("{TMP}/state/rollup.json")',
     "HEARTBEAT_HOURS": "6",
+    "REPEAT_SECONDS": "86400",
     "ISSUES_MARKER": '"[ISSUES]"',
 }
 
@@ -192,6 +193,49 @@ def test_the_all_clear_posts_once_when_the_set_empties():
     text, state = MOD.decide([], state, NOW + 3600)
     assert text.startswith(":white_check_mark:")
     assert MOD.decide([], state, NOW + 7200) == (None, state)
+
+
+def test_both_context_overflow_wordings_are_one_cause():
+    # Verbatim from #hermes-issues, Nov 29-30: the same job, two wordings, two token counts.
+    a = "RuntimeError: Prompt used 4629468 of 131072 context tokens; no room to answer"
+    b = "RuntimeError: This conversation has grown too long for agent-vikunja-nightly to continue"
+    assert MOD.cause_of(a) == MOD.cause_of(b) == "context-overflow"
+    assert MOD.cause_of("RuntimeError: Prompt used 3535639 of 131072 context tokens") == "context-overflow"
+
+
+def test_a_known_failure_is_counted_not_renamed_when_another_job_starts_failing():
+    canary = row("homelab-admin", "credential-canary-c6", 47, "missing keys")
+    _, state = MOD.decide([canary], {}, NOW)
+    vikunja = row("default", "vikunja-nightly-maintenance", 1, "context-overflow")
+    text, state = MOD.decide([canary, vikunja], state, NOW + 3600)
+    assert text.splitlines() == [
+        ":rotating_light: 1 cron job(s) failing",
+        "• context-overflow (1): vikunja-nightly-maintenance",
+        "• 1 more still failing, already reported",
+    ]
+    assert "credential-canary" not in text
+
+
+def test_a_flapping_failure_is_named_at_most_once_per_repeat_window():
+    canary = row("homelab-admin", "credential-canary-c6", 47, "missing keys")
+    flap = row("default", "self-audit", 1, "wall-clock")
+    _, state = MOD.decide([canary, flap], {}, NOW)
+    # Recovers, fails again, recovers, fails again: the same issue, inside the window.
+    for hour in (1, 2, 3, 4):
+        failing = [canary, flap] if hour % 2 == 0 else [canary]
+        assert MOD.decide(failing, state, NOW + hour * 3600)[0] is None, hour
+        _, state = MOD.decide(failing, state, NOW + hour * 3600)
+    # A full window later it is named again, once.
+    _, state = MOD.decide([canary], state, NOW + 25 * 3600)
+    text, state = MOD.decide([canary, flap], state, NOW + 26 * 3600)
+    assert "self-audit" in text and "credential-canary" not in text
+    assert MOD.decide([canary], state, NOW + 27 * 3600)[0] is None
+
+
+def test_the_repeat_window_is_the_routine_repeat_floor():
+    defaults = role_defaults(ROLE)
+    assert "hermes_agent_alert_routine_repeat_minutes | int) * 60" in TEMPLATE_PATH.read_text()
+    assert int(defaults["hermes_agent_alert_routine_repeat_minutes"]) * 60 == 86400
 
 
 def test_the_memory_breaker_is_read_from_the_newest_output_and_posted_with_its_own_signature():
