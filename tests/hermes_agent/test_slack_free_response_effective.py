@@ -151,9 +151,30 @@ def test_identity_prefix_channels_are_free_response_except_loop_guard_suffixes()
         hermes_agent_slack_free_response_channels_effective=(
             "configured-id,fixture-alpha-noise"
         ),
+        hermes_agent_community_channel="",
         hermes_agent_slack_free_response_prefix_channels=alpha,
     )
     assert merged == "configured-id,fixture-alpha,fixture-alpha-all,fixture-alpha-ops"
+
+
+def test_community_channel_is_excluded_from_every_identity_free_response_list() -> None:
+    defaults = role_defaults(ROLE_ROOT)
+    expression = defaults["hermes_agent_slack_free_response_channels_merged"]
+    community_channel = "community-channel-value"
+
+    for identity in ("alpha", "beta"):
+        merged = NativeEnvironment().from_string(expression).render(
+            hermes_agent_community_channel=community_channel,
+            hermes_agent_slack_free_response_channels_effective=(
+                f"{community_channel},configured-channel"
+            ),
+            hermes_agent_slack_free_response_prefix_channels={
+                "channel_ids": [community_channel, f"{identity}-channel"],
+                "excluded_channel_ids": [],
+            },
+        )
+
+        assert merged == f"configured-channel,{identity}-channel"
 
     env_template = (ROLE_ROOT / "templates" / "hermes-env.j2").read_text()
     assert "SLACK_REACTIONS=" not in env_template

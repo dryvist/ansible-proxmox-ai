@@ -44,6 +44,7 @@ CRON_JOB_NAME = "vikunja-triage-sweep"
 NEW_DAILY_CRON_NAMES = frozenset(
     {
         "assistant-nightly-inbox-groom",
+        "community-daily-reflection",
         "pepper-ai-news-digest",
         "pepper-open-items-follow-up",
         "pepper-daily-summary",

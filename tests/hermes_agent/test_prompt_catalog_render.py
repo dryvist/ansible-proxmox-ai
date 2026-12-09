@@ -78,7 +78,7 @@ def test_every_rendered_cron_body_resolves_from_v1(tmp_path, identity, tags):
     assert set(actual["prompts"]) == set(defaults["hermes_agent_catalog_prompt_sources"])
     assert all(isinstance(body, str) and body.strip() for body in actual["prompts"].values())
     jobs = [job for job in role_defaults(ROLE)["hermes_agent_direct_cron_jobs"]
-            if any(key in job for key in ("prompt_var", "prompt_file", "prompt_files"))]
+            if any(key in job for key in ("prompt_var", "prompt_file", "prompt_files", "prompt_tail"))]
     stats = next(index for index, job in enumerate(jobs)
                  if job.get("prompt_var") == "hermes_agent_llm_stats_hourly_cron_prompt")
     assert len(actual["crons"]) == len(jobs) + 1

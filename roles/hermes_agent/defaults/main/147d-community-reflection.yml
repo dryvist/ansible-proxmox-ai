@@ -1,0 +1,46 @@
+---
+hermes_agent_community_channel: >-
+  {{ lookup('env', 'SLACK_HERMES_COMMUNITY_CHANNEL') | default('', true) }}
+
+# Candidate identities come from the role's roster, its existing direct-cron
+# identity default, and the current guest identity. Keep only identities with
+# both identity-scoped Slack tokens in the controller environment.
+hermes_agent_community_reflection_identities: >-
+  {%- set candidates = (
+       (ai_agents | default({}) | list)
+       + (hermes_agent_job_identities_default | default([]))
+       + [hermes_agent_id]
+     ) | unique | sort -%}
+  {%- set result = namespace(identities=[]) -%}
+  {%- for identity in candidates -%}
+  {%- set env_prefix = identity | upper | regex_replace('[^A-Z0-9]', '_') -%}
+  {%- if lookup('env', 'SLACK_' ~ env_prefix ~ '_BOT_TOKEN') | default('', true) | length > 0
+        and lookup('env', 'SLACK_' ~ env_prefix ~ '_APP_TOKEN') | default('', true) | length > 0 -%}
+  {%- set _ = result.identities.append(identity) -%}
+  {%- endif -%}
+  {%- endfor -%}
+  {{ result.identities }}
+
+hermes_agent_direct_cron_jobs_community_reflection:
+  - name: community-daily-reflection
+    schedule: "17 9 * * *"
+    prompt_tail: >-
+      Daily reflection. Look back at your recent work, your memory and skills,
+      and what you have seen in Slack, the trackers and the docs. Pick the single
+      most useful improvement you can suggest: to yourself, another agent, a
+      tool, a process, a doc, or anything inconsistent or incorrect. Post one
+      short idea: what you noticed, why it matters, and the concrete change you
+      suggest. First read the last 24 hours of this channel. Do not repeat an
+      idea that you or anyone else already posted; build on it instead. Check
+      this job's sent record, post each idea only once in a rolling 24-hour
+      period, then update that record. Never include secrets, credentials, host
+      names or addresses. If you have nothing new worth saying, reply exactly
+      [SILENT].
+    skill: ""
+    enabled_toolsets: "{{ hermes_agent_cron_toolsets }}"
+    deliver: "slack:{{ hermes_agent_community_channel }}"
+    identities: "{{ hermes_agent_community_reflection_identities }}"
+    enabled: >-
+      {{ hermes_agent_community_channel | length > 0
+         and hermes_agent_slack_bot_token | length > 0
+         and hermes_agent_slack_app_token | length > 0 }}
