@@ -73,12 +73,14 @@ def test_every_rendered_cron_body_resolves_from_v1(tmp_path, identity, tags):
     catalog = tmp_path / "catalog"
     catalog.mkdir()
     for name, text in catalog_files(defaults["hermes_agent_prompts_flake_ref"]).items():
-        (catalog / name).write_text(text)
+        path = catalog / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
     actual = render_catalog_content(tmp_path, catalog, identity=identity, include_parts=True, tags=tags)
     assert set(actual["prompts"]) == set(defaults["hermes_agent_catalog_prompt_sources"])
     assert all(isinstance(body, str) and body.strip() for body in actual["prompts"].values())
     jobs = [job for job in role_defaults(ROLE)["hermes_agent_direct_cron_jobs"]
-            if any(key in job for key in ("prompt_var", "prompt_file", "prompt_files"))]
+            if any(key in job for key in ("prompt_var", "prompt_file", "prompt_files", "prompt_tail"))]
     stats = next(index for index, job in enumerate(jobs)
                  if job.get("prompt_var") == "hermes_agent_llm_stats_hourly_cron_prompt")
     assert len(actual["crons"]) == len(jobs) + 1

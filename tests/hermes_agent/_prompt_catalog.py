@@ -35,19 +35,22 @@ def catalog_files(catalog_ref, directory="auto-ai-agent"):
             ["git", "-C", str(checkout), "rev-parse", f"refs/tags/{ref}^{{commit}}"],
             text=True, timeout=30,
         ).strip()
-        cache = cache_dir / f"{directory.replace('/', '-')}-catalog-{revision}.tar"
+        cache = cache_dir / f"{directory.replace('/', '-')}-catalog-{revision}-nested.tar"
         if not cache.exists():
             cache.write_bytes(subprocess.check_output(
-                ["git", "-C", str(checkout), "archive", revision, directory],
+                ["git", "-C", str(checkout), "archive", revision, directory,
+                 "agents/prompts/hermes/slack-nightly.md"],
                 timeout=60,
             ))
     with tarfile.open(fileobj=BytesIO(cache.read_bytes())) as archive:
         return {
-            Path(member.name).name: archive.extractfile(member).read().decode()
+            (Path(member.name).name if member.name.startswith(f"{directory}/")
+             else member.name): archive.extractfile(member).read().decode()
             for member in archive.getmembers()
-            if member.isfile() and member.name.startswith(f"{directory}/")
-            and member.name.endswith(".md")
-            and member.name.count("/") == directory.count("/") + 1
+            if member.isfile() and member.name.endswith(".md")
+            and ((member.name.startswith(f"{directory}/")
+                  and member.name.count("/") == directory.count("/") + 1)
+                 or member.name == "agents/prompts/hermes/slack-nightly.md")
         }
 
 

@@ -155,6 +155,31 @@
           vars:
             _isolated_play_name: qdrant_docker
 
+# =============================================================================
+# Phase 1a: freellmapi free-tier gateway — Gluetun VPN sidecar in Docker on LXC
+# docker_engine runs first as the role's meta dependency, then the gateway.
+# =============================================================================
+
+- name: Configure freellmapi gateway behind its Gluetun tunnel
+  hosts: freellmapi_group
+  become: true
+  gather_facts: false
+  tags:
+    - freellmapi_docker
+    - freellmapi
+    - ai
+  tasks:
+    - name: Converge freellmapi_docker (isolated — failure does not abort downstream plays)
+      block:
+        - name: Include freellmapi_docker role
+          ansible.builtin.include_role:
+            name: freellmapi_docker
+      rescue:
+        - name: Record isolated failure and continue
+          ansible.builtin.include_tasks: tasks/record_isolated_failure.yml
+          vars:
+            _isolated_play_name: freellmapi_docker
+
 # Phase 1b/1c: Hindsight agent-memory service, its worker-decommission
 # sweep, and its logical DR. Split out to keep this file within its token
 # budget (.token-limits.yaml) — same reason as agents.yml and

@@ -31,17 +31,22 @@ def test_profile_soul_addendum_sources_are_declared_in_profile_data() -> None:
 
 def test_tracker_clerk_soul_is_the_verified_prompt_pack_text(tmp_path: Path) -> None:
     profile = next(p for p in _defaults()["hermes_agent_profiles"] if p["name"] == "vikunja-clerk")
+    section = "Shared agent hierarchy."
 
     rendered = _render_profile_soul(
         profile,
         _fake_soul_bundle(tmp_path),
-        hermes_agent_profile_soul_content={"vikunja-clerk.soul.md": "Verified pack soul."},
+        hermes_agent_profile_soul_content={
+            "vikunja-clerk.soul.md": f"Verified pack soul.\n\n{section}"
+        },
+        hermes_agent_shared_a2a_section=section,
     )
 
-    assert rendered == f"{SOUL_BASE}\n\nVerified pack soul."
+    assert rendered == f"{SOUL_BASE}\n\nVerified pack soul.\n\n{section}"
+    assert rendered.count(section) == 1
 
 
-def test_every_defined_profile_has_the_same_base_and_a2a_prefix_first(tmp_path: Path) -> None:
+def test_unlocked_profiles_get_shared_a2a_after_base_before_profile_text(tmp_path: Path) -> None:
     section = "Shared A2A routing include."
     expected_prefix = f"{SOUL_BASE}\n\n{section}"
     bundle_path = _fake_soul_bundle(tmp_path)
@@ -53,7 +58,7 @@ def test_every_defined_profile_has_the_same_base_and_a2a_prefix_first(tmp_path: 
     composition = _defaults()["hermes_agent_soul_composition"]
     rendered = {}
 
-    for profile in _defaults()["hermes_agent_profiles"]:
+    for profile in _profiles():
         soul = _render_profile_soul(
             profile,
             bundle_path,
@@ -73,12 +78,31 @@ def test_every_defined_profile_has_the_same_base_and_a2a_prefix_first(tmp_path: 
 
     assert rendered
     for name, prompt in rendered.items():
+        profile = next(
+            (profile for profile in _profiles() if profile["name"] == name), None
+        )
+        if profile and profile.get("locked", False):
+            assert section not in prompt, name
+            continue
         prefix_bytes = prompt.encode()[: len(expected_prefix.encode())]
         assert prefix_bytes == expected_prefix.encode(), name
         assert prompt.startswith(expected_prefix + "\n\n"), name
         assert prompt[len(expected_prefix) + 2 :].strip(), name
 
     assert "hermes_agent_shared_a2a_section" in str(composition)
+
+
+def test_shared_hierarchy_checksum_mismatch_fails_closed() -> None:
+    tasks = yaml.safe_load((ROLE_ROOT / "tasks" / "fetch_profile_souls.yml").read_text())
+    task = next(
+        task for task in tasks
+        if task["name"] == "Verify the shared agent hierarchy checksum"
+    )
+    check = task["ansible.builtin.assert"]["that"][0]
+
+    assert "hermes_agent_profile_soul_reads.results[-1].content | hash('sha256')" in check
+    assert "hermes_agent_profile_soul_checksums[hermes_agent_shared_a2a_catalog_path]" in check
+    assert "does not match its manifest sha256" in task["ansible.builtin.assert"]["fail_msg"]
 
 
 def test_zammad_ops_soul_is_its_addendum_over_the_shared_base(tmp_path: Path) -> None:

@@ -1,0 +1,154 @@
+---
+# =============================================================================
+# Container pins
+# =============================================================================
+# Gluetun: released tag plus manifest-index digest. The ProtonVPN WireGuard
+# environment names below were verified against this tag's source
+# (internal/configuration/settings/). freellmapi: release tag whose upstream
+# commit the declarative-config and settings-table behavior was verified
+# against (v0.16.70 == upstream commit 2599abcc77b7). Never :latest — converge
+# must fail loudly on an unpublished digest, not silently run new code.
+freellmapi_docker_gluetun_image: >-
+  ghcr.io/qdm12/gluetun:v3.41.3@sha256:fa19cc76b2af13d57a8d3dc3066f2ada061b1c761b8aecf989b3877c0486e027
+freellmapi_docker_gluetun_container_name: gluetun
+
+# The release whose upstream commit (2599abcc77b7) the declarative-config
+# schema, platform slugs and settings-table behavior were verified against.
+freellmapi_docker_image: >-
+  ghcr.io/tashfeenahmed/freellmapi:v0.16.70@sha256:d37579dbfea3a48f9e7856d2843149ee8eac1c1fa6967fd752a39e498290327c
+freellmapi_docker_container_name: freellmapi
+
+# =============================================================================
+# Layout
+# =============================================================================
+# The compose project directory on the guest (compose file, declarative
+# provider config, encryption key). The freellmapi SQLite database lives in
+# the named data volume rendered in docker-compose.yml.j2, not here.
+freellmapi_docker_data_dir: /opt/freellmapi
+freellmapi_docker_data_volume_name: "{{ freellmapi_docker_data_dir | basename }}_freellmapi-data"
+# FREEAPI_DB_PATH is unset in Compose, so upstream stores the database here.
+freellmapi_docker_database_path: /app/server/data/freeapi.db
+freellmapi_docker_seed_marker_path: "{{ freellmapi_docker_data_dir }}/settings-seeded"
+freellmapi_docker_catalog_sync_disabled: false
+# freellmapi's fixed upstream port; published on the LXC through Gluetun's
+# namespace (the gateway service has no network stack of its own).
+freellmapi_docker_port: 3001
+
+# =============================================================================
+# ProtonVPN WireGuard inputs (local-llm OpenBao domain)
+# =============================================================================
+# The four fields come from secrets-external/protonvpn/freellmapi/rw (see
+# inventory/group_vars/all/openbao_secrets/); the same names are accepted as
+# converge environment variables as a fallback. Gluetun's native protonvpn
+# provider cannot take the raw peer endpoint this store holds, so the role
+# uses the custom-provider form; the endpoint determines the exit region and
+# must name a US ProtonVPN server. VPN account details stay in the store —
+# never in committed text.
+freellmapi_docker_proton_wg_iface_private_key: >-
+  {{ (bao_local_llm_secrets | default({})).PROTON_WG_IFACE_PRIVATE_KEY
+     | default(lookup('env', 'PROTON_WG_IFACE_PRIVATE_KEY'), true) }}
+# May hold an IPv4 and an IPv6 address separated by a comma; IPv6 is off, so
+# only the IPv4 half reaches Gluetun (freellmapi_docker_proton_wg_address).
+freellmapi_docker_proton_wg_iface_address: >-
+  {{ (bao_local_llm_secrets | default({})).PROTON_WG_IFACE_ADDRESS
+     | default(lookup('env', 'PROTON_WG_IFACE_ADDRESS'), true) }}
+freellmapi_docker_proton_wg_peer_public_key: >-
+  {{ (bao_local_llm_secrets | default({})).PROTON_WG_PEER_PUBLIC_KEY
+     | default(lookup('env', 'PROTON_WG_PEER_PUBLIC_KEY'), true) }}
+# Literal IPv4 address and port (ip:port) — Gluetun's WIREGUARD_ENDPOINT_IP
+# does not accept hostnames.
+freellmapi_docker_proton_wg_peer_endpoint: >-
+  {{ (bao_local_llm_secrets | default({})).PROTON_WG_PEER_ENDPOINT
+     | default(lookup('env', 'PROTON_WG_PEER_ENDPOINT'), true) }}
+
+# IPv4-only interface address for WIREGUARD_ADDRESSES — a comma-separated
+# value's IPv6 half is dropped because the tunnel is IPv4-only.
+freellmapi_docker_proton_wg_address: >-
+  {{ freellmapi_docker_proton_wg_iface_address.split(',')[0] | trim }}
+
+# The two halves of the peer endpoint, split once here so the tasks can
+# validate each side and the compose template stays a pure projection.
+freellmapi_docker_proton_wg_endpoint_ip: >-
+  {{ freellmapi_docker_proton_wg_peer_endpoint.rsplit(':', 1)[0] | trim }}
+freellmapi_docker_proton_wg_endpoint_port: >-
+  {{ freellmapi_docker_proton_wg_peer_endpoint.rsplit(':', 1)[1] | trim }}
+
+# =============================================================================
+# freellmapi keys (local-llm OpenBao domain, optional until seeded)
+# =============================================================================
+# Provider keys come from secrets-external/<provider>/freellmapi/rw (see
+# inventory/group_vars/all/openbao_secrets/). Both are optional: an empty
+# value leaves the provider out of the declarative config entirely, never
+# fails the converge, and never fakes a key. The unified API token the router
+# presents is a settings row; the role seeds it after migration because the
+# upstream config has no field for it.
+freellmapi_docker_groq_api_key: >-
+  {{ (bao_local_llm_secrets | default({})).GROQ_API_KEY
+     | default(lookup('env', 'GROQ_API_KEY'), true) }}
+freellmapi_docker_ollama_api_key: >-
+  {{ (bao_local_llm_secrets | default({})).OLLAMA_API_KEY
+     | default(lookup('env', 'OLLAMA_API_KEY'), true) }}
+
+# The unified API token itself, seeded into the settings table by
+# tasks/seeding.yml and presented by the router as the client-facing
+# credential. Comes from the gateway's own store like every other secret
+# here, with the converge environment variable as the fallback.
+freellmapi_docker_api_key: >-
+  {{ (bao_local_llm_secrets | default({})).FREELLMAPI_API_KEY
+     | default(lookup('env', 'FREELLMAPI_API_KEY'), true) }}
+
+# =============================================================================
+# Declarative startup config (FREEAPI_CONFIG_PATH)
+# =============================================================================
+# The provider allowlist, rendered into the declarative startup config applied
+# idempotently at every boot — exactly these four platforms, keyed entries
+# first. Platform slugs are freellmapi's own provider list (server/src/
+# providers/index.ts at the pinned commit): 'groq' (Groq), 'ollama' (Ollama
+# Cloud, ollama.com), 'ovh' (OVH AI Endpoints, keyless) and 'aihorde' (AI
+# Horde, anonymous). Adding a provider means editing this list AND seeding its
+# key path; never adding a key for the banned platforms (Google Gemini,
+# OpenRouter, Alibaba DashScope, OpenAI) — those stay routed by the LiteLLM
+# router, not by this gateway.
+freellmapi_docker_declarative_keyed_providers:
+  - platform: groq
+    key: "{{ freellmapi_docker_groq_api_key }}"
+  - platform: ollama
+    key: "{{ freellmapi_docker_ollama_api_key }}"
+freellmapi_docker_declarative_anonymous_providers:
+  - platform: ovh
+  - platform: aihorde
+
+# =============================================================================
+# freellmapi encryption key (generated once on the guest)
+# =============================================================================
+# Upstream requires ENCRYPTION_KEY in production; when the env is unset the
+# server falls back to a file next to its database, but the file inside the
+# named volume is invisible to the host. The role generates the key once,
+# keeps it at 0600 here, and hands it to the container as ENCRYPTION_KEY, so
+# it is stable across converges and host-visible for backup. 64 hex chars.
+freellmapi_docker_encryption_key_path: "{{ freellmapi_docker_data_dir }}/encryption_key"
+
+# =============================================================================
+# Converge checks
+# =============================================================================
+# Trip-and-restore test of Gluetun's kill switch: the check stops the tunnel
+# over the control server, requires the container's outbound HTTPS to fail,
+# then restores the tunnel in an always block and waits for it to serve
+# again. The control server (v3.41.3) always answers on :8000 inside its own
+# network namespace under the default public role — no published port and no
+# auth config — and the freellmapi container reaches it through the shared
+# namespace, so disabling this only skips the trip itself.
+freellmapi_docker_killswitch_check: true
+
+# Platforms that must never be enabled on this gateway, as freellmapi
+# platform ids at the pinned commit ('google' is upstream's Gemini provider;
+# the rest have no upstream platform and can only appear as stray rows).
+# Their traffic stays behind the LiteLLM router. The set the role DOES serve
+# is derived from the declarative lists above, never re-typed here.
+freellmapi_docker_banned_providers:
+  - google
+  - openrouter
+  - openai
+  - dashscope
+  - alibaba
+  - gemini

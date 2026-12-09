@@ -112,7 +112,11 @@ def test_key_consumer_reads_the_one_secret_field(role: str, variable: str) -> No
 def test_the_one_secret_field_is_fetched_exactly_once() -> None:
     domains = _load_yaml(REPO_ROOT / "inventory" / "group_vars" / "all" / "openbao_secrets" / "10-domains-identities.yml")
     local_llm = next(d for d in domains["_openbao_secrets_static_domains_identities"] if d["name"] == "local-llm")
-    paths =[p if isinstance(p, str) else p["path"] for p in local_llm["paths"]]
+    paths = [
+        p if isinstance(p, str) else p.get("path")
+        for p in local_llm["paths"]
+        if isinstance(p, str) or p.get("path") is not None
+    ]
     assert paths.count("ai/qdrant") == 1
 
 

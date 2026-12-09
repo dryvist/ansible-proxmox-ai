@@ -9,6 +9,7 @@ from jinja2 import Environment
 import yaml
 
 from _role_files import include_file, role_defaults, role_tasks_text
+from test_community_reflection import configured_community_reflection_identities
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ROLE = REPO_ROOT / "roles" / "hermes_agent"
@@ -60,6 +61,13 @@ def _job_name(job: dict) -> str:
 
 
 def _identities(job: dict, identity: str, owners: dict[str, str]) -> list[str]:
+    if job.get("identities") == "{{ hermes_agent_community_reflection_identities }}":
+        job = {
+            **job,
+            "identities": configured_community_reflection_identities(
+                DEFAULTS, identity=identity
+            ),
+        }
     context = dict(DEFAULTS, item=job, hermes_agent_id=identity, ai_agent_owner=owners)
     rendered = Environment(autoescape=False).from_string(
         DEFAULTS["hermes_agent_job_identities"]
@@ -67,8 +75,27 @@ def _identities(job: dict, identity: str, owners: dict[str, str]) -> list[str]:
     return ast.literal_eval(rendered)
 
 
+def _resolved_direct_jobs(identity: str, owners: dict[str, str]) -> list[dict]:
+    jobs = []
+    for job in DEFAULTS["hermes_agent_direct_cron_jobs"]:
+        if job.get("identities") == "{{ hermes_agent_community_reflection_identities }}":
+            job = {
+                **job,
+                "identities": configured_community_reflection_identities(
+                    DEFAULTS, identity=identity
+                ),
+            }
+        jobs.append(job)
+    return jobs
+
+
 def _direct_owned_names(identity: str, owners: dict[str, str]) -> set[str]:
-    context = dict(DEFAULTS, hermes_agent_id=identity, ai_agent_owner=owners)
+    context = dict(
+        DEFAULTS,
+        hermes_agent_id=identity,
+        ai_agent_owner=owners,
+        hermes_agent_direct_cron_jobs=_resolved_direct_jobs(identity, owners),
+    )
     rendered = Environment(autoescape=False).from_string(
         DEFAULTS["hermes_agent_direct_cron_jobs_owned"]
     ).render(**context)
@@ -77,9 +104,12 @@ def _direct_owned_names(identity: str, owners: dict[str, str]) -> set[str]:
 
 def test_empty_roster_preserves_every_job_identity() -> None:
     for job in _jobs():
-        assert _identities(job, "hermes", {}) == job.get(
-            "identities", DEFAULTS["hermes_agent_job_identities_default"]
-        ), _job_name(job)
+        expected = (
+            configured_community_reflection_identities(DEFAULTS)
+            if job.get("identities") == "{{ hermes_agent_community_reflection_identities }}"
+            else job.get("identities", DEFAULTS["hermes_agent_job_identities_default"])
+        )
+        assert _identities(job, "hermes", {}) == expected, _job_name(job)
 
     for identity in ("hermes", "hermes-private", "donna"):
         expected = {
@@ -172,7 +202,11 @@ def test_splunk_owner_takes_only_splunk_jobs() -> None:
     assert tagged == SPLUNK_JOBS
 
     for job in jobs:
-        baseline = job.get("identities", DEFAULTS["hermes_agent_job_identities_default"])
+        baseline = (
+            configured_community_reflection_identities(DEFAULTS)
+            if job.get("identities") == "{{ hermes_agent_community_reflection_identities }}"
+            else job.get("identities", DEFAULTS["hermes_agent_job_identities_default"])
+        )
         expected = ["splunk-heimdall"] if job.get("system") == "splunk" else baseline
         assert _identities(job, "splunk-heimdall", {"splunk": "splunk-heimdall"}) == expected
 

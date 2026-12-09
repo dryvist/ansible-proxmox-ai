@@ -49,7 +49,41 @@
   loop: "{{ hermes_agent_catalog_prompt_sources | dict2items }}"
   loop_control:
     label: "{{ item.key }}"
+  when:
+    - item.key not in query('ansible.builtin.varnames', '^' ~ item.key ~ '$')
+    - item.value.prompt_file | default('') is not search('^agents/')
+  tags:
+    - hermes_profiles_env
+
+- name: Read nested Hermes prompt files from the v1 catalog on the controller
+  ansible.builtin.uri:
+    url: "{{ hermes_agent_profile_soul_base }}/{{ item.value.prompt_file }}"
+    return_content: true
+    follow_redirects: none
+  delegate_to: localhost
+  become: false
+  vars:
+    ansible_become: false
+  check_mode: false
+  loop: >-
+    {{ hermes_agent_catalog_prompt_sources | dict2items
+       | selectattr('value.prompt_file', 'defined')
+       | selectattr('value.prompt_file', 'search', '^agents/') | list }}
+  loop_control:
+    label: "{{ item.key }}"
   when: item.key not in query('ansible.builtin.varnames', '^' ~ item.key ~ '$')
+  register: hermes_agent_nested_catalog_prompt_reads
+  tags:
+    - hermes_profiles_env
+
+- name: Keep nested Hermes prompt files from the v1 catalog
+  ansible.builtin.set_fact:
+    "{{ item.item.key }}": >-
+      {{ item.content | regex_replace('(?s)^---\n.*?\n---\n', '') | trim }}
+  loop: "{{ hermes_agent_nested_catalog_prompt_reads.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item.key | default('skipped') }}"
+  when: item.content is defined
   tags:
     - hermes_profiles_env
 

@@ -100,12 +100,14 @@ hermes_agent_prompts_flake_ref: >-
 hermes_agent_profile_soul_ref: v1
 hermes_agent_profile_soul_base: >-
   https://raw.githubusercontent.com/jpe-ai-agents/ai-llm-prompts/{{ hermes_agent_profile_soul_ref }}
-# Reserved empty join point for the shared Slack A2A section, immediately after the verified base.
+# Shared agent hierarchy from the manifest-verified prompt catalog.
+hermes_agent_shared_a2a_catalog_path: agents/hermes/agent-hierarchy.md
 hermes_agent_shared_a2a_section: ""
 hermes_agent_soul_composition: >-
   {%- set _base = hermes_agent_soul_base.rstrip('\n') -%}
   {%- set _text = hermes_agent_soul_text -%}
-  {%- set _section = hermes_agent_shared_a2a_section | default('') | trim -%}
+  {%- set _locked = (item | default({})).get('locked', false) | bool -%}
+  {%- set _section = hermes_agent_shared_a2a_section | default('') | trim if not _locked else '' -%}
   {%- if _section -%}
     {%- if _text.startswith(_base) -%}
       {%- set _text = _text[_base | length:].lstrip('\n') -%}

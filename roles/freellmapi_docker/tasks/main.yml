@@ -1,0 +1,185 @@
+---
+# Gluetun is the egress control for the freellmapi guest: the gateway joins
+# Gluetun's network namespace, so every upstream request leaves only through
+# the ProtonVPN WireGuard tunnel and Gluetun's kill-switch firewall. Do not
+# reach for freellmapi's own PROXY_URL/PROXY_MODE — Gluetun is the egress
+# control for this guest.
+
+- name: Validate the ProtonVPN WireGuard inputs
+  ansible.builtin.assert:
+    that:
+      - freellmapi_docker_proton_wg_iface_private_key | length > 0
+      - freellmapi_docker_proton_wg_iface_address | length > 0
+      - freellmapi_docker_proton_wg_peer_public_key | length > 0
+      - freellmapi_docker_proton_wg_peer_endpoint | regex_search('^[0-9.]+:[0-9]{2,5}$')
+      - freellmapi_docker_proton_wg_address | ansible.utils.ipaddr('ipv4')
+      - freellmapi_docker_proton_wg_endpoint_ip | ansible.utils.ipaddr('ipv4')
+    fail_msg: >-
+      The ProtonVPN WireGuard inputs are incomplete or malformed. The peer
+      endpoint must be a literal IPv4 address and port (ip:port) — Gluetun's
+      WIREGUARD_ENDPOINT_IP does not accept hostnames — and the interface
+      address must carry an IPv4 half (an IPv6 half of a comma-separated
+      value is dropped; IPv6 is off on this tunnel).
+    quiet: true
+
+# =============================================================================
+# Layout
+# =============================================================================
+
+- name: Create the freellmapi data directory
+  ansible.builtin.file:
+    path: "{{ freellmapi_docker_data_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Inspect the freellmapi database volume
+  community.docker.docker_volume_info:
+    name: "{{ freellmapi_docker_data_volume_name }}"
+  register: freellmapi_docker_database_volume
+  when: not ansible_check_mode
+
+- name: Check whether the freellmapi database exists
+  ansible.builtin.stat:
+    path: >-
+      {{ freellmapi_docker_database_volume.volume.Mountpoint }}/{{ freellmapi_docker_database_path | basename }}
+  register: freellmapi_docker_database_stat
+  when:
+    - not ansible_check_mode
+    - freellmapi_docker_database_volume.exists
+
+- name: Check whether freellmapi settings have been seeded
+  ansible.builtin.stat:
+    path: "{{ freellmapi_docker_seed_marker_path }}"
+  register: freellmapi_docker_seed_marker
+  when: not ansible_check_mode
+
+- name: Set the freellmapi catalog mode before startup
+  ansible.builtin.set_fact:
+    freellmapi_docker_seed_pending: >-
+      {{ (not (freellmapi_docker_database_volume.exists | default(false)))
+         or (not (freellmapi_docker_database_stat.stat.exists | default(false)))
+         or (not (freellmapi_docker_seed_marker.stat.exists | default(false))) }}
+    freellmapi_docker_catalog_sync_disabled: >-
+      {{ (not (freellmapi_docker_database_volume.exists | default(false)))
+         or (not (freellmapi_docker_database_stat.stat.exists | default(false)))
+         or (not (freellmapi_docker_seed_marker.stat.exists | default(false))) }}
+  changed_when: false
+  when: not ansible_check_mode
+
+# =============================================================================
+# Encryption key (generated once, stable across converges)
+# =============================================================================
+
+- name: Check for an existing freellmapi encryption key
+  ansible.builtin.stat:
+    path: "{{ freellmapi_docker_encryption_key_path }}"
+  register: freellmapi_docker_encryption_key_stat
+
+- name: Generate the freellmapi encryption key once
+  ansible.builtin.command:
+    argv:
+      - od
+      - -An
+      - -N32
+      - -tx1
+      - /dev/urandom
+  register: freellmapi_docker_encryption_key_generated
+  changed_when: false
+  no_log: true
+  when:
+    - not ansible_check_mode
+    - not freellmapi_docker_encryption_key_stat.stat.exists
+
+- name: Store the generated freellmapi encryption key at 0600
+  ansible.builtin.copy:
+    dest: "{{ freellmapi_docker_encryption_key_path }}"
+    content: "{{ freellmapi_docker_encryption_key_generated.stdout | trim | replace(' ', '') }}\n"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  when:
+    - not ansible_check_mode
+    - not freellmapi_docker_encryption_key_stat.stat.exists
+
+- name: Read the freellmapi encryption key
+  ansible.builtin.slurp:
+    src: "{{ freellmapi_docker_encryption_key_path }}"
+  register: freellmapi_docker_encryption_key_file
+  no_log: true
+
+- name: Load the freellmapi encryption key for rendering
+  ansible.builtin.set_fact:
+    freellmapi_docker_encryption_key: >-
+      {{ freellmapi_docker_encryption_key_file.content | b64decode | trim }}
+  no_log: true
+
+# =============================================================================
+# Declarative startup config
+# =============================================================================
+
+# Keyed entries whose store value is empty are left out entirely (upstream
+# would only skip them with a boot warning); the anonymous entries always
+# apply. Values are provider keys, so the fact is kept out of the log.
+- name: Build the declarative provider keys list
+  ansible.builtin.set_fact:
+    freellmapi_docker_declarative_keys: >-
+      {{ freellmapi_docker_declarative_keyed_providers
+         | rejectattr('key', 'equalto', '')
+         | list
+         + freellmapi_docker_declarative_anonymous_providers }}
+  no_log: true
+
+- name: Deploy the freellmapi declarative provider config
+  ansible.builtin.template:
+    src: freellmapi.config.json.j2
+    dest: "{{ freellmapi_docker_data_dir }}/freellmapi.config.json"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart freellmapi stack
+
+# =============================================================================
+# Deploy via Docker Compose
+# =============================================================================
+
+- name: Deploy the freellmapi docker-compose template
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ freellmapi_docker_data_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  register: freellmapi_docker_compose_template
+  no_log: true
+  notify: Restart freellmapi stack
+
+- name: Deploy the freellmapi stack via Docker Compose
+  community.docker.docker_compose_v2:
+    project_src: "{{ freellmapi_docker_data_dir }}"
+    state: present
+  when:
+    - not ansible_check_mode
+    - not (freellmapi_docker_compose_template.changed | default(false))
+
+# A changed compose template starts or recreates the stack through its handler.
+- name: Apply pending freellmapi stack restarts
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for the freellmapi port inside the tunnel namespace
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ freellmapi_docker_port }}"
+    timeout: 120
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Seed freellmapi settings
+  ansible.builtin.include_tasks: seeding.yml
+  when: not ansible_check_mode
+
+- name: Run freellmapi converge checks
+  ansible.builtin.include_tasks: converge_checks.yml

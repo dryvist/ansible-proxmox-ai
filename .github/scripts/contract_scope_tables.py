@@ -5,6 +5,7 @@ from __future__ import annotations
 ANSIBLE_TESTS = {
     "tests/repo_guards/test_env_guards_actually_fire.yml",
     "tests/openbao_secrets/test_optional_paths_are_gated.yml",
+    "tests/openbao_secrets/test_freellmapi_optional_providers.yml",
     "tests/openbao_secrets/test_gpu_profile_inventory_gate.yml",
     "tests/openbao_secrets/test_ungranted_paths_gated.yml",
     "tests/openbao_secrets/test_hermes_domain_view.yml",

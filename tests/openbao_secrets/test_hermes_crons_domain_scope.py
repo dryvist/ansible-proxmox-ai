@@ -56,6 +56,11 @@ def _agent_extra_paths():
 AGENT_EXTRA_PATHS = _agent_extra_paths()
 
 
+def _hermes_slack_config_path():
+    template = ROSTER["openbao_secrets_agent_extra_paths"]["hermes"]
+    return _env().from_string(template).render()
+
+
 def _rendered_domains(play, run_tags, skip_tags=(), agents=None, extra_paths=None):
     """Play is a list of (host, Hermes identity or None, group)."""
     agents = AGENTS if agents is None else agents
@@ -143,6 +148,22 @@ def test_pepper_extra_paths_do_not_include_youtrack_secrets():
 
     assert not any(path.get("service") == "youtrack" for path in paths if isinstance(path, dict))
     assert ROSTER["openbao_secrets_youtrack_url_path"] not in paths
+
+
+def test_hermes_slack_status_config_uses_named_sections_without_a_literal_kv_path():
+    extra_paths = _hermes_slack_config_path()
+    config_leaf = {"config": True, "service": "slack", "instance": "hermes"}
+    domain = next(
+        domain for domain in _rendered_domains(
+            [_hermes("hermes")], CRONS, extra_paths={"hermes": extra_paths}
+        )
+        if domain["name"] == "hermes"
+    )
+    rendered_values = [value for path in extra_paths for value in path.values()]
+
+    assert extra_paths == [config_leaf]
+    assert config_leaf in domain["paths"]
+    assert all("/" not in value for value in rendered_values if isinstance(value, str))
 
 
 def test_extra_paths_extend_any_roster_identity_domain_and_leave_other_paths_standard():
