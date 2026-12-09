@@ -20,6 +20,12 @@
   # An identity that runs no profiles has nothing to select from.
   when: not hermes_agent_profiles_forced_off | bool
 
+# Resolve every identity-prefix channel to its Slack ID before rendering the
+# environment consumed by Hermes. The API task runs only for an enabled Slack app.
+- name: Discover Slack prefix channels for free-response routing
+  ansible.builtin.import_tasks: slack_free_response_channels.yml
+  when: hermes_agent_slack_app_token | default('', true) | length > 0
+
 - name: Check managed profile files against their last source record
   ansible.builtin.include_tasks: source_guard_check.yml
   when: hermes_agent_source_guard_enabled | bool

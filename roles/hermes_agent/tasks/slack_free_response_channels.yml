@@ -1,0 +1,26 @@
+---
+- name: Require the loaded Slack bot token for channel discovery
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - hermes_agent_slack_bot_token is defined
+      - hermes_agent_slack_bot_token | length > 0
+    fail_msg: A Slack bot token is required to discover identity-prefix channels.
+  no_log: true
+
+- name: Initialize Slack channel discovery state
+  ansible.builtin.set_fact:
+    hermes_agent_slack_workspace_channels: []
+    hermes_agent_slack_channels_seen_cursors: []
+  changed_when: false
+
+- name: Read the first Slack channel page
+  ansible.builtin.include_tasks: slack_free_response_channels_page.yml
+  vars:
+    hermes_agent_slack_channels_cursor: ""
+
+- name: Merge discovered identity-prefix channels into free-response routing
+  ansible.builtin.set_fact:
+    hermes_agent_slack_free_response_channels_effective: >-
+      {{ hermes_agent_slack_free_response_channels_merged }}
+  changed_when: false
