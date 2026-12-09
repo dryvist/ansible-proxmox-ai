@@ -1,6 +1,7 @@
 ---
 # Every other key keeps its declared sub/retains tag policy. Sandbox-only
-# subscription/retaining routes are available to sandbox-agent alone.
+# subscription/retaining routes are available to sandbox-agent alone, and
+# FreeLLMAPI-only routes are available to the dedicated freellmapi key.
 #
 # Run (from the REPO ROOT):
 #   ansible-playbook tests/llm_router/test_virtual_key_sub_retains_matrix.yml -i localhost, -c local
@@ -56,6 +57,16 @@
           {%- for model in llm_router_registry_enabled
                 if model.tier == 'opencode'
                    and 'sandbox-only' in (model.tags | default([])) -%}
+          {%- set ns.ids = ns.ids + [model.client_model_id] -%}
+          {%- endfor -%}
+          {{ ns.ids | unique | list }}
+
+    - name: Derive FreeLLMAPI-only model ids from the registry
+      ansible.builtin.set_fact:
+        _freellmapi_model_ids: >-
+          {%- set ns = namespace(ids=[]) -%}
+          {%- for model in llm_router_registry_enabled
+                if 'freellmapi-only' in (model.tags | default([])) -%}
           {%- set ns.ids = ns.ids + [model.client_model_id] -%}
           {%- endfor -%}
           {{ ns.ids | unique | list }}
@@ -186,3 +197,33 @@
           tagged reaches={{ _other_tagged_model_reaches }}.
         success_msg: >-
           Only sandbox-agent can reach sandbox-only subscription model ids.
+
+    - name: Only freellmapi can reach FreeLLMAPI-only model ids
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _freellmapi_model_ids | length > 0
+          - _freellmapi_model_ids | difference(_freellmapi_key.models) | length == 0
+          - _other_keys_with_freellmapi_model | length == 0
+          - _open_webui_key.models | intersect(_freellmapi_model_ids) | length == 0
+        fail_msg: >-
+          FreeLLMAPI model ids={{ _freellmapi_model_ids }};
+          freellmapi models={{ _freellmapi_key.models }};
+          other keys={{ _other_keys_with_freellmapi_model }};
+          open-webui models={{ _open_webui_key.models }}.
+        success_msg: >-
+          Registry-derived FreeLLMAPI model ids are scoped only to the
+          freellmapi key, including explicit exclusion from open-webui.
+      vars:
+        _freellmapi_key: >-
+          {{ _render_keys | selectattr('alias', 'equalto', 'freellmapi') | first }}
+        _open_webui_key: >-
+          {{ _render_keys | selectattr('alias', 'equalto', 'open-webui') | first }}
+        _other_keys_with_freellmapi_model: >-
+          {%- set ns = namespace(aliases=[]) -%}
+          {%- for key in _render_keys
+                if key.alias != 'freellmapi'
+                   and key.models | intersect(_freellmapi_model_ids) | length > 0 -%}
+          {%- set ns.aliases = ns.aliases + [key.alias] -%}
+          {%- endfor -%}
+          {{ ns.aliases }}

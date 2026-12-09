@@ -104,6 +104,19 @@ _llm_router_static_virtual_keys:
           | unique | list)
          or ['no-default-models'] }}
     models_authoritative: true
+  # FreeLLMAPI is an opt-in public-sensitivity scope for its dedicated caller.
+  - alias: freellmapi
+    value: >-
+      {{ (bao_apps_secrets | default({})).get(
+           {'service': 'llm-router', 'instance': 'freellmapi', 'access': 'ro', 'kind': 'API_KEY'}
+           | dryvist.homelab.secret_path(form='field'), '') }}
+    models: >-
+      {{ llm_router_freellmapi_only_model_ids or ['no-default-models'] }}
+    models_authoritative: true
+    sensitivity_tag: '&sensitivity:public'
+    router_settings:
+      enable_tag_filtering: true
+    daily_budget: "{{ _llm_router_key_daily_budget }}"
   # llamaindex's RAG indexer (llamaindex_embed_model): embedding calls only.
   - alias: llamaindex
     value: "{{ bao_apps_secrets.llamaindex_llm_router_key | default('', true) }}"

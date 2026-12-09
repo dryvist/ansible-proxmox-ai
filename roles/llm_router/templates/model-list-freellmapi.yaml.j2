@@ -3,7 +3,8 @@
 {% for m in llm_router_freellmapi_models | default([]) %}
 {% set _freellmapi_env = m.credential_env %}
 {% set _freellmapi_key = _llm_router_m_resolved_credentials.get(_freellmapi_env, '') %}
-{% if _freellmapi_key | length > 0 %}
+{% if _freellmapi_key | string | trim | length > 0
+      and llm_router_freellmapi_api_base | default('', true) | string | trim | length > 0 %}
   - model_name: {{ m.client_model_id }}
     litellm_params:
       tags: {{ deployment_tags(m) }}

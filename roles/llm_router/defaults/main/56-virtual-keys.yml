@@ -98,6 +98,16 @@ llm_router_sandbox_only_model_ids: >-
   {%- endfor -%}
   {{ ns.names | unique | list }}
 
+# FreeLLMAPI-only physical model ids stay out of every key except the
+# dedicated freellmapi gateway caller.
+llm_router_freellmapi_only_model_ids: >-
+  {%- set ns = namespace(names=[]) -%}
+  {%- for entry in llm_router_registry_enabled
+        if 'freellmapi-only' in (entry.tags | default([])) -%}
+  {%- set ns.names = ns.names + [entry.client_model_id] -%}
+  {%- endfor -%}
+  {{ ns.names | unique | list }}
+
 # The sensitivity role is granted only to the workstation keys that call it
 # (56b-workstation-keys.yml), the dedicated large role only to Hermes profile
 # and local-agent keys, and the OpenHands local-max role only to OpenHands; do
