@@ -79,23 +79,11 @@
   ansible.builtin.set_fact:
     _hermes_agent_source_guard_expected_sha256: "{{ hermes_agent_soul_composition | hash('sha256') }}"
   vars:
+    item: "{{ hermes_agent_source_guard_file.profile | default({}) }}"
     hermes_agent_soul_text: >-
       {{ lookup('ansible.builtin.file', hermes_agent_bundle_path ~ '/SOUL.md', rstrip=false)
          if hermes_agent_source_guard_file.profile is not defined else
-         (hermes_agent_profile_soul_content[hermes_agent_source_guard_file.profile.soul_standalone_file]
-          if (hermes_agent_source_guard_file.profile.soul_standalone_file | default('')).endswith('.soul.md') else
-          lookup('ansible.builtin.template', role_path ~ '/templates/'
-            ~ hermes_agent_source_guard_file.profile.soul_standalone_file)
-          if hermes_agent_source_guard_file.profile.soul_standalone_file is defined else
-          (lookup('ansible.builtin.file', hermes_agent_bundle_path ~ '/SOUL.md') ~ "\n\n" ~
-           (lookup('ansible.builtin.file', hermes_agent_bundle_path ~ '/soul/profiles/'
-             ~ hermes_agent_source_guard_file.profile.name ~ '.md')
-            if hermes_agent_source_guard_file.profile.soul_addendum_bundle | default(false) else
-            lookup('ansible.builtin.template', role_path ~ '/templates/'
-              ~ hermes_agent_source_guard_file.profile.soul_addendum_file))
-           ~ ("\n\n" ~ lookup('ansible.builtin.file', hermes_agent_bundle_path ~ '/soul/profiles/'
-               ~ hermes_agent_source_guard_file.profile.soul_addendum_bundle_extra_file)
-              if hermes_agent_source_guard_file.profile.soul_addendum_bundle_extra_file is defined else ""))) }}
+         lookup('ansible.builtin.template', role_path ~ '/templates/soul-composition.j2') }}
   no_log: true
   when:
     - hermes_agent_source_guard_enabled | bool

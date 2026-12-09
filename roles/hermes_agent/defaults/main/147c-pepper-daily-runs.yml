@@ -1,0 +1,93 @@
+---
+# Pepper's additional runs: four daily and one weekly scouting report. The cron
+# clock is UTC, like the rest of this role; each row is owned by the pepper
+# identity and delivers to Pepper's existing AI-news channel.
+hermes_agent_direct_cron_jobs_pepper_daily_runs:
+  - name: pepper-ai-news-digest
+    schedule: "11 12 * * *"
+    prompt_var: hermes_agent_ai_news_hourly_cron_prompt
+    prompt_tail: |-
+      For this daily digest, report the highest-value AI news items published
+      since the previous daily digest, with a source URL for each. Summarize
+      the top items rather than producing the single-item hourly brief. Before
+      posting, check this job's sent record. Post each finding only once in a
+      rolling 24-hour period, then update that record. If nothing changed since
+      the last run, reply exactly [SILENT].
+    skill: ""
+    enabled_toolsets: "{{ hermes_agent_pepper_research_toolsets | difference(['kanban']) }}"
+    deliver: "slack:{{ hermes_agent_ai_news_hourly_channel }}"
+    identities: [pepper]
+    enabled: >-
+      {{ hermes_agent_pepper_research_enabled | bool
+         and hermes_agent_ai_news_hourly_channel | length > 0
+         and hermes_agent_slack_bot_token | length > 0
+         and hermes_agent_slack_app_token | length > 0 }}
+  - name: pepper-open-items-follow-up
+    schedule: "11 17 * * *"
+    prompt_var: hermes_agent_pepper_intake_prompt
+    prompt_tail: |-
+      Follow up on open requests and promised follow-ups. Report only the
+      current next action, owner, or date when it is present in the source.
+      Do not create a duplicate intake item. Before posting, check this job's
+      sent record. Post each finding only once in a rolling 24-hour period,
+      then update that record. If nothing changed since the last run, reply
+      exactly [SILENT].
+    skill: ""
+    enabled_toolsets: "{{ hermes_agent_pepper_research_toolsets }}"
+    deliver: "slack:{{ hermes_agent_ai_news_hourly_channel }}"
+    identities: [pepper]
+    enabled: >-
+      {{ hermes_agent_pepper_research_enabled | bool
+         and hermes_agent_ai_news_hourly_channel | length > 0
+         and hermes_agent_slack_bot_token | length > 0
+         and hermes_agent_slack_app_token | length > 0 }}
+  - name: pepper-daily-summary
+    schedule: "19 23 * * *"
+    prompt_var: hermes_agent_pepper_intake_prompt
+    prompt_tail: |-
+      Summarize the work completed and decisions made today using recorded
+      activity only. State blockers only when the record supports them. Before
+      posting, check this job's sent record. Post each finding only once in a
+      rolling 24-hour period, then update that record. If nothing changed since
+      the last run, reply exactly [SILENT].
+    skill: ""
+    enabled_toolsets: "{{ hermes_agent_pepper_research_toolsets }}"
+    deliver: "slack:{{ hermes_agent_ai_news_hourly_channel }}"
+    identities: [pepper]
+    enabled: >-
+      {{ hermes_agent_pepper_research_enabled | bool
+         and hermes_agent_ai_news_hourly_channel | length > 0
+         and hermes_agent_slack_bot_token | length > 0
+         and hermes_agent_slack_app_token | length > 0 }}
+  - name: pepper-weekly-scouting
+    schedule: "33 3 * * 0"
+    prompt_var: hermes_agent_pepper_scouting_cron_prompt
+    skill: ""
+    enabled_toolsets: "{{ hermes_agent_pepper_research_toolsets }}"
+    deliver: "slack:{{ hermes_agent_ai_news_hourly_channel }}"
+    identities: [pepper]
+    enabled: >-
+      {{ hermes_agent_pepper_research_enabled | bool
+         and hermes_agent_ai_news_hourly_channel | length > 0
+         and hermes_agent_slack_bot_token | length > 0
+         and hermes_agent_slack_app_token | length > 0 }}
+  - name: pepper-intake-memory-tidy
+    schedule: "19 7 * * *"
+    prompt_var: hermes_agent_pepper_intake_prompt
+    prompt_tail: |-
+      Tidy intake and memory notes: deduplicate repeated local intake notes and
+      close stale local intake notes while preserving their source references.
+      Never delete or close tasks, messages, tickets, notes, memories, or any
+      other record in an external system. Before posting, check this job's sent
+      record. Post each finding only once in a rolling 24-hour period, then
+      update that record. If nothing changed since the last run, reply exactly
+      [SILENT].
+    skill: ""
+    enabled_toolsets: "{{ hermes_agent_pepper_research_toolsets }}"
+    deliver: "slack:{{ hermes_agent_ai_news_hourly_channel }}"
+    identities: [pepper]
+    enabled: >-
+      {{ hermes_agent_pepper_research_enabled | bool
+         and hermes_agent_ai_news_hourly_channel | length > 0
+         and hermes_agent_slack_bot_token | length > 0
+         and hermes_agent_slack_app_token | length > 0 }}

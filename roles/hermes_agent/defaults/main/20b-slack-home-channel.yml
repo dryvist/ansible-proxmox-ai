@@ -1,0 +1,23 @@
+---
+# The home channel and its name resolve from the identity roster, then the
+# identity OpenBao domain view, then plain environment lookups, then empty.
+hermes_agent_slack_home_channel: >-
+  {{ (ai_agents | default({})).get(hermes_agent_id, {}).get('slack', {}).get('home_channel')
+     | default(
+         (hermes_agent_bao | default({})).get('SLACK_' ~ hermes_agent_env_prefix ~ '_HOME_CHANNEL')
+         | default(
+             lookup('env', 'SLACK_' ~ hermes_agent_env_prefix ~ '_HOME_CHANNEL')
+             | default(lookup('env', 'SLACK_HOME_CHANNEL') if hermes_agent_id == 'hermes' else '', true),
+             true
+           ),
+         true
+       )
+     | default('', true) }}
+hermes_agent_slack_home_channel_name: >-
+  {{ (hermes_agent_bao | default({})).get('SLACK_' ~ hermes_agent_env_prefix ~ '_HOME_CHANNEL_NAME')
+     | default(
+         lookup('env', 'SLACK_' ~ hermes_agent_env_prefix ~ '_HOME_CHANNEL_NAME')
+         | default(lookup('env', 'SLACK_HOME_CHANNEL_NAME') if hermes_agent_id == 'hermes' else '', true),
+         true
+       )
+     | default('', true) }}

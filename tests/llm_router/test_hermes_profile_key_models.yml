@@ -1,0 +1,193 @@
+---
+# Pins the Hermes profile keys: each has the daily cap, can call the local cron
+# model, its cron chain stays on local rungs, direct cron jobs render the inventory
+# model, and zammad-ops reaches exactly the primary, large and local review models.
+#
+# Run from the repository root:
+#   ansible-playbook tests/llm_router/test_hermes_profile_key_models.yml -i localhost, -c local
+- name: Verify Hermes profile key caps, cron models and zammad-ops models
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - policy_fixture.yml
+    - ../../inventory/group_vars/all/02-gpu-accelerator.yml
+  vars:
+    _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
+    _hermes_agent_role_dir: "{{ playbook_dir }}/../../roles/hermes_agent"
+    tofu_data:
+      constants:
+        service_ports:
+          llm_router_api: 4000
+          llm_fast_api: 10434
+          ollama_api: 11434
+          otel_traces_http: 4318
+          redis_default: 6379
+    bao_local_llm_secrets:
+      OPENROUTER_API_KEY: test-openrouter-provider-key
+      OPENCODE_API_KEY: test-opencode-provider-key
+      OPENAI_API_KEY: test-openai-provider-key
+    bao_apps_secrets:
+      hermes_default_llm_router_key: sk-fixture-hermes-default
+      hermes_splunk_admin_llm_router_key: sk-fixture-hermes-splunk-admin
+      hermes_homelab_admin_llm_router_key: sk-fixture-hermes-homelab-admin
+      hermes_github_maint_llm_router_key: sk-fixture-hermes-github-maint
+      hermes_tracker_reporter_llm_router_key: sk-fixture-hermes-tracker-reporter
+      hermes_vikunja_pm_llm_router_key: sk-fixture-hermes-vikunja-pm
+      hermes_zammad_ops_llm_router_key: sk-fixture-hermes-zammad-ops
+      hermes_orchestrator_llm_router_key: sk-fixture-hermes-orchestrator
+      hermes_eval_llm_router_key: sk-fixture-hermes-eval
+      hermes_private_llm_router_key: sk-fixture-hermes-private
+      donna_llm_router_key: sk-fixture-donna
+    ai_default_model: "{{ llm_router_primary_model }}"
+    llm_large_serving_host: llm-large
+    llm_router_subdomain: "pve.example.test"
+    llm_router_master_key: sk-test-master
+    llm_router_llm_large_bearer: test-bearer-token
+    ai_router_request_timeout_seconds: 2400
+    ai_stream_read_timeout_seconds: 1800
+    ai_router_retry_after_seconds: 2
+    ai_ingress_response_header_timeout_seconds: 120
+    hermes_brain_model: medium
+    hindsight_retain_model: qwen3-4b
+    hermes_goal_judge_model: judge
+    # Gates the zammad-ops profile in the loader; inventory/group_vars/all/00-core.yml sets it true.
+    llm_router_hermes_zammad_ops_key_enabled: true
+  tasks:
+    - name: Load the inventory-selected Hermes cron model
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../../inventory/group_vars/all/00-core.yml"
+        name: _cron_inventory
+
+    - name: Load the Hermes profile names the router consumer defaults use
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/../../playbooks/tasks/load_hermes_profiles.yml"
+
+    - name: Load the cron model role defaults
+      ansible.builtin.include_vars:
+        file: "{{ _hermes_agent_role_dir }}/defaults/main/30-cron-identities.yml"
+        name: _hermes_cron_role_defaults
+
+    - name: Load the role defaults as they ship
+      ansible.builtin.include_vars:
+        dir: "{{ _role_dir }}/defaults/main"
+
+    - name: Load the fabric model registry the way the converge does
+      ansible.builtin.include_role:
+        name: llm_router
+        tasks_from: registry.yml
+
+    - name: Model the trusted callers these projections assume
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/tasks/trust_fixture_callers.yml"
+
+    - name: Resolve the cron-tested keys
+      ansible.builtin.set_fact:
+        _hermes_cron_test_keys: >-
+          {{ _llm_router_hermes_profile_keys
+             + (llm_router_virtual_keys
+                | selectattr('alias', 'in', ['hermes-private', 'donna']) | list) }}
+
+    - name: Give the router a database so the key budgets are not zero
+      ansible.builtin.set_fact:
+        llm_router_db_host: db.example.test
+
+    - name: Refresh cached router projections after fixture input changes [hermes-profile-key-models-1]
+      ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
+
+    - name: Assert every Hermes key carries the Hermes daily cap
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _hermes_caps | unique == [2.0]
+          - _hermes_caps | length == _hermes_aliases | length
+        fail_msg: "hermes aliases={{ _hermes_aliases }} caps={{ _hermes_caps }}"
+        success_msg: "Hermes keys cap at {{ _hermes_caps | unique }} per 24h"
+      vars:
+        _hermes_aliases: >-
+          {{ _llm_router_hermes_profile_keys | map(attribute='alias') | list
+             + ['hermes-private', 'donna'] }}
+        _hermes_caps: >-
+          {{ llm_router_virtual_keys | selectattr('alias', 'in', _hermes_aliases)
+             | map(attribute='daily_budget') | map('float') | list }}
+
+    - name: Assert every Hermes key can call the local cron model
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - llm_router_review_aliases.local in item.models
+        fail_msg: "{{ item.alias }} cannot call the local Hermes cron model"
+      loop: "{{ _hermes_cron_test_keys }}"
+      loop_control:
+        label: "{{ item.alias }}"
+
+    - name: Assert the local cron model's chain stays on local rungs
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          # The primary profile remains directly addressable, outside shared local rungs.
+          - llm_router_primary_model not in llm_router_d1_rungs_by_class['local']
+          - llm_router_review_local_chain == []
+        fail_msg: >-
+          review-local chain={{ llm_router_review_local_chain }}
+          local rungs={{ llm_router_d1_rungs_by_class['local'] }}
+
+    - name: Define a direct cron job with no per-job model
+      ansible.builtin.set_fact:
+        _hermes_cron_test_job:
+          name: model-default-contract
+          schedule: "*/5 * * * *"
+
+    - name: Resolve the cron job's effective model and provider
+      ansible.builtin.set_fact:
+        _hermes_cron_test_model: >-
+          {{ _hermes_cron_test_job.model
+             | default(_cron_inventory.hermes_agent_cron_model) }}
+        _hermes_cron_test_provider: >-
+          {{ _hermes_cron_test_job.model_provider
+             | default(_hermes_cron_role_defaults.hermes_agent_cron_model_provider) }}
+
+    - name: Render the model and provider argv for that direct cron job
+      ansible.builtin.set_fact:
+        _hermes_cron_test_argv: >-
+          {{ (['--model', _hermes_cron_test_model]
+              if _hermes_cron_test_model | length > 0 else [])
+             + (['--provider', _hermes_cron_test_provider]
+                if _hermes_cron_test_model | length > 0 else []) }}
+        _hermes_cron_reconcile_source: >-
+          {{ lookup('ansible.builtin.file',
+                    _hermes_agent_role_dir ~ '/tasks/reconcile_direct_cron_plan.yml') }}
+
+    - name: Assert a model-less direct cron renders the inventory model and the reconcile uses it
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _hermes_cron_test_argv[0] == '--model'
+          - _hermes_cron_test_argv[1] == _cron_inventory.hermes_agent_cron_model
+          - _hermes_cron_test_argv[2] == '--provider'
+          - _hermes_cron_test_argv[3] == _hermes_cron_role_defaults.hermes_agent_cron_model_provider
+          - "'item.model | default(hermes_agent_cron_model)' in _hermes_cron_reconcile_source"
+          - "\"'--model', hermes_agent_direct_model\" in _hermes_cron_reconcile_source"
+          - "\"'model': hermes_agent_direct_model\" in _hermes_cron_reconcile_source"
+        fail_msg: >-
+          cron model argv={{ _hermes_cron_test_argv }}
+          inventory={{ _cron_inventory.hermes_agent_cron_model }}
+
+    - name: Assert zammad-ops takes the resolved primary and large models while vikunja-pm keeps the derived list
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _zammad_ops.enabled
+          - >-
+            _zammad_ops.models | unique | sort
+            == [llm_router_primary_model, llm_router_large_model, llm_router_review_aliases.local] | unique | sort
+          - llm_router_small_capability_name in _vikunja_pm.models
+          - "'large' in _vikunja_pm.models"
+          - _vikunja_pm.models | length > 2
+        fail_msg: >-
+          zammad-ops models={{ _zammad_ops.models }} vikunja-pm models={{ _vikunja_pm.models }}
+        success_msg: "zammad-ops={{ _zammad_ops.models }}"
+      vars:
+        _zammad_ops: >-
+          {{ _llm_router_hermes_profile_keys
+             | selectattr('alias', 'equalto', 'hermes-zammad-ops') | first }}
+        _vikunja_pm: >-
+          {{ _llm_router_hermes_profile_keys
+             | selectattr('alias', 'equalto', 'hermes-vikunja-pm') | first }}

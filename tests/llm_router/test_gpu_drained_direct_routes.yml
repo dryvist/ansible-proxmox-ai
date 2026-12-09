@@ -62,7 +62,7 @@
         llm_router_llm_vllm_enabled: false
         llm_router_vllm_precheck_passed: false
         llm_router_studio_precheck_passed: true
-        llm_active_profile: qwen4-35b-a3b-ud-q6-k-xl
+        llm_active_profile: qwen4-35b-a3b-fp8-vllm-container
 
     - name: Refresh cached router projections after fixture input changes [gpu-drained-direct-routes-1]
       ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
@@ -127,9 +127,10 @@
           {{ llm_router_virtual_keys
              | rejectattr('alias', 'in', ['inference-direct-only', 'litellm-local-workstation'])
              | map(attribute='models') | flatten | list }}
-        # large targets the primary's own serving entry, which is a direct route by design.
+        # These roles target the primary's own serving entry, which is a direct route by design.
         _role_chain_names: >-
-          {{ (llm_router_role_deployments | rejectattr('role', 'equalto', 'large')
+          {{ (llm_router_role_deployments
+              | rejectattr('role', 'in', ['large', 'openhands-local-max'])
               | map(attribute='model') | list)
              + (llm_router_role_deployments | map(attribute='fallbacks') | flatten | list) }}
         _studio_direct_aliases: >-

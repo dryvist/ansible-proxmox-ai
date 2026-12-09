@@ -36,23 +36,19 @@ model:
 {% set _pepper = (hermes_agent_is_isolated | bool) %}
 {% set _pepper_research = _pepper and (hermes_agent_pepper_research_enabled | default(false) | bool) %}
 memory:
-{% if _pepper_research %}
-  # No external memory provider for this identity; the built-in MEMORY.md/USER.md
-  # stores are off like everywhere else.
-  memory_enabled: false
-  user_profile_enabled: false
-{% elif _pepper %}
-  memory_enabled: false
-  user_profile_enabled: false
-{% else %}
+  nudge_interval: {{ hermes_agent_memory_nudge_interval | int }}
+{% if hermes_agent_memory_provider | length > 0 %}
   provider: {{ hermes_agent_memory_provider }}
+{% endif %}
   memory_enabled: false
   user_profile_enabled: false
-{% endif %}
 {{ context_limits.memory(hermes_agent_context_limits) }}
 
-# Minimum level for agent.log (hermes_logging.py; default INFO if unset).
-# See hermes_agent_log_level in defaults/main.yml for the rationale/volume note.
+skills:
+  creation_nudge_interval: {{ hermes_agent_skills_creation_nudge_interval | int }}
+  write_approval: {{ hermes_agent_skills_write_approval | to_json }}
+
+# agent.log level; rationale at hermes_agent_log_level in defaults.
 logging:
   level: {{ hermes_agent_log_level }}
 
@@ -80,21 +76,16 @@ terminal:
   backend: local
   timeout: 180
 
-# Web research backend, pinned so auto-detect can never silently fall back to
-# a keyless firecrawl default that fails every call (its state until
-# 2026-07-31). ddgs = keyless DuckDuckGo, search-only, installed by
-# tasks/browser.yml.
-#
-# SEARCH and EXTRACT are separate backends. ddgs finds pages but cannot read
-# one; extraction points at the self-hosted Firecrawl service, which reads a
-# page and returns markdown. curling raw HTML is obsolete; web_extract is the
-# supported path.
+# Web research backend, pinned so auto-detect can never select a keyless default.
+# hermes_agent_web_backend (75-browser.yml) is firecrawl when Firecrawl is enabled, so search
+# and extract share the self-hosted service; otherwise ddgs, which searches only and is
+# installed by tasks/browser.yml. web_extract is the supported path for reading a page.
 web:
-  backend: ddgs
-{{ context_limits.web(hermes_agent_context_limits) }}
-{% if hermes_agent_firecrawl_enabled | bool %}
-  extract_backend: firecrawl
+  backend: {{ hermes_agent_web_backend }}
+{% if hermes_agent_web_extract_backend %}
+  extract_backend: {{ hermes_agent_web_extract_backend }}
 {% endif %}
+{{ context_limits.web(hermes_agent_context_limits) }}
 
 {% include 'config-browser.yaml.j2' %}
 
@@ -151,6 +142,8 @@ auxiliary:
     # constant (goals.py _goal_judge_timeout, #91022).
     timeout: {{ hermes_agent_kanban_goal_judge_timeout_seconds | float }}
 {% endif %}
+curator:
+  enabled: {{ hermes_agent_curator_enabled | to_json }}
 {% include 'config-session-reset.yaml.j2' %}
 
 {% include 'config-plugins.yaml.j2' %}
@@ -300,12 +293,7 @@ mcp_servers:
     url: "{{ hermes_agent_grep_mcp_url }}"
 {% endif %}
 {% if _mcp_vikunja %}
-  # Vikunja task board — read-only task/project/label tools via the shared
-  # agentgateway /vikunja route (keyless; the gateway sidecar holds the read
-  # token — see agentgateway_docker defaults).
-  vikunja:
-    {{ mcp.settings() }}
-    url: "{{ hermes_agent_vikunja_mcp_url }}"
+{% include 'config-vikunja-mcp.yaml.j2' %}
 {% endif %}
 {% if _mcp_crawl4ai %}
   # Crawl4AI page reader — read a web page as markdown (the single `md` tool)

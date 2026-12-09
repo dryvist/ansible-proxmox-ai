@@ -30,6 +30,9 @@ memory:
   # provider, and only for a profile that declares its own memory_bank_id; every
   # other profile gets the built-in provider, inert with both switches off.
   provider: {{ hermes_agent_memory_provider if _external_memory_on else 'builtin' }}
+{% if not _profile_locked %}
+  nudge_interval: {{ hermes_agent_memory_nudge_interval | int }}
+{% endif %}
   memory_enabled: false
   user_profile_enabled: false
 {{ context_limits.memory(hermes_agent_context_limits) }}
@@ -92,13 +95,13 @@ terminal:
 {% if not _profile_locked %}
 # Same pin as the default profile's config.yaml; without it the backend rides
 # the key/env auto-detect cascade, which a stray provider key could redirect.
-# ddgs is installed once into the shared venv (tasks/main.yml).
+# The backend is hermes_agent_web_backend (75-browser.yml), the same value as config.yaml.j2.
 web:
-  backend: ddgs
-{{ context_limits.web(hermes_agent_context_limits) }}
-{% if hermes_agent_firecrawl_enabled | bool %}
-  extract_backend: firecrawl
+  backend: {{ hermes_agent_web_backend }}
+{% if hermes_agent_web_extract_backend %}
+  extract_backend: {{ hermes_agent_web_extract_backend }}
 {% endif %}
+{{ context_limits.web(hermes_agent_context_limits) }}
 
 {% include 'config-browser.yaml.j2' %}
 {% endif %}
@@ -158,7 +161,7 @@ auxiliary:
 
 {% include 'config-session-reset.yaml.j2' %}
 
-{% if not _profile_locked %}{% include 'config-plugins.yaml.j2' %}{% endif %}
+{% if not _profile_locked %}{% include 'config-plugins.yaml.j2' %}{% include 'config-learning.yaml.j2' %}{% endif %}
 {% if not _profile_locked and 'homeassistant' in (hermes_agent_profile.plugins | default([])) | select('in', hermes_agent_profile_plugins_open | default([])) | list %}
 
 # The profile uses the plugin's tools only. The plugin's platform adapter stays off, so the profile
@@ -217,9 +220,7 @@ mcp_servers:
     url: "{{ hermes_agent_grep_mcp_url }}"
 {% endif %}
 {% if _mcp_vikunja %}
-  vikunja:
-    {{ mcp.settings() }}
-    url: "{{ hermes_agent_vikunja_mcp_url }}"
+{% include 'config-vikunja-mcp.yaml.j2' %}
 {% endif %}
 {% if _mcp_crawl4ai %}
   crawl4ai:

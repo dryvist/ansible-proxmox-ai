@@ -216,8 +216,10 @@
       registry entries, and serves nothing the registry does not carry.
   when: _llm_router_gate_probe.state == 'verified'
   vars:
+    # The gate lists physical backend ids; aliases and key scopes still use
+    # the client-facing llm_router_servable_models projection.
     _llm_router_unserved: >-
-      {{ llm_router_servable_models | difference(_llm_router_gate_probe.ids) }}
+      {{ _llm_router_servable_served_ids | difference(_llm_router_gate_probe.ids) }}
     # Against the FULL registry, deliberately. The serving host auto-registers
     # every downloaded model that fits in memory, so a registry entry that is
     # disabled but still on disk is EXPECTED in the gate's listing; comparing

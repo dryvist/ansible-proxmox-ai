@@ -125,6 +125,13 @@ def test_crons_only_run_keeps_the_extra_path_domain_only_when_its_runtime_is_sel
     assert "pepper" not in _domains(play, ["tags_required"])
 
 
+def test_pepper_extra_paths_do_not_include_youtrack_secrets():
+    paths = AGENT_EXTRA_PATHS["pepper"]
+
+    assert not any(path.get("service") == "youtrack" for path in paths if isinstance(path, dict))
+    assert ROSTER["openbao_secrets_youtrack_url_path"] not in paths
+
+
 def test_extra_paths_extend_any_roster_identity_domain_and_leave_other_paths_standard():
     agents = {
         "fixture-extra": {"owns": []},

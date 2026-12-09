@@ -62,11 +62,22 @@ def test_the_ddgs_backend_is_installed_into_the_venv() -> None:
                      MAIN_TASKS), "no uv pip install of ddgs into the Hermes venv"
 
 
-def test_config_pins_the_web_backend_to_ddgs() -> None:
+def test_firecrawl_is_off_until_the_self_hosted_service_is_deployed() -> None:
+    assert DEFAULTS["hermes_agent_firecrawl_enabled"] is False
+
+
+def test_config_pins_the_web_backend_to_the_shared_variable() -> None:
     """Pinned, not cascaded: the cascade's terminal default is a backend this
-    deployment has no key for, and it fails only at call time."""
-    assert re.search(r"^web:\n  backend: ddgs$", CONFIG_TEMPLATE, re.M), (
-        "config.yaml.j2 must pin web.backend to ddgs")
+    deployment has no key for, and it fails only at call time. The value comes
+    from one default: firecrawl when Firecrawl is enabled (search and extract on
+    one self-hosted service), otherwise ddgs."""
+    assert re.search(
+        r"^web:\n  backend: \{\{ hermes_agent_web_backend \}\}\n"
+        r"\{% if hermes_agent_web_extract_backend %\}\n  extract_backend: \{\{ hermes_agent_web_extract_backend \}\}\n"
+        r"\{% endif %\}$",
+        CONFIG_TEMPLATE, re.M), "config.yaml.j2 must render web.backend from hermes_agent_web_backend"
+    assert DEFAULTS["hermes_agent_web_backend"] == (
+        "{{ 'firecrawl' if hermes_agent_firecrawl_enabled | bool else 'ddgs' }}")
 
 
 def test_the_converge_asserts_search_availability_before_enabling_cards() -> None:

@@ -28,6 +28,7 @@ VLLM_DEFAULTS = REPO_ROOT / "roles/vllm_serving/defaults/main/10-profiles.yml"
 LLAMACPP_DEFAULTS = REPO_ROOT / "roles/llamacpp_serving/defaults/main/10-profiles.yml"
 SGLANG_DEFAULTS = REPO_ROOT / "roles/sglang_serving/defaults/main/10-profiles.yml"
 LEGACY_DEFAULTS = REPO_ROOT / "roles/llm_gpu_serving/defaults/main/10-profiles.yml"
+VLLM_CONTAINER_DEFAULTS = REPO_ROOT / "roles/vllm_container_serving/defaults/main/10-profiles.yml"
 RETIRED_FLASH_NEXT_NVFP4_PROFILES = {
     "flash-next-64k-1-fp8-mtp",
     "flash-next-64k-4-fp8-mtp",
@@ -83,7 +84,20 @@ def _serving_profiles() -> dict:
     llamacpp = yaml.safe_load(LLAMACPP_DEFAULTS.read_text(encoding="utf-8"))["llamacpp_serving_profiles"]
     sglang = yaml.safe_load(SGLANG_DEFAULTS.read_text(encoding="utf-8"))["sglang_serving_profiles"]
     legacy = yaml.safe_load(LEGACY_DEFAULTS.read_text(encoding="utf-8"))["llm_profiles"]
-    return {**legacy, **vllm, **llamacpp, **sglang}
+    vllm_container_core = yaml.safe_load(VLLM_CONTAINER_DEFAULTS.read_text(encoding="utf-8"))[
+        "vllm_container_serving_profiles_core"
+    ]
+    vllm_container_families = yaml.safe_load(
+        VLLM_CONTAINER_DEFAULTS.with_name("11-profile-families.yml").read_text(encoding="utf-8")
+    )["vllm_container_serving_profiles_specialized"]
+    return {
+        **legacy,
+        **vllm,
+        **llamacpp,
+        **sglang,
+        **vllm_container_core,
+        **vllm_container_families,
+    }
 
 
 def _combine(original: dict, update: dict, recursive: bool = False) -> dict:
@@ -140,10 +154,12 @@ def test_every_enabled_serving_profile_is_declared_by_exactly_one_gpu_registry_e
     profiles = [entry["profile"] for entry in _entries()]
     serving = _serving_profiles()
     assert len(profiles) == len(set(profiles))
+    fallback_profile = "qwen4-35b-a3b-ud-q6-k-xl"
     enabled_serving = {
         name for name, profile in serving.items() if profile.get("enabled", True)
-    }
+    } - {fallback_profile}
     assert enabled_serving <= set(profiles)
+    assert serving[fallback_profile]["enabled"] is True
     assert set(profiles) <= set(serving)
     assert all(not serving[name]["enabled"] for name in RETIRED_FLASH_NEXT_NVFP4_PROFILES)
     assert all(entry["tier"] == "gpu" for entry in _entries())

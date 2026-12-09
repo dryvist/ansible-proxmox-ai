@@ -85,6 +85,20 @@ hermes_agent_direct_cron_jobs_assistant:
     identities: [donna]
     deliver: "{{ hermes_agent_donna_deliver }}"
     failure_deliver: "{{ hermes_agent_donna_failure_deliver }}"
+  - name: assistant-nightly-inbox-groom
+    schedule: "11 7 * * *"
+    prompt_var: hermes_agent_assistant_inbox_groom_prompt
+    prompt_tail: |-
+      Do the nightly inbox groom and stale-thread close. Close only threads
+      that have no unresolved request, promise, or next action; do not delete
+      messages. Before posting, check this job's sent record. Post each finding
+      only once in a rolling 24-hour period, then update that record. If nothing
+      changed since the last run, reply exactly [SILENT].
+    skill: ""
+    enabled: true
+    identities: [donna]
+    deliver: "{{ hermes_agent_donna_deliver }}"
+    failure_deliver: "{{ hermes_agent_donna_failure_deliver }}"
   - name: assistant-task-triage
     schedule: "27 * * * *"
     prompt_var: hermes_agent_assistant_task_triage_prompt

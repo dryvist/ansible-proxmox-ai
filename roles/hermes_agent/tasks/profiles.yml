@@ -64,6 +64,16 @@
     loop_var: hermes_agent_profile_backup_directory
     label: "{{ item.name }}/{{ hermes_agent_profile_backup_directory }}"
 
+# A backup a root-run command wrote stays root-owned, and the runtime user can then not back up the config.
+# Ownership only: the files keep their own modes.
+- name: "Return config backups to the runtime user for profile {{ item.name }}"
+  ansible.builtin.file:
+    path: "{{ hermes_agent_hermes_home }}/profiles/{{ item.name }}/backups"
+    state: directory
+    owner: "{{ hermes_agent_user }}"
+    group: "{{ hermes_agent_user }}"
+    recurse: true
+
 - name: "Read the Hermes-owned keys from the live config.yaml for {{ item.name }}"
   ansible.builtin.import_tasks: config_app_state.yml
   vars:
@@ -157,20 +167,7 @@
       {{ ("\n\n" ~ hermes_agent_soul_role_facts | trim ~ "\n")
          if (item.locked | default(false) | bool) and hermes_agent_soul_role_facts | trim | length > 0
          else '' }}
-    hermes_agent_soul_text: >-
-      {{ hermes_agent_profile_soul_content[item.soul_standalone_file]
-         if (item.soul_standalone_file | default('')).endswith('.soul.md') else
-         lookup('ansible.builtin.template', role_path ~ '/templates/' ~ item.soul_standalone_file)
-         if item.soul_standalone_file is defined else
-           (lookup('ansible.builtin.file', hermes_agent_bundle_path ~ '/SOUL.md')
-            ~ "\n\n" ~
-            (lookup('ansible.builtin.file', hermes_agent_bundle_path ~ '/soul/profiles/' ~ item.name ~ '.md')
-             if item.soul_addendum_bundle | default(false)
-             else lookup('ansible.builtin.template', role_path ~ '/templates/' ~ item.soul_addendum_file))
-            ~ ("\n\n" ~ lookup(
-                'ansible.builtin.file',
-                hermes_agent_bundle_path ~ '/soul/profiles/' ~ item.soul_addendum_bundle_extra_file
-              ) if item.soul_addendum_bundle_extra_file is defined else "")) }}
+    hermes_agent_soul_text: "{{ lookup('ansible.builtin.template', role_path ~ '/templates/soul-composition.j2') }}"
   when: hermes_agent_soul_managed | bool
 
 # A dashboard edit survives a converge: .SOUL.md.pinned holds the last render, so a

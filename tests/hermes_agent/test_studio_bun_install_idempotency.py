@@ -92,6 +92,8 @@ def test_studio_install_runs_only_when_the_pin_differs(
             "hosts": "localhost", "connection": "local", "gather_facts": False,
             "vars": {
                 "hermes_agent_bun_install_root": str(root),
+                # A non-isolated guest's value; the role defaults are not loaded here.
+                "hermes_agent_guest_environment": {},
                 "hermes_agent_studio_package": "hermes-web-ui",
                 "hermes_agent_studio_version": "0.6.47",
                 "expected_changed": expected_changed,

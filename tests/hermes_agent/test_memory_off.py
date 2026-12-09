@@ -1,23 +1,24 @@
-"""Built-in memory is off everywhere, and old memory files move aside.
+"""Hindsight owns memory; built-in stores are off and old files move aside.
 
-Hermes keeps memory only through the external memory service now: every config
-this role renders turns both built-in switches off, and a local MEMORY.md/USER.md
-an older deploy left behind is the agent's own writing, so it moves into
-retired-memory/<profile>/ instead of ever being deleted.
+Every config this role renders turns both built-in switches off, including
+isolated research identities waiting for Hindsight access. A local MEMORY.md or
+USER.md an older deploy left behind is the agent's own writing, so it moves into
+retired-memory/<profile>/ instead of being deleted.
 
 Runs bare (``python3 tests/hermes_agent/test_memory_off.py``) or under pytest.
 """
 
 from __future__ import annotations
 
+import json
 import re
-from pathlib import Path
 
 import yaml
+from jinja2.nativetypes import NativeEnvironment
 
 from test_context_limits import _render
 from test_eval_profile_contract import _render_config
-from test_profile_contract import ROLE_ROOT, _defaults
+from test_profile_contract import ROLE_ROOT, _defaults, _jinja_env
 
 SWITCHES_OFF = {"memory_enabled": False, "user_profile_enabled": False}
 MEMORY_FILE_NAMES = ("MEMORY.md", "USER.md")
@@ -29,6 +30,12 @@ def _profile(name: str) -> dict:
 
 def _profile_memory(profile: dict, provider: str) -> dict:
     return _render_config(profile, provider)["memory"]
+
+
+def _unlocked_nudge(provider: str) -> dict:
+    """An unlocked profile also carries the memory nudge: off under an external
+    provider, every 10 turns with the built-in one."""
+    return {"nudge_interval": 0 if provider == "hindsight" else 10}
 
 
 def test_a_locked_profile_with_a_bank_serves_the_fleet_memory_provider() -> None:
@@ -46,16 +53,17 @@ def test_a_locked_profile_without_a_bank_stays_builtin() -> None:
 
 def test_a_profile_level_memory_enabled_true_no_longer_turns_the_switches_on() -> None:
     memory = _profile_memory({**_profile("splunk-admin"), "memory_enabled": True}, "hindsight")
-    assert memory == {"provider": "hindsight", **SWITCHES_OFF}
+    assert memory == {"provider": "hindsight", **SWITCHES_OFF, **_unlocked_nudge("hindsight")}
 
 
 def test_with_the_memory_service_off_any_profile_renders_builtin() -> None:
     memory = _profile_memory(_profile("splunk-admin"), "builtin")
-    assert memory == {"provider": "builtin", **SWITCHES_OFF}
+    assert memory == {"provider": "builtin", **SWITCHES_OFF, **_unlocked_nudge("builtin")}
 
 
 def _identity_config_memory(
-    identity: str, *, isolated: bool = False, research: bool = False
+    identity: str, *, isolated: bool = False, research: bool = False,
+    provider: str | None = None,
 ) -> dict:
     """The default profile's config.yaml memory block, per branch.
 
@@ -63,12 +71,22 @@ def _identity_config_memory(
     is pre-resolved the way Ansible would.
     """
     defaults = _defaults()
+    env = NativeEnvironment()
+    env.filters["bool"] = bool
+    if provider is None:
+        provider = env.from_string(defaults["hermes_agent_memory_provider"]).render(
+            hermes_agent_is_isolated=isolated, hindsight_service_enabled=True
+        )
+    nudge = env.from_string(defaults["hermes_agent_memory_nudge_interval"]).render(
+        hermes_agent_memory_provider=provider
+    )
     _, parsed = _render(
         "config.yaml.j2", {},
         hermes_agent_id=identity,
         hermes_agent_isolated=isolated,
         hermes_agent_pepper_research_enabled=research,
-        hermes_agent_memory_provider="" if identity == "pepper" else "hindsight",
+        hermes_agent_memory_provider=provider,
+        hermes_agent_memory_nudge_interval=nudge,
         hermes_agent_kanban_goal_mode=identity != "pepper",
         hermes_agent_api_server_key="fixture", hermes_agent_slack_bot_token="fixture",
         hermes_agent_api_max_concurrent_runs=1,
@@ -82,24 +100,67 @@ def _identity_config_memory(
     return parsed["memory"]
 
 
-def test_every_default_config_branch_renders_both_switches_off() -> None:
+def test_every_default_config_branch_sets_its_built_in_switches() -> None:
     fleet = _identity_config_memory("hermes")
-    assert fleet == {"provider": "hindsight", **SWITCHES_OFF}
+    assert fleet == {"provider": "hindsight", "nudge_interval": 0, **SWITCHES_OFF}
 
     pepper = _identity_config_memory("pepper", isolated=True)
-    assert pepper == SWITCHES_OFF
+    assert pepper == {"nudge_interval": 10, **SWITCHES_OFF}
 
-    research = _identity_config_memory("pepper", isolated=True, research=True)
-    assert research == SWITCHES_OFF
+    for identity in ("pepper", "another-isolated-agent"):
+        research = _identity_config_memory(identity, isolated=True, research=True)
+        assert research == {"nudge_interval": 10, **SWITCHES_OFF}, identity
+
+
+def test_authorized_hindsight_config_uses_each_agents_own_bank() -> None:
+    """Fixture access exercises the isolated render without opening its default gate."""
+    defaults = _defaults()
+    env = _jinja_env()
+    for identity, isolated in (("hermes", False), ("pepper", True)):
+        bank_id = env.from_string(defaults["hermes_agent_memory_bank_id"]).render(
+            hermes_agent_id=identity, hermes_agent_is_isolated=isolated
+        )
+        config_bank_id = env.from_string(defaults["hermes_agent_hindsight_config_bank_id"]).render(
+            hermes_agent_memory_gateway_key="", hermes_agent_memory_bank_id=bank_id
+        )
+        hindsight = json.loads(env.get_template("hindsight-config.json.j2").render(
+            ansible_managed="managed",
+            hermes_agent_memory_mode="local_external",
+            hermes_agent_hindsight_config_api_url="https://hindsight.example.test",
+            hermes_agent_hindsight_config_api_key="fixture-hindsight-key",
+            hermes_agent_hindsight_config_bank_id=config_bank_id,
+        ))
+        memory = _identity_config_memory(
+            identity, isolated=isolated, research=isolated, provider="hindsight"
+        )
+        assert hindsight["bank_id"] == identity
+        assert memory == {"provider": "hindsight", "nudge_interval": 0, **SWITCHES_OFF}
+
+
+def test_isolated_provider_stays_gated_without_its_own_access() -> None:
+    env = NativeEnvironment()
+    env.filters["bool"] = bool
+    provider_default = env.from_string(_defaults()["hermes_agent_memory_provider"])
+    for service_enabled in (False, True):
+        for isolated in (False, True):
+            provider = provider_default.render(
+                hermes_agent_is_isolated=isolated, hindsight_service_enabled=service_enabled
+            )
+            assert provider == ("" if isolated else "hindsight")
+    memory = _identity_config_memory("pepper", isolated=True, research=True)
+    assert "provider" not in memory
+    assert all(memory[key] is False for key in SWITCHES_OFF)
 
 
 def test_no_template_turns_a_built_in_memory_switch_on() -> None:
-    offenders = [
-        f"{path.relative_to(ROLE_ROOT)}: {line.strip()}"
-        for path in sorted(ROLE_ROOT.glob("templates/*.j2"))
-        for line in path.read_text().splitlines()
-        if re.search(r"\b(memory_enabled|user_profile_enabled): true\b", line)
-    ]
+    offenders = []
+    for path in sorted(ROLE_ROOT.glob("templates/*.j2")):
+        text = path.read_text()
+        offenders += [
+            f"{path.relative_to(ROLE_ROOT)}: {line.strip()}"
+            for line in text.splitlines()
+            if re.search(r"\b(memory_enabled|user_profile_enabled): true\b", line)
+        ]
     assert not offenders, "\n".join(offenders)
 
 

@@ -144,7 +144,10 @@
             (([llm_router_small_model, llm_router_primary_model] + llm_router_studio_model_names) | unique | list)
           - _keys_by_alias.grafana.models_authoritative | bool
           - _keys_by_alias.openhands.allowed_classes == ['local']
-          - _keys_by_alias.openhands.models == ([llm_router_primary_model, llm_router_large_model] | unique | list)
+          - >-
+            _keys_by_alias.openhands.models
+            == ([llm_router_primary_model, llm_router_large_model, 'openhands-local-max',
+                 llm_router_primary_serving_model] | unique | list)
           - _keys_by_alias.openhands.models_authoritative | bool
           - _keys_by_alias.openhands.priority_tier == 1
           - _keys_by_alias.openhands.team_id == 'tier-1'
@@ -152,6 +155,13 @@
           - _keys_by_alias.openhands.router_settings.enable_tag_filtering | bool
           - _keys_by_alias.openhands.metadata.trace_defaults.agent_flow == 'openhands-ticket-to-pr'
           - _keys_by_alias.openhands.metadata.trace_defaults.agent_trigger == 'vikunja-label'
+          - "'openhands-local-max' not in _llm_router_key_scope_all"
+          - "'openhands-local-max' in _keys_by_alias.openhands.models"
+          - >-
+            _keys
+            | rejectattr('alias', 'equalto', 'openhands')
+            | map(attribute='models') | flatten
+            | select('equalto', 'openhands-local-max') | list | length == 0
         fail_msg: "local capability keys={{ _keys }}"
       vars:
         _keys_by_alias: "{{ dict(_keys | map(attribute='alias') | zip(_keys)) }}"

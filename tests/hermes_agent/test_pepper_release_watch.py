@@ -1,4 +1,4 @@
-"""The Pepper release watch is scheduled with its catalog prompt and status delivery."""
+"""The Pepper release watch uses its catalog prompt and AI-news delivery."""
 
 from pathlib import Path
 
@@ -7,7 +7,7 @@ import yaml
 ROLE = Path(__file__).resolve().parents[2] / "roles" / "hermes_agent"
 
 
-def test_pepper_release_watch_job_is_wired_with_research_tools_and_status_delivery() -> None:
+def test_pepper_release_watch_job_is_wired_with_research_tools_and_news_delivery() -> None:
     job_defaults = yaml.safe_load(
         (ROLE / "defaults/main/147b-pepper-release-watch.yml").read_text()
     )
@@ -32,7 +32,7 @@ def test_pepper_release_watch_job_is_wired_with_research_tools_and_status_delive
     assert job["identities"] == ["pepper"]
     assert job["enabled_toolsets"] == "{{ hermes_agent_pepper_research_toolsets }}"
     assert "kanban" in research["hermes_agent_pepper_research_toolsets"]
-    assert job["deliver"] == "slack:{{ hermes_agent_slack_status_channel }}"
+    assert job["deliver"] == "slack:{{ hermes_agent_ai_news_hourly_channel }}"
     assert job["prompt_var"] in catalog_sources
     source = catalog_sources[job["prompt_var"]]
     assert source["prompt_file"] == "hermes-pepper-release-watch.md"
@@ -46,6 +46,6 @@ def test_pepper_release_watch_job_is_wired_with_research_tools_and_status_delive
 
     assert "hermes_agent_pepper_release_watch_enabled | bool" in job["enabled"]
     assert "hermes_agent_pepper_research_enabled | bool" in job["enabled"]
-    assert "hermes_agent_slack_status_channel | length > 0" in job["enabled"]
+    assert "hermes_agent_ai_news_hourly_channel | length > 0" in job["enabled"]
     assert "hermes_agent_slack_bot_token | length > 0" in job["enabled"]
     assert "hermes_agent_slack_app_token | length > 0" in job["enabled"]

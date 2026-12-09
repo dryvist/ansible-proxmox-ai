@@ -16,6 +16,7 @@ AGENTS = [
     "vikunja",
     "youtrack-clerk",
     "zammad-clerk",
+    "zammad-ops",
 ]
 TASKS = REPO_ROOT / "roles/hermes_agent/tasks"
 
