@@ -119,3 +119,28 @@ freellmapi_docker_declarative_anonymous_providers:
 # keeps it at 0600 here, and hands it to the container as ENCRYPTION_KEY, so
 # it is stable across converges and host-visible for backup. 64 hex chars.
 freellmapi_docker_encryption_key_path: "{{ freellmapi_docker_data_dir }}/encryption_key"
+
+# =============================================================================
+# Converge checks
+# =============================================================================
+# Trip-and-restore test of Gluetun's kill switch: the check stops the tunnel
+# over the control server, requires the container's outbound HTTPS to fail,
+# then restores the tunnel in an always block and waits for it to serve
+# again. The control server (v3.41.3) always answers on :8000 inside its own
+# network namespace under the default public role — no published port and no
+# auth config — and the freellmapi container reaches it through the shared
+# namespace, so disabling this only skips the trip itself.
+freellmapi_docker_killswitch_check: true
+
+# Platforms that must never be enabled on this gateway, as freellmapi
+# platform ids at the pinned commit ('google' is upstream's Gemini provider;
+# the rest have no upstream platform and can only appear as stray rows).
+# Their traffic stays behind the LiteLLM router. The set the role DOES serve
+# is derived from the declarative lists above, never re-typed here.
+freellmapi_docker_banned_providers:
+  - google
+  - openrouter
+  - openai
+  - dashscope
+  - alibaba
+  - gemini
