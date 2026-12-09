@@ -148,13 +148,27 @@ def test_identity_prefix_channels_are_free_response_except_loop_guard_suffixes()
     merged = NativeEnvironment().from_string(
         defaults["hermes_agent_slack_free_response_channels_merged"]
     ).render(
+        hermes_agent_community_channel="",
         hermes_agent_slack_free_response_channels_effective=(
             "configured-id,fixture-alpha-noise"
         ),
-        hermes_agent_community_channel="",
         hermes_agent_slack_free_response_prefix_channels=alpha,
     )
     assert merged == "configured-id,fixture-alpha,fixture-alpha-all,fixture-alpha-ops"
+
+    env_template = (ROLE_ROOT / "templates" / "hermes-env.j2").read_text()
+    assert "SLACK_REACTIONS=" not in env_template
+
+    channel_list_tasks = [
+        task for task in role_tasks(ROLE_ROOT)
+        if task.get("name") == "List public and private Slack conversations"
+    ]
+    assert len(channel_list_tasks) == 1
+    channel_list_uri = channel_list_tasks[0]["ansible.builtin.uri"]
+    assert "conversations.list" in channel_list_uri["url"]
+    assert "public_channel%2Cprivate_channel" in channel_list_uri["url"]
+    assert "limit=1000" in channel_list_uri["url"]
+    assert channel_list_tasks[0]["no_log"] is True
 
 
 def test_community_channel_is_excluded_from_every_identity_free_response_list() -> None:
@@ -175,20 +189,6 @@ def test_community_channel_is_excluded_from_every_identity_free_response_list() 
         )
 
         assert merged == f"configured-channel,{identity}-channel"
-
-    env_template = (ROLE_ROOT / "templates" / "hermes-env.j2").read_text()
-    assert "SLACK_REACTIONS=" not in env_template
-
-    channel_list_tasks = [
-        task for task in role_tasks(ROLE_ROOT)
-        if task.get("name") == "List public and private Slack conversations"
-    ]
-    assert len(channel_list_tasks) == 1
-    channel_list_uri = channel_list_tasks[0]["ansible.builtin.uri"]
-    assert "conversations.list" in channel_list_uri["url"]
-    assert "public_channel%2Cprivate_channel" in channel_list_uri["url"]
-    assert "limit=1000" in channel_list_uri["url"]
-    assert channel_list_tasks[0]["no_log"] is True
 
 
 def test_prefix_channel_belongs_to_the_longest_matching_agent_name() -> None:

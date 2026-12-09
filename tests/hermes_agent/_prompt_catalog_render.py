@@ -7,6 +7,7 @@ import subprocess
 
 import yaml
 
+from _prompt_catalog import prompt_bodies
 from _role_files import direct_plan_var, role_defaults
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,7 +37,8 @@ def render_catalog_content(tmp_path, catalog_path, *, role=ROLE, identity="fixtu
     keys = list(defaults["hermes_agent_catalog_prompt_sources"])
     tasks = yaml.safe_load((role / "tasks/prompt_catalog.yml").read_text())
     loaders = [task for task in tasks if "ansible.builtin.set_fact" in task
-               and "hermes_agent_prompts_path" not in task["ansible.builtin.set_fact"]]
+               and "hermes_agent_prompts_path" not in task["ansible.builtin.set_fact"]
+               and "{{ item.item.key }}" not in task["ansible.builtin.set_fact"]]
     direct = {"name": "Render one cron body", "no_log": True,
               "ansible.builtin.set_fact": {
                   "hermes_agent_direct_prompt": direct_plan_var(role, "hermes_agent_direct_prompt_text")},
@@ -76,6 +78,11 @@ def render_catalog_content(tmp_path, catalog_path, *, role=ROLE, identity="fixtu
         "hermes_agent_direct_deliver": "slack:fixture", "cron_bodies": [], "prompt_values": {},
         **(overrides or {}),
     }
+    context.update({
+        key: prompt_bodies(defaults)[key]
+        for key, source in defaults["hermes_agent_catalog_prompt_sources"].items()
+        if source.get("prompt_file", "").startswith("agents/")
+    })
     for task in loaders:
         task["no_log"] = True
     (tmp_path / "loaders.yml").write_text(yaml.safe_dump(loaders, sort_keys=False))

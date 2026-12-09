@@ -23,3 +23,14 @@ hermes_agent_donna_failure_deliver: >-
      if hermes_agent_donna_failure_channel | length > 0
         and hermes_agent_donna_failure_channel != hermes_agent_donna_slack_channel
      else 'local' }}
+
+# Hermes' scheduled-status channel is identity-scoped, sourced from the
+# fetched Hermes OpenBao view first, and falls back to the run environment.
+hermes_agent_slack_status_channel: >-
+  {{ (hermes_agent_bao.SLACK_STATUS_CHANNEL
+      | default(lookup('env', 'SLACK_HERMES_STATUS_CHANNEL'), true)
+      | default('', true) | trim)
+     if (hermes_agent_identity | default('hermes', true)) == 'hermes' else '' }}
+hermes_agent_slack_nightly_deliver: >-
+  {{ ('slack:' ~ hermes_agent_slack_status_channel)
+     if hermes_agent_slack_status_channel | length > 0 else 'local' }}
