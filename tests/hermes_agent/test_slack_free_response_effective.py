@@ -188,3 +188,17 @@ def test_prefix_channel_belongs_to_the_longest_matching_agent_name() -> None:
 
     assert owned("alpha") == ["fixture-alpha-all"]
     assert owned("alpha-beta") == ["fixture-alpha-beta", "fixture-alpha-beta-all"]
+
+
+def test_slack_channel_lookup_never_escalates_on_the_controller() -> None:
+    # The play sets ansible_become as a connection var, which outranks the
+    # task keyword; a controller task that keeps it waits on sudo and fails.
+    lookup = next(
+        task
+        for task in role_tasks(ROLE_ROOT)
+        if task.get("name") == "List public and private Slack conversations"
+    )
+
+    assert lookup["delegate_to"] == "localhost"
+    assert lookup["become"] is False
+    assert lookup["vars"]["ansible_become"] is False
