@@ -130,20 +130,20 @@
     - name: Build physical serving-gate fixture ids from registry entries
       ansible.builtin.set_fact:
         _fixture_gate_ids: >-
-          {{ llm_router_servable_models
-             + (_fixture_legacy_gate_models | map(attribute='client_model_id') | list) }}
+          {{ _llm_router_servable_served_ids
+             + (_fixture_legacy_gate_models | map(attribute='upstream_model_id') | list) }}
         _fixture_gpu_ids: >-
           {{ llm_router_gpu_models | map(attribute='served_model_ids') | flatten | unique | list }}
 
-    # Keep every currently claimed id plus the retired ids still returned by
+    # Keep every currently claimed physical id plus the retired ids still returned by
     # the fixture gate; the registry can change this set without a fixed count.
     - name: Prove the fixture covers current and legacy gate ids
       ansible.builtin.assert:
         quiet: true
         that:
-          - llm_router_servable_models | difference(_fixture_gate_ids) | length == 0
+          - _llm_router_servable_served_ids | difference(_fixture_gate_ids) | length == 0
           - >-
-            _fixture_legacy_gate_models | map(attribute='client_model_id')
+            _fixture_legacy_gate_models | map(attribute='upstream_model_id')
             | difference(_fixture_gate_ids) | length == 0
           - >-
             llm_router_gpu_models | map(attribute='served_model_ids') | flatten

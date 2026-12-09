@@ -33,6 +33,108 @@
 # test_servable_probe_verdicts.yml, split out to keep each file under the
 # repo's per-file token budget.
 
+- name: A gate listing the upstream id serves its distinct client id
+  hosts: localhost
+  gather_facts: false
+  vars:
+    _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
+    llm_router_servable_models: [fixture-client-model]
+    llm_router_registry_enabled:
+      - client_model_id: fixture-client-model
+        upstream_model_id: fixture-upstream-model
+        enabled: true
+        servable: true
+        tier: local-large
+    llm_router_model_registry: "{{ llm_router_registry_enabled }}"
+    llm_router_remote_probes: []
+    llm_router_probe_unsupported_tiers: []
+    _llm_router_remote_models: {results: []}
+    _llm_router_servable_served_ids: [fixture-upstream-model]
+    _llm_router_gate_models:
+      status: 200
+      json:
+        data:
+          - {id: fixture-upstream-model}
+  tasks:
+    - name: Adjudicate the gate listing its upstream id
+      ansible.builtin.import_tasks: "{{ _role_dir }}/tasks/assert-servable-parity.yml"
+
+- name: A servable model absent under both ids still fails the converge
+  hosts: localhost
+  gather_facts: false
+  vars:
+    _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
+    llm_router_servable_models: [fixture-client-model]
+    llm_router_registry_enabled:
+      - client_model_id: fixture-client-model
+        upstream_model_id: fixture-upstream-model
+        enabled: true
+        servable: true
+        tier: local-large
+    llm_router_model_registry: "{{ llm_router_registry_enabled }}"
+    llm_router_remote_probes: []
+    llm_router_probe_unsupported_tiers: []
+    _llm_router_remote_models: {results: []}
+    _llm_router_servable_served_ids: [fixture-upstream-model]
+    _llm_router_gate_models:
+      status: 200
+      json:
+        data: []
+  tasks:
+    - name: Prove that neither id being listed is fatal
+      block:
+        - name: Adjudicate the gate listing without either id
+          ansible.builtin.import_tasks: "{{ _role_dir }}/tasks/assert-servable-parity.yml"
+
+        - name: Fail if the absent served id was admitted
+          ansible.builtin.fail:
+            msg: The parity assertion passed without either registry id in the gate listing.
+      rescue:
+        - name: Confirm the failure names the id the gate expected
+          ansible.builtin.assert:
+            quiet: true
+            that:
+              - "'Claimed servable but NOT served' in (ansible_failed_result.msg | default(''))"
+              - "'fixture-upstream-model' in (ansible_failed_result.msg | default(''))"
+              - "'fixture-client-model' not in (ansible_failed_result.msg | default(''))"
+            fail_msg: >-
+              The parity assertion did not name only the expected served id:
+              {{ ansible_failed_result.msg | default('(none)') }}.
+
+- name: A client id is served when the entry has no upstream id
+  hosts: localhost
+  gather_facts: false
+  vars:
+    _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
+    llm_router_servable_models: [fixture-client-model]
+    # Null represents an unset upstream id; the full-registry report also
+    # projects this field, so keep its key present while exercising fallback.
+    llm_router_registry_enabled:
+      - client_model_id: fixture-client-model
+        upstream_model_id: null
+        enabled: true
+        servable: true
+        tier: local-large
+    llm_router_model_registry: "{{ llm_router_registry_enabled }}"
+    llm_router_remote_probes: []
+    llm_router_probe_unsupported_tiers: []
+    _llm_router_remote_models: {results: []}
+    _llm_router_servable_served_ids: [fixture-client-model]
+    _llm_router_gate_models:
+      status: 200
+      json:
+        data:
+          - {id: fixture-client-model}
+  tasks:
+    - name: Confirm the fallback fixture has no upstream id value
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - llm_router_registry_enabled[0].upstream_model_id is none
+
+    - name: Adjudicate the gate listing the client id fallback
+      ansible.builtin.import_tasks: "{{ _role_dir }}/tasks/assert-servable-parity.yml"
+
 - name: A serving gate that omits a claimed-servable model fails the converge
   hosts: localhost
   gather_facts: false
@@ -40,14 +142,23 @@
     _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
     llm_router_servable_models: [fixture-model-a, fixture-model-b]
     llm_router_registry_enabled:
-      - {client_model_id: fixture-model-a, upstream_model_id: fixture-model-a}
-      - {client_model_id: fixture-model-b, upstream_model_id: fixture-model-b}
+      - client_model_id: fixture-model-a
+        upstream_model_id: fixture-model-a
+        enabled: true
+        servable: true
+        tier: local-large
+      - client_model_id: fixture-model-b
+        upstream_model_id: fixture-model-b
+        enabled: true
+        servable: true
+        tier: local-large
     llm_router_model_registry:
       - {client_model_id: fixture-model-a, upstream_model_id: fixture-model-a}
       - {client_model_id: fixture-model-b, upstream_model_id: fixture-model-b}
     llm_router_remote_probes: []
     llm_router_probe_unsupported_tiers: []
     _llm_router_remote_models: {results: []}
+    _llm_router_servable_served_ids: [fixture-model-a, fixture-model-b]
     _llm_router_gate_models:
       status: 200
       json:
@@ -86,7 +197,11 @@
     _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
     llm_router_servable_models: [fixture-model-a]
     llm_router_registry_enabled:
-      - {client_model_id: fixture-model-a, upstream_model_id: fixture-model-a}
+      - client_model_id: fixture-model-a
+        upstream_model_id: fixture-model-a
+        enabled: true
+        servable: true
+        tier: local-large
     # The full registry ALSO carries a disabled entry the gate serves. It must
     # not appear in the failure: the fatal id is the one no entry carries.
     llm_router_model_registry:
@@ -95,6 +210,7 @@
     llm_router_remote_probes: []
     llm_router_probe_unsupported_tiers: []
     _llm_router_remote_models: {results: []}
+    _llm_router_servable_served_ids: [fixture-model-a]
     _llm_router_gate_models:
       status: 200
       json:
@@ -141,8 +257,16 @@
     # check", not into silence that reads like success.
     llm_router_servable_models: [fixture-model-a, fixture-model-b]
     llm_router_registry_enabled:
-      - {client_model_id: fixture-model-a, upstream_model_id: fixture-model-a}
-      - {client_model_id: fixture-model-b, upstream_model_id: fixture-model-b}
+      - client_model_id: fixture-model-a
+        upstream_model_id: fixture-model-a
+        enabled: true
+        servable: true
+        tier: local-large
+      - client_model_id: fixture-model-b
+        upstream_model_id: fixture-model-b
+        enabled: true
+        servable: true
+        tier: local-large
     llm_router_model_registry:
       - {client_model_id: fixture-model-a, upstream_model_id: fixture-model-a}
       - {client_model_id: fixture-model-b, upstream_model_id: fixture-model-b}
@@ -175,7 +299,11 @@
     _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
     llm_router_servable_models: [fixture-model-a]
     llm_router_registry_enabled:
-      - {client_model_id: fixture-model-a, upstream_model_id: fixture-model-a}
+      - client_model_id: fixture-model-a
+        upstream_model_id: fixture-model-a
+        enabled: true
+        servable: true
+        tier: local-large
     llm_router_model_registry:
       - {client_model_id: fixture-model-a, upstream_model_id: fixture-model-a}
     llm_router_remote_probes: []
