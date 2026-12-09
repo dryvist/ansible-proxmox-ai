@@ -119,14 +119,16 @@ hermes_agent_slack_free_response_channels_effective: >-
 # channel. The final ID list is installed after conversations.list completes.
 hermes_agent_slack_free_response_channels_merged: >-
   {%- set ns = namespace(channel_ids=[]) -%}
-  {%- set excluded = hermes_agent_slack_free_response_prefix_channels.excluded_channel_ids -%}
+  {%- set community_channel = hermes_agent_community_channel | default('', true) -%}
+  {%- set excluded = hermes_agent_slack_free_response_prefix_channels.excluded_channel_ids
+       + ([community_channel] if community_channel else []) -%}
   {%- for channel_id in (hermes_agent_slack_free_response_channels_effective | default('', true)).split(',') -%}
   {%-   if channel_id and channel_id not in excluded -%}
   {%-     set _ = ns.channel_ids.append(channel_id) -%}
   {%-   endif -%}
   {%- endfor -%}
   {%- for channel_id in hermes_agent_slack_free_response_prefix_channels.channel_ids -%}
-  {%-   if channel_id and channel_id not in ns.channel_ids -%}
+  {%-   if channel_id and channel_id not in excluded and channel_id not in ns.channel_ids -%}
   {%-     set _ = ns.channel_ids.append(channel_id) -%}
   {%-   endif -%}
   {%- endfor -%}

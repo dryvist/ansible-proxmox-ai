@@ -36,7 +36,7 @@ import re
 from collections.abc import Mapping
 from pathlib import Path
 
-from jinja2 import Environment
+from jinja2.nativetypes import NativeEnvironment
 
 from _role_files import role_defaults, role_tasks_text
 
@@ -46,7 +46,7 @@ DEFAULTS = role_defaults(ROLE)
 MAIN_TASKS = role_tasks_text(ROLE)
 DIRECT_TASKS = role_tasks_text(ROLE, "reconcile_direct_cron.yml")
 
-_ENV = Environment(autoescape=False)
+_ENV = NativeEnvironment(autoescape=False)
 _ENV.filters["regex_replace"] = lambda value, pattern, replacement="": re.sub(
     pattern, replacement, value
 )
@@ -92,11 +92,12 @@ def _resolve(env_overrides: dict[str, str]) -> dict[str, str]:
         if "channel" in k and k != "hermes_agent_slack_free_response_channels"
     ]
     source = DEFAULTS
-    ctx: dict[str, str] = {}
+    ctx: dict[str, object] = {}
     for _ in range(4):  # a few passes is plenty for this shallow dependency graph
         for name in names:
             tpl = str(source[name])
-            ctx[name] = _ENV.from_string(tpl).render(**ctx, lookup=_lookup).strip()
+            rendered = _ENV.from_string(tpl).render(**ctx, lookup=_lookup)
+            ctx[name] = rendered.strip() if isinstance(rendered, str) else rendered
     return ctx
 
 
