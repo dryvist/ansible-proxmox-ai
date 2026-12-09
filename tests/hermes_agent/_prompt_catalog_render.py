@@ -16,7 +16,7 @@ ROLE = ROOT / "roles/hermes_agent"
 
 def _direct_job_kind(job):
     """Classify a direct job by the content the renderer is responsible for."""
-    if any(key in job for key in ("prompt_var", "prompt_file", "prompt_files")):
+    if any(key in job for key in ("prompt_var", "prompt_file", "prompt_files", "prompt_tail")):
         return "prompt"
     if job.get("script"):
         return "script"
@@ -60,7 +60,8 @@ def render_catalog_content(tmp_path, catalog_path, *, role=ROLE, identity="fixtu
             continue
         jobs.append({"name": str(len(jobs)), **{
             key: value for key, value in job.items()
-            if key in ("prompt_var", "prompt_file", "prompt_files", "channel_when_healthy")}})
+            if key in ("prompt_var", "prompt_file", "prompt_files", "prompt_tail",
+                       "channel_when_healthy")}})
     if include_parts:
         jobs.append({"name": "parts", **defaults["hermes_agent_catalog_prompt_sources"][
             "hermes_agent_llm_stats_hourly_cron_prompt"]})

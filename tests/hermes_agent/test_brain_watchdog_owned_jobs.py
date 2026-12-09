@@ -14,6 +14,7 @@ from pathlib import Path
 
 from jinja2 import Environment
 from _role_files import role_defaults
+from test_community_reflection import configured_community_reflection_identities
 
 ROLE = Path(__file__).resolve().parents[2] / "roles" / "hermes_agent"
 DEFAULTS = role_defaults(ROLE)
@@ -28,7 +29,22 @@ def _watched(identity: str, owners: dict | None = None) -> set[str]:
     env = Environment(autoescape=False)  # noqa: S701
     env.filters["bool"] = bool
     env.tests["contains"] = lambda seq, item: item in seq
-    ctx = dict(DEFAULTS, hermes_agent_id=identity, ai_agent_owner=owners or {})
+    jobs = []
+    for job in DEFAULTS["hermes_agent_direct_cron_jobs"]:
+        if job.get("identities") == "{{ hermes_agent_community_reflection_identities }}":
+            job = {
+                **job,
+                "identities": configured_community_reflection_identities(
+                    DEFAULTS, identity=identity
+                ),
+            }
+        jobs.append(job)
+    ctx = dict(
+        DEFAULTS,
+        hermes_agent_id=identity,
+        ai_agent_owner=owners or {},
+        hermes_agent_direct_cron_jobs=jobs,
+    )
     ctx["hermes_agent_direct_cron_jobs_owned"] = _render(env, DEFAULTS["hermes_agent_direct_cron_jobs_owned"], ctx)
     ctx["hermes_agent_seeded_cron_names"] = [DIGEST]
     names = _render(env, DEFAULTS["hermes_agent_brain_dependent_cron_names"], ctx)
@@ -41,7 +57,11 @@ def _owners_of(name: str) -> set[str]:
         identity
         for job in DEFAULTS["hermes_agent_direct_cron_jobs"]
         if env.from_string(job["name"]).render(DEFAULTS) == name
-        for identity in job.get("identities", DEFAULTS["hermes_agent_job_identities_default"])
+        for identity in (
+            configured_community_reflection_identities(DEFAULTS)
+            if job.get("identities") == "{{ hermes_agent_community_reflection_identities }}"
+            else job.get("identities", DEFAULTS["hermes_agent_job_identities_default"])
+        )
     }
 
 
