@@ -1,0 +1,60 @@
+---
+# Gluetun is the egress control for the freellmapi guest: the gateway joins
+# Gluetun's network namespace, so every upstream request leaves only through
+# the ProtonVPN WireGuard tunnel and Gluetun's kill-switch firewall. Do not
+# reach for freellmapi's own PROXY_URL/PROXY_MODE — Gluetun is the egress
+# control for this guest.
+
+- name: Validate the ProtonVPN WireGuard inputs
+  ansible.builtin.assert:
+    that:
+      - freellmapi_docker_proton_wg_iface_private_key | length > 0
+      - freellmapi_docker_proton_wg_iface_address | length > 0
+      - freellmapi_docker_proton_wg_peer_public_key | length > 0
+      - freellmapi_docker_proton_wg_peer_endpoint | regex_search('^[0-9.]+:[0-9]{2,5}$')
+      - freellmapi_docker_proton_wg_address | ansible.utils.ipaddr('ipv4')
+      - freellmapi_docker_proton_wg_endpoint_ip | ansible.utils.ipaddr('ipv4')
+    fail_msg: >-
+      The ProtonVPN WireGuard inputs are incomplete or malformed. The peer
+      endpoint must be a literal IPv4 address and port (ip:port) — Gluetun's
+      WIREGUARD_ENDPOINT_IP does not accept hostnames — and the interface
+      address must carry an IPv4 half (an IPv6 half of a comma-separated
+      value is dropped; IPv6 is off on this tunnel).
+    quiet: true
+
+# =============================================================================
+# Layout
+# =============================================================================
+
+- name: Create the freellmapi data directory
+  ansible.builtin.file:
+    path: "{{ freellmapi_docker_data_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+# =============================================================================
+# Deploy via Docker Compose
+# =============================================================================
+
+- name: Deploy the freellmapi docker-compose template
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ freellmapi_docker_data_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart freellmapi stack
+
+- name: Deploy the freellmapi stack via Docker Compose
+  community.docker.docker_compose_v2:
+    project_src: "{{ freellmapi_docker_data_dir }}"
+    state: present
+
+# A compose-only change (the rendered template) does not recreate containers
+# by itself; the Restart handler does. Run it before anything that talks to
+# the stack, so later steps see the converged containers.
+- name: Apply pending freellmapi stack restarts
+  ansible.builtin.meta: flush_handlers

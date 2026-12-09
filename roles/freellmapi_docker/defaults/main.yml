@@ -1,0 +1,63 @@
+---
+# =============================================================================
+# Container pins
+# =============================================================================
+# Gluetun: released tag plus manifest-index digest. The ProtonVPN WireGuard
+# environment names below were verified against this tag's source
+# (internal/configuration/settings/). freellmapi: release tag whose upstream
+# commit the declarative-config and settings-table behavior was verified
+# against (v0.16.70 == upstream commit 2599abcc77b7). Never :latest — converge
+# must fail loudly on an unpublished digest, not silently run new code.
+freellmapi_docker_gluetun_image: >-
+  ghcr.io/qdm12/gluetun:v3.41.3@sha256:fa19cc76b2af13d57a8d3dc3066f2ada061b1c761b8aecf989b3877c0486e027
+freellmapi_docker_gluetun_container_name: gluetun
+
+# =============================================================================
+# Layout
+# =============================================================================
+# The compose project directory on the guest (compose file, declarative
+# provider config, encryption key). The freellmapi SQLite database lives in
+# the named data volume rendered in docker-compose.yml.j2, not here.
+freellmapi_docker_data_dir: /opt/freellmapi
+# freellmapi's fixed upstream port; published on the LXC through Gluetun's
+# namespace (the gateway service has no network stack of its own).
+freellmapi_docker_port: 3001
+
+# =============================================================================
+# ProtonVPN WireGuard inputs (local-llm OpenBao domain)
+# =============================================================================
+# The four fields come from secrets-external/protonvpn/freellmapi/rw (see
+# inventory/group_vars/all/openbao_secrets/); the same names are accepted as
+# converge environment variables as a fallback. Gluetun's native protonvpn
+# provider cannot take the raw peer endpoint this store holds, so the role
+# uses the custom-provider form; the endpoint determines the exit region and
+# must name a US ProtonVPN server. VPN account details stay in the store —
+# never in committed text.
+freellmapi_docker_proton_wg_iface_private_key: >-
+  {{ (bao_local_llm_secrets | default({})).PROTON_WG_IFACE_PRIVATE_KEY
+     | default(lookup('env', 'PROTON_WG_IFACE_PRIVATE_KEY'), true) }}
+# May hold an IPv4 and an IPv6 address separated by a comma; IPv6 is off, so
+# only the IPv4 half reaches Gluetun (freellmapi_docker_proton_wg_address).
+freellmapi_docker_proton_wg_iface_address: >-
+  {{ (bao_local_llm_secrets | default({})).PROTON_WG_IFACE_ADDRESS
+     | default(lookup('env', 'PROTON_WG_IFACE_ADDRESS'), true) }}
+freellmapi_docker_proton_wg_peer_public_key: >-
+  {{ (bao_local_llm_secrets | default({})).PROTON_WG_PEER_PUBLIC_KEY
+     | default(lookup('env', 'PROTON_WG_PEER_PUBLIC_KEY'), true) }}
+# Literal IPv4 address and port (ip:port) — Gluetun's WIREGUARD_ENDPOINT_IP
+# does not accept hostnames.
+freellmapi_docker_proton_wg_peer_endpoint: >-
+  {{ (bao_local_llm_secrets | default({})).PROTON_WG_PEER_ENDPOINT
+     | default(lookup('env', 'PROTON_WG_PEER_ENDPOINT'), true) }}
+
+# IPv4-only interface address for WIREGUARD_ADDRESSES — a comma-separated
+# value's IPv6 half is dropped because the tunnel is IPv4-only.
+freellmapi_docker_proton_wg_address: >-
+  {{ freellmapi_docker_proton_wg_iface_address.split(',')[0] | trim }}
+
+# The two halves of the peer endpoint, split once here so the tasks can
+# validate each side and the compose template stays a pure projection.
+freellmapi_docker_proton_wg_endpoint_ip: >-
+  {{ freellmapi_docker_proton_wg_peer_endpoint.rsplit(':', 1)[0] | trim }}
+freellmapi_docker_proton_wg_endpoint_port: >-
+  {{ freellmapi_docker_proton_wg_peer_endpoint.rsplit(':', 1)[1] | trim }}

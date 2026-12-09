@@ -1,0 +1,43 @@
+# {{ ansible_managed }}
+---
+# freellmapi (OpenAI-compatible gateway pooling free LLM API tiers) must never
+# egress directly: its service joins Gluetun's network namespace, so its
+# traffic shares this tunnel's routing table and kill-switch firewall. Ports
+# the LAN reaches are published here, on the namespace owner — the freellmapi
+# service declares no ports of its own.
+#
+# DNS leaves through the tunnel: Gluetun's internal resolver (127.0.0.1:53,
+# DoT upstream) listens inside this network namespace, and every service that
+# joins it points at that resolver with its own dns: block. Queries never hit
+# a LAN resolver, so they cannot leak past the kill switch.
+#
+# IPv6 is off: the tunnel carries IPv4 only (WIREGUARD_ADDRESSES takes the
+# IPv4 half of the store's interface address; WIREGUARD_ALLOWED_IPS stays
+# IPv4-only), and no IPv6 Docker networking is enabled on the guest.
+services:
+  gluetun:
+    image: {{ freellmapi_docker_gluetun_image }}
+    container_name: {{ freellmapi_docker_gluetun_container_name }}
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    ports:
+      - "{{ freellmapi_docker_port }}:3001"
+    environment:
+      # ProtonVPN WireGuard from the four store fields, in Gluetun's
+      # custom-provider form (the native protonvpn provider cannot take the
+      # raw peer endpoint the store holds). The endpoint decides the exit
+      # region; the store's leaf must name a US ProtonVPN server.
+      VPN_SERVICE_PROVIDER: custom
+      VPN_TYPE: wireguard
+      WIREGUARD_PRIVATE_KEY: "{{ freellmapi_docker_proton_wg_iface_private_key }}"
+      WIREGUARD_ADDRESSES: "{{ freellmapi_docker_proton_wg_address }}"
+      WIREGUARD_PUBLIC_KEY: "{{ freellmapi_docker_proton_wg_peer_public_key }}"
+      WIREGUARD_ENDPOINT_IP: "{{ freellmapi_docker_proton_wg_endpoint_ip }}"
+      WIREGUARD_ENDPOINT_PORT: "{{ freellmapi_docker_proton_wg_endpoint_port }}"
+      WIREGUARD_ALLOWED_IPS: "0.0.0.0/0"
+      # Inbound on the LAN interface (the default interface) only — the
+      # router host reaches the gateway through this published port.
+      FIREWALL_INPUT_PORTS: "{{ freellmapi_docker_port }}"
