@@ -74,19 +74,46 @@ hermes_agent_slack_allow_bots: >-
 # Re-select unlocked names against the roster so missing `locked` keys do not
 # split the channel list into two passes.
 hermes_agent_slack_free_response_channels_effective: >-
-  {%- set configured = hermes_agent_slack_free_response_channels | default('', true) -%}
-  {%- set configured_channels = configured.split(',') if configured is string
-         else configured | default([], true) -%}
-  {%- set profiles = hermes_agent_profiles | default([], true) -%}
-  {%- set unlocked_names = (profiles | selectattr('locked', 'undefined') | map(attribute='name') | list)
-         + (profiles | selectattr('locked', 'defined') | rejectattr('locked') | map(attribute='name') | list) -%}
-  {%- set profile_channels = profiles | selectattr('name', 'in', unlocked_names)
-         | map(attribute='name')
-         | map('extract', hermes_agent_slack_profile_channel_lists | default({}, true))
-         | map('default', [], true)
-         | sum(start=[]) -%}
-  {{ (configured_channels + profile_channels)
-     | map('string') | map('trim') | reject('equalto', '') | unique | join(',') }}
+  {{
+  (
+  (
+  (hermes_agent_slack_free_response_channels | default('', true)).split(',')
+  if (hermes_agent_slack_free_response_channels | default('', true)) is string
+  else (hermes_agent_slack_free_response_channels | default([], true))
+  )
+  +
+  (
+  hermes_agent_profiles | default([], true)
+  | selectattr(
+  'name',
+  'in',
+  (
+  hermes_agent_profiles | default([], true)
+  | selectattr('locked', 'undefined')
+  | map(attribute='name')
+  | list
+  )
+  +
+  (
+  hermes_agent_profiles | default([], true)
+  | selectattr('locked', 'defined')
+  | rejectattr('locked')
+  | map(attribute='name')
+  | list
+  )
+  )
+  | map(attribute='name')
+  | map('extract', hermes_agent_slack_profile_channel_lists | default({}, true))
+  | map('default', [], true)
+  | sum(start=[])
+  )
+  )
+  | map('string')
+  | map('trim')
+  | reject('equalto', '')
+  | unique
+  | join(',')
+  }}
 
 # Prefix-derived exclusions override any configured/profile route for the same
 # channel. The final ID list is installed after conversations.list completes.
