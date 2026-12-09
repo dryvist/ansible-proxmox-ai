@@ -57,6 +57,7 @@ NEW_DAILY_CRON_NAMES = frozenset(
         "zammad-ops-midday-stale-nudge",
         "zammad-ops-evening-review",
         "zammad-ops-nightly-cleanup",
+        "slack-nightly-noise-review",
     }
 )
 
@@ -141,7 +142,7 @@ def test_tracker_profile_requests_disable_thinking_in_every_provider(profile_nam
 def test_non_tracker_profile_render_matches_shared_learning_baseline() -> None:
     profile = _profiles_by_name()["splunk-admin"]
     assert "thinking" not in profile
-    # The daily cron rows add provider entries; exclude them so the pinned render covers the rest.
+# The daily cron rows add provider entries; exclude them so the pinned render covers the rest.
     rendered, telemetry = _render_profile_with_cron_providers(
         profile, exclude_job_names=NEW_DAILY_CRON_NAMES
     )

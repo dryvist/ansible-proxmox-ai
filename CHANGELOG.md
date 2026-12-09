@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.127.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.126.0...v2.127.0) (2026-12-09)
+
+
+### Features
+
+* **hermes_agent:** schedule the nightly Slack noise review ([#3394](https://github.com/dryvist/ansible-proxmox-ai/issues/3394)) ([813ba0e](https://github.com/dryvist/ansible-proxmox-ai/commit/813ba0eb56c319177c7bf6cbb6bf7be4fa9d7a18))
+
 ## [2.126.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.125.0...v2.126.0) (2026-12-09)
 
 

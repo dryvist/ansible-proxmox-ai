@@ -11,10 +11,16 @@
 # SLACK_<ID>_PROFILE_CHANNELS. The last two are JSON objects. Invalid JSON
 # fails the converge instead of silently dropping every route.
 hermes_agent_slack_profile_channels: >-
-  {{ (ai_agents | default({})).get(hermes_agent_id, {}).get('slack', {}).get('profile_channels')
-     | default((hermes_agent_bao | default({})).get('SLACK_PROFILE_CHANNELS')
-               | default(lookup('env', 'SLACK_' ~ hermes_agent_env_prefix ~ '_PROFILE_CHANNELS'), true)
-               | default('{}', true) | from_json, true) }}
+  {%- set _profile_channels =
+        (ai_agents | default({})).get(hermes_agent_id, {}).get('slack', {}).get('profile_channels')
+        | default((hermes_agent_bao | default({})).get('SLACK_PROFILE_CHANNELS')
+                  | default(lookup('env', 'SLACK_' ~ hermes_agent_env_prefix ~ '_PROFILE_CHANNELS'), true)
+                  | default('{}', true) | from_json, true) -%}
+  {{- dict(_profile_channels.items() | list
+           + ([('slack-nightly', hermes_agent_slack_status_channel)]
+              if hermes_agent_slack_status_channel | default('', true) | length > 0
+                 and llm_router_hermes_slack_clerk_key_enabled | default(false) is sameas true
+              else [])) -}}
 
 # Every report channel per profile, as a list. A map value is one channel id
 # or a list of them; the first is the profile's default report channel.
