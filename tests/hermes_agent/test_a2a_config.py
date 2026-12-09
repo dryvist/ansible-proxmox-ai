@@ -151,7 +151,7 @@ def test_explicitly_disabling_a2a_keeps_existing_gateway_and_slack_config() -> N
         hermes_agent_api_server_toolsets=defaults["hermes_agent_api_server_toolsets"],
         hermes_agent_a2a_peers=[],
     )
-    expected_slack_toolsets = defaults["hermes_agent_api_server_toolsets"] + ["clarify"]
+    expected_slack_toolsets = defaults["hermes_agent_api_server_toolsets"] + ["clarify", "messaging"]
     assert yaml.safe_load(rendered_toolsets) == expected_slack_toolsets
     policy = yaml.safe_load(_toolsets_fragment(
         hermes_agent_cron_toolsets=defaults["hermes_agent_api_server_toolsets"],

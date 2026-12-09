@@ -172,7 +172,7 @@ def test_rendered_pepper_capabilities_and_existing_identity_behavior(identity, i
         hermes_agent_api_max_concurrent_runs=1,
         hermes_agent_api_server_toolsets=defaults['hermes_agent_api_server_toolsets'],
         hermes_agent_cron_toolsets=defaults['hermes_agent_api_server_toolsets'],
-        hermes_agent_slack_toolsets=defaults['hermes_agent_api_server_toolsets'] + ['clarify'],
+        hermes_agent_slack_toolsets=defaults['hermes_agent_api_server_toolsets'] + ['clarify', 'messaging'],
         hermes_agent_kanban_orchestrator_profile=defaults['hermes_agent_kanban_orchestrator_profile'],
         hermes_agent_plugins_enabled=[p['name'] for p in plugins],
         hermes_agent_kanban_goal_judge_model='fixture-judge',
@@ -183,7 +183,8 @@ def test_rendered_pepper_capabilities_and_existing_identity_behavior(identity, i
             'nudge_interval': 0, 'memory_enabled': False, 'user_profile_enabled': False}
         assert 'hindsight' in config['plugins']['enabled']
         assert config['platform_toolsets'] == {
-            platform: ['kanban'] for platform in ['cli', 'cron', 'api_server', 'slack']}
+            **{platform: ['kanban'] for platform in ['cli', 'cron', 'api_server']},
+            'slack': ['kanban', 'messaging']}
         assert set(['terminal', 'code_execution', 'web', 'search', 'browser', 'file',
                     'memory', 'skills', 'delegation']).issubset(config['agent']['disabled_toolsets'])
         assert config['kanban']['default_assignee'] == 'default'
@@ -202,7 +203,7 @@ def test_rendered_pepper_capabilities_and_existing_identity_behavior(identity, i
         assert config['platform_toolsets'] == {
             'cron': defaults['hermes_agent_api_server_toolsets'],
             'api_server': defaults['hermes_agent_api_server_toolsets'],
-            'slack': defaults['hermes_agent_api_server_toolsets'] + ['clarify']}
+            'slack': defaults['hermes_agent_api_server_toolsets'] + ['clarify', 'messaging']}
         assert config['kanban']['default_assignee'] == 'orchestrator'
         assert config['kanban']['orchestrator_profile'] == 'orchestrator'
         assert 'dispatch_profiles' not in config['kanban']

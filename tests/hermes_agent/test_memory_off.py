@@ -92,7 +92,7 @@ def _identity_config_memory(
         hermes_agent_api_max_concurrent_runs=1,
         hermes_agent_api_server_toolsets=defaults["hermes_agent_api_server_toolsets"],
         hermes_agent_cron_toolsets=defaults["hermes_agent_api_server_toolsets"],
-        hermes_agent_slack_toolsets=defaults["hermes_agent_api_server_toolsets"] + ["clarify"],
+        hermes_agent_slack_toolsets=defaults["hermes_agent_api_server_toolsets"] + ["clarify", "messaging"],
         hermes_agent_kanban_orchestrator_profile=defaults["hermes_agent_kanban_orchestrator_profile"],
         hermes_agent_plugins_enabled=[],
         hermes_agent_kanban_goal_judge_model="fixture-judge",
