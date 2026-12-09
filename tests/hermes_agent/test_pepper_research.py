@@ -24,7 +24,7 @@ def _config(identity, research, *, isolated=False):
         hermes_agent_api_max_concurrent_runs=1,
         hermes_agent_api_server_toolsets=defaults['hermes_agent_api_server_toolsets'],
         hermes_agent_cron_toolsets=defaults['hermes_agent_api_server_toolsets'],
-        hermes_agent_slack_toolsets=defaults['hermes_agent_api_server_toolsets'] + ['clarify'],
+        hermes_agent_slack_toolsets=defaults['hermes_agent_api_server_toolsets'] + ['clarify', 'messaging'],
         hermes_agent_kanban_orchestrator_profile=defaults['hermes_agent_kanban_orchestrator_profile'],
         hermes_agent_plugins_enabled=[],
         hermes_agent_kanban_goal_judge_model='fixture-judge',
@@ -38,7 +38,8 @@ def test_research_off_keeps_the_client_lockdown():
     assert config['memory'] == {
         'nudge_interval': 0, 'memory_enabled': False, 'user_profile_enabled': False}
     assert config['platform_toolsets'] == {
-        platform: ['kanban'] for platform in ['cli', 'cron', 'api_server', 'slack']}
+        **{platform: ['kanban'] for platform in ['cli', 'cron', 'api_server']},
+        'slack': ['kanban', 'messaging']}
     assert config['agent']['disabled_toolsets'] == defaults['hermes_agent_disabled_toolsets'] + CLIENT_DENIED
 
 
@@ -50,7 +51,7 @@ def test_research_on_opens_research_tools_and_keeps_the_rest_denied():
     assert 'provider' not in config['memory']
     assert 'memory' in research  # Native Hindsight tools use this toolset too.
     assert config['platform_toolsets'] == {
-        'cli': ['kanban'], 'cron': research, 'api_server': ['kanban'], 'slack': research}
+        'cli': ['kanban'], 'cron': research, 'api_server': ['kanban'], 'slack': research + ['messaging']}
     denied = set(config['agent']['disabled_toolsets'])
     assert {'terminal', 'code_execution', 'browser', 'delegation',
             'project', 'desktop_ui', 'catalog'} <= denied

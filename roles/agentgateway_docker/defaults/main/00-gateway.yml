@@ -77,6 +77,9 @@ agentgateway_docker_splunk_mcp_host: >-
 agentgateway_docker_mcp_targets:
   - name: splunk
     host: "{{ agentgateway_docker_splunk_mcp_host }}"
+    # Off /duet: this route passes the caller's own Splunk token through, and
+    # /duet strips caller credentials, so Splunk would refuse every call.
+    duet: false
   # Context7 (library docs MCP) — proves the outbound-HTTPS federation path.
   # Keyless tier; add a backendAuth key via OpenBao if rate limits bite.
   - name: context7
@@ -87,8 +90,9 @@ agentgateway_docker_mcp_targets:
 # backend from a file owned by root and readable by the gateway group),
 # optional backend_token_prefix (default "Bearer "), inbound_token (the single
 # caller's bearer, at least 32 characters; only its SHA-256 is rendered) and
-# allowed_tools (the only tools the route lists or calls). Supplied by
-# inventory; empty renders nothing.
+# allowed_tools (the only tools the route lists or calls). An item in either
+# list may set duet: false to keep it off Claude Duet's /duet route
+# (18-mcp-catalog.yml). Supplied by inventory; empty renders nothing.
 agentgateway_docker_proxied_mcp_targets: []
 agentgateway_docker_proxied_mcp_secrets_dir: "{{ agentgateway_docker_data_dir }}/proxied-mcp-secrets"
 agentgateway_docker_proxied_mcp_secrets_path: /proxied-mcp-secrets

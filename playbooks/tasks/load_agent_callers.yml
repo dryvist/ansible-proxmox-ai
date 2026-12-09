@@ -1,12 +1,33 @@
 ---
 # Loads dryvist.homelab.agent_callers' facts (agent_callers_registry and its
-# schema/tier values) into a play that derives `ai_callers`
-# (inventory/group_vars/all/). The role is tasks-only and publishes host facts,
-# so no `public:` is needed. Import it from `pre_tasks`, or before the role, in any
-# play that renders agentgateway or reads the agentgateway-agent-keys domain:
+# schema/tier values, and the app login rows agent_callers_app_logins) into a play that
+# derives `ai_callers` or the app-agent reader domains (inventory/group_vars/all/).
+# The role is tasks-only and publishes host facts, so no `public:` is needed.
+# Import it from `pre_tasks`, or before the role, in any play that renders
+# agentgateway or fetches OpenBao domains:
 #
 #   pre_tasks:
 #     - ansible.builtin.import_tasks: tasks/load_agent_callers.yml
+- name: Load router app-agent defaults for shared identity projections
+  ansible.builtin.include_vars:
+    file: "{{ playbook_dir }}/../roles/llm_router/defaults/main/81-app-agents.yml"
+    name: _llm_router_app_agent_defaults
+
+- name: Publish the Slack clerk tier source when router defaults are not in scope
+  ansible.builtin.set_fact:
+    llm_router_slack_clerk_app_tiers: "{{ _llm_router_app_agent_defaults.llm_router_slack_clerk_app_tiers }}"
+  when: llm_router_slack_clerk_app_tiers is not defined
+
 - name: Load the harness caller registry
   ansible.builtin.include_role:
     name: dryvist.homelab.agent_callers
+
+# An older collection publishes no app login rows; every app-agent reader domain
+# and Duet login would then drop silently, so stop here instead.
+- name: Require the app login rows
+  ansible.builtin.assert:
+    quiet: true
+    that: agent_callers_app_logins is defined and agent_callers_app_logins | length > 0
+    fail_msg: >-
+      dryvist.homelab.agent_callers published no agent_callers_app_logins; install a
+      homelab-contracts release that has the app login registry.
