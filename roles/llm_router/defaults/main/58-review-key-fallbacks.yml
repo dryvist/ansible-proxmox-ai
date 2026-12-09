@@ -163,7 +163,15 @@ _llm_router_fallback_map_base_source: >-
   {%- for _name in llm_router_hermes_agents -%}
   {%- set _discard = ns.map.update({_name: []}) -%}
   {%- endfor -%}
-  {{ ns.map }}
+  {#- FreeLLMAPI ids are caller-only targets. Strip them after every base-map
+      source has been composed so entry-point and per-group chains cannot leak
+      one into a different caller's fallback path. -#}
+  {%- set safe = namespace(map={}) -%}
+  {%- for _name, _chain in ns.map.items() -%}
+  {%- set _discard = safe.map.update({_name:
+        _chain | reject('in', llm_router_freellmapi_only_model_ids | default([])) | list}) -%}
+  {%- endfor -%}
+  {{ safe.map }}
 _llm_router_fallback_map_source: >-
   {%- set ns = namespace(map=_llm_router_fallback_map_base_source) -%}
   {%- set _rendered_models = (llm_router_registry_enabled_route_names
@@ -174,7 +182,12 @@ _llm_router_fallback_map_source: >-
   {%- set _discard = ns.map.update({_role.role: _chain}) -%}
   {%- endif -%}
   {%- endfor -%}
-  {{ ns.map }}
+  {%- set safe = namespace(map={}) -%}
+  {%- for _name, _chain in ns.map.items() -%}
+  {%- set _discard = safe.map.update({_name:
+        _chain | reject('in', llm_router_freellmapi_only_model_ids | default([])) | list}) -%}
+  {%- endfor -%}
+  {{ safe.map }}
 llm_router_fallback_map: "{{ _llm_router_m_fallback_map }}"
 
 # Each scoped CI key gets the complete pre-role map, with only its primary
@@ -185,8 +198,10 @@ llm_router_review_key_fallbacks: >-
   {%- set ns = namespace(private=[], oss=[]) -%}
   {%- set _primary = llm_router_primary_model -%}
   {%- set _local = _llm_router_m_d1_rungs_by_class['local'] -%}
-  {%- set _private = llm_router_review_private_chain -%}
-  {%- set _oss = llm_router_review_oss_chain -%}
+  {%- set _private = llm_router_review_private_chain
+        | reject('in', llm_router_freellmapi_only_model_ids | default([])) | list -%}
+  {%- set _oss = llm_router_review_oss_chain
+        | reject('in', llm_router_freellmapi_only_model_ids | default([])) | list -%}
   {#- Keep the virtual-key projection on the pre-role map. Adding declared
       role ladders to the router-wide map must not widen these key scopes. -#}
   {%- for _name, _chain in _llm_router_fallback_map_base_source.items() -%}
