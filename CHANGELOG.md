@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.132.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.131.0...v2.132.0) (2026-12-09)
+
+
+### Features
+
+* **hermes_agent:** give Pepper her scoped Grafana Cloud token ([#3389](https://github.com/dryvist/ansible-proxmox-ai/issues/3389)) ([ba17355](https://github.com/dryvist/ansible-proxmox-ai/commit/ba17355e61345cdc91cb45327dffb1e74f9c4214))
+* **hermes_agent:** self-audit, operator-waits and nightly simplify runs for every agent ([#3383](https://github.com/dryvist/ansible-proxmox-ai/issues/3383)) ([7c404a5](https://github.com/dryvist/ansible-proxmox-ai/commit/7c404a5f2b34a3f198b71994166815018a649e49))
+
 ## [2.131.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.130.0...v2.131.0) (2026-12-09)
 
 
