@@ -88,7 +88,9 @@
   register: freellmapi_docker_encryption_key_generated
   changed_when: false
   no_log: true
-  when: not freellmapi_docker_encryption_key_stat.stat.exists
+  when:
+    - not ansible_check_mode
+    - not freellmapi_docker_encryption_key_stat.stat.exists
 
 - name: Store the generated freellmapi encryption key at 0600
   ansible.builtin.copy:
@@ -98,7 +100,9 @@
     group: root
     mode: "0600"
   no_log: true
-  when: not freellmapi_docker_encryption_key_stat.stat.exists
+  when:
+    - not ansible_check_mode
+    - not freellmapi_docker_encryption_key_stat.stat.exists
 
 - name: Read the freellmapi encryption key
   ansible.builtin.slurp:
