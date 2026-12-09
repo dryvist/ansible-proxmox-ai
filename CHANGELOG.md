@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.133.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.133.0...v2.133.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **llm_router:** disable two models the OpenCode Go listing no longer offers ([#3412](https://github.com/dryvist/ansible-proxmox-ai/issues/3412)) ([3ded943](https://github.com/dryvist/ansible-proxmox-ai/commit/3ded943d8089d6c64acba2884273f3ee8ca38ae7))
+
 ## [2.133.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.132.0...v2.133.0) (2026-12-09)
 
 
