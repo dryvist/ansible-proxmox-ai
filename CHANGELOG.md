@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.130.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.129.0...v2.130.0) (2026-12-09)
+
+
+### Features
+
+* **llm_router:** add the freellmapi free-tier gateway tier ([#3397](https://github.com/dryvist/ansible-proxmox-ai/issues/3397)) ([efca159](https://github.com/dryvist/ansible-proxmox-ai/commit/efca15966ee5f0c06b3ca2f334ce78d241772cac))
+
 ## [2.129.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.128.0...v2.129.0) (2026-12-09)
 
 
