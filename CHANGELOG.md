@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.133.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.132.0...v2.133.0) (2026-12-09)
+
+
+### Features
+
+* **agentgateway:** one MCP catalog, and Claude Duet on every server by default ([#3281](https://github.com/dryvist/ansible-proxmox-ai/issues/3281)) ([3bed580](https://github.com/dryvist/ansible-proxmox-ai/commit/3bed5808f92d73acf6f2277f3832d00840023128))
+* **hermes_agent:** let agents start Slack posts and threads, not only reply ([#3409](https://github.com/dryvist/ansible-proxmox-ai/issues/3409)) ([0ae9aad](https://github.com/dryvist/ansible-proxmox-ai/commit/0ae9aad418eed04807d83c69a3c3ae10f16e1b24))
+
+
+### Bug Fixes
+
+* **llm_router:** register serving gate ids as disabled ([#3408](https://github.com/dryvist/ansible-proxmox-ai/issues/3408)) ([4eb62d7](https://github.com/dryvist/ansible-proxmox-ai/commit/4eb62d7d6b9e8ee5c8599c7e7e35d4f8e6cbca21))
+
 ## [2.132.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.131.0...v2.132.0) (2026-12-09)
 
 
