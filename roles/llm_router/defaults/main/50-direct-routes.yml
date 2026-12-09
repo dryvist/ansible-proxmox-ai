@@ -103,6 +103,7 @@ llm_router_alias_pairs: >-
        + llm_router_opencode_stable_alias_entries
        + (llm_router_registry_enabled
           | selectattr('client_model_id', 'in', llm_router_long_context_alias_ids) | list))
+       | rejectattr('client_model_id', 'in', llm_router_freellmapi_only_model_ids | default([]))
        | unique(attribute='client_model_id') | list -%}
   {%- for _entry in _entries | selectattr('stable_aliases', 'defined')
        if _entry.client_model_id not in llm_router_benchmark_only_model_names -%}
@@ -123,7 +124,11 @@ llm_router_alias_pairs: >-
   {%- endfor -%}
   {{ ns.pairs + llm_router_direct_route_alias_pairs
        + llm_router_subagent_public_alias_pairs }}
+# Direct-route and public-subagent pairs join after stable aliases; guard all
+# targets here so those sources cannot bypass the reserved-model exclusion.
 _llm_router_model_group_aliases_source: >-
-  {{ dict(llm_router_alias_pairs | map(attribute=1)
-          | zip(llm_router_alias_pairs | map(attribute=0))) }}
+  {%- set _safe_pairs = llm_router_alias_pairs
+       | rejectattr('0', 'in', llm_router_freellmapi_only_model_ids | default([])) | list -%}
+  {{ dict(_safe_pairs | map(attribute=1)
+          | zip(_safe_pairs | map(attribute=0))) }}
 llm_router_model_group_aliases: "{{ _llm_router_m_model_group_aliases }}"

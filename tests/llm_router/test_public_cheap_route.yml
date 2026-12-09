@@ -17,6 +17,13 @@
       ansible.builtin.include_vars:
         file: "{{ playbook_dir }}/ladder_keys_fixture.yml"
 
+    - name: Enable the optional FreeLLMAPI deployment for its route-isolation assertion
+      ansible.builtin.set_fact:
+        bao_local_llm_secrets: >-
+          {{ bao_local_llm_secrets | combine({'FREELLMAPI_API_KEY': 'fixture-freellmapi-api-key'}) }}
+        llm_router_freellmapi_api_base: http://127.0.0.1:3001/v1
+      no_log: true
+
     - name: Load the model registry through the role
       ansible.builtin.include_role:
         name: llm_router
@@ -52,6 +59,65 @@
           {%- set ns.ids = ns.ids + [model.client_model_id] -%}
           {%- endfor -%}
           {{ ns.ids | unique | list }}
+
+    - name: Derive FreeLLMAPI-only model ids from the registry
+      ansible.builtin.set_fact:
+        _freellmapi_model_ids: >-
+          {%- set ns = namespace(ids=[]) -%}
+          {%- for model in llm_router_registry_enabled
+                if 'freellmapi-only' in (model.tags | default([])) -%}
+          {%- set ns.ids = ns.ids + [model.client_model_id] -%}
+          {%- endfor -%}
+          {{ ns.ids | unique | list }}
+
+    - name: Keep FreeLLMAPI-only ids out of teams, aliases, and fallback targets
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _freellmapi_model_ids | length > 0
+          - _freellmapi_deployments | length == _freellmapi_model_ids | length
+          - _teams_with_freellmapi_model | length == 0
+          - _public_twins_with_freellmapi_model | length == 0
+          - _freellmapi_model_ids | intersect(_alias_targets) | length == 0
+          - _freellmapi_model_ids | intersect(_fallback_targets) | length == 0
+          - _freellmapi_model_ids | intersect(_context_window_targets) | length == 0
+        fail_msg: >-
+          FreeLLMAPI ids={{ _freellmapi_model_ids }} deployments={{ _freellmapi_deployments }};
+          teams={{ _teams_with_freellmapi_model }} public twins={{ _public_twins_with_freellmapi_model }};
+          aliases={{ _freellmapi_model_ids | intersect(_alias_targets) }};
+          fallbacks={{ _freellmapi_model_ids | intersect(_fallback_targets) }};
+          context-window fallbacks={{ _freellmapi_model_ids | intersect(_context_window_targets) }}.
+        success_msg: >-
+          The rendered FreeLLMAPI model is absent from every team, public twin,
+          alias target, fallback target, and context-window fallback target.
+      vars:
+        _teams: "{{ llm_router_default_team_settings + llm_router_priority_team_settings }}"
+        _teams_with_freellmapi_model: >-
+          {%- set ns = namespace(teams=[]) -%}
+          {%- for team in _teams
+                if team.models | intersect(_freellmapi_model_ids) | length > 0 -%}
+          {%- set ns.teams = ns.teams + [team.team_id] -%}
+          {%- endfor -%}
+          {{ ns.teams }}
+        _public_twins_with_freellmapi_model: >-
+          {%- set ns = namespace(teams=[]) -%}
+          {%- for team in llm_router_priority_team_settings
+                if (team.team_id | string).endswith('-public')
+                   and team.models | intersect(_freellmapi_model_ids) | length > 0 -%}
+          {%- set ns.teams = ns.teams + [team.team_id] -%}
+          {%- endfor -%}
+          {{ ns.teams }}
+        _alias_targets: >-
+          {{ _render_config.router_settings.model_group_alias.values() | list }}
+        _fallback_targets: >-
+          {{ _render_config.router_settings.fallbacks | default([])
+             | map('dict2items') | flatten | map(attribute='value') | flatten | unique | list }}
+        _context_window_targets: >-
+          {{ _render_config.router_settings.context_window_fallbacks | default([])
+             | map('dict2items') | flatten | map(attribute='value') | flatten | unique | list }}
+        _freellmapi_deployments: >-
+          {{ _render_config.model_list
+             | selectattr('model_name', 'in', _freellmapi_model_ids) | list }}
 
     - name: Check the sandbox route is isolated from class and other key scopes
       ansible.builtin.assert:

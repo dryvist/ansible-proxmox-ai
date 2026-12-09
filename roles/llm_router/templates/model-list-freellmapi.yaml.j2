@@ -1,0 +1,23 @@
+{# FreeLLMAPI opt-in gateway tier. Included by model-list.yaml.j2, which owns
+   the deployment_tags and litellm_model macros used here. #}
+{% for m in llm_router_freellmapi_models | default([]) %}
+{% set _freellmapi_env = m.credential_env %}
+{% set _freellmapi_key = _llm_router_m_resolved_credentials.get(_freellmapi_env, '') %}
+{% if _freellmapi_key | string | trim | length > 0
+      and llm_router_freellmapi_api_base | default('', true) | string | trim | length > 0 %}
+  - model_name: {{ m.client_model_id }}
+    litellm_params:
+      tags: {{ deployment_tags(m) }}
+      model: {{ litellm_model(m) }}
+      api_base: {{ llm_router_freellmapi_api_base }}
+      api_key: os.environ/{{ _freellmapi_env }}
+      use_chat_completions_api: true
+      rpm: {{ llm_router_freellmapi_rpm }}
+      tpm: {{ llm_router_freellmapi_tpm }}
+      max_parallel_requests: {{ llm_router_freellmapi_max_parallel_requests }}
+      input_cost_per_token: {{ m.input_cost_per_token | default(0) }}
+      output_cost_per_token: {{ m.output_cost_per_token | default(0) }}
+    model_info:
+      max_input_tokens: {{ m.context_window }}
+{% endif %}
+{% endfor %}

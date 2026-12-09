@@ -1,0 +1,30 @@
+---
+# Keep this allowlist aligned with the optional deployment render gate.
+_llm_router_freellmapi_rendered_model_ids: >-
+  {%- set ns = namespace(ids=[]) -%}
+  {%- for model in llm_router_freellmapi_models | default([]) -%}
+  {%- if _llm_router_m_resolved_credentials.get(model.credential_env, '')
+         | string | trim | length > 0
+         and llm_router_freellmapi_api_base | default('', true) | string | trim | length > 0 -%}
+  {%- set ns.ids = ns.ids + [model.client_model_id] -%}
+  {%- endif -%}
+  {%- endfor -%}
+  {{ llm_router_freellmapi_only_model_ids | intersect(ns.ids) | unique | list }}
+
+_llm_router_freellmapi_static_virtual_key:
+  - alias: freellmapi
+    value: >-
+      {{ (bao_apps_secrets | default({})).get(
+           {'service': 'llm-router', 'instance': 'freellmapi', 'access': 'ro', 'kind': 'API_KEY'}
+           | dryvist.homelab.secret_path(form='field'), '') }}
+    models: >-
+      {{ _llm_router_freellmapi_rendered_model_ids or ['no-default-models'] }}
+    models_authoritative: true
+    sensitivity_tag: '&sensitivity:public'
+    router_settings:
+      enable_tag_filtering: true
+    daily_budget: "{{ _llm_router_key_daily_budget }}"
+
+_llm_router_static_virtual_keys: >-
+  {{ _llm_router_static_virtual_keys_core
+     + _llm_router_freellmapi_static_virtual_key }}
