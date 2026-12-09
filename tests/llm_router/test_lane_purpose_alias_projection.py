@@ -63,10 +63,11 @@ def _ci_key_scope_expression(file_name: str) -> str:
         )
         return expression
 
+    static_keys = defaults.get("_llm_router_static_virtual_keys_core", [])
     key = next(
         (
             row
-            for row in _walk_dicts(defaults)
+            for row in _walk_dicts(static_keys)
             if row.get("router_settings_ref") == "private" and "models" in row
         ),
         None,

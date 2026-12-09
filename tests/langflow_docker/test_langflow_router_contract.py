@@ -15,7 +15,7 @@ SECRET_DOMAINS = ROOT / "inventory/group_vars/all/openbao_secrets/10-domains.yml
 
 def test_langflow_router_key_is_local_and_scoped_to_primary():
     defaults = yaml.safe_load(VIRTUAL_KEYS.read_text(encoding="utf-8"))
-    key = next(item for item in defaults["_llm_router_static_virtual_keys"] if item["alias"] == "langflow")
+    key = next(item for item in defaults["_llm_router_static_virtual_keys_core"] if item["alias"] == "langflow")
 
     assert key["value"] == "{{ bao_apps_secrets.langflow_llm_router_key | default('', true) }}"
     assert key["allowed_classes"] == ["local"]

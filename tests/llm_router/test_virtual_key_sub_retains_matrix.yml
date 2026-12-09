@@ -22,6 +22,13 @@
       ansible.builtin.include_vars:
         file: "{{ playbook_dir }}/ladder_keys_fixture.yml"
 
+    - name: Enable the optional FreeLLMAPI deployment for its scope assertion
+      ansible.builtin.set_fact:
+        bao_local_llm_secrets: >-
+          {{ bao_local_llm_secrets | combine({'FREELLMAPI_API_KEY': 'fixture-freellmapi-api-key'}) }}
+        llm_router_freellmapi_api_base: http://127.0.0.1:3001/v1
+      no_log: true
+
     - name: Load the model registry through the role
       ansible.builtin.include_role:
         name: llm_router

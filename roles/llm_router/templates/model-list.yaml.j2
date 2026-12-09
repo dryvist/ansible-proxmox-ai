@@ -14,16 +14,13 @@
 {{ rendered }}
 {%- endif -%}
 {%- endmacro %}
-{# Delegation hints — projected VERBATIM from the registry entry so a consumer
-   choosing a tier reads speed/quality/best_for from /model/info rather than
-   from a model name written into a skill. Flow style on one line: the shape is
-   the registry's, and this template does not get an opinion about it. #}
+{# Project registry hints verbatim so /model/info consumers choose by
+   speed/quality/best_for rather than model names in skills. #}
 {% macro delegation_hints(m) -%}
 {% if m.hints is defined %}{{ "\n" }}      hints: {{ m.hints | to_json }}{% endif %}
 {%- endmacro %}
 {% macro litellm_model(m) %}{{ m.litellm_model_name | default(m.provider ~ '/' ~ m.upstream_model_id) }}{% endmacro %}
-{# Shared client IDs use the vLLM input cap; other light entries use catalog
-   context and output limits. #}
+{# Shared IDs use the vLLM cap; other light entries use catalog limits. #}
 {% macro light_window(m) -%}
 {% if m.client_model_id in _vllm_max_input_tokens_by_model %}
 {{ "\n" }}      max_input_tokens: {{ _vllm_max_input_tokens_by_model[m.client_model_id] }}
@@ -34,16 +31,14 @@
 {{ "\n" }}      max_tokens: {{ m.max_output_tokens | default(m.context_window) }}
 {% endif %}
 {%- endmacro %}
-{# Admission bounds every LOCAL rung carries (defaults/main/40-routing.yml,
-   "ADMISSION BUDGET"): the first-byte bound is the capacity signal, the
-   retry count is the whole retry budget; an entry may declare tighter
-   figures, never looser. The whole-call timeout stays generation-sized.
+{# Local admission bounds follow defaults/main/40-routing.yml's budget:
+   first-byte bounds capacity and retries bound the whole budget. Entries may
+   tighten, never loosen; whole-call timeout stays generation-sized.
 
-   `timeout` (non-streaming) is mandatory: LiteLLM picks stream_timeout
-   only for streaming calls (litellm/router.py _get_timeout); non-streaming
-   falls through to the 2400s litellm_settings.request_timeout otherwise —
-   confirmed live 2026-09-19, a non-streaming rung with no bound of its
-   own rode that ceiling before the caller saw litellm.Timeout. #}
+   `timeout` is required for non-streaming calls: LiteLLM uses stream_timeout
+   only when streaming and otherwise falls through to the 2400s request timeout
+   (litellm/router.py _get_timeout). A live 2026-09-19 check caught a rung
+   hitting that ceiling before the caller saw litellm.Timeout. #}
 {% macro local_bounds(m, priority_tier) %}
 {% set first_byte_timeout = m.stream_timeout | default(
      llm_router_vllm_first_byte_timeout_seconds
