@@ -226,14 +226,24 @@ def test_enqueuer_items_do_not_set_profile_homes() -> None:
         assert "hermes_home" not in item or "/profiles/" not in str(item["hermes_home"]), task["name"]
 
 
-def _channels(env: dict, ai_agents: dict | None = None) -> str:
+def _channels(
+    env: dict,
+    ai_agents: dict | None = None,
+    *,
+    status_channel: str = "",
+    clerk_key_enabled: bool = False,
+) -> str:
     """Render the profile-channel default as Ansible would, env lookups stubbed."""
     expr = role_defaults(ROLE_ROOT)["hermes_agent_slack_profile_channels"]
     jenv = Environment()
     jenv.filters["from_json"] = json.loads
     jenv.globals["lookup"] = lambda kind, name: env.get(name, "")
     return jenv.from_string(expr).render(
-        ai_agents=ai_agents or {}, hermes_agent_id="hermes", hermes_agent_env_prefix="HERMES"
+        ai_agents=ai_agents or {},
+        hermes_agent_id="hermes",
+        hermes_agent_env_prefix="HERMES",
+        hermes_agent_slack_status_channel=status_channel,
+        llm_router_hermes_slack_clerk_key_enabled=clerk_key_enabled,
     ).strip()
 
 
@@ -243,6 +253,18 @@ def test_profile_channels_fall_back_to_the_run_environment() -> None:
     roster = {"hermes": {"slack": {"profile_channels": CHANNELS}}}
     assert _channels(env, roster) == str(CHANNELS)
     assert _channels({}) == "{}"
+
+
+def test_slack_nightly_uses_the_status_channel_only_when_its_profile_gate_is_on() -> None:
+    assert _channels({}, status_channel="CSTATUS", clerk_key_enabled=True) == str(
+        {"slack-nightly": "CSTATUS"}
+    )
+    assert _channels({}, status_channel="CSTATUS") == "{}"
+    base = {"splunk-admin": CHANNELS["splunk-admin"]}
+    assert _channels({}, {"hermes": {"slack": {"profile_channels": base}}},
+                     status_channel="CSTATUS", clerk_key_enabled=True) == str(
+        {**base, "slack-nightly": "CSTATUS"}
+    )
 
 
 def test_zammad_review_requires_its_reader_credentials_and_gateway_route() -> None:
