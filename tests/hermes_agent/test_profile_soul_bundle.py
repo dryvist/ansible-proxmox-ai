@@ -41,6 +41,46 @@ def test_tracker_clerk_soul_is_the_verified_prompt_pack_text(tmp_path: Path) -> 
     assert rendered == f"{SOUL_BASE}\n\nVerified pack soul."
 
 
+def test_every_defined_profile_has_the_same_base_and_a2a_prefix_first(tmp_path: Path) -> None:
+    section = "Shared A2A routing include."
+    expected_prefix = f"{SOUL_BASE}\n\n{section}"
+    bundle_path = _fake_soul_bundle(tmp_path)
+    pack_souls = {
+        profile["soul_standalone_file"]: "Verified pack soul."
+        for profile in _defaults()["hermes_agent_profiles"]
+        if profile.get("soul_standalone_file", "").endswith(".soul.md")
+    }
+    composition = _defaults()["hermes_agent_soul_composition"]
+    rendered = {}
+
+    for profile in _defaults()["hermes_agent_profiles"]:
+        soul = _render_profile_soul(
+            profile,
+            bundle_path,
+            hermes_agent_profile_soul_content=pack_souls,
+            hermes_agent_shared_a2a_section=section,
+        )
+        rendered[profile["name"]] = soul
+
+    root_context = {
+        **_defaults(),
+        "hermes_agent_soul_base": SOUL_BASE,
+        "hermes_agent_soul_text": "Root agent persona.",
+        "hermes_agent_shared_a2a_section": section,
+    }
+    root_prompt = _jinja_env().from_string(composition).render(**root_context)
+    rendered["root"] = root_prompt
+
+    assert rendered
+    for name, prompt in rendered.items():
+        prefix_bytes = prompt.encode()[: len(expected_prefix.encode())]
+        assert prefix_bytes == expected_prefix.encode(), name
+        assert prompt.startswith(expected_prefix + "\n\n"), name
+        assert prompt[len(expected_prefix) + 2 :].strip(), name
+
+    assert "hermes_agent_shared_a2a_section" in str(composition)
+
+
 def test_zammad_ops_soul_is_its_addendum_over_the_shared_base(tmp_path: Path) -> None:
     profile = next(p for p in _defaults()["hermes_agent_profiles"] if p["name"] == "zammad-ops")
     addendum = (ROLE_ROOT / "templates" / profile["soul_addendum_file"]).read_text()
