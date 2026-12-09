@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.131.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.130.0...v2.131.0) (2026-12-09)
+
+
+### Features
+
+* **llm_router:** grant Donna's key the YouTrack clerk model ([d27ed85](https://github.com/dryvist/ansible-proxmox-ai/commit/d27ed85b79508a631793930534aa8d50bc4195cd))
+* **llm_router:** let the donna key call the YouTrack clerk ([#3373](https://github.com/dryvist/ansible-proxmox-ai/issues/3373)) ([d27ed85](https://github.com/dryvist/ansible-proxmox-ai/commit/d27ed85b79508a631793930534aa8d50bc4195cd))
+
 ## [2.130.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.129.0...v2.130.0) (2026-12-09)
 
 

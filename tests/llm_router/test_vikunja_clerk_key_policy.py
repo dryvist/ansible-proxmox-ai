@@ -49,10 +49,15 @@ def test_each_role_reaches_only_its_own_clerk_variant() -> None:
         assert policy["roles"][role]["models"] == [f"agent-vikunja-clerk-{role}"]
 
 
-def test_youtrack_clerk_is_workstation_only_and_schedules_belong_to_hermes() -> None:
+def test_youtrack_clerk_is_granted_to_workstation_and_donna_only() -> None:
     roles = _policy()["roles"]
     assert "agent-youtrack-clerk" in roles["workstation"]["models"]
+    assert roles["donna"] == {"aliases": {}, "models": ["agent-youtrack-clerk"]}
     assert all("agent-youtrack-clerk" not in roles[r]["models"] for r in CALLING_ROLES if r != "workstation")
+
+
+def test_schedules_belong_to_hermes() -> None:
+    roles = _policy()["roles"]
     assert {"agent-vikunja-triage", "agent-vikunja-nightly", "agent-vikunja-windows"} <= set(roles["hermes"]["models"])
     assert "agent-vikunja-triage" not in roles["workstation"]["models"]
     assert "agent-vikunja-windows" in roles["workstation"]["models"]
@@ -66,7 +71,8 @@ def test_key_roles_fail_closed_for_the_shared_proxy_and_exclude_ci() -> None:
     assert key_roles["hermes-default"] == "hermes"
     assert key_roles["claude-code"] == "workstation"
     assert key_roles["openhands"] == "openhands"
-    assert set(key_roles.values()) <= set(CALLING_ROLES) | {"vikunja-pm"}
+    assert key_roles["donna"] == "donna"
+    assert set(key_roles.values()) <= set(CALLING_ROLES) | {"vikunja-pm", "donna"}
     excluded = set(policy["excluded_key_aliases"])
     assert {"github-actions", "github-actions-ci-fix", "github-actions-pr-review",
             "github-actions-oss"} <= excluded
