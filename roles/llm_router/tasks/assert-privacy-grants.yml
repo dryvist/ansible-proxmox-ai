@@ -4,6 +4,12 @@
     quiet: true
     that:
       - _violations | length == 0
+      - _freellmapi_non_gateway_key_grants | length == 0
+      - _freellmapi_team_grants | length == 0
+      - _freellmapi_alias_targets | length == 0
+      - _freellmapi_fallback_targets | length == 0
+      - _freellmapi_context_window_targets | length == 0
+      - _freellmapi_ladder_rungs | length == 0
       - llm_router_default_key_generate_params.models | length > 0
       - llm_router_default_key_generate_params.models | difference(llm_router_zdr_asserted_group_names) | length == 0
       - _default_team | length == 1
@@ -12,6 +18,11 @@
     fail_msg: >-
       Free, retaining, or unrestricted grants require privacy class public:
       {{ _violations }}. Default keys and the default team must grant only ZDR deployments.
+      FreeLLMAPI-only ids may appear only on the freellmapi key and as direct request targets:
+      keys={{ _freellmapi_non_gateway_key_grants }}, teams={{ _freellmapi_team_grants }},
+      aliases={{ _freellmapi_alias_targets }}, fallbacks={{ _freellmapi_fallback_targets }},
+      context-window fallbacks={{ _freellmapi_context_window_targets }},
+      ladder={{ _freellmapi_ladder_rungs }}.
   vars:
     _llm_router_privacy_records: >-
       {{ _llm_router_virtual_keys_without_values + llm_router_default_team_settings + llm_router_priority_team_settings
@@ -19,3 +30,66 @@
     _violations: "{{ lookup('template', llm_router_privacy_grants_template) }}"
     _default_team: >-
       {{ llm_router_default_team_settings | selectattr('team_id', 'equalto', llm_router_default_team_id) | list }}
+    _freellmapi_non_gateway_key_grants: >-
+      {%- set ns = namespace(aliases=[]) -%}
+      {%- for key in _llm_router_virtual_keys_without_values
+            if key.alias != 'freellmapi'
+            and (key.models | default([], true)
+                 | intersect(llm_router_freellmapi_only_model_ids | default([])) | length > 0) -%}
+      {%- set ns.aliases = ns.aliases + [key.alias] -%}
+      {%- endfor -%}
+      {{ ns.aliases }}
+    _freellmapi_team_grants: >-
+      {%- set ns = namespace(teams=[]) -%}
+      {%- for team in (llm_router_default_team_settings | default([], true)
+                       + llm_router_priority_team_settings | default([], true))
+            if (team.models | default([], true)
+                | intersect(llm_router_freellmapi_only_model_ids | default([])) | length > 0) -%}
+      {%- set ns.teams = ns.teams + [team.team_id | default('unnamed-team')] -%}
+      {%- endfor -%}
+      {{ ns.teams }}
+    _freellmapi_alias_targets: >-
+      {{ llm_router_model_group_aliases | default({}) | dict2items
+         | selectattr('value', 'in', llm_router_freellmapi_only_model_ids | default([]))
+         | map(attribute='key') | list }}
+    _freellmapi_fallback_targets: >-
+      {%- set ns = namespace(targets=(llm_router_fallback_map | default({})
+            | dict2items | map(attribute='value') | flatten | list)
+            + (llm_router_default_fallbacks | default([], true) | list)
+            + (llm_router_entry_point_fallback_overrides | default({})
+               | dict2items | map(attribute='value') | flatten | list)
+            + (llm_router_role_deployments | default([])
+               | map(attribute='fallbacks') | flatten | list)) -%}
+      {%- for record in (_llm_router_virtual_keys_without_values
+                         + (llm_router_default_team_settings | default([], true))
+                         + (llm_router_priority_team_settings | default([], true))) -%}
+      {%- for entry in (record.router_settings | default({}, true)).get('fallbacks', [])
+                       | default([], true) -%}
+      {%- for targets in entry.values() -%}
+      {%- set ns.targets = ns.targets + (targets | default([], true) | list) -%}
+      {%- endfor -%}
+      {%- endfor -%}
+      {%- endfor -%}
+      {{ ns.targets | intersect(llm_router_freellmapi_only_model_ids | default([])) | unique | list }}
+    _freellmapi_context_window_targets: >-
+      {%- set ns = namespace(targets=[]) -%}
+      {%- for entry in llm_router_context_window_fallbacks | default([], true) -%}
+      {%- for targets in entry.values() -%}
+      {%- set ns.targets = ns.targets + (targets | default([], true) | list) -%}
+      {%- endfor -%}
+      {%- endfor -%}
+      {%- for record in (_llm_router_virtual_keys_without_values
+                         + (llm_router_default_team_settings | default([], true))
+                         + (llm_router_priority_team_settings | default([], true))) -%}
+      {%- for entry in (record.router_settings | default({}, true)).get('context_window_fallbacks', [])
+                       | default([], true) -%}
+      {%- for targets in entry.values() -%}
+      {%- set ns.targets = ns.targets + (targets | default([], true) | list) -%}
+      {%- endfor -%}
+      {%- endfor -%}
+      {%- endfor -%}
+      {{ ns.targets | intersect(llm_router_freellmapi_only_model_ids | default([])) | unique | list }}
+    _freellmapi_ladder_rungs: >-
+      {{ (llm_router_d1_rungs_by_class | default({}) | dict2items
+          | map(attribute='value') | flatten | list)
+         | intersect(llm_router_freellmapi_only_model_ids | default([])) | unique | list }}

@@ -1,0 +1,124 @@
+---
+- name: Verify Freellmapi-only model ids fail closed outside the gateway key
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - policy_fixture.yml
+    - ../../inventory/group_vars/all/02-gpu-accelerator.yml
+  vars:
+    _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
+  tasks:
+    - name: Load role defaults and the registry-derived FreeLLMAPI ids
+      ansible.builtin.include_vars:
+        dir: "{{ _role_dir }}/defaults/main"
+
+    - name: Resolve the registry through the role
+      ansible.builtin.include_role:
+        name: llm_router
+        tasks_from: registry.yml
+      vars:
+        _llm_router_defer_assertion_materialization: true
+
+    - name: Capture the registry-derived ids for the negative fixtures
+      ansible.builtin.set_fact:
+        _freellmapi_test_model_ids: "{{ llm_router_freellmapi_only_model_ids }}"
+
+    - name: Require a nonempty registry-derived model set for these leak cases
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _freellmapi_test_model_ids | length > 0
+        fail_msg: "The registry must expose a FreeLLMAPI-only id for the negative cases."
+
+    - name: Set safe inputs for the role privacy assertion
+      ansible.builtin.set_fact:
+        llm_router_default_team_id: fixture-default
+        llm_router_default_key_generate_params:
+          team_id: fixture-default
+          models: [fixture-local]
+          metadata:
+            tags: ['&zdr', '&sensitivity:sensitive']
+        llm_router_default_team_settings:
+          - team_id: fixture-default
+            models: [fixture-local]
+        llm_router_priority_team_settings: []
+        llm_router_model_group_aliases: {}
+        llm_router_zdr_asserted_group_names: [fixture-local]
+        llm_router_zdr_unasserted_terminal_rungs: []
+        llm_router_fallback_map: {}
+        llm_router_default_fallbacks: []
+        llm_router_entry_point_fallback_overrides: {}
+        llm_router_role_deployments: []
+        llm_router_context_window_fallbacks: []
+        llm_router_d1_rungs_by_class:
+          local: []
+          sub: []
+          paid-zdr: []
+          free: []
+          retains: []
+        _llm_router_virtual_keys_without_values:
+          - alias: freellmapi
+            models: "{{ _freellmapi_test_model_ids }}"
+            privacy_class: public
+          - alias: fixture-ordinary
+            models: [fixture-local]
+
+    - name: Add the registry-derived id to a non-gateway key
+      ansible.builtin.set_fact:
+        _llm_router_virtual_keys_without_values:
+          - alias: freellmapi
+            models: "{{ _freellmapi_test_model_ids }}"
+            privacy_class: public
+          - alias: fixture-ordinary
+            models: "{{ _freellmapi_test_model_ids }}"
+
+    - name: Run the non-gateway key leak through the role assertion
+      block:
+        - name: Run the privacy assertion with the leaked key grant
+          ansible.builtin.include_role:
+            name: llm_router
+            tasks_from: assert-privacy-grants.yml
+        - name: Fail if the leaked key grant was accepted
+          ansible.builtin.fail:
+            msg: "The privacy assertion accepted a FreeLLMAPI-only id on another key."
+      rescue:
+        - name: Record whether the role rejected the leaked key grant
+          ansible.builtin.set_fact:
+            _freellmapi_key_refused: >-
+              {{ 'FreeLLMAPI-only ids may appear only' in (ansible_failed_result.msg | default('')) }}
+
+    - name: Add the registry-derived id as a fallback target
+      ansible.builtin.set_fact:
+        _llm_router_virtual_keys_without_values:
+          - alias: freellmapi
+            models: "{{ _freellmapi_test_model_ids }}"
+            privacy_class: public
+          - alias: fixture-ordinary
+            models: [fixture-local]
+        llm_router_fallback_map:
+          fixture-entry: "{{ _freellmapi_test_model_ids }}"
+
+    - name: Run the fallback leak through the role assertion
+      block:
+        - name: Run the role privacy assertion with a leaked fallback target
+          ansible.builtin.include_role:
+            name: llm_router
+            tasks_from: assert-privacy-grants.yml
+        - name: Fail if the leaked fallback target was accepted
+          ansible.builtin.fail:
+            msg: "The privacy assertion accepted a FreeLLMAPI-only fallback target."
+      rescue:
+        - name: Record whether the role assertion rejected the leaked fallback target
+          ansible.builtin.set_fact:
+            _freellmapi_fallback_refused: >-
+              {{ 'FreeLLMAPI-only ids may appear only' in (ansible_failed_result.msg | default('')) }}
+
+    - name: Confirm both unsafe projections were refused by the role assertion
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _freellmapi_key_refused | default(false) | bool
+          - _freellmapi_fallback_refused | default(false) | bool
+        fail_msg: >-
+          The converge privacy assertion must reject FreeLLMAPI-only ids on a
+          non-gateway key and as a fallback target.

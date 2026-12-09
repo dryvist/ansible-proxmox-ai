@@ -10,6 +10,25 @@
   tasks:
     - name: Prepare role-backed rendered contract
       ansible.builtin.import_tasks: tasks/prepare_ladder_keys.yml
+    - name: Derive a FreeLLMAPI-only free-segment candidate from the registry
+      ansible.builtin.set_fact:
+        _freellmapi_registry_entries: >-
+          {{ llm_router_registry_enabled
+             | selectattr('tags', 'defined') | selectattr('tags', 'contains', 'freellmapi-only') | list }}
+        _freellmapi_model_ids: >-
+          {{ llm_router_registry_enabled
+             | selectattr('tags', 'defined') | selectattr('tags', 'contains', 'freellmapi-only')
+             | map(attribute='client_model_id') | unique | list }}
+        _freellmapi_free_candidate: >-
+          {%- set entry = llm_router_registry_enabled
+                | selectattr('tags', 'defined') | selectattr('tags', 'contains', 'freellmapi-only') | first -%}
+          {{ entry | combine({'price_class': 'free', 'fallback_group': entry.client_model_id}) }}
+    - name: Exercise the role free-segment projection with its tagged candidate
+      ansible.builtin.set_fact:
+        _llm_router_m_hermes_cloud_models_credentialed: >-
+          {{ (_llm_router_m_hermes_cloud_models_credentialed
+              | rejectattr('client_model_id', 'in', _freellmapi_model_ids) | list)
+             + [_freellmapi_free_candidate] }}
     - name: Validate managed key, profile, and team grants against the rendered registry
       ansible.builtin.include_role:
         name: llm_router
@@ -134,6 +153,16 @@
           - _public_groups | intersect(llm_router_d1_public_key_groups) | length > 0
           - _free_groups | difference(llm_router_d1_public_key_groups) | length == 0
           - _free_groups | intersect(llm_router_d1_all_key_groups) | length == 0
+          - _freellmapi_registry_entries | length > 0
+          - >-
+            _freellmapi_registry_entries
+            | selectattr('in_free_route') | list | length == _freellmapi_registry_entries | length
+          - _freellmapi_model_ids == llm_router_freellmapi_only_model_ids
+          - _freellmapi_free_candidate.client_model_id in _freellmapi_model_ids
+          - _freellmapi_free_candidate.in_free_route | bool
+          - _freellmapi_free_source_rows | length == _freellmapi_model_ids | length
+          - _freellmapi_free_candidate.client_model_id not in llm_router_hermes_cloud_free_groups
+          - _freellmapi_routing_names | intersect(llm_router_d1_rungs_by_class['free']) | length == 0
         fail_msg: "Explicit public opt-in lost free or retaining deployment access."
       vars:
         _free_rows: "{{ _config.model_list | selectattr('litellm_params.tags', 'contains', 'free') | list }}"
@@ -144,3 +173,16 @@
         _public_groups: "{{ _public_unsafe_rows | map(attribute='model_name') | unique | list }}"
         _free_groups: >-
           {{ llm_router_d1_rungs_by_class['free'] | difference(llm_router_sandbox_only_model_ids) }}
+        _freellmapi_free_source_rows: >-
+          {{ _llm_router_m_hermes_cloud_models_credentialed
+             | selectattr('client_model_id', 'in', _freellmapi_model_ids)
+             | selectattr('price_class', 'equalto', 'free')
+             | selectattr('in_free_route') | list }}
+        _freellmapi_routing_names: >-
+          {%- set ns = namespace(names=[]) -%}
+          {%- for model in _freellmapi_registry_entries -%}
+          {%- set target = model.fallback_group
+                | default(model.route_group | default(model.client_model_id)) -%}
+          {%- set ns.names = ns.names + [model.client_model_id, target] -%}
+          {%- endfor -%}
+          {{ ns.names | unique | list }}

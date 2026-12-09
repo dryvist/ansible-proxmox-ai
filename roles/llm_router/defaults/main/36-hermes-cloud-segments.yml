@@ -60,10 +60,12 @@ llm_router_hermes_cloud_api_key_groups: >-
   {%- endif -%}
   {%- endfor -%}
   {{ ns.groups }}
+# Free models reserved for their dedicated key stay out of shared free segments.
 llm_router_hermes_cloud_free_groups: >-
   {%- set ns = namespace(groups=[]) -%}
   {%- for m in _llm_router_m_hermes_cloud_models_credentialed
-       | selectattr('price_class', 'equalto', 'free') -%}
+       | selectattr('price_class', 'equalto', 'free')
+       | rejectattr('client_model_id', 'in', llm_router_freellmapi_only_model_ids | default([])) -%}
   {%- set group = m.fallback_group | default(m.route_group) -%}
   {%- if not (m.benchmark_only | default(false) | bool)
         and m.client_model_id not in (llm_router_benchmark_only_model_names | default([]))
@@ -182,6 +184,7 @@ llm_router_openrouter_free_groups: >-
   {%- set ns = namespace(models=[]) -%}
   {%- for m in llm_router_openrouter_models
        | selectattr('client_model_id', 'match', '.*:free$')
+       | rejectattr('client_model_id', 'in', llm_router_freellmapi_only_model_ids | default([]))
        if m.client_model_id not in llm_router_benchmark_only_model_names -%}
   {%- set key = _llm_router_m_resolved_credentials.get(m.credential_env, '') -%}
   {%- if key | length > 0 -%}
