@@ -18,6 +18,10 @@ ROSTER = yaml.safe_load((DIRECTORY / "11-roster-domains.yml").read_text(encoding
 IDENTITIES = yaml.safe_load((DIRECTORY / "10-domains-identities.yml").read_text(encoding="utf-8"))
 FLEET = yaml.safe_load((DIRECTORY / "10-domains.yml").read_text(encoding="utf-8"))
 SEED = yaml.safe_load((DIRECTORY / "00-seed-vars.yml").read_text(encoding="utf-8"))
+APP_LOGINS = yaml.safe_load((ROOT / "tests/fixtures/agent_app_logins.yml").read_text(encoding="utf-8"))
+APP_AGENT_DEFAULTS = yaml.safe_load(
+    (ROOT / "roles/llm_router/defaults/main/81-app-agents.yml").read_text(encoding="utf-8")
+)
 AGENTS = {
     "hermes-x": {"container": "hermes-x", "owns": []},
     "mcp-owner": {"owns": ["github"]},
@@ -73,7 +77,14 @@ def _rendered_domains(play, run_tags, skip_tags=(), agents=None, extra_paths=Non
     context = dict(
         _openbao_secrets_static_domains=(FLEET["_openbao_secrets_static_domains_fleet"]
                                          + IDENTITIES["_openbao_secrets_static_domains_identities"]),
-        openbao_app_agent_tier_reader_domains=IDENTITIES["openbao_app_agent_tier_reader_domains"],
+        openbao_app_agent_tier_reader_domains=_env().from_string(
+            IDENTITIES["openbao_app_agent_tier_reader_domains"]
+        ).render(
+            APP_LOGINS,
+            openbao_agent_tier_reader_extra_tiers=_env().from_string(
+                IDENTITIES["openbao_agent_tier_reader_extra_tiers"]
+            ).render(llm_router_slack_clerk_app_tiers=APP_AGENT_DEFAULTS["llm_router_slack_clerk_app_tiers"]),
+        ),
         openbao_agent_tier_mount=SEED["openbao_agent_tier_mount"],
         openbao_secrets_agent_extra_paths=extra_paths,
         ai_agents=agents,

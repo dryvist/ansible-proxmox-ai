@@ -17,6 +17,10 @@
 # /mcp suffix carried no protocol meaning (Streamable HTTP POSTs to whatever
 # URL the client is given). The transitional /<name>/mcp aliases were
 # removed once Hermes and the workstation client configs migrated (#22).
+#
+# Every MCP target block and tool allow-list comes from the one MCP catalog
+# (defaults/main/18-mcp-catalog.yml); a route below adds only its caller policy,
+# and renders while its server is in the catalog.
 {%- set agentgateway_docker_api_key_block %}
           keys:{{ ' []' if not agentgateway_docker_roster_keys else '' }}
 {% for agent_name, agent_key in agentgateway_docker_roster_keys | dictsort %}
@@ -79,14 +83,7 @@ binds:
       backends:
       - mcp:
           targets:
-          - name: {{ target.name }}
-            mcp:
-              host: {{ target.host }}
-{% if target.tls_insecure | default(false) %}
-            policies:
-              backendTLS:
-                insecure: true
-{% endif %}
+          - {{ agentgateway_docker_mcp_catalog_by_name[target.name].target | to_json }}
 {% endfor %}
 {# Proxied remote MCP servers: one fixed caller (its bearer is matched by hash and
    stripped), a tool allow-list, and a gateway-held backend credential read from
@@ -111,31 +108,15 @@ binds:
           remove: {{ agentgateway_docker_caller_credential_headers | to_json }}
         mcpAuthorization:
           rules:
-{% for tool in target.allowed_tools %}
+{% for tool in agentgateway_docker_mcp_catalog_by_name[target.name].allowed_tools %}
             - allow: {{ ('mcp.tool.name == "' ~ tool ~ '"') | to_json }}
 {% endfor %}
       backends:
       - mcp:
           targets:
-          - name: {{ target.name }}
-            mcp:
-              host: {{ target.host | to_json }}
-            policies:
-              backendAuth:
-                key:
-                  value:
-                    file: {{ (agentgateway_docker_proxied_mcp_secrets_path ~ '/' ~ target.name) | to_json }}
-                  location:
-                    header:
-                      name: authorization
-                      prefix: {{ target.get('backend_token_prefix', 'Bearer ') | to_json }}
+          - {{ agentgateway_docker_mcp_catalog_by_name[target.name].target | to_json }}
 {% endfor %}
-{% if (agentgateway_docker_qdrant_mcp_enabled | bool
-       and agentgateway_docker_qdrant_memory_mcp_api_key | length > 0)
-      or (agentgateway_docker_docs_mcp_enabled | bool
-          and agentgateway_docker_qdrant_api_key | length > 0) %}
-{% if agentgateway_docker_qdrant_mcp_enabled | bool
-      and agentgateway_docker_qdrant_memory_mcp_api_key | length > 0 %}
+{% if 'memory' in agentgateway_docker_mcp_catalog_by_name %}
 {# Vector-memory MCP (capability route /memory) — backend is the
    mcp-server-qdrant sidecar in this compose stack (service name on the
    compose network, no host port). Trailing slash on the backend path is
@@ -154,12 +135,9 @@ binds:
       backends:
       - mcp:
           targets:
-          - name: memory
-            mcp:
-              host: http://mcp-qdrant:{{ agentgateway_docker_qdrant_mcp_port }}/mcp/
+          - {{ agentgateway_docker_mcp_catalog_by_name['memory'].target | to_json }}
 {% endif %}
-{% if agentgateway_docker_docs_mcp_enabled | bool
-      and agentgateway_docker_qdrant_api_key | length > 0 %}
+{% if 'docs' in agentgateway_docker_mcp_catalog_by_name %}
 {# Docs-search MCP (capability route /docs) — read-only sidecar over the
    llamaindex homelab_docs collection. Same trailing-slash rule as /memory. #}
     - matches:
@@ -175,18 +153,13 @@ binds:
       backends:
       - mcp:
           targets:
-          - name: docs
-            mcp:
-              host: http://mcp-docs:{{ agentgateway_docker_docs_mcp_port }}/mcp/
+          - {{ agentgateway_docker_mcp_catalog_by_name['docs'].target | to_json }}
 {% endif %}
-{% endif %}
-{% if agentgateway_docker_vikunja_mcp_enabled | bool
-      and agentgateway_docker_vikunja_read_token | length > 0 %}
+{% if 'vikunja' in agentgateway_docker_mcp_catalog_by_name %}
 {# Vikunja task-board MCP (capability route /vikunja) — the supergateway
    sidecar on the compose network. supergateway serves Streamable HTTP at
    /mcp (its default streamableHttpPath). If a converge finds the route
    dead-ends on a 307 (as FastMCP does above), add the trailing slash. #}
-{% set vikunja_mcp_host = 'http://mcp-vikunja:' ~ agentgateway_docker_vikunja_mcp_port ~ '/mcp' %}
 {% set facade = agentgateway_docker_facade_enabled | bool %}
 {# The facade alone uses the caller allowlist. The role asserts that an enabled
    facade has a non-empty, roster-backed callers list before this renders: an
@@ -211,9 +184,7 @@ binds:
       backends:
       - mcp:
           targets:
-          - name: vikunja
-            mcp:
-              host: {{ vikunja_mcp_host }}
+          - {{ agentgateway_docker_mcp_catalog_by_name['vikunja'].target | to_json }}
 {% if facade %}
 {# Caller facade (agentgateway_docker_facade_path): the one route that admits the
    allowlisted callers and strips their credential headers before the backend.
@@ -238,14 +209,10 @@ binds:
       backends:
       - mcp:
           targets:
-          - name: vikunja
-            mcp:
-              host: {{ vikunja_mcp_host }}
+          - {{ agentgateway_docker_mcp_catalog_by_name['vikunja'].target | to_json }}
 {% endif %}
 {% endif %}
-{% if agentgateway_docker_vikunja_clerk_enabled | bool
-      and agentgateway_docker_vikunja_clerk_api_token | trim | length > 0
-      and agentgateway_docker_vikunja_clerk_http_token | trim | length >= 32 %}
+{% if 'vikunja-clerk' in agentgateway_docker_mcp_catalog_by_name %}
 {# Dify clerk's static bearer is intentionally forwarded to this one backend.
    It is the MCP endpoint's own token, not a caller Vikunja credential. #}
     - matches:
@@ -254,13 +221,9 @@ binds:
       backends:
       - mcp:
           targets:
-          - name: vikunja-clerk
-            mcp:
-              host: "http://mcp-vikunja-clerk:{{ agentgateway_docker_vikunja_clerk_port }}/mcp"
+          - {{ agentgateway_docker_mcp_catalog_by_name['vikunja-clerk'].target | to_json }}
 {% endif %}
-{% if agentgateway_docker_crawl4ai_mcp_enabled | bool
-      and agentgateway_docker_crawl4ai_mcp_url | trim | length > 0
-      and agentgateway_docker_crawl4ai_api_token | trim | length > 0 %}
+{% if 'crawl4ai' in agentgateway_docker_mcp_catalog_by_name %}
 {# Crawl4AI page-reader MCP (capability route /crawl4ai) — the Crawl4AI
    server's own MCP SSE endpoint (roles/crawl4ai_docker), dialed by URL; the
    sse host-as-URI form carries the /mcp/sse path and selects TLS from the
@@ -287,27 +250,20 @@ binds:
           rules: {{ crawl4ai_rules | to_json }}
         mcpAuthorization:
           rules:
-            - allow: {{ 'mcp.tool.name == "md"' | to_json }}
+{% for tool in agentgateway_docker_mcp_catalog_by_name['crawl4ai'].allowed_tools %}
+            - allow: {{ ('mcp.tool.name == "' ~ tool ~ '"') | to_json }}
+{% endfor %}
         requestHeaderModifier:
           remove: {{ agentgateway_docker_caller_credential_headers | to_json }}
       backends:
       - mcp:
           targets:
-          - name: crawl4ai
-            sse:
-              host: {{ agentgateway_docker_crawl4ai_mcp_url | to_json }}
-            policies:
-              backendAuth:
-                key:
-                  value: {{ agentgateway_docker_crawl4ai_api_token | to_json }}
-                  location:
-                    header:
-                      name: authorization
-                      prefix: "Bearer "
+          - {{ agentgateway_docker_mcp_catalog_by_name['crawl4ai'].target | to_json }}
 {% endif %}
-{% if agentgateway_docker_nautobot_openapi_enabled | bool
-      and agentgateway_docker_nautobot_read_token | length > 0 %}
-{# Read-only Nautobot REST tools from the reviewed OpenAPI schema projection. #}
+{% include 'config-duet.yaml.j2' %}
+{% if 'nautobot' in agentgateway_docker_mcp_catalog_by_name %}
+{# Nautobot IPAM/DCIM (capability route /nautobot): the reviewed OpenAPI schema
+   projection, or the mcp_nautobot_server.py FastMCP sidecar (see the catalog). #}
     - matches:
       - path:
           exact: /nautobot
@@ -321,41 +277,7 @@ binds:
       backends:
       - mcp:
           targets:
-          - name: nautobot
-            openapi:
-              schema:
-                file: {{ agentgateway_docker_nautobot_openapi_schema_path }}
-              host: "{{ agentgateway_docker_nautobot_url }}"
-            policies:
-              backendAuth:
-                key:
-                  value:
-                    file: {{ agentgateway_docker_nautobot_openapi_token_path }}
-                  location:
-                    header:
-                      name: authorization
-                      prefix: "Token "
-{% elif agentgateway_docker_nautobot_mcp_enabled | bool
-        and agentgateway_docker_nautobot_read_token | length > 0 %}
-{# Nautobot IPAM/DCIM MCP (capability route /nautobot) — the
-   mcp_nautobot_server.py FastMCP sidecar. Same trailing-slash rule as
-   /memory and /docs. #}
-    - matches:
-      - path:
-          exact: /nautobot
-      policies:
-        apiKey:
-          mode: {{ agentgateway_docker_mcp_route_auth_mode }}
-          location:
-            header:
-              name: X-Agent-Key
-{{ agentgateway_docker_api_key_block }}
-      backends:
-      - mcp:
-          targets:
-          - name: nautobot
-            mcp:
-              host: http://mcp-nautobot:{{ agentgateway_docker_nautobot_mcp_port }}/mcp/
+          - {{ agentgateway_docker_mcp_catalog_by_name['nautobot'].target | to_json }}
 {% endif %}
 {% for target in agentgateway_docker_a2a_targets | default([]) + agentgateway_docker_roster_a2a_targets %}
     - matches:
@@ -407,8 +329,6 @@ binds:
       backends:
       - mcp:
           targets:
-          - name: {{ target.name }}
-            mcp:
-              host: {{ target.url | to_json }}
+          - {{ agentgateway_docker_mcp_catalog_by_name[target.name].target | to_json }}
 {% endfor %}
 {% include 'config-hindsight.yaml.j2' %}

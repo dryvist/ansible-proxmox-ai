@@ -1,0 +1,32 @@
+{% if agentgateway_docker_duet_active | bool %}
+{# Claude Duet (/duet, defaults/main/17-duet-mcp.yml): every catalog MCP server
+   without duet: false, on one route, safe for the same reason as the caller
+   facade.
+   jwtAuth admits only a request that Cloudflare Access signed and removes that
+   JWT once validated; requestHeaderModifier then strips every other caller
+   credential, and each backend runs on the credential the gateway holds for
+   it. The one mcpAuthorization rule never admits a delete. #}
+    - matches:
+      - path:
+          exact: /duet
+      policies:
+        jwtAuth:
+          mode: strict
+          location:
+            header:
+              name: cf-access-jwt-assertion
+          issuer: {{ ('https://' ~ agentgateway_docker_duet_access_team_domain | trim) | to_json }}
+          audiences: {{ [agentgateway_docker_duet_access_audience | trim] | to_json }}
+          jwks:
+            url: {{ ('https://' ~ agentgateway_docker_duet_access_team_domain | trim ~ '/cdn-cgi/access/certs') | to_json }}
+        mcpAuthorization:
+          rules:
+            - allow: {{ agentgateway_docker_duet_tool_rule | trim | to_json }}
+        requestHeaderModifier:
+          remove: {{ agentgateway_docker_caller_credential_headers | to_json }}
+      backends:
+      - mcp:
+          failureMode: failOpen
+          prefixMode: always
+          targets: {{ agentgateway_docker_duet_entries | map(attribute='target') | list | to_json }}
+{% endif %}

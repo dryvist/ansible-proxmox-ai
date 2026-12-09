@@ -1,0 +1,117 @@
+---
+# =============================================================================
+# Claude Duet MCP: one route, /duet, for the operator's chief-of-staff assistant
+# (a claude.ai custom connector). Duet reaches EVERY MCP server in the catalog
+# (18-mcp-catalog.yml) by default; nothing here names a backend. A server
+# leaves Duet only by `duet: false` on its own catalog row, with the reason
+# beside it. A new MCP server added to the catalog reaches Duet with no edit here.
+#
+# Duet's own logins: Duet is an app_logins caller in dryvist.homelab's
+# registry, so every app there gives it its own login (agent_callers_app_logins, one
+# row per app and agent), and its token sits on the row's agent-tier leaf
+# (openbao_app_agent_tier_reader_domains). A catalog row named for such an app
+# runs on that login once its token is seeded: its login_target, when it has
+# one, with the token as a bearer; otherwise the row's own target, for a
+# sidecar that holds the login itself (Zammad). A new app login reaches Duet
+# with no edit here.
+#
+# Callers: claude.ai reaches this only through Cloudflare Access, which signs
+# every request it admits with its JWT in Cf-Access-Jwt-Assertion. The route
+# requires that JWT (issuer: the Access team domain; audience: the Access
+# application's AUD tag) and strips every caller credential before the
+# backends, the caller facade's posture, so each backend runs on the credential
+# the gateway holds for it. Tools: never a delete; per server, only its
+# allowed_tools when it has them and never its denied_tools.
+#
+# One route, many servers: failureMode failOpen keeps the route up when one
+# server is down, and prefixMode always gives every tool a stable
+# <server>_<tool> name.
+#
+# Inert-until-inputs: the route renders only when enabled, the Access team
+# domain and audience are set and at least one server is on it.
+# =============================================================================
+agentgateway_docker_duet_enabled: true
+# The Cloudflare Zero Trust team domain, e.g. example.cloudflareaccess.com, and
+# the AUD tag of the Access application in front of the public Duet hostname.
+agentgateway_docker_duet_access_team_domain: "{{ lookup('env', 'DUET_ACCESS_TEAM_DOMAIN') }}"
+agentgateway_docker_duet_access_audience: "{{ lookup('env', 'DUET_ACCESS_AUD') }}"
+
+# Read every catalog-row opt-out once. The live catalog depends on Duet's
+# Zammad token, so derive this from its source rows instead of the live catalog.
+agentgateway_docker_duet_opt_out_services: >-
+  {%- set out = [] -%}
+  {%- set targets = (agentgateway_docker_mcp_targets | default([]))
+        + (agentgateway_docker_proxied_mcp_targets | default([])) -%}
+  {%- for target in targets if not target.get('duet', true) -%}
+    {%- set _ = out.append(target.name) -%}
+  {%- endfor -%}
+  {%- for name, enabled in (agentgateway_docker_mcp_catalog_duet_flags | default({})).items()
+        if not enabled -%}
+    {%- set _ = out.append(name) -%}
+  {%- endfor -%}
+  {{ out }}
+
+# Duet's seeded app logins, app -> token: each Duet row of agent_callers_app_logins,
+# read from its tier's reader domain and field. An unseeded login is left out.
+agentgateway_docker_duet_app_tokens: >-
+  {%- set tokens = {} -%}
+  {%- set by_domain = openbao_secrets_by_domain | default({}, true) -%}
+  {%- for login in agent_callers_app_logins | default([])
+        if login.agent == 'duet' and login.app not in agentgateway_docker_duet_opt_out_services -%}
+    {%- set token = by_domain.get('app-agent-' ~ login.tier, {}).get(login.token_field, '') | trim -%}
+    {%- if token | length > 0 -%}
+      {%- set _ = tokens.update({login.app: token}) -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {{ tokens }}
+
+# Every catalog server not in the shared opt-out set is /duet's target list,
+# each on Duet's own login where it has one. A target name is the tool prefix on
+# /duet, and the gateway splits a prefixed name at its first underscore, so
+# underscores become hyphens.
+agentgateway_docker_duet_entries: >-
+  {%- set out = [] -%}
+  {%- for e in agentgateway_docker_mcp_catalog if e.name not in agentgateway_docker_duet_opt_out_services -%}
+    {%- set name = e.name | replace('_', '-') -%}
+    {%- set token = agentgateway_docker_duet_app_tokens.get(e.name, '') -%}
+    {%- if token and e.login_target is defined -%}
+      {%- set target = dict(e.login_target) -%}
+      {%- set _ = target.update({'policies': {'backendAuth': {'key': {'value': token,
+            'location': {'header': {'name': 'authorization', 'prefix': 'Bearer '}}}}}}) -%}
+    {%- else -%}
+      {%- set target = dict(e.target) -%}
+    {%- endif -%}
+    {%- set _ = target.update({'name': name}) -%}
+    {%- set _ = out.append({'name': name, 'target': target,
+          'allowed_tools': e.get('allowed_tools', []),
+          'denied_tools': e.get('denied_tools', [])}) -%}
+  {%- endfor -%}
+  {{ out }}
+
+# The one mcpAuthorization rule for /duet. mcp.tool.target is the server and
+# mcp.tool.name the unprefixed tool name (agentgateway v1.6.0
+# crates/agentgateway/src/mcp/handler.rs builds the rbac ResourceId from the
+# target and the backend's own tool name). Never a delete; a server with
+# allowed_tools admits only those; a server with denied_tools refuses those.
+agentgateway_docker_duet_tool_rule: >-
+  {%- set clauses = [] -%}
+  {%- set scoped = [] -%}
+  {%- for e in agentgateway_docker_duet_entries -%}
+    {%- if e.allowed_tools | length > 0 -%}
+      {%- set _ = clauses.append('(mcp.tool.target == ' ~ (e.name | to_json) ~ ' && mcp.tool.name in '
+            ~ (e.allowed_tools | to_json) ~ ')') -%}
+      {%- set _ = scoped.append(e.name) -%}
+    {%- elif e.denied_tools | length > 0 -%}
+      {%- set _ = clauses.append('(mcp.tool.target == ' ~ (e.name | to_json) ~ ' && !(mcp.tool.name in '
+            ~ (e.denied_tools | to_json) ~ '))') -%}
+      {%- set _ = scoped.append(e.name) -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- set _ = clauses.append('!(mcp.tool.target in ' ~ (scoped | to_json) ~ ')') -%}
+  !mcp.tool.name.matches("(?i)delete") && ({{ clauses | join(' || ') }})
+
+agentgateway_docker_duet_active: >-
+  {{ agentgateway_docker_duet_enabled | bool
+     and agentgateway_docker_duet_access_team_domain | trim | length > 0
+     and agentgateway_docker_duet_access_audience | trim | length > 0
+     and agentgateway_docker_duet_entries | length > 0 }}

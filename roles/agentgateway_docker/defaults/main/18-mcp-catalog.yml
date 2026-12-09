@@ -1,0 +1,164 @@
+---
+# Static catalog rows assembled below use this map for their Duet opt-outs.
+# The shared opt-out set combines these flags with the target-row flags.
+agentgateway_docker_mcp_catalog_duet_flags:
+  vikunja-clerk: false
+
+# =============================================================================
+# MCP catalog: every MCP server this gateway can reach, written ONCE.
+#
+# Each entry is one MCP target as the gateway config names it:
+#   name           target name (the per-path route and the tool prefix on /duet)
+#   target         the target block exactly as config.yaml.j2 renders it
+#                  (name, mcp/sse/openapi, policies)
+#   allowed_tools  the only tools any route may list or call; empty means all
+#   denied_tools   tools no Duet caller may run on this target (besides every
+#                  delete, which the /duet route always denies)
+#   duet           false keeps the server off Claude Duet's /duet route (default
+#                  true); say why on the row
+#   login_target   optional: for a row named for an app that hands out one login
+#                  per agent (dryvist.homelab agent_callers_app_logins), the target block
+#                  an agent's own login reaches, without its bearer
+#
+# An entry is present only while its inputs are (the same inert-until-creds
+# gates the routes always had), so the catalog is the live set. Per-path routes
+# in config.yaml.j2 keep their own caller policies but take their target block
+# and tool allow-list from here, and the /duet route (17-duet-mcp.yml) takes
+# every entry outside its shared opt-out set. A new MCP server added here reaches Duet
+# with no Duet-specific edit.
+# =============================================================================
+agentgateway_docker_mcp_catalog: >-
+  {%- set catalog = [] -%}
+  {%- for t in agentgateway_docker_mcp_targets -%}
+    {%- set target = {'name': t.name, 'mcp': {'host': t.host}} -%}
+    {%- if t.tls_insecure | default(false) -%}
+      {%- set _ = target.update({'policies': {'backendTLS': {'insecure': true}}}) -%}
+    {%- endif -%}
+    {%- set _ = catalog.append({'name': t.name,
+          'duet': t.name not in agentgateway_docker_duet_opt_out_services,
+          'target': target}) -%}
+  {%- endfor -%}
+  {%- for t in agentgateway_docker_proxied_mcp_targets | default([]) -%}
+    {%- set _ = catalog.append({'name': t.name,
+          'duet': t.name not in agentgateway_docker_duet_opt_out_services,
+          'allowed_tools': t.allowed_tools, 'target': {
+          'name': t.name,
+          'mcp': {'host': t.host},
+          'policies': {'backendAuth': {'key': {
+            'value': {'file': agentgateway_docker_proxied_mcp_secrets_path ~ '/' ~ t.name},
+            'location': {'header': {'name': 'authorization',
+                                    'prefix': t.get('backend_token_prefix', 'Bearer ')}}}}}}}) -%}
+  {%- endfor -%}
+  {%- if agentgateway_docker_qdrant_mcp_enabled | bool
+        and agentgateway_docker_qdrant_memory_mcp_api_key | length > 0 -%}
+    {%- set _ = catalog.append({'name': 'memory', 'target': {'name': 'memory', 'mcp': {
+          'host': 'http://mcp-qdrant:' ~ agentgateway_docker_qdrant_mcp_port ~ '/mcp/'}}}) -%}
+  {%- endif -%}
+  {%- if agentgateway_docker_docs_mcp_enabled | bool
+        and agentgateway_docker_qdrant_api_key | length > 0 -%}
+    {%- set _ = catalog.append({'name': 'docs', 'target': {'name': 'docs', 'mcp': {
+          'host': 'http://mcp-docs:' ~ agentgateway_docker_docs_mcp_port ~ '/mcp/'}}}) -%}
+  {%- endif -%}
+  {%- if agentgateway_docker_vikunja_mcp_enabled | bool
+        and agentgateway_docker_vikunja_read_token | length > 0 -%}
+    {#- The shared read-only sidecar; an agent's own login reaches Vikunja's native MCP. -#}
+    {%- set _ = catalog.append({'name': 'vikunja',
+          'target': {'name': 'vikunja', 'mcp': {
+            'host': 'http://mcp-vikunja:' ~ agentgateway_docker_vikunja_mcp_port ~ '/mcp'}},
+          'login_target': {'name': 'vikunja', 'mcp': {
+            'host': agentgateway_docker_vikunja_native_mcp_url | trim}}}) -%}
+  {%- endif -%}
+  {%- if agentgateway_docker_vikunja_clerk_enabled | bool
+        and agentgateway_docker_vikunja_clerk_api_token | trim | length > 0
+        and agentgateway_docker_vikunja_clerk_http_token | trim | length >= 32 -%}
+    {#- duet: false, because the route forwards the Dify clerk's own bearer and the
+        clerk writes to Vikunja as the clerk; Duet has its own Vikunja login. -#}
+    {%- set _ = catalog.append({'name': 'vikunja-clerk',
+          'duet': 'vikunja-clerk' not in agentgateway_docker_duet_opt_out_services,
+          'target': {'name': 'vikunja-clerk', 'mcp': {
+            'host': 'http://mcp-vikunja-clerk:' ~ agentgateway_docker_vikunja_clerk_port ~ '/mcp'}}}) -%}
+  {%- endif -%}
+  {%- if agentgateway_docker_crawl4ai_mcp_enabled | bool
+        and agentgateway_docker_crawl4ai_mcp_url | trim | length > 0
+        and agentgateway_docker_crawl4ai_api_token | trim | length > 0 -%}
+    {%- set _ = catalog.append({'name': 'crawl4ai', 'allowed_tools': ['md'], 'target': {
+          'name': 'crawl4ai',
+          'sse': {'host': agentgateway_docker_crawl4ai_mcp_url},
+          'policies': {'backendAuth': {'key': {'value': agentgateway_docker_crawl4ai_api_token,
+            'location': {'header': {'name': 'authorization', 'prefix': 'Bearer '}}}}}}}) -%}
+  {%- endif -%}
+  {%- if agentgateway_docker_nautobot_read_token | length > 0 -%}
+    {%- if agentgateway_docker_nautobot_openapi_enabled | bool -%}
+      {%- set _ = catalog.append({'name': 'nautobot', 'target': {
+            'name': 'nautobot',
+            'openapi': {'schema': {'file': agentgateway_docker_nautobot_openapi_schema_path},
+                        'host': agentgateway_docker_nautobot_url},
+            'policies': {'backendAuth': {'key': {
+              'value': {'file': agentgateway_docker_nautobot_openapi_token_path},
+              'location': {'header': {'name': 'authorization', 'prefix': 'Token '}}}}}}}) -%}
+    {%- elif agentgateway_docker_nautobot_mcp_enabled | bool -%}
+      {%- set _ = catalog.append({'name': 'nautobot', 'target': {'name': 'nautobot', 'mcp': {
+            'host': 'http://mcp-nautobot:' ~ agentgateway_docker_nautobot_mcp_port ~ '/mcp/'}}}) -%}
+    {%- endif -%}
+  {%- endif -%}
+  {%- if agentgateway_docker_zammad_mcp_token | length > 0
+        and agentgateway_docker_zammad_url | length > 0 -%}
+    {#- Zammad-MCP in Streamable HTTP mode (docker-compose.yml.j2, mcp-zammad-duet).
+        The sidecar holds Duet's own Zammad login, so no per-path route serves it. -#}
+    {%- set _ = catalog.append({'name': 'zammad', 'target': {'name': 'zammad', 'mcp': {
+          'host': 'http://mcp-zammad-duet:' ~ agentgateway_docker_zammad_mcp_port ~ '/mcp/'}}}) -%}
+  {%- endif -%}
+  {%- if agentgateway_docker_agentmail_key | length > 0 -%}
+    {%- set _ = catalog.append({'name': 'agentmail',
+          'denied_tools': agentgateway_docker_agentmail_denied_tools,
+          'target': {'name': 'agentmail',
+            'mcp': {'host': agentgateway_docker_agentmail_mcp_url},
+            'policies': {'backendAuth': {'key': {'value': agentgateway_docker_agentmail_key,
+              'location': {'header': {'name': 'x-api-key'}}}}}}}) -%}
+  {%- endif -%}
+  {%- for t in agentgateway_docker_dify_mcp_targets | default([]) -%}
+    {%- set _ = catalog.append({'name': t.name, 'target': {'name': t.name, 'mcp': {'host': t.url}}}) -%}
+  {%- endfor -%}
+  {{ catalog }}
+
+# The catalog keyed by name, for the per-path routes in config.yaml.j2.
+agentgateway_docker_mcp_catalog_by_name: >-
+  {%- set by_name = {} -%}
+  {%- for e in agentgateway_docker_mcp_catalog -%}
+    {%- set _ = by_name.update({e.name: e}) -%}
+  {%- endfor -%}
+  {{ by_name }}
+
+# Vikunja's native MCP endpoint, on the same vhost as the read-only sidecar's
+# API base: the vikunja row's login_target.
+agentgateway_docker_vikunja_native_mcp_url: >-
+  {{ agentgateway_docker_vikunja_url | trim | regex_replace('/api/v1/?$', '') }}/api/v2/mcp
+
+# basher83/Zammad-MCP under Duet's own Zammad login (agent_callers_app_logins), the
+# version the router already runs (llm_router_mcp_zammad_args). Zammad has no
+# native MCP endpoint, so the sidecar holds the login instead of the gateway.
+agentgateway_docker_zammad_mcp_token: >-
+  {{ agentgateway_docker_duet_app_tokens.get('zammad', '')
+     if 'zammad' not in agentgateway_docker_duet_opt_out_services else '' }}
+# The Zammad API base the apps converge publishes at ai/mcp/zammad (ends in /api/v1).
+agentgateway_docker_zammad_url: >-
+  {{ (bao_local_llm_secrets | default({})).get('ZAMMAD_MCP_URL', '') | trim }}
+agentgateway_docker_zammad_mcp_image: >-
+  ghcr.io/basher83/zammad-mcp:1.1.0@sha256:f4386964ff5ba5de539c27dacae655136310b8919c0f59e64bb7e68ef147baac
+# Compose-network-internal only, like the other sidecar ports.
+agentgateway_docker_zammad_mcp_port: 8005
+
+# AgentMail's hosted MCP server, on the operator's admin key.
+agentgateway_docker_agentmail_mcp_url: https://mcp.agentmail.to/mcp
+agentgateway_docker_agentmail_key: >-
+  {{ ((openbao_secrets_by_domain | default({}, true)).get('apps', {}))
+     .get('AGENTMAIL_ADMIN_API_KEY', '') | trim }}
+
+# AgentMail's third-party account sign-ups (AgentID) and organization
+# verification: the operator's own steps, never an agent's.
+agentgateway_docker_agentmail_denied_tools:
+  - connect_app
+  - authorize_inbox
+  - agent_attach_human
+  - agent_verify
+  - join_labs

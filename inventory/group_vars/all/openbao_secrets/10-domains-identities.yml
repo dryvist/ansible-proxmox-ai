@@ -2,68 +2,22 @@
 # Repository-owned identity-domain paths for dryvist.homelab.openbao_secrets.
 # Second part of the static OpenBao domain list (see 10-domains.yml). Agent identities, then the
 # local-llm and clickhouse domains. Order is preserved by the concatenation in 10-domains.yml.
-openbao_app_agent_tier_reader_domains:
-  - name: app-agent-vikunja-read
-    tier: vikunja-read
-    path: vikunja-read
-  - name: app-agent-vikunja-write
-    tier: vikunja-write
-    path: vikunja-write
-  - name: app-agent-vikunja-clerk
-    tier: vikunja-clerk
-    path: vikunja-clerk
-  - name: app-agent-zammad-write
-    tier: zammad-write
-    path: zammad-write
-  - name: app-agent-zammad-clerk
-    tier: zammad-clerk
-    path: zammad-clerk
-  - name: app-agent-youtrack-write
-    tier: youtrack-write
-    path: youtrack-write
-  - name: app-agent-semaphore-write
-    tier: semaphore-write
-    path: semaphore-write
-  # One reader per tracker role tier; order follows the router's role list.
-  - name: app-agent-vikunja-workstation
-    tier: vikunja-workstation
-    path: vikunja-workstation
-  - name: app-agent-vikunja-hermes
-    tier: vikunja-hermes
-    path: vikunja-hermes
-  - name: app-agent-vikunja-pepper
-    tier: vikunja-pepper
-    path: vikunja-pepper
-  - name: app-agent-vikunja-untrusted
-    tier: vikunja-untrusted
-    path: vikunja-untrusted
-  - name: app-agent-vikunja-jobs
-    tier: vikunja-jobs
-    path: vikunja-jobs
-  - name: app-agent-vikunja-inbox
-    tier: vikunja-inbox
-    path: vikunja-inbox
-  - name: app-agent-vikunja-openhands
-    tier: vikunja-openhands
-    path: vikunja-openhands
-  - name: app-agent-vikunja-triage
-    tier: vikunja-triage
-    path: vikunja-triage
-  - name: app-agent-vikunja-nightly
-    tier: vikunja-nightly
-    path: vikunja-nightly
-  - name: app-agent-vikunja-windows
-    tier: vikunja-windows
-    path: vikunja-windows
-  - name: app-agent-vikunja-acceptance
-    tier: vikunja-acceptance
-    path: vikunja-acceptance
-  - name: app-agent-slack-clerk-read
-    tier: slack-clerk-read
-    path: slack-clerk-read
-  - name: app-agent-slack-clerk-post
-    tier: slack-clerk-post
-    path: slack-clerk-post
+# One optional reader domain per agent tier, app-agent-<tier>, reading the <tier>
+# leaf on the agent-tier mount (11-roster-domains.yml). App login tiers come from
+# dryvist.homelab.agent_callers (agent_callers_app_logins: every app's own agents plus
+# every app_logins caller, such as duet), so a new app login gets its reader
+# with no edit here. A scoped Hermes run that skips loading the registry reads
+# none of those, hence the empty default. Tiers that are not app logins, such
+# as the Slack clerk profiles, project their IDs from the router's app-agent defaults.
+openbao_agent_tier_reader_extra_tiers: >-
+  {{ llm_router_slack_clerk_app_tiers | map(attribute='id') | list }}
+openbao_app_agent_tier_reader_domains: >-
+  {%- set readers = [] -%}
+  {%- for tier in (agent_callers_app_logins | default([]) | map(attribute='tier') | list)
+                  + (openbao_agent_tier_reader_extra_tiers | default([])) -%}
+    {%- set _ = readers.append({'name': 'app-agent-' ~ tier, 'tier': tier, 'path': tier}) -%}
+  {%- endfor -%}
+  {{ readers }}
 
 _openbao_secrets_static_domains_identities:
   # Hermes' own least-privilege AppRole (policy `hermes`, exact paths — NOT
