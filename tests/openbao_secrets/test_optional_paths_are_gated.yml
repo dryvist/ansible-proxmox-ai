@@ -96,6 +96,28 @@
       vars:
         bao_local_llm_secrets: {}
 
+    - name: Load the freellmapi defaults with no secrets available
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../../roles/freellmapi_docker/defaults/main.yml"
+      vars:
+        bao_local_llm_secrets: {}
+
+    - name: Assert optional freellmapi providers are omitted without their keys
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - >-
+            freellmapi_docker_declarative_keys
+            | selectattr('platform', 'in', ['groq', 'ollama'])
+            | list | length == 0
+      vars:
+        bao_local_llm_secrets: {}
+        freellmapi_docker_declarative_keys: >-
+          {{ freellmapi_docker_declarative_keyed_providers
+             | rejectattr('key', 'equalto', '')
+             | list
+             + freellmapi_docker_declarative_anonymous_providers }}
+
     - name: Assert the Nautobot route is inert without its token
       ansible.builtin.assert:
         that:
