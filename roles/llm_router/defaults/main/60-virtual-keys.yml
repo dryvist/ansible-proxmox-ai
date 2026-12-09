@@ -4,6 +4,12 @@
 # A key whose tags require `&zdr` is narrowed to groups that have no retaining
 # or free member. LiteLLM applies the inherited tag constraint on every hop;
 # enforce_fallback_model_access remains the second layer on the model list.
+_llm_router_model_id_key_exceptions:
+  - model_ids: "{{ llm_router_sandbox_only_model_ids }}"
+    allowed_keys: [sandbox-agent]
+  - model_ids: "{{ llm_router_freellmapi_only_model_ids }}"
+    allowed_keys: [freellmapi]
+
 _llm_router_virtual_keys_source: >-
   {%- set _ci_only_groups = llm_router_registry_enabled
         | selectattr('review_private_only', 'defined')
@@ -104,6 +110,12 @@ _llm_router_virtual_keys_source: >-
         and (ns.models | intersect(_small_entry_points) | length > 0) -%}
   {%- set ns.models = ns.models + [llm_router_studio_small_fallback_route] -%}
   {%- endif -%}
+  {%- set _key_exception_denied_model_ids = namespace(ids=[]) -%}
+  {%- for _exception in _llm_router_model_id_key_exceptions
+        if _key.alias not in _exception.allowed_keys -%}
+  {%- set _key_exception_denied_model_ids.ids =
+        _key_exception_denied_model_ids.ids + _exception.model_ids -%}
+  {%- endfor -%}
   {%- set _filtered = [] -%}
   {%- for _name in ns.models | unique | list -%}
   {%- set _name_class = _group_class_by_name.get(_name) -%}
@@ -112,7 +124,7 @@ _llm_router_virtual_keys_source: >-
         and (((_key.metadata | default({})).get('router_key_class') != 'agent')
              or _name not in _llm_router_agent_excluded_groups)
         and _name not in _ci_only_groups
-        and (_key.alias == 'sandbox-agent' or _name not in llm_router_sandbox_only_model_ids)
+        and _name not in _key_exception_denied_model_ids.ids
         and _name not in _benchmark_denied
         and (not _zdr_only or _name not in _zdr_unasserted) -%}
   {%- set _discard = _filtered.append(_name) -%}

@@ -1,0 +1,13 @@
+---
+# Opt-in only, never in any fallback chain. Free-tier providers may retain prompts.
+# This tier renders nothing without its key.
+llm_router_freellmapi_models: >-
+  {{ llm_router_registry_enabled | selectattr('tier', 'equalto', 'freellmapi') | list }}
+llm_router_freellmapi_api_base: >-
+  {{ ('http://' ~ hostvars[groups['freellmapi_group'][0]].container_ip ~ ':3001/v1')
+     if (groups.get('freellmapi_group', []) | length > 0
+         and hostvars[groups['freellmapi_group'][0]].get('container_ip', '') | string | trim | length > 0)
+     else '' }}
+llm_router_freellmapi_rpm: 20
+llm_router_freellmapi_tpm: 100000
+llm_router_freellmapi_max_parallel_requests: 2
