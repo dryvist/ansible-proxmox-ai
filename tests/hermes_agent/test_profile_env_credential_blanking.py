@@ -17,7 +17,8 @@ def test_profile_env_template_blanks_every_ungranted_credential() -> None:
     context.update(
         hermes_agent_model_api_key="MODELKEY",
         hermes_agent_id="pepper",
-        hermes_agent_grafana_cloud_admin_api_key="GRAFANA-FIXTURE-KEY",
+        hermes_agent_grafana_cloud_url="https://grafana.example.test",
+        hermes_agent_grafana_cloud_token="GRAFANA-FIXTURE-TOKEN",
         # Empty — the mandatory filter is stubbed to a passthrough above, so
         # a missing field renders blank. Router-key selection itself is
         # pinned in test_profile_router_key_selection.py, not here.
@@ -47,7 +48,7 @@ def test_profile_env_template_blanks_every_ungranted_credential() -> None:
         "zammad": ("ZAMMAD_URL", "ZAMMAD_API_TOKEN"),
         "github": ("GH_PAT_WRITE_PROJECT_ISSUES",),
         "homeassistant": ("HASS_TOKEN", "HASS_URL"),
-        "grafana_cloud_admin": ("GRAFANA_CLOUD_ADMIN_API_KEY",),
+        "grafana_cloud": ("GRAFANA_CLOUD_URL", "GRAFANA_CLOUD_TOKEN"),
     }
 
     for profile in _profiles():
@@ -97,4 +98,5 @@ def test_profile_env_template_blanks_every_ungranted_credential() -> None:
     values = dict(
         line.split("=", 1) for line in rendered.splitlines() if "=" in line and not line.startswith("#")
     )
-    assert values["GRAFANA_CLOUD_ADMIN_API_KEY"] == ""
+    assert values["GRAFANA_CLOUD_URL"] == ""
+    assert values["GRAFANA_CLOUD_TOKEN"] == ""

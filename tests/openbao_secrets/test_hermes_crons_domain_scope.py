@@ -125,7 +125,7 @@ def test_crons_only_run_keeps_the_extra_path_domain_only_when_its_runtime_is_sel
     assert "pepper" not in _domains(play, ["tags_required"])
 
 
-def test_pepper_admin_secret_is_declared_by_named_sections_only():
+def test_pepper_grafana_cloud_secret_is_declared_by_named_sections_only():
     paths = AGENT_EXTRA_PATHS["pepper"]
     grafana = [path for path in paths if path.get("service") == "grafana-cloud"]
 
@@ -133,7 +133,7 @@ def test_pepper_admin_secret_is_declared_by_named_sections_only():
         "zone": "ext-saas",
         "service": "grafana-cloud",
         "instance": "main",
-        "scope": "management",
+        "access": "rw",
     }]
     assert not any("path" in path or "mount" in path for path in grafana)
 

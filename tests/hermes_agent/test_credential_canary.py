@@ -25,7 +25,7 @@ FIELDS = [
     "HERMES_LANGFUSE_PUBLIC_KEY",
     "HERMES_LANGFUSE_SECRET_KEY",
     "FIRECRAWL_API_KEY",
-    "GRAFANA_CLOUD_ADMIN_API_KEY",
+    "GRAFANA_CLOUD_TOKEN",
     "A2A_TEST_PROFILE_A2A_PEER_0_TOKEN",
 ]
 FIELD_VALUES = {field: f"secret-value-{index}" for index, field in enumerate(FIELDS)}
@@ -36,7 +36,7 @@ def _render_fields() -> list[dict]:
     variables = {
         "hermes_agent_id": "pepper",
         "hermes_agent_profiles": [
-            {"name": PROFILE, "env": ["zammad", "homeassistant", "grafana_cloud_admin"], "mcp": ["docs"]},
+            {"name": PROFILE, "env": ["zammad", "homeassistant", "grafana_cloud"], "mcp": ["docs"]},
             {"name": "splunk-admin", "env": ["splunk"], "mcp": ["splunk"]},
             {"name": "github-maint", "env": ["github"], "mcp": ["docs"]},
             {"name": "eval", "env": ["api_server"], "mcp": []},
@@ -113,12 +113,13 @@ def test_profile_field_expectations_follow_the_environment_template_gates() -> N
         "HERMES_AGENT_MODEL_API_KEY",
         "ZAMMAD_API_TOKEN",
         "HASS_TOKEN",
-        "GRAFANA_CLOUD_ADMIN_API_KEY",
+        "GRAFANA_CLOUD_TOKEN",
         "HERMES_LANGFUSE_PUBLIC_KEY",
         "HERMES_LANGFUSE_SECRET_KEY",
         "FIRECRAWL_API_KEY",
         "A2A_TEST_PROFILE_A2A_PEER_0_TOKEN",
     ]
+    assert not any("ADMIN" in field or "MANAGEMENT" in field for field in profiles[PROFILE])
     assert "SPLUNK_MCP_TOKEN" in profiles["splunk-admin"]
     assert "HERMES_AGENT_GATEWAY_KEY" in profiles["splunk-admin"]
     assert "GH_PAT_WRITE_PROJECT_ISSUES" in profiles["github-maint"]
