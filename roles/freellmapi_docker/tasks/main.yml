@@ -34,12 +34,6 @@
     group: root
     mode: "0750"
 
-- name: Ensure the freellmapi database volume exists
-  community.docker.docker_volume:
-    name: "{{ freellmapi_docker_data_volume_name }}"
-    state: present
-  when: not ansible_check_mode
-
 - name: Inspect the freellmapi database volume
   community.docker.docker_volume_info:
     name: "{{ freellmapi_docker_data_volume_name }}"
@@ -51,7 +45,9 @@
     path: >-
       {{ freellmapi_docker_database_volume.volume.Mountpoint }}/{{ freellmapi_docker_database_path | basename }}
   register: freellmapi_docker_database_stat
-  when: not ansible_check_mode
+  when:
+    - not ansible_check_mode
+    - freellmapi_docker_database_volume.exists
 
 - name: Check whether freellmapi settings have been seeded
   ansible.builtin.stat:
@@ -62,11 +58,13 @@
 - name: Set the freellmapi catalog mode before startup
   ansible.builtin.set_fact:
     freellmapi_docker_seed_pending: >-
-      {{ (not freellmapi_docker_database_stat.stat.exists)
-         or (not freellmapi_docker_seed_marker.stat.exists) }}
+      {{ (not (freellmapi_docker_database_volume.exists | default(false)))
+         or (not (freellmapi_docker_database_stat.stat.exists | default(false)))
+         or (not (freellmapi_docker_seed_marker.stat.exists | default(false))) }}
     freellmapi_docker_catalog_sync_disabled: >-
-      {{ (not freellmapi_docker_database_stat.stat.exists)
-         or (not freellmapi_docker_seed_marker.stat.exists) }}
+      {{ (not (freellmapi_docker_database_volume.exists | default(false)))
+         or (not (freellmapi_docker_database_stat.stat.exists | default(false)))
+         or (not (freellmapi_docker_seed_marker.stat.exists | default(false))) }}
   changed_when: false
   when: not ansible_check_mode
 

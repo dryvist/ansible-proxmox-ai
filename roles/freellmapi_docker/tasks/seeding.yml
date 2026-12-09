@@ -27,7 +27,7 @@
 
 - name: Check whether the freellmapi seed token is present
   ansible.builtin.set_fact:
-    freellmapi_docker_seed_token_present: "{{ lookup('env', 'FREELLMAPI_API_KEY') | length > 0 }}"
+    freellmapi_docker_seed_token_present: "{{ freellmapi_docker_api_key | length > 0 }}"
   no_log: true
 
 - name: Require a freellmapi API token for seeding
@@ -62,7 +62,7 @@
         }
         db.close();
   environment:
-    FREELLMAPI_SEED_TOKEN: "{{ lookup('env', 'FREELLMAPI_API_KEY') }}"
+    FREELLMAPI_SEED_TOKEN: "{{ freellmapi_docker_api_key }}"
   register: freellmapi_docker_seed_token
   changed_when: freellmapi_docker_seed_token.stdout | trim == 'changed'
   no_log: true
