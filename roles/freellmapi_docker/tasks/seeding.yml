@@ -1,0 +1,131 @@
+---
+- name: Wait for the freellmapi settings table
+  ansible.builtin.command:
+    argv:
+      - docker
+      - exec
+      - -i
+      - -w
+      - /app
+      - "{{ freellmapi_docker_container_name }}"
+      - node
+      - -e
+      - >-
+        const fs = require('fs');
+        const Database = require('better-sqlite3');
+        const path = '{{ freellmapi_docker_database_path }}';
+        if (!fs.existsSync(path)) { console.log('waiting'); process.exit(0); }
+        const db = new Database(path, { readonly: true });
+        const row = db.prepare('SELECT 1 FROM sqlite_master WHERE type = ? AND name = ?').get('table', 'settings');
+        db.close();
+        console.log(row ? 'ready' : 'waiting');
+  register: freellmapi_docker_settings_table
+  changed_when: false
+  retries: 30
+  delay: 2
+  until: freellmapi_docker_settings_table.stdout | trim == 'ready'
+
+- name: Check whether the freellmapi seed token is present
+  ansible.builtin.set_fact:
+    freellmapi_docker_seed_token_present: "{{ freellmapi_docker_api_key | length > 0 }}"
+  no_log: true
+
+- name: Require a freellmapi API token for seeding
+  ansible.builtin.fail:
+    msg: "FREELLMAPI_API_KEY must be set and nonempty to seed freellmapi's unified API token."
+  when: not freellmapi_docker_seed_token_present
+
+- name: Seed the freellmapi unified API token
+  ansible.builtin.command:
+    argv:
+      - docker
+      - exec
+      - -i
+      - -e
+      - FREELLMAPI_SEED_TOKEN
+      - -w
+      - /app
+      - "{{ freellmapi_docker_container_name }}"
+      - node
+      - -e
+      - >-
+        const Database = require('better-sqlite3');
+        const db = new Database('{{ freellmapi_docker_database_path }}');
+        const token = process.env.FREELLMAPI_SEED_TOKEN;
+        const current = db.prepare('SELECT value FROM settings WHERE key = ?').get('unified_api_key');
+        if (!current) throw new Error('unified_api_key setting is missing');
+        if (current.value !== token) {
+          db.prepare('UPDATE settings SET value = ? WHERE key = ?').run(token, 'unified_api_key');
+          console.log('changed');
+        } else {
+          console.log('ok');
+        }
+        db.close();
+  environment:
+    FREELLMAPI_SEED_TOKEN: "{{ freellmapi_docker_api_key }}"
+  register: freellmapi_docker_seed_token
+  changed_when: freellmapi_docker_seed_token.stdout | trim == 'changed'
+  no_log: true
+  notify: Restart freellmapi stack
+
+- name: Seed freellmapi keyless provider defaults
+  ansible.builtin.command:
+    argv:
+      - docker
+      - exec
+      - -i
+      - -w
+      - /app
+      - "{{ freellmapi_docker_container_name }}"
+      - node
+      - -e
+      - >-
+        const Database = require('better-sqlite3');
+        const db = new Database('{{ freellmapi_docker_database_path }}');
+        const result = db.prepare(
+          'INSERT INTO settings (key, value) VALUES (?, ?) '
+          + 'ON CONFLICT(key) DO UPDATE SET value = excluded.value '
+          + 'WHERE settings.value <> excluded.value'
+        ).run('keyless_defaults', 'done');
+        console.log(result.changes > 0 ? 'changed' : 'ok');
+        db.close();
+  register: freellmapi_docker_seed_keyless
+  changed_when: freellmapi_docker_seed_keyless.stdout | trim == 'changed'
+  notify: Restart freellmapi stack
+
+- name: Record successful freellmapi settings seeding
+  ansible.builtin.copy:
+    dest: "{{ freellmapi_docker_seed_marker_path }}"
+    content: seeded
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Mark initial freellmapi seeding as changed
+  ansible.builtin.debug:
+    msg: Initial freellmapi settings seeding completed with catalog sync disabled.
+  changed_when: true
+  when: freellmapi_docker_seed_pending
+  notify: Restart freellmapi stack
+
+- name: Enable catalog sync after freellmapi seeding
+  ansible.builtin.set_fact:
+    freellmapi_docker_catalog_sync_disabled: false
+  changed_when: false
+  when:
+    - freellmapi_docker_seed_pending or freellmapi_docker_seed_token.changed or freellmapi_docker_seed_keyless.changed
+
+- name: Deploy the steady-state freellmapi docker-compose template
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ freellmapi_docker_data_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart freellmapi stack
+  when:
+    - freellmapi_docker_seed_pending or freellmapi_docker_seed_token.changed or freellmapi_docker_seed_keyless.changed
+
+- name: Apply the steady-state freellmapi stack restart
+  ansible.builtin.meta: flush_handlers
