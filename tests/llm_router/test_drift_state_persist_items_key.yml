@@ -1,0 +1,62 @@
+---
+# The persisted drift state must serialize the findings list. Jinja resolves
+# `summary.items` to the dict method, so the persist task must index the
+# summary with ['items']; rendering the real task expression pins that.
+- name: Persisting the drift state serializes the findings list, not the dict method
+  hosts: localhost
+  gather_facts: false
+  vars:
+    _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
+    _llm_router_drift_summary:
+      text: "LiteLLM router drift: total=1 sources=inventory/router-a.yml"
+      fingerprint: 1c1e1a4bd3bbdbf1a5c4a723c5bb6f2e4c13e48f6c5bafab7cd1e6e6f5adbe05
+      total: 1
+      counts:
+        metadata_tags: 1
+        object_permission: 0
+        router_settings: 0
+        untracked: 0
+        other: 0
+      items:
+        - "inventory/router-a.yml: key alias drift-fixture-key flags metadata_tags"
+  tasks:
+    - name: Extract the real persist-task content expression
+      ansible.builtin.set_fact:
+        _persist_content: >-
+          {{ ((lookup('ansible.builtin.file', _role_dir ~ '/tasks/drift-check.yml')
+               | from_yaml | first)['block'])
+             | selectattr('name', 'equalto',
+                 'Persist the router drift fingerprint and findings after an alert')
+             | first }}
+
+    - name: Allocate a renderable template
+      ansible.builtin.tempfile:
+        state: file
+        suffix: .j2
+      register: _persist_template_file
+
+    - name: Write the production expression
+      ansible.builtin.copy:
+        dest: "{{ _persist_template_file.path }}"
+        content: "{{ _persist_content['ansible.builtin.copy']['content'] }}"
+        mode: '0600'
+
+    - name: Render the persisted drift state the way the production task does
+      ansible.builtin.set_fact:
+        _persisted_state: >-
+          {{ lookup('ansible.builtin.template', _persist_template_file.path) | from_json }}
+
+    - name: The persisted state carries the findings under the items key
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _persisted_state.fingerprint == _llm_router_drift_summary.fingerprint
+          - _persisted_state['items'] == _llm_router_drift_summary['items']
+        fail_msg: >-
+          The persisted drift state must hold the fingerprint and the findings list,
+          got {{ _persisted_state }}.
+
+    - name: Remove the temporary template
+      ansible.builtin.file:
+        path: "{{ _persist_template_file.path }}"
+        state: absent
