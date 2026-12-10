@@ -16,6 +16,10 @@
         _profiles | map(attribute='alias') | sort
         == (_llm_router_hermes_profile_names | map('regex_replace', '^', 'hermes-') | sort)
       - >-
+        _profiles | selectattr('alias', 'in',
+          _llm_router_hermes_local_only_profiles | map('regex_replace', '^', 'hermes-') | list)
+        | map(attribute='rpm_limit') | unique | list == [llm_router_hermes_local_only_rpm_limit | int]
+      - >-
         (_profiles | selectattr('alias', 'equalto', 'hermes-eval') | first).object_permission
         == llm_router_mcp_default_object_permission
       - >-
