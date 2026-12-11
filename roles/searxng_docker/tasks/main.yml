@@ -1,0 +1,67 @@
+---
+- name: Require the SearXNG secret key
+  ansible.builtin.assert:
+    that:
+      - searxng_docker_secret_key | length > 0
+    fail_msg: >-
+      searxng_docker_secret_key must be supplied by
+      bao_apps_secrets.searxng_secret_key or SEARXNG_SECRET_KEY.
+    quiet: true
+  when: searxng_docker_enabled | bool
+
+- name: Create SearXNG data directory
+  ansible.builtin.file:
+    path: "{{ searxng_docker_data_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: searxng_docker_enabled | bool
+
+- name: Deploy SearXNG settings template
+  ansible.builtin.template:
+    src: settings.yml.j2
+    dest: "{{ searxng_docker_data_dir }}/settings.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  no_log: true
+  notify: Restart SearXNG
+  when: searxng_docker_enabled | bool
+
+- name: Deploy SearXNG Compose template
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ searxng_docker_data_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart SearXNG
+  when: searxng_docker_enabled | bool
+
+- name: Deploy SearXNG via Docker Compose
+  community.docker.docker_compose_v2:
+    project_src: "{{ searxng_docker_data_dir }}"
+    state: present
+  register: searxng_docker_compose_result
+  changed_when: >-
+    (searxng_docker_compose_result.actions | default([]))
+    | selectattr('status', 'in', ['Creating', 'Recreating', 'Pulling', 'Building'])
+    | list | length > 0
+  when: searxng_docker_enabled | bool
+
+- name: Flush handlers before checking SearXNG health
+  ansible.builtin.meta: flush_handlers
+  when: searxng_docker_enabled | bool
+
+- name: Verify SearXNG health endpoint responds
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ searxng_docker_port }}/healthz"
+    method: GET
+    status_code: 200
+  register: searxng_docker_health
+  retries: 20
+  delay: 5
+  until: searxng_docker_health.status == 200
+  changed_when: false
+  when: searxng_docker_enabled | bool and not ansible_check_mode
