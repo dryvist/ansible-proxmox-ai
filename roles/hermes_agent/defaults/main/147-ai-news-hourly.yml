@@ -1,5 +1,5 @@
 ---
-# --- Hourly AI model news: one new item per run, to its own channel -----------
+# --- AI model news every 15 minutes: one new item per run, to its own channel --
 # The prompt body lives in the v1 prompt catalog (hermes-pepper-ai-news.md).
 # The job belongs to the pepper identity and runs on its default home, so the
 # chat session that receives the operator's replies shares its skill and its
@@ -7,13 +7,15 @@
 # stays disabled until the channel id is supplied.
 hermes_agent_ai_news_hourly_enabled: true
 hermes_agent_ai_news_hourly_cron_name: ai-news-hourly
-hermes_agent_ai_news_hourly_cron_schedule: "7 * * * *"
+hermes_agent_ai_news_hourly_cron_schedule: "2,18,32,46 * * * *"
 hermes_agent_ai_news_hourly_channel: >-
   {{ lookup('env', 'SLACK_PEPPER_AI_NEWS_CHANNEL') | default('', true) }}
 
 hermes_agent_direct_cron_jobs_ai_news_hourly:
   - name: "{{ hermes_agent_ai_news_hourly_cron_name }}"
     schedule: "{{ hermes_agent_ai_news_hourly_cron_schedule }}"
+    # 420s is half of the shortest 840s gap (the store-wide 0.5 ceiling rule).
+    wall_clock_seconds: 420
     prompt_var: hermes_agent_ai_news_hourly_cron_prompt
     skill: ""
     enabled_toolsets: "{{ hermes_agent_pepper_research_toolsets | difference(['kanban']) }}"
