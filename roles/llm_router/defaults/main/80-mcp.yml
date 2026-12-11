@@ -43,6 +43,11 @@ llm_router_mcp_crawl4ai_server_id: crawl4ai
 llm_router_mcp_crawl4ai_url: >-
   http://{{ hostvars[groups['crawl4ai_group'][0] | default('')].container_ip | default('') }}:{{
   hostvars[groups['crawl4ai_group'][0] | default('')].crawl4ai_docker_port | default(11235) }}/mcp/sse
+# The Crawl4AI API requires a bearer; the router sends the same token the
+# crawl4ai role configures, from the shared apps secret.
+llm_router_mcp_crawl4ai_api_token: >-
+  {{ (bao_apps_secrets | default({})).crawl4ai_api_token
+     | default(lookup('env', 'CRAWL4AI_API_TOKEN'), true) }}
 llm_router_mcp_crawl4ai_allowed_tools:
   - crawl
   - md
