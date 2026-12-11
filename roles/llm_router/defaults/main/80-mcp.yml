@@ -35,6 +35,21 @@ llm_router_mcp_next_ai_drawio_allowed_tools:
   - get_diagram
   - get_drawing_guide
   - get_shape_library
+# The Crawl4AI web-fetch server registers only while its flag is on. The URL
+# addresses the crawl4ai guest through its inventory group and the crawl4ai
+# role's published API port.
+llm_router_mcp_crawl4ai_enabled: false
+llm_router_mcp_crawl4ai_server_id: crawl4ai
+llm_router_mcp_crawl4ai_url: >-
+  http://{{ hostvars[groups['crawl4ai_group'][0] | default('')].container_ip | default('') }}:{{
+  hostvars[groups['crawl4ai_group'][0] | default('')].crawl4ai_docker_port | default(11235) }}/mcp/sse
+llm_router_mcp_crawl4ai_allowed_tools:
+  - crawl
+  - md
+  - html
+  - screenshot
+  - pdf
+  - ask
 # Resolved from Slack auth.test at converge time; an empty default lets
 # template-only contract checks render without pretending to authenticate.
 llm_router_slack_team_id: ""
@@ -60,7 +75,8 @@ llm_router_mcp_default_object_permission:
     - no-mcp-servers
 llm_router_mcp_hermes_object_permission: >-
   {{ {'mcp_servers': [llm_router_mcp_zammad_server_id]
-      + ([llm_router_mcp_slack_server_id] if llm_router_mcp_slack_enabled | bool else [])} }}
+      + ([llm_router_mcp_slack_server_id] if llm_router_mcp_slack_enabled | bool else [])
+      + ([llm_router_mcp_crawl4ai_server_id] if llm_router_mcp_crawl4ai_enabled | bool else [])} }}
 
 # Match mcp-servers.yaml.j2, including credential-gated app tiers. Gateway
 # names are a separate permission plane and must not become dormant grants.
