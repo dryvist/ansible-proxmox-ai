@@ -91,6 +91,8 @@ remains in `ansible-proxmox-apps`' git log (`git log --follow <path>`).
   Docker image and Compose configuration.
 - `prompt_guard_docker` — Prompt Guard 2 prompt-injection classifier on the
   Hugging Face Text Embeddings Inference CPU image; disabled by default.
+- `searxng_docker` — SearXNG self-hosted web search API for agents, using the
+  upstream Docker image and Compose configuration, disabled by default.
 - `phoenix_docker` — Arize Phoenix LLM tracing/evals/experiments. An OTLP
   sink fed by Cribl Stream, peer of Langfuse: producers never point at it
   directly (see `ai_orchestration_otel_endpoint` in `inventory/group_vars/all/`).
