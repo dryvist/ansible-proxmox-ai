@@ -1,0 +1,60 @@
+---
+- name: Verify Prompt Guard Compose contract
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - ../../roles/prompt_guard_docker/defaults/main.yml
+  vars:
+    ansible_become: false
+    ansible_managed: Ansible managed
+    _template: "{{ playbook_dir }}/../../roles/prompt_guard_docker/templates/docker-compose.yml.j2"
+  tasks:
+    - name: Assert the token defaults to the HF_TOKEN environment variable
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - prompt_guard_docker_hf_token == 'hf-env-test-token'
+
+    - name: Render the Compose document without a Hugging Face token
+      ansible.builtin.set_fact:
+        _rendered: "{{ lookup('ansible.builtin.template', _template) | from_yaml }}"
+      vars:
+        prompt_guard_docker_hf_token: ""
+
+    - name: Render Compose with a Hugging Face token configured
+      ansible.builtin.set_fact:
+        _token_rendered: "{{ lookup('ansible.builtin.template', _template) | from_yaml }}"
+      vars:
+        prompt_guard_docker_hf_token: hf-test-token
+
+    - name: Render Compose with a non-default host port
+      ansible.builtin.set_fact:
+        _nondefault_rendered: "{{ lookup('ansible.builtin.template', _template) | from_yaml }}"
+      vars:
+        prompt_guard_docker_port: 12345
+
+    - name: Assert the pinned Prompt Guard deployment settings
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _rendered.services['prompt-guard'].image == prompt_guard_docker_image
+          - _rendered.services['prompt-guard'].container_name == 'prompt-guard'
+          - _rendered.services['prompt-guard'].restart == 'unless-stopped'
+          - >-
+            _rendered.services['prompt-guard'].command
+            == ['--model-id', 'meta-llama/Llama-Prompt-Guard-2-86M', '--port', '8080', '--json-output']
+          - _rendered.services['prompt-guard'].ports == ['8081:8080']
+          - _nondefault_rendered.services['prompt-guard'].ports == ['12345:8080']
+          - _rendered.services['prompt-guard'].cap_drop == ['ALL']
+          - _rendered.services['prompt-guard'].security_opt == ['no-new-privileges:true']
+          - _rendered.services['prompt-guard'].read_only | bool
+          - _rendered.services['prompt-guard'].mem_limit == prompt_guard_docker_memory_limit
+          - _rendered.services['prompt-guard'].pids_limit == prompt_guard_docker_pids_limit
+          - _rendered.services['prompt-guard'].tmpfs == ['/tmp']
+          - >-
+            _rendered.services['prompt-guard'].volumes
+            == ['/opt/prompt-guard/data:/data']
+          - _rendered.services['prompt-guard'].environment is not defined
+          - >-
+            _token_rendered.services['prompt-guard'].environment.HF_TOKEN
+            == '${HF_TOKEN:?HF_TOKEN must be set}'

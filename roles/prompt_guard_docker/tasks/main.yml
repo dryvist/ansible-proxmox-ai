@@ -1,0 +1,59 @@
+---
+# The enabled gate must stay this role's first task.
+- name: End the host while Prompt Guard is disabled
+  ansible.builtin.meta: end_host
+  when: not (prompt_guard_docker_enabled | bool)
+
+- name: Require a Prompt Guard model id
+  ansible.builtin.assert:
+    that:
+      - prompt_guard_docker_model_id | length > 0
+    fail_msg: >-
+      prompt_guard_docker_model_id must name a Hugging Face
+      sequence-classification model.
+    quiet: true
+
+- name: Create the Prompt Guard data directory
+  ansible.builtin.file:
+    path: "{{ prompt_guard_docker_data_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy the Prompt Guard Compose template
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ prompt_guard_docker_data_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Prompt Guard
+
+- name: Deploy Prompt Guard via Docker Compose
+  community.docker.docker_compose_v2:
+    project_src: "{{ prompt_guard_docker_data_dir }}"
+    state: present
+  environment:
+    HF_TOKEN: "{{ prompt_guard_docker_hf_token }}"
+  register: prompt_guard_docker_compose_result
+  changed_when: >-
+    (prompt_guard_docker_compose_result.actions | default([]))
+    | selectattr('status', 'in', ['Creating', 'Recreating', 'Pulling', 'Building'])
+    | list | length > 0
+  no_log: true
+
+- name: Flush handlers before checking Prompt Guard health
+  ansible.builtin.meta: flush_handlers
+
+- name: Verify the Prompt Guard health endpoint responds
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ prompt_guard_docker_port }}/health"
+    method: GET
+    status_code: 200
+  register: prompt_guard_docker_health
+  retries: 20
+  delay: 5
+  until: prompt_guard_docker_health.status == 200
+  changed_when: false
+  when: not ansible_check_mode
