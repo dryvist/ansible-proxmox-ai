@@ -5,7 +5,8 @@
 Run as a `--no-agent --script` cron delivered to the issues channel: stdout is
 posted verbatim, empty stdout posts nothing. Reads the default cron store and
 every profile store, keeps the jobs whose last_status is "error", groups them
-by a cause class taken from last_error, and prints one message. A job whose
+by a cause class taken from last_error, and prints one message. Cause labels
+never carry JSON. A job whose
 last run is older than its own cadence plus STALE_MARGIN_SECONDS has stopped
 running on schedule: it is listed as stale, not as currently failing. It reposts
 only when the failing set changes or HEARTBEAT_HOURS (0 = never) has elapsed; an all-clear
@@ -25,8 +26,10 @@ ISSUES_MARKER = "{{ hermes_agent_cron_issues_marker }}"
 CAUSE_MAX_CHARS = 80
 STALE_MARGIN_SECONDS = 3600
 
-# First match wins; the fallback is the error's own first words. provider-cap
-# must precede budget: the router's per-provider cap also contains "budget".
+# First match wins; the fallback is the error's own first words, never JSON.
+# provider-cap must precede budget: the router's per-provider cap also contains
+# "budget". script-exit stays last: a script's stdout may name a more specific
+# cause that should win over the exit code.
 CAUSE_RULES = (
     ("wall-clock", re.compile(r"wall.?clock|TimeoutError|timed out", re.I)),
     ("provider-cap", re.compile(r"crossed budget|Exceeded budget for provider", re.I)),
@@ -36,6 +39,7 @@ CAUSE_RULES = (
     ("upstream-5xx", re.compile(r"\b50[0-9]\b|BadGateway|ServiceUnavailable", re.I)),
     ("no-terminal-kanban-call", re.compile(r"terminal kanban|kanban_update", re.I)),
     ("output-rejected", re.compile(r"output (validity|guard)|unparsed tool-call|truncat", re.I)),
+    ("script-exit", re.compile(r"Script exited with code \d+", re.I)),
 )
 
 
@@ -62,7 +66,12 @@ def cause_of(error):
     for label, rx in CAUSE_RULES:
         if rx.search(text):
             return label
-    words = re.sub(r"\s+", " ", text)
+    # The fallback never carries JSON: drop everything from the first "{" or
+    # "[", then any ":" the cut leaves dangling.
+    words = re.split(r"[{\[]", text, maxsplit=1)[0].rstrip()
+    if words.endswith(":"):
+        words = words[:-1].rstrip()
+    words = re.sub(r"\s+", " ", words)
     if len(words) <= CAUSE_MAX_CHARS:
         return words or "unknown"
     # Cut at a word boundary so the label never ends mid-word.
