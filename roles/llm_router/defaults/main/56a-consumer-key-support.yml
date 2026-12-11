@@ -88,10 +88,11 @@ _llm_router_trusted_hub_servers:
   - hindsight
   - vikunja
   - zammad
-# Vikunja and Zammad server IDs belong to their app agents: the hub servers plus every app-agent tier,
-# so a new tier joins the list without an edit here.
+# Vikunja and Zammad server IDs belong to their app agents: the trusted hub's Vikunja and Zammad servers
+# plus every app-agent tier, so a new hub server or tier joins the list without an edit here.
 llm_router_app_mcp_server_ids: >-
-  {{ (['vikunja', 'vikunja_ro', llm_router_mcp_zammad_server_id]
+  {{ ((_llm_router_trusted_hub_servers | select('match', '^(vikunja|zammad)') | list)
+      + [llm_router_mcp_zammad_server_id]
       + ((llm_router_app_agent_tiers + llm_router_vikunja_clerk_app_tiers)
          | selectattr('app', 'in', ['vikunja', 'vikunja-native', 'zammad'])
          | map(attribute='id') | map('replace', '-', '_') | list))
