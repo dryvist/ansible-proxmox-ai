@@ -1,0 +1,24 @@
+---
+- name: Verify the disabled gate skips the whole role
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - ../../roles/searxng_docker/defaults/main.yml
+  vars:
+    ansible_become: false
+    searxng_docker_enabled: false
+  tasks:
+    - name: Import the gated SearXNG task set
+      ansible.builtin.import_tasks: ../../roles/searxng_docker/tasks/main.yml
+
+    - name: Stat the SearXNG data directory
+      ansible.builtin.stat:
+        path: "{{ searxng_docker_data_dir }}"
+      register: searxng_docker_gate_dir
+
+    - name: Assert the disabled gate deployed nothing
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - not searxng_docker_gate_dir.stat.exists
+        fail_msg: searxng_docker_enabled false must skip every searxng_docker task
