@@ -224,6 +224,13 @@ hermes_agent_cron_failure_deliver: >-
       if (hermes_agent_slack_issues_channel | length > 0)
       else '') | regex_replace(hermes_agent_cron_dm_pattern, hermes_agent_cron_dm_replacement) }}
 
+# Agent-created jobs get the same failure target as the profile's own jobs: the
+# donna identity uses its alerts target, every other identity the shared one.
+hermes_agent_unmanaged_cron_failure_deliver: >-
+  {{ hermes_agent_donna_failure_deliver
+     if (hermes_agent_identity | default('hermes', true)) == 'donna'
+     else hermes_agent_cron_failure_deliver }}
+
 # Output-validity gate (patches_cron_output_validity.yml): rejects a cron
 # run's delivered content when it is too short or reads like an interrupted
 # mid-reasoning fragment rather than a finished report, routing it to the
