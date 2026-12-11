@@ -4,13 +4,15 @@
   ansible.builtin.meta: end_host
   when: not (prompt_guard_docker_enabled | bool)
 
-- name: Require a Prompt Guard model id
+- name: Require a Prompt Guard model id and a Hugging Face token
   ansible.builtin.assert:
     that:
       - prompt_guard_docker_model_id | length > 0
+      - prompt_guard_docker_hf_token | length > 0
     fail_msg: >-
       prompt_guard_docker_model_id must name a Hugging Face
-      sequence-classification model.
+      sequence-classification model, and HF_TOKEN must be set: the guard
+      models are gated and download only with an accepted-license token.
     quiet: true
 
 - name: Create the Prompt Guard data directory
