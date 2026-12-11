@@ -88,6 +88,27 @@ _llm_router_trusted_hub_servers:
   - hindsight
   - vikunja
   - zammad
+# Vikunja and Zammad server IDs belong to their app agents: the trusted hub's Vikunja and Zammad servers
+# plus every app-agent tier, so a new hub server or tier joins the list without an edit here.
+llm_router_app_mcp_server_ids: >-
+  {{ ((_llm_router_trusted_hub_servers | select('match', '^(vikunja|zammad)') | list)
+      + [llm_router_mcp_zammad_server_id]
+      + ((llm_router_app_agent_tiers + llm_router_vikunja_clerk_app_tiers)
+         | selectattr('app', 'in', ['vikunja', 'vikunja-native', 'zammad'])
+         | map(attribute='id') | map('replace', '-', '_') | list))
+     | unique | sort }}
+# Non-app keys that still hold app MCP servers. The role test fails when the live grants differ from this list.
+llm_router_app_mcp_pending_clerk_route:
+  - hermes-private
+  - donna
+  - hermes-default
+  - hermes-splunk-admin
+  - hermes-homelab-admin
+  - hermes-github-maint
+  - hermes-tracker-reporter
+  - hermes-orchestrator
+  - hermes-vikunja-pm
+  - hermes-zammad-ops
 _llm_router_hermes_profile_object_permissions:
   default:
     mcp_servers: [context7, grep, docs, splunk, vikunja_ro]
