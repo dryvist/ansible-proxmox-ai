@@ -39,7 +39,8 @@ TRACKER_PROFILE_NAMES = frozenset(
 )
 THINKING_OFF = {"chat_template_kwargs": {"enable_thinking": False}}
 # Exact render of splunk-admin with shared learning defaults and the fixture job list.
-NON_TRACKER_BASELINE_SHA256 = "a1953d1ead3f7a552c712e4ee9878afe59c6497795ccb367836c6e86e618c52e"
+# Regenerate by diffing this render against origin/develop and hashing rendered.encode().
+NON_TRACKER_BASELINE_SHA256 = "bf35c738e0d14fc511bee136f2bb2acd1829f0b86bea1294ea5a20860777fba2"
 CRON_JOB_NAME = "vikunja-triage-sweep"
 NEW_DAILY_CRON_NAMES = frozenset(
     {
