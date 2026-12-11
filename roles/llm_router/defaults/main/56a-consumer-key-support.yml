@@ -88,31 +88,15 @@ _llm_router_trusted_hub_servers:
   - hindsight
   - vikunja
   - zammad
-# Vikunja and Zammad server IDs belong to their app agents. Include the
-# optional Vikunja role servers so workstation keys stay narrow when enabled.
-llm_router_app_mcp_server_ids:
-  - vikunja
-  - vikunja_ro
-  - vikunja_read
-  - vikunja_write
-  - vikunja_clerk
-  - vikunja_workstation
-  - vikunja_hermes
-  - vikunja_pepper
-  - vikunja_openhands
-  - vikunja_untrusted
-  - vikunja_jobs
-  - vikunja_inbox
-  - vikunja_triage
-  - vikunja_nightly
-  - vikunja_windows
-  - vikunja_acceptance
-  - zammad
-  - zammad_write
-  - zammad_clerk
-# Non-app keys that hold app MCP servers. Their Hermes profiles reach the clerks over A2A only when
-# hermes_agent_a2a_delegation_enabled is on, which it is not by default, so these keys keep their
-# app servers. The role test fails when the live grants differ from this list.
+# Vikunja and Zammad server IDs belong to their app agents: the hub servers plus every app-agent tier,
+# so a new tier joins the list without an edit here.
+llm_router_app_mcp_server_ids: >-
+  {{ (['vikunja', 'vikunja_ro', llm_router_mcp_zammad_server_id]
+      + ((llm_router_app_agent_tiers + llm_router_vikunja_clerk_app_tiers)
+         | selectattr('app', 'in', ['vikunja', 'vikunja-native', 'zammad'])
+         | map(attribute='id') | map('replace', '-', '_') | list))
+     | unique | sort }}
+# Non-app keys that still hold app MCP servers. The role test fails when the live grants differ from this list.
 llm_router_app_mcp_pending_clerk_route:
   - hermes-private
   - donna
