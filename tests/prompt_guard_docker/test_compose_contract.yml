@@ -20,6 +20,7 @@
         _rendered: "{{ lookup('ansible.builtin.template', _template) | from_yaml }}"
       vars:
         prompt_guard_docker_hf_token: ""
+        prompt_guard_docker_model_id: example-org/example-classifier
 
     - name: Render Compose with a Hugging Face token configured
       ansible.builtin.set_fact:
@@ -33,7 +34,7 @@
       vars:
         prompt_guard_docker_port: 12345
 
-    - name: Assert the pinned Prompt Guard deployment settings
+    - name: Assert the Prompt Guard deployment settings
       ansible.builtin.assert:
         quiet: true
         that:
@@ -42,7 +43,7 @@
           - _rendered.services['prompt-guard'].restart == 'unless-stopped'
           - >-
             _rendered.services['prompt-guard'].command
-            == ['--model-id', 'meta-llama/Llama-Prompt-Guard-2-86M', '--port', '8080', '--json-output']
+            == ['--model-id', 'example-org/example-classifier', '--port', '8080', '--json-output']
           - _rendered.services['prompt-guard'].ports == ['8081:8080']
           - _nondefault_rendered.services['prompt-guard'].ports == ['12345:8080']
           - _rendered.services['prompt-guard'].cap_drop == ['ALL']

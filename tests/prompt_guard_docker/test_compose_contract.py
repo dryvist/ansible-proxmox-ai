@@ -49,7 +49,7 @@ def test_the_disabled_gate_is_the_role_s_first_task() -> None:
     assert defaults["prompt_guard_docker_image"] == (
         "ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.1"
     )
-    assert defaults["prompt_guard_docker_model_id"] == "meta-llama/Llama-Prompt-Guard-2-86M"
+    assert defaults["prompt_guard_docker_model_id"] == ""
     assert defaults["prompt_guard_docker_port"] == 8081
     assert defaults["prompt_guard_docker_hf_token"] == "{{ lookup('env', 'HF_TOKEN') }}"
 
