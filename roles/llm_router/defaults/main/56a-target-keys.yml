@@ -12,7 +12,7 @@ _llm_router_claude_ocg_model_scope: >-
   {{ ns.names | unique | list }}
 _llm_router_target_virtual_keys:
   - alias: claude-code
-    owner_filter: false  # D1: preserve workstation MCP access pending operator decision.
+    owner_filter: false  # D1: only app agents hold Vikunja and Zammad MCP servers.
     value: "{{ bao_apps_secrets.claude_code_llm_router_key | default('', true) }}"
     enabled: "{{ (bao_apps_secrets | default({})).get('claude_code_llm_router_key', '') | string | length > 0 }}"
     allowed_classes: "{{ _llm_router_consumer_classes_standard }}"
@@ -21,13 +21,14 @@ _llm_router_target_virtual_keys:
     models_authoritative: true
     object_permission:
       mcp_servers: >-
-        {{ _llm_router_trusted_hub_servers
+        {{ (_llm_router_trusted_hub_servers
+           | difference(llm_router_app_mcp_server_ids) | sort)
            + ([llm_router_mcp_next_ai_drawio_server_id]
               if llm_router_mcp_next_ai_drawio_enabled | bool else []) }}
       agents: [hermes-private, hermes-public]
     daily_budget: "{{ _llm_router_key_daily_budget }}"
   - alias: codex
-    owner_filter: false  # D1: preserve workstation MCP access pending operator decision.
+    owner_filter: false  # D1: only app agents hold Vikunja and Zammad MCP servers.
     value: "{{ bao_apps_secrets.codex_llm_router_key | default('', true) }}"
     enabled: "{{ (bao_apps_secrets | default({})).get('codex_llm_router_key', '') | string | length > 0 }}"
     allowed_classes: "{{ _llm_router_consumer_classes_standard }}"
@@ -36,14 +37,15 @@ _llm_router_target_virtual_keys:
     models_authoritative: true
     object_permission:
       mcp_servers: >-
-        {{ _llm_router_trusted_hub_servers
+        {{ (_llm_router_trusted_hub_servers
+           | difference(llm_router_app_mcp_server_ids) | sort)
            + ([llm_router_mcp_next_ai_drawio_server_id]
               if llm_router_mcp_next_ai_drawio_enabled | bool else []) }}
       agents: [hermes-private, hermes-public]
       mcp_tool_search_enabled: true
     daily_budget: "{{ _llm_router_key_daily_budget }}"
   - alias: agy
-    owner_filter: false  # D1: preserve workstation MCP access pending operator decision.
+    owner_filter: false  # D1: only app agents hold Vikunja and Zammad MCP servers.
     value: "{{ (bao_apps_secrets | default({})).get('agy_llm_router_key', '') }}"
     enabled: "{{ (bao_apps_secrets | default({})).get('agy_llm_router_key', '') | string | length > 0 }}"
     allowed_classes: "{{ _llm_router_consumer_classes_standard }}"
@@ -52,7 +54,8 @@ _llm_router_target_virtual_keys:
     models_authoritative: true
     object_permission:
       mcp_servers: >-
-        {{ _llm_router_trusted_hub_servers
+        {{ (_llm_router_trusted_hub_servers
+           | difference(llm_router_app_mcp_server_ids) | sort)
            + ([llm_router_mcp_next_ai_drawio_server_id]
               if llm_router_mcp_next_ai_drawio_enabled | bool else []) }}
       agents: [hermes-private, hermes-public]
