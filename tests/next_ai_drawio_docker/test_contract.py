@@ -93,7 +93,7 @@ def test_inventory_prefetch_and_play_target_the_tagged_service() -> None:
     assert "['next_ai_drawio_group', 'ai_orchestration_group']" in groups
     assert "if 'next-ai-drawio' in (item.value.tags | default([]))" in groups
     assert (
-        "hosts: managed_secrets_group:clickhouse_group:crawl4ai_group:next_ai_drawio_group"
+        "hosts: managed_secrets_group:clickhouse_group:crawl4ai_group:searxng_group:next_ai_drawio_group"
         in sites
     )
     assert "hosts: next_ai_drawio_group" in orchestration
