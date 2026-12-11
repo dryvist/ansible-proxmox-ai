@@ -1,0 +1,84 @@
+---
+- name: Verify SearXNG Compose and settings contract
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - ../../roles/searxng_docker/defaults/main.yml
+  vars:
+    ansible_become: false
+    ansible_managed: Ansible managed
+    _compose_template: "{{ playbook_dir }}/../../roles/searxng_docker/templates/docker-compose.yml.j2"
+    _settings_template: "{{ playbook_dir }}/../../roles/searxng_docker/templates/settings.yml.j2"
+  tasks:
+    - name: Assert the OpenBao secret key takes precedence over the environment fallback
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - searxng_docker_secret_key == 'searxng-openbao-test-key'
+      vars:
+        bao_apps_secrets:
+          searxng_secret_key: searxng-openbao-test-key
+
+    - name: Assert an empty OpenBao key uses the environment fallback
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - searxng_docker_secret_key == 'searxng-env-test-key'
+      vars:
+        bao_apps_secrets:
+          searxng_secret_key: ""
+
+    - name: Assert an undefined OpenBao domain uses the environment fallback
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - searxng_docker_secret_key == 'searxng-env-test-key'
+
+    - name: Render the Compose document
+      ansible.builtin.set_fact:
+        _rendered: "{{ lookup('ansible.builtin.template', _compose_template) | from_yaml }}"
+
+    - name: Render Compose with a non-default host port
+      ansible.builtin.set_fact:
+        _nondefault_rendered: "{{ lookup('ansible.builtin.template', _compose_template) | from_yaml }}"
+      vars:
+        searxng_docker_port: 12345
+
+    - name: Assert the pinned upstream deployment settings
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _rendered.services.searxng.image == 'docker.io/searxng/searxng:2026.11.29-8fb6347d1'
+          - _rendered.services.searxng.container_name == 'searxng'
+          - _rendered.services.searxng.ports == ['8080:8080']
+          - _nondefault_rendered.services.searxng.ports == ['12345:8080']
+          - _rendered.services.searxng.cap_drop == ['ALL']
+          - _rendered.services.searxng.security_opt == ['no-new-privileges:true']
+          - _rendered.services.searxng.restart == searxng_docker_restart_policy
+          - _rendered.services.searxng.mem_limit == searxng_docker_memory_limit
+          - _rendered.services.searxng.pids_limit == searxng_docker_pids_limit
+          - _rendered.services.searxng.volumes == ['./settings.yml:/etc/searxng/settings.yml:ro']
+          - _rendered.services.searxng.tmpfs is not defined
+
+    - name: Render the settings document
+      ansible.builtin.set_fact:
+        _settings_rendered: "{{ lookup('ansible.builtin.template', _settings_template) | from_yaml }}"
+
+    - name: Render settings with a custom engine list
+      ansible.builtin.set_fact:
+        _custom_settings_rendered: "{{ lookup('ansible.builtin.template', _settings_template) | from_yaml }}"
+      vars:
+        searxng_docker_engines_keep_only: [duckduckgo]
+
+    - name: Assert the SearXNG settings contract
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - >-
+            _settings_rendered.use_default_settings.engines.keep_only
+            == ['duckduckgo', 'brave', 'wikipedia', 'github', 'stackoverflow', 'arxiv']
+          - _custom_settings_rendered.use_default_settings.engines.keep_only == ['duckduckgo']
+          - _settings_rendered.search.formats == ['html', 'json']
+          - "'json' in _settings_rendered.search.formats"
+          - not (_settings_rendered.server.limiter | bool)
+          - _settings_rendered.server.secret_key == searxng_docker_secret_key
