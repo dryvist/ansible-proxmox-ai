@@ -15,13 +15,14 @@ normal completed runs.
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 import types
 
 from jinja2 import Environment
 
-from conftest import ROLE_ROOT, _task
+from conftest import ROLE_ROOT, _task, role_defaults
 
 
 _ENV = Environment(autoescape=False)
@@ -37,7 +38,11 @@ def _is_cron_silence_response(text):
     return text.strip().upper() in ("[SILENT]", "SILENT", "NO_REPLY", "NO REPLY")
 
 
-def _load_guard(min_length=25, overrides=None, enabled=True):
+def _load_guard(min_length=25, overrides=None, enabled=True, silent_jobs=None):
+    if silent_jobs is None:
+        # The role's own default, not a copy: the sweeps whose healthy
+        # envelope answer is silence (defaults/main/20-brain-and-slack.yml).
+        silent_jobs = role_defaults(ROLE_ROOT)["hermes_agent_cron_envelope_silent_jobs"]
     block = _task("Patch Hermes cron delivery with an output-validity guard")[
         "ansible.builtin.blockinfile"
     ]["block"]
@@ -45,14 +50,17 @@ def _load_guard(min_length=25, overrides=None, enabled=True):
         hermes_agent_cron_output_validity_enabled=enabled,
         hermes_agent_cron_min_output_length=min_length,
         hermes_agent_cron_min_output_length_overrides=overrides or {},
+        hermes_agent_cron_envelope_silent_jobs=silent_jobs,
     )
     mod = types.ModuleType("cron_output_validity")
-    # _CRON_ISSUES_MARKER and _is_cron_silence_response are both defined
-    # elsewhere in upstream's cron/scheduler.py, in scope by the time this
-    # guard actually runs — provided directly here rather than re-rendering
-    # the whole module, since only the names are the shared dependency.
+    # _CRON_ISSUES_MARKER, _is_cron_silence_response and the json module are
+    # all defined/imported elsewhere in upstream's cron/scheduler.py, in
+    # scope by the time this guard actually runs — provided directly here
+    # rather than re-rendering the whole module, since only the names are
+    # the shared dependency.
     mod.__dict__.update(
         re=re,
+        json=json,
         logger=logging.getLogger("test"),
         _CRON_ISSUES_MARKER=_MARKER,
         _is_cron_silence_response=_is_cron_silence_response,
@@ -178,6 +186,82 @@ def test_the_global_kill_switch_disables_the_guard_entirely() -> None:
     mod = _load_guard(enabled=False)
     text = "x"
     assert mod._cron_output_validity_guard(JOB, "/var/log/x.json", text, True) == text
+
+
+# --- JSON envelope branch: no raw JSON is ever delivered to chat ----------
+
+SWEEP_JOB = {"id": "vikunja-triage-sweep", "name": "vikunja-triage-sweep"}
+REPORT_JOB = {"id": "vikunja-due-today", "name": "vikunja-due-today"}
+
+
+def _envelope(**fields) -> str:
+    return json.dumps(fields)
+
+
+def test_an_ok_envelope_from_a_silent_sweep_job_delivers_nothing() -> None:
+    mod = _load_guard()
+    content = _envelope(status="ok", outcome="Swept Inbox 40, none filed", ids=[1, 2])
+    assert mod._cron_output_validity_guard(SWEEP_JOB, "/var/log/x.json", content, True) == "[SILENT]"
+
+
+def test_an_ok_envelope_outcome_is_delivered_as_plain_text() -> None:
+    mod = _load_guard()
+    content = _envelope(status="ok", outcome="Two tasks due today: A, B.", ids=[1, 2])
+    delivered = mod._cron_output_validity_guard(REPORT_JOB, "/var/log/x.json", content, True)
+    assert delivered == "Two tasks due today: A, B."
+
+
+def test_an_ok_envelope_without_an_outcome_is_silent_on_a_report_job() -> None:
+    mod = _load_guard()
+    content = _envelope(status="ok", ids=[1, 2])
+    assert mod._cron_output_validity_guard(REPORT_JOB, "/var/log/x.json", content, True) == "[SILENT]"
+
+
+def test_an_error_envelope_becomes_a_one_line_issues_warning() -> None:
+    mod = _load_guard()
+    content = _envelope(status="error", error="403 Forbidden on tasks_read")
+    delivered = mod._cron_output_validity_guard(JOB, "/var/log/x.json", content, True)
+    assert delivered.startswith(f"{_MARKER} :warning: Cron 'anomaly-hunt' returned status 'error'")
+    assert "403 Forbidden" in delivered
+    assert "{" not in delivered
+
+
+def test_an_error_envelope_from_a_silent_sweep_still_warns_on_the_issues_channel() -> None:
+    mod = _load_guard()
+    content = _envelope(
+        status="error",
+        outcome="Inbox sweep stopped",
+        error={"code": "rate_limited", "message": "rate limit reached, retry later"},
+    )
+    delivered = mod._cron_output_validity_guard(SWEEP_JOB, "/var/log/x.json", content, True)
+    assert delivered.startswith(f"{_MARKER} :warning: Cron 'vikunja-triage-sweep'")
+    assert "status 'error'" in delivered
+    assert "rate limit" in delivered
+    assert "{" not in delivered
+    assert "\n" not in delivered
+
+
+def test_a_json_list_is_raw_json_not_a_report() -> None:
+    mod = _load_guard()
+    delivered = mod._cron_output_validity_guard(JOB, "/var/log/x.json", '["a", "b"]', True)
+    assert delivered.startswith(f"{_MARKER} :warning: Cron 'anomaly-hunt' returned raw JSON")
+    assert "raw JSON" in delivered
+
+
+def test_a_fenced_envelope_is_judged_the_same_as_a_bare_one() -> None:
+    mod = _load_guard()
+    raw = _envelope(status="ok", outcome="Two tasks due today: A, B.")
+    fenced = f"```json\n{raw}\n```"
+    bare = mod._cron_output_validity_guard(REPORT_JOB, "/var/log/x.json", raw, True)
+    assert mod._cron_output_validity_guard(REPORT_JOB, "/var/log/x.json", fenced, True) == bare
+    assert bare == "Two tasks due today: A, B."
+
+
+def test_a_zero_floor_override_still_gets_the_envelope_check() -> None:
+    mod = _load_guard(overrides={"anomaly-hunt": 0})
+    content = _envelope(status="error", error="boom")
+    delivered = mod._cron_output_validity_guard(JOB, "/var/log/x.json", content, True)
+    assert delivered.startswith(f"{_MARKER} :warning: Cron 'anomaly-hunt' returned status 'error'")
 
 
 def test_truncation_detector_edge_cases() -> None:

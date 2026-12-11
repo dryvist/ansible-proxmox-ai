@@ -20,6 +20,14 @@
 # existing _CRON_ISSUES_MARKER, which _cron_route already understands and
 # routes to the issues channel, stripping the marker before delivery. No new
 # routing mechanism, no parallel failure surface.
+#
+# The guard also enforces the no-raw-JSON-in-chat rule: a clerk model that
+# answers with a JSON envelope — one dict or list, optionally inside a
+# markdown code fence — never reaches a channel as JSON. An ok envelope
+# delivers its outcome as plain text, or nothing at all for the sweeps in
+# _CRON_ENVELOPE_SILENT_JOBS, where a healthy run is silent; any other
+# envelope becomes a one-line issues-channel warning that quotes the status
+# and the error, never the JSON itself.
 - name: Patch Hermes cron delivery with an output-validity guard
   ansible.builtin.blockinfile:
     path: "{{ hermes_agent_install_dir }}/cron/scheduler.py"
@@ -41,6 +49,18 @@
       _CRON_OUTPUT_VALIDITY_ENABLED = {{ hermes_agent_cron_output_validity_enabled }}
       _CRON_MIN_OUTPUT_LENGTH = {{ hermes_agent_cron_min_output_length }}
       _CRON_MIN_OUTPUT_LENGTH_OVERRIDES = {{ hermes_agent_cron_min_output_length_overrides }}
+      # Jobs whose healthy answer is a JSON envelope ({"status": "ok", ...}).
+      # An ok envelope from one of these delivers NOTHING — a healthy run is
+      # silent, like any other quiet cycle — while a non-ok envelope still
+      # becomes a one-line issues-channel warning in the guard below. Built
+      # with a plain loop, not a filter: a filter the pinned-source verifier's
+      # bare Jinja environment does not define breaks its render outright.
+      # (Blank lines the untrimmed loop tags leave behind are harmless.)
+      _CRON_ENVELOPE_SILENT_JOBS = frozenset({
+        {% for _job in hermes_agent_cron_envelope_silent_jobs %}
+        "{{ _job }}",
+        {% endfor %}
+      })
 
       # Lead-in phrases a model uses to narrate its NEXT step ("Now let me
       # check...", "I'll look at..."), never how a finished report opens.
@@ -99,6 +119,39 @@
           return ""
 
 
+      # One surrounding markdown code fence around a JSON body: "```" or
+      # "```json" opening a line, "```" closing it. The envelope check below
+      # must unwrap that fence before judging the text, since a clerk that
+      # answers inside a fence still answers with a JSON value.
+      _CRON_JSON_FENCE_RE = re.compile(
+          r"\A```[A-Za-z0-9_-]*[ \t]*\r?\n(.*)\r?\n?[ \t]*```\s*\Z", re.DOTALL,
+      )
+
+
+      # json is in scope without an import here: upstream scheduler.py imports
+      # it at module level.
+      def _cron_json_value(text):
+          """The parsed value when text is exactly one JSON dict or list,
+          one surrounding markdown code fence stripped first; None otherwise.
+
+          None is the ordinary outcome — plain prose is never valid JSON, and
+          a bare JSON scalar ("42", a quoted word) reads as prose — so only
+          dicts and lists are returned and everything else is left to the
+          existing length and truncation checks.
+          """
+          body = text.strip()
+          fence = _CRON_JSON_FENCE_RE.match(body)
+          if fence:
+              body = fence.group(1).strip()
+          if not body or body[0] not in "[{":
+              return None
+          try:
+              value = json.loads(body)
+          except ValueError:
+              return None
+          return value if isinstance(value, (dict, list)) else None
+
+
       def _cron_output_validity_guard(job, output_file, content, success):
           """Never deliver a degenerate or truncated fragment as a cron result.
 
@@ -127,6 +180,44 @@
           if _is_cron_silence_response(text):
               return content
           name = job.get("name", job.get("id", "?"))
+          # A JSON envelope — the clerk's structured answer — never reaches a
+          # channel as JSON. Runs before the floor lookup so a job exempt
+          # from the length/truncation gate (a 0 floor) still gets this one.
+          # An ok envelope delivers its outcome as plain text, or "[SILENT]"
+          # for the sweeps (which upstream's own silence check suppresses
+          # right after this assignment); any other envelope becomes a
+          # one-line issues-channel warning quoting the status and the error,
+          # never the JSON itself.
+          value = _cron_json_value(text)
+          if value is not None:
+              if (isinstance(value, dict) and value.get("status") == "ok"
+                      and not value.get("error")):
+                  if name in _CRON_ENVELOPE_SILENT_JOBS:
+                      return "[SILENT]"
+                  outcome = value.get("outcome")
+                  if isinstance(outcome, str) and outcome.strip():
+                      return outcome.strip()
+                  return "[SILENT]"
+              what = "raw JSON"
+              if isinstance(value, dict) and "status" in value:
+                  what = f"status {value['status']!r}"
+                  detail = value.get("error") or value.get("outcome")
+                  if isinstance(detail, dict):
+                      # A structured error summarizes to its message field,
+                      # so no raw JSON — not even a brace — reaches chat.
+                      detail = detail.get("message") or ", ".join(
+                          str(part) for part in detail.values()
+                          if isinstance(part, str)
+                      )
+                  if detail:
+                      short = re.sub(r"\s+", " ", str(detail)).strip()[:200]
+                      what = f"{what}: {short}"
+              reason = f"returned {what} instead of a report"
+              logger.error("Job '%s': %s — delivery suppressed", name, reason)
+              return (
+                  f"{_CRON_ISSUES_MARKER} :warning: Cron '{name}' {reason}. "
+                  f"Raw run: {output_file}"
+              )
           floor = _CRON_MIN_OUTPUT_LENGTH_OVERRIDES.get(name, _CRON_MIN_OUTPUT_LENGTH)
           if not floor:
               return content
