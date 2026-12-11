@@ -25,7 +25,7 @@ EXPECTED_RUNS = {
         "nightly": ("assistant-nightly-inbox-groom", "11 7 * * *"),
     },
     "pepper": {
-        "hourly": ("ai-news-hourly", "7,22,37,52 * * * *"),
+        "hourly": ("ai-news-hourly", "2,18,32,46 * * * *"),
         "morning": ("pepper-ai-news-digest", "11 12 * * *"),
         "midday": ("pepper-open-items-follow-up", "11 17 * * *"),
         "evening": ("pepper-daily-summary", "19 23 * * *"),
