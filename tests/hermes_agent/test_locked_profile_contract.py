@@ -20,7 +20,9 @@ LOCKED_TOOLSETS = {
     "homeassistant", "spotify",
 }
 # Clerks whose switch is on in the inventory. Every other key gate stays off.
-ENABLED_CLERKS = {"vikunja-clerk", "youtrack-clerk", "zammad-clerk"}
+ENABLED_LOCKED_PROFILES = {
+    "vikunja-clerk", "youtrack-clerk", "zammad-clerk", "semaphore-converge"
+}
 LOCKED_PROFILE_KEYS = {
     "name", "description", "mcp", "locked", "feature_gate", "soul_standalone_file"
 }
@@ -35,7 +37,7 @@ def _locked() -> list[dict]:
 
 
 @pytest.mark.parametrize("profile", _locked(), ids=lambda p: p["name"])
-def test_every_clerk_is_minimal_off_by_default_and_prompted(profile: dict) -> None:
+def test_every_locked_profile_is_minimal_and_feature_gated(profile: dict) -> None:
     name = profile["name"]
     vikunja_variant = name.startswith("vikunja-") and name != "vikunja-clerk"
     slack_variant = name.startswith("slack-clerk-")
@@ -56,7 +58,7 @@ def test_every_clerk_is_minimal_off_by_default_and_prompted(profile: dict) -> No
         else f"llm_router_hermes_{name.replace('-', '_')}_key_enabled"
     )
     assert profile["feature_gate"] == gate
-    assert _group_vars_all()[gate] is (vikunja_variant or name in ENABLED_CLERKS)
+    assert _group_vars_all()[gate] is (vikunja_variant or name in ENABLED_LOCKED_PROFILES)
 
     if profile["soul_standalone_file"].endswith(".soul.md"):
         # The prompt pack owns these souls and their tests; a variant uses its agent's soul.
