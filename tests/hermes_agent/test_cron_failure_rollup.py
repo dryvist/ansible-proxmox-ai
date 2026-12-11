@@ -96,6 +96,30 @@ def test_every_store_is_read_and_only_failing_enabled_jobs_are_kept():
                        row("splunk-admin", "triage", 12, "wall-clock")]
 
 
+def test_a_script_exit_gets_its_own_cause():
+    assert MOD.cause_of('Script exited with code 2 stdout: {"ok":false,"detail":"missing: X"}') == "script-exit"
+
+
+def test_the_fallback_label_stops_at_the_first_json():
+    assert MOD.cause_of('Unexpected reply {"a": 1}') == "Unexpected reply"
+
+
+def test_an_all_json_fallback_is_unknown():
+    assert MOD.cause_of('{"a": 1}') == "unknown"
+
+
+def test_a_specific_cause_in_script_stdout_still_wins_over_the_exit_code():
+    assert MOD.cause_of('Script exited with code 1 stdout: 403 Forbidden') == "auth"
+
+
+def test_the_rollup_message_for_a_failing_script_job_has_no_json():
+    write_store(TMP, [job("scripty", error='Script exited with code 2 stdout: {"ok":false}')])
+    failing = MOD.failing_jobs(((n, MOD.load_jobs(h)) for n, h in MOD.stores()), NOW)
+    text = MOD.build_message(failing)
+    assert text.startswith(":rotating_light:")
+    assert "{" not in text
+
+
 def test_the_message_groups_by_cause_and_names_the_streak():
     failing = [row("default", "a", 1, "auth"), row("default", "b", 5, "auth"), row("p", "c", 31, "wall-clock")]
     text = MOD.build_message(failing)
