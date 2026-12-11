@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.135.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.134.0...v2.135.0) (2026-12-11)
+
+
+### Features
+
+* **hermes_agent:** run ai-news every 15 minutes ([#3424](https://github.com/dryvist/ansible-proxmox-ai/issues/3424)) ([73d465a](https://github.com/dryvist/ansible-proxmox-ai/commit/73d465a089d6c06b54ee97c681f37b757e6cad4a))
+
 ## [2.134.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.133.1...v2.134.0) (2026-12-11)
 
 
