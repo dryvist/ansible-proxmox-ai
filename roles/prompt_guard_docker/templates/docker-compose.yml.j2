@@ -1,0 +1,30 @@
+# {{ ansible_managed }}
+---
+services:
+  prompt-guard:
+    image: {{ prompt_guard_docker_image }}
+    container_name: {{ prompt_guard_docker_container_name }}
+    restart: {{ prompt_guard_docker_restart_policy }}
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    mem_limit: {{ prompt_guard_docker_memory_limit }}
+    pids_limit: {{ prompt_guard_docker_pids_limit }}
+    ports:
+      - "{{ prompt_guard_docker_port }}:8080"
+    tmpfs:
+      - /tmp
+    volumes:
+      - "{{ prompt_guard_docker_data_dir }}/data:/data"
+    command:
+      - --model-id
+      - "{{ prompt_guard_docker_model_id }}"
+      - --port
+      - "8080"
+      - --json-output
+{% if prompt_guard_docker_hf_token | length > 0 %}
+    environment:
+      HF_TOKEN: ${HF_TOKEN:?HF_TOKEN must be set}
+{% endif %}

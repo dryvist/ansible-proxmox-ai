@@ -1,0 +1,26 @@
+---
+# Proves the disabled default converges nothing: the role's first task ends
+# the host, so the marker task below the role include never runs. A broken
+# gate instead reaches the role's own tasks and fails this playbook (the
+# data-directory task cannot create a path as a non-root local user).
+- name: Include the disabled Prompt Guard role
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Include prompt_guard_docker with its defaults
+      ansible.builtin.include_role:
+        name: prompt_guard_docker
+
+    - name: Mark that a role task ran past the disabled gate
+      ansible.builtin.set_fact:
+        prompt_guard_docker_disabled_gate_bypassed: true
+
+- name: Assert the disabled gate skipped every role task
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Fail if any role task ran past the disabled gate
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - prompt_guard_docker_disabled_gate_bypassed is not defined
