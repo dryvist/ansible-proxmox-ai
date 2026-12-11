@@ -17,26 +17,44 @@
           otel_traces_http: 4318
           redis_default: 6379
     bao_apps_secrets:
+      claude_code_llm_router_key: fixture-claude-code
+      codex_llm_router_key: fixture-codex
+      agy_llm_router_key: fixture-agy
+      hermes_private_llm_router_key: fixture-hermes-private
+      donna_llm_router_key: fixture-donna
       hermes_default_llm_router_key: fixture-default
+      hermes_splunk_admin_llm_router_key: fixture-splunk-admin
+      hermes_homelab_admin_llm_router_key: fixture-homelab-admin
+      hermes_github_maint_llm_router_key: fixture-github-maint
+      hermes_tracker_reporter_llm_router_key: fixture-tracker-reporter
       hermes_orchestrator_llm_router_key: fixture-orchestrator
       hermes_eval_llm_router_key: fixture-eval
       hermes_vikunja_pm_llm_router_key: fixture-vikunja-pm
+      hermes_zammad_ops_llm_router_key: fixture-zammad-ops
       hermes_vikunja_clerk_llm_router_key: fixture-vikunja-clerk
+      hermes_zammad_clerk_llm_router_key: fixture-zammad-clerk
       hermes_youtrack_clerk_llm_router_key: fixture-youtrack-clerk
     hermes_agent_profiles:
-      - name: orchestrator
-      - name: eval
-      - name: vikunja-pm
+      - name: splunk-admin
+      - name: homelab-admin
+      - name: github-maint
+      - name: tracker-reporter
+      - name: youtrack-clerk
+        mcp: [youtrack_write]
+        locked: true
+        feature_gate: llm_router_hermes_youtrack_clerk_key_enabled
       - name: vikunja-clerk
         locked: true
         mcp: [vikunja_clerk]
         feature_gate: llm_router_hermes_vikunja_clerk_key_enabled
-      - name: youtrack-clerk
-        description: Narrow tracker profile
-        mcp: [youtrack_write]
+      - name: zammad-clerk
         locked: true
-        feature_gate: llm_router_hermes_youtrack_clerk_key_enabled
-        soul_standalone_file: youtrack-clerk.soul.md
+        mcp: [zammad_clerk]
+        feature_gate: llm_router_hermes_zammad_clerk_key_enabled
+      - name: orchestrator
+      - name: eval
+      - name: vikunja-pm
+      - name: zammad-ops
     hermes_agent_identity: hermes
     hermes_brain_model: brain
     llm_large_serving_host: ""
@@ -44,10 +62,11 @@
     llm_router_zdr_unasserted_terminal_rungs: []
     _llm_router_directly_callable_ladder_names: []
     # Enable app tiers: only the profile that declares a tier server is granted it.
-    # Vikunja read/write and Zammad use roster holders; Vikunja clerk and YouTrack use locked profiles.
+    # Vikunja and Zammad write use roster holders; Vikunja and Zammad clerks and YouTrack use locked profiles.
     ai_agents:
       vikunja-read: {router_key_class: standard}
       vikunja-write: {router_key_class: standard, trust_tier: trusted}
+      zammad-write: {router_key_class: standard, trust_tier: trusted}
     openbao_secrets_by_domain:
       app-agent-vikunja-read:
         VIKUNJA_AGENT_READ_TOKEN: fixture-read
@@ -55,6 +74,10 @@
         VIKUNJA_AGENT_WRITE_TOKEN: fixture-write
       app-agent-vikunja-clerk:
         VIKUNJA_AGENT_CLERK_TOKEN: fixture-vikunja-clerk-token
+      app-agent-zammad-write:
+        ZAMMAD_AGENT_WRITE_TOKEN: fixture-zammad-write-token
+      app-agent-zammad-clerk:
+        ZAMMAD_CLERK_TOKEN: fixture-zammad-clerk-token
       app-agent-youtrack-write:
         YOUTRACK_AGENT_WRITE_TOKEN: fixture-youtrack-write-token
   tasks:
@@ -70,6 +93,10 @@
 
     - name: Load the repository package pin
       ansible.builtin.import_tasks: "{{ _role_dir }}/tasks/load-app-agent-package-pin.yml"
+
+    - name: Render roster app-agent keys in the effective-permissions fixture
+      ansible.builtin.set_fact:
+        llm_router_serve_roster_keys: true
 
     - name: Check both optional-server states
       ansible.builtin.include_tasks: assert_mcp_effective_permissions.yml

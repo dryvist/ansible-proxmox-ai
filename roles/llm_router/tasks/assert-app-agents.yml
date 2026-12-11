@@ -121,3 +121,16 @@
       outside the ID allowlist, publish VIKUNJA_AGENT_READ_ALLOWLIST with the read
       token, and keep the write tier enabled for safe cleanup of a failed write probe.
   when: "'vikunja-read' in (_llm_router_app_agent_matrix | selectattr('enabled') | map(attribute='id'))"
+
+- name: Require that no workstation key outside the pending list holds a Vikunja or Zammad MCP server
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - >-
+        _llm_router_target_virtual_keys
+        | rejectattr('alias', 'in', llm_router_app_mcp_pending_clerk_route)
+        | map(attribute='object_permission.mcp_servers', default=[]) | flatten
+        | intersect(llm_router_app_mcp_server_ids) | length == 0
+    fail_msg: >-
+      A workstation key holds a Vikunja or Zammad MCP server; only their app agents may.
+  no_log: true

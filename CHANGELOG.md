@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.134.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.133.1...v2.134.0) (2026-12-11)
+
+
+### Features
+
+* **llm_router:** keep Vikunja and Zammad MCP servers on their app agents ([#3418](https://github.com/dryvist/ansible-proxmox-ai/issues/3418)) ([2289050](https://github.com/dryvist/ansible-proxmox-ai/commit/2289050d623a5c6c2a00f378a792d88cb57ad0a4))
+* **prompt_guard_docker:** serve Prompt Guard 2 on Text Embeddings Inference, disabled by default ([#3420](https://github.com/dryvist/ansible-proxmox-ai/issues/3420)) ([58b6e12](https://github.com/dryvist/ansible-proxmox-ai/commit/58b6e12a9a747eca9d6dc11f5b594db7464c5885))
+* **searxng_docker:** add the SearXNG web search role, disabled by default ([#3419](https://github.com/dryvist/ansible-proxmox-ai/issues/3419)) ([d5bf7b9](https://github.com/dryvist/ansible-proxmox-ai/commit/d5bf7b939355b020bfbf978df5212b22fd9ebf46))
+
+
+### Bug Fixes
+
+* declare the repository skill groups once ([#3415](https://github.com/dryvist/ansible-proxmox-ai/issues/3415)) ([cd34009](https://github.com/dryvist/ansible-proxmox-ai/commit/cd34009cf930cdd89cca66f357000392d38b6565))
+* **hermes_agent:** keep JSON out of cron rollup cause labels ([#3422](https://github.com/dryvist/ansible-proxmox-ai/issues/3422)) ([724ed4a](https://github.com/dryvist/ansible-proxmox-ai/commit/724ed4a5d80d671ccfbd06e3de508b86c21f2470))
+* **llm_router:** persist drift findings under the items key ([#3416](https://github.com/dryvist/ansible-proxmox-ai/issues/3416)) ([0b6e241](https://github.com/dryvist/ansible-proxmox-ai/commit/0b6e241caae245c53e179b541df9b737698bbddc))
+* **llm_router:** raise the local-only Hermes key rate limit to a role default ([#3417](https://github.com/dryvist/ansible-proxmox-ai/issues/3417)) ([ef05fe2](https://github.com/dryvist/ansible-proxmox-ai/commit/ef05fe296102ed29fb3e637c77467fe39b8bf676))
+* **llm_router:** raise the local-only Hermes key rate limit to a role default of 600 per minute ([ef05fe2](https://github.com/dryvist/ansible-proxmox-ai/commit/ef05fe296102ed29fb3e637c77467fe39b8bf676))
+* retain a single skill group declaration ([cd34009](https://github.com/dryvist/ansible-proxmox-ai/commit/cd34009cf930cdd89cca66f357000392d38b6565))
+
 ## [2.133.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.133.0...v2.133.1) (2026-12-09)
 
 

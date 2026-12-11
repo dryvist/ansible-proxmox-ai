@@ -333,3 +333,55 @@
           ansible.builtin.include_tasks: tasks/record_isolated_failure.yml
           vars:
             _isolated_play_name: crawl4ai_docker
+
+- name: Configure Prompt Guard prompt-injection classifier
+  hosts: prompt_guard_group
+  become: true
+  gather_facts: false
+  tags:
+    - prompt_guard_docker
+    - ai-orchestration
+  tasks:
+    # The enabled gate is repeated on each include so a disabled guest converges
+    # nothing — not even the shared Docker engine or its facts.
+    - name: Converge prompt_guard_docker (isolated — failure does not abort downstream plays)
+      block:
+        - name: Gather facts while Prompt Guard is enabled
+          ansible.builtin.include_tasks: tasks/gather_facts.yml
+          when: prompt_guard_docker_enabled | default(false) | bool
+        - name: Install the shared Docker engine while Prompt Guard is enabled
+          ansible.builtin.include_role:
+            name: docker_engine
+          vars:
+            docker_engine_configure_daemon_json: true
+          when: prompt_guard_docker_enabled | default(false) | bool
+        - name: Include prompt_guard_docker role
+          ansible.builtin.include_role:
+            name: prompt_guard_docker
+          when: prompt_guard_docker_enabled | default(false) | bool
+      rescue:
+        - name: Record isolated failure and continue
+          ansible.builtin.include_tasks: tasks/record_isolated_failure.yml
+          vars:
+            _isolated_play_name: prompt_guard_docker
+
+- name: Configure SearXNG web search API
+  hosts: searxng_group
+  become: true
+  gather_facts: false
+  tags:
+    - searxng_docker
+    - ai-orchestration
+  tasks:
+    - name: Converge searxng_docker (isolated — failure does not abort downstream plays)
+      block:
+        - name: Gather facts
+          ansible.builtin.include_tasks: tasks/gather_facts.yml
+        - name: Include searxng_docker role
+          ansible.builtin.include_role:
+            name: searxng_docker
+      rescue:
+        - name: Record isolated failure and continue
+          ansible.builtin.include_tasks: tasks/record_isolated_failure.yml
+          vars:
+            _isolated_play_name: searxng_docker
