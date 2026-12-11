@@ -60,7 +60,8 @@ def test_the_evaluation_group_set_is_exactly_the_known_group() -> None:
 
 def test_prefetch_groups_come_from_the_site_playbook() -> None:
     assert PREFETCH_GROUPS == {
-        "managed_secrets_group", "clickhouse_group", "crawl4ai_group", "next_ai_drawio_group"
+        "managed_secrets_group", "clickhouse_group", "crawl4ai_group", "searxng_group",
+        "next_ai_drawio_group",
     }
 
 
