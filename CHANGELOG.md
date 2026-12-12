@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.139.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.139.0...v2.139.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **llm_router:** pin prisma 0.11.0 for LiteLLM 1.112.2 ([#3472](https://github.com/dryvist/ansible-proxmox-ai/issues/3472)) ([18a467b](https://github.com/dryvist/ansible-proxmox-ai/commit/18a467b141058105e20847fa6b7e580166e9f618))
+
 ## [2.139.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.138.1...v2.139.0) (2026-12-12)
 
 
