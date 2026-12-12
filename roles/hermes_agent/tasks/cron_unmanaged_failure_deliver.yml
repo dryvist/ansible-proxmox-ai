@@ -27,28 +27,19 @@
             hermes_agent_cron_failure_rollup_cron_name,
             hermes_agent_pr_reconcile_cron_name,
             hermes_agent_repo_crawl_cron_name] }}
-  when: hermes_agent_cron_failure_deliver | length > 0
+  when: hermes_agent_unmanaged_cron_failure_deliver | length > 0
 
 # Read-only, same list_jobs(include_disabled=True) approach as the coverage
 # check. The managed names travel as ONE JSON argv argument (sys.argv[1] under
 # `python -c`), never interpolated into the code. Prints a JSON list of
 # {"id","name"} for jobs whose failure_deliver is empty AND whose name is not in
-# the managed set.
+# the managed set; prints an empty line when there are no such jobs.
 - name: Read unmanaged cron jobs that lack a failure_deliver override
   ansible.builtin.command:
     argv:
       - "{{ hermes_agent_venv_python }}"
       - -c
-      - |
-        import json, sys
-        from cron.jobs import list_jobs
-        managed = set(json.loads(sys.argv[1]))
-        print(json.dumps([
-            {"id": j.get("id") or j.get("name"), "name": j.get("name") or j.get("id")}
-            for j in list_jobs(include_disabled=True)
-            if not (j.get("failure_deliver") or "").strip()
-            and (j.get("name") or "") not in managed
-        ]))
+      - "{{ hermes_agent_cron_missing_failure_deliver_scan }}"
       - "{{ hermes_agent_managed_cron_names | to_json }}"
   environment:
     HERMES_HOME: "{{ hermes_agent_hermes_home }}"
@@ -56,7 +47,7 @@
     chdir: "{{ hermes_agent_install_dir }}"
   become: true
   become_user: "{{ hermes_agent_user }}"
-  when: hermes_agent_cron_failure_deliver | length > 0
+  when: hermes_agent_unmanaged_cron_failure_deliver | length > 0
   register: hermes_agent_unmanaged_cron_missing
   changed_when: false
   # Read-only; a check run needs the live value to preview cron policy.
@@ -74,8 +65,8 @@
     HERMES_HOME: "{{ hermes_agent_hermes_home }}"
   become: true
   become_user: "{{ hermes_agent_user }}"
-  loop: "{{ hermes_agent_unmanaged_cron_missing.stdout | from_json }}"
+  loop: "{{ (hermes_agent_unmanaged_cron_missing.stdout | trim | default('[]', true)) | from_json }}"
   loop_control:
     label: "{{ item.name }}"
   changed_when: true
-  when: hermes_agent_cron_failure_deliver | length > 0
+  when: hermes_agent_unmanaged_cron_failure_deliver | length > 0

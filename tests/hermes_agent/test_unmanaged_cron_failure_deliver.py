@@ -27,13 +27,18 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 ROLE = REPO_ROOT / "roles" / "hermes_agent"
 
 CHECK_TASK = "Check every scheduled cron job carries a failure_deliver override"
+ASSERT_TASK = "Assert every scheduled cron job carries a failure_deliver override"
+INCLUDE_TASK = "Adopt unmanaged cron jobs into the profile failure routing"
 READ_TASK = "Read unmanaged cron jobs that lack a failure_deliver override"
 EDIT_TASK = "Give unmanaged cron jobs the profile failure target"
 SET_FACT_TASK = "Collect the cron job names this role manages"
-GATE = "hermes_agent_cron_failure_deliver | length > 0"
+GATE = "hermes_agent_unmanaged_cron_failure_deliver | length > 0"
+COVERAGE_GATE = "hermes_agent_cron_failure_deliver | length > 0"
+SCAN_DEFAULT = "{{ hermes_agent_cron_missing_failure_deliver_scan }}"
 
 NEW_FILE = ROLE / "tasks" / "cron_unmanaged_failure_deliver.yml"
 NEW_TASKS = yaml.safe_load(NEW_FILE.read_text())
+RECONCILE_TASKS = yaml.safe_load((ROLE / "tasks" / "cron_reconcile.yml").read_text())
 
 
 def _flat() -> list[dict]:
@@ -57,6 +62,8 @@ def test_both_adoption_tasks_exist_before_the_coverage_check_with_the_same_gate(
     names = [task.get("name") for task in flat]
     assert READ_TASK in names and EDIT_TASK in names
     check = names.index(CHECK_TASK)
+    include = _by_name(RECONCILE_TASKS, INCLUDE_TASK)
+    assert include["when"] == GATE
     # The managed-name fact, the read and the edit all run before the check.
     assert names.index(SET_FACT_TASK) < check
     assert names.index(READ_TASK) < check
@@ -64,21 +71,33 @@ def test_both_adoption_tasks_exist_before_the_coverage_check_with_the_same_gate(
     assert names.index(READ_TASK) < names.index(EDIT_TASK)
 
     check_when = _by_name(flat, CHECK_TASK)["when"]
-    assert check_when == GATE
+    assert check_when == COVERAGE_GATE
     for name in (SET_FACT_TASK, READ_TASK, EDIT_TASK):
-        assert _by_name(flat, name)["when"] == check_when, name
+        assert _by_name(flat, name)["when"] == GATE, name
 
 
 def test_the_coverage_check_and_assert_are_unchanged() -> None:
     flat = _flat()
     check = _by_name(flat, CHECK_TASK)
-    # Still the same read-only list_jobs coverage probe, gated and check-mode-safe.
+    # Still the same read-only coverage probe, gated and check-mode-safe.
     assert check["changed_when"] is False
     assert check["check_mode"] is False
-    code = check["ansible.builtin.command"]["argv"][2]
-    assert "list_jobs(include_disabled=True)" in code
-    assert 'if not (j.get("failure_deliver") or "").strip()' in code
+    argv = check["ansible.builtin.command"]["argv"]
+    assert argv[2] == SCAN_DEFAULT
+    assert argv[3] == "[]"
+    assert "list_jobs" not in " ".join(argv)
     assert check["register"] == "hermes_agent_failure_deliver_coverage"
+
+    assertion = _by_name(flat, ASSERT_TASK)
+    assert assertion["ansible.builtin.assert"]["that"] == [
+        "hermes_agent_failure_deliver_coverage.stdout | trim | length == 0"
+    ]
+
+    # Both commands call the shared scan default; its source retains the
+    # list_jobs probe and failure_deliver filtering formerly inlined here.
+    scan = role_defaults(ROLE)["hermes_agent_cron_missing_failure_deliver_scan"]
+    assert "list_jobs(include_disabled=True)" in scan
+    assert 'if not (j.get("failure_deliver") or "").strip()' in scan
 
 
 def test_edit_uses_failure_deliver_with_the_new_profile_default() -> None:
@@ -92,7 +111,7 @@ def test_edit_uses_failure_deliver_with_the_new_profile_default() -> None:
     assert edit["become"] is True
     assert edit["become_user"] == "{{ hermes_agent_user }}"
     # Idempotent: only the jobs the read found missing are edited, each a change.
-    assert edit["loop"] == "{{ hermes_agent_unmanaged_cron_missing.stdout | from_json }}"
+    assert edit["loop"] == "{{ (hermes_agent_unmanaged_cron_missing.stdout | trim | default('[]', true)) | from_json }}"
     assert edit["changed_when"] is True
 
 
@@ -101,17 +120,18 @@ def test_read_filters_empty_failure_deliver_and_unmanaged_names_via_argv() -> No
     argv = read["ansible.builtin.command"]["argv"]
     assert argv[0] == "{{ hermes_agent_venv_python }}"
     assert argv[1] == "-c"
-    code = argv[2]
-    # Filters on an empty failure_deliver ...
-    assert "list_jobs(include_disabled=True)" in code
-    assert 'if not (j.get("failure_deliver") or "").strip()' in code
+    assert argv[2] == SCAN_DEFAULT
+    # It uses the shared scan default, without embedding a second copy of the
+    # scan implementation in the task command.
+    assert "list_jobs" not in " ".join(argv)
     # ... and on names outside the managed set, which arrives as ONE JSON argv
     # argument (sys.argv[1] under `python -c`), never interpolated into the code.
-    assert "managed = set(json.loads(sys.argv[1]))" in code
-    assert 'and (j.get("name") or "") not in managed' in code
-    assert "{{" not in code, "managed names must not be interpolated into the code"
-    assert "hermes_agent_managed_cron_names" not in code
     assert argv[3] == "{{ hermes_agent_managed_cron_names | to_json }}"
+    scan = role_defaults(ROLE)["hermes_agent_cron_missing_failure_deliver_scan"]
+    assert "excluded = set(json.loads(sys.argv[1]))" in scan
+    assert 'and (j.get("name") or "") not in excluded' in scan
+    assert "{{" not in scan, "managed names must not be interpolated into the code"
+    assert "hermes_agent_managed_cron_names" not in scan
     # Read-only, and a check run still reads the live value.
     assert read["changed_when"] is False
     assert read["check_mode"] is False
