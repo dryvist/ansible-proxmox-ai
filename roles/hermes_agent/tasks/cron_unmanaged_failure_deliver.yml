@@ -1,0 +1,60 @@
+---
+# Gives each cron job the role does not manage, and that has no failure_deliver,
+# the profile's failure target. Managed and already-routed jobs are left alone.
+#
+# The managed set is every cron name the role reconciles or pauses, read from
+# the role's own variables: the direct-cron table, the triage jobs and the jobs
+# they supersede, the script and enqueuer crons, the repo crawl job, the
+# superseded digest and the retired kanban enqueuers.
+- name: Collect the cron job names this role manages
+  ansible.builtin.set_fact:
+    hermes_agent_managed_cron_names: >-
+      {{ (hermes_agent_direct_cron_jobs | map(attribute='name') | list)
+         + (hermes_agent_triage_jobs | map(attribute='name') | list)
+         + [hermes_agent_splunk_status_digest_cron_name,
+            hermes_agent_kanban_digest_cron_name,
+            hermes_agent_wired_trajectory_cron_name,
+            hermes_agent_cron_failure_rollup_cron_name,
+            hermes_agent_pr_reconcile_cron_name,
+            hermes_agent_repo_crawl_cron_name,
+            hermes_agent_superseded_digest_cron_name]
+         + (hermes_agent_triage_jobs | selectattr('supersedes', 'defined')
+            | map(attribute='supersedes') | list)
+         + hermes_agent_superseded_kanban_enqueuer_cron_names }}
+  when: hermes_agent_unmanaged_cron_failure_deliver | length > 0
+
+# Read-only: lists every cron job with no failure_deliver.
+- name: Read cron jobs that lack a failure_deliver override
+  ansible.builtin.command:
+    argv:
+      - "{{ hermes_agent_venv_python }}"
+      - -c
+      - "{{ hermes_agent_cron_missing_failure_deliver_scan }}"
+  environment:
+    HERMES_HOME: "{{ hermes_agent_hermes_home }}"
+  args:
+    chdir: "{{ hermes_agent_install_dir }}"
+  become: true
+  become_user: "{{ hermes_agent_user }}"
+  when: hermes_agent_unmanaged_cron_failure_deliver | length > 0
+  register: hermes_agent_unmanaged_cron_missing
+  changed_when: false
+  # Read-only; a check run needs the live value to preview cron policy.
+  check_mode: false
+
+# Edits only the unmanaged jobs the read found; a second converge edits none.
+- name: Give unmanaged cron jobs the profile failure target
+  ansible.builtin.command: >-
+    {{ hermes_agent_bin }} {{ hermes_agent_cli_profile_args | join(' ') }}
+    cron edit {{ item.id }} --failure-deliver {{ hermes_agent_unmanaged_cron_failure_deliver }}
+  environment:
+    HERMES_HOME: "{{ hermes_agent_hermes_home }}"
+  become: true
+  become_user: "{{ hermes_agent_user }}"
+  loop: >-
+    {{ (hermes_agent_unmanaged_cron_missing.stdout | trim | default('[]', true)) | from_json
+       | rejectattr('name', 'in', hermes_agent_managed_cron_names) | list }}
+  loop_control:
+    label: "{{ item.name }}"
+  changed_when: true
+  when: hermes_agent_unmanaged_cron_failure_deliver | length > 0
