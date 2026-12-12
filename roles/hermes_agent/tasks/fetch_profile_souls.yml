@@ -7,8 +7,7 @@
   ansible.builtin.set_fact:
     hermes_agent_profile_soul_files: >-
       {{ hermes_agent_profiles_selected | selectattr('soul_standalone_file', 'defined')
-         | map(attribute='soul_standalone_file') | select('search', '\.soul\.md$')
-         | unique | list }}
+         | map(attribute='soul_standalone_file') | unique | list }}
 
 - name: Read the v1 soul manifest on the controller
   ansible.builtin.uri:
@@ -52,26 +51,51 @@
       {{ hermes_agent_profile_soul_manifest_entries
          | selectattr('name', 'equalto', 'base') | first }}
 
+- name: Require at most one prompt manifest entry for each profile
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - hermes_agent_profile_soul_entries_for_profile | length <= 1
+      - item is not search('\\.(soul|prompt)\\.md$') or hermes_agent_profile_soul_entries_for_profile | length == 1
+    fail_msg: A catalog profile prompt has no single matching entry in the manifest.
+  vars:
+    hermes_agent_profile_soul_entries_for_profile: >-
+      {{ hermes_agent_profile_soul_manifest_entries
+         | selectattr('name', 'equalto', item.split('.')[0])
+         | selectattr('path', 'match', '^agents/hermes/') | list }}
+  loop: "{{ hermes_agent_profile_soul_files }}"
+
+- name: Start the profile prompt manifest map
+  ansible.builtin.set_fact:
+    hermes_agent_profile_prompt_manifest_by_soul: {}
+
+- name: Map profile souls to manifest entries by agent name
+  ansible.builtin.set_fact:
+    hermes_agent_profile_prompt_manifest_by_soul: >-
+      {{ hermes_agent_profile_prompt_manifest_by_soul
+         | combine({item: hermes_agent_profile_soul_entries_for_profile[0]}) }}
+  vars:
+    hermes_agent_profile_soul_entries_for_profile: >-
+      {{ hermes_agent_profile_soul_manifest_entries
+         | selectattr('name', 'equalto', item.split('.')[0])
+         | selectattr('path', 'match', '^agents/hermes/') | list }}
+  loop: "{{ hermes_agent_profile_soul_files }}"
+  when: hermes_agent_profile_soul_entries_for_profile | length == 1
+
+- name: Keep profile soul keys resolved by the manifest
+  ansible.builtin.set_fact:
+    hermes_agent_profile_soul_files: >-
+      {{ hermes_agent_profile_prompt_manifest_by_soul
+         | dict2items | map(attribute='key') | list }}
+
 - name: Keep all verified file paths to read
   ansible.builtin.set_fact:
     hermes_agent_profile_soul_read_paths: >-
       {{ [hermes_agent_profile_soul_base_entry.path]
          + (hermes_agent_profile_soul_files
-            | map('regex_replace', '^', 'agents/hermes/') | list)
+            | map('extract', hermes_agent_profile_prompt_manifest_by_soul)
+            | map(attribute='path') | list)
          + [hermes_agent_shared_a2a_catalog_path] }}
-
-- name: Map selected profile souls to their prompt manifest entries
-  ansible.builtin.set_fact:
-    hermes_agent_profile_prompt_manifest_by_soul: >-
-      {{ dict(
-         hermes_agent_profile_soul_manifest_entries
-         | selectattr('path', 'in', hermes_agent_profile_soul_files
-                                    | map('regex_replace', '^', 'agents/hermes/') | list)
-         | map(attribute='path') | map('regex_replace', '^agents/hermes/', '')
-         | zip(hermes_agent_profile_soul_manifest_entries
-              | selectattr('path', 'in', hermes_agent_profile_soul_files
-                                         | map('regex_replace', '^', 'agents/hermes/') | list) | list)
-      ) }}
 
 - name: Read the verified base, selected souls and shared hierarchy on the controller
   ansible.builtin.uri:

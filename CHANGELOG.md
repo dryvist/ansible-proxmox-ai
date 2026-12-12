@@ -1,5 +1,48 @@
 # Changelog
 
+## [2.137.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.137.1...v2.137.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **hermes_agent:** allow the a2a block on locked profiles ([#3444](https://github.com/dryvist/ansible-proxmox-ai/issues/3444)) ([7a94672](https://github.com/dryvist/ansible-proxmox-ai/commit/7a9467237a583646311be9a790aa44b4a2612804))
+* **hermes_agent:** cap the cron envelope status in its warning line ([#3441](https://github.com/dryvist/ansible-proxmox-ai/issues/3441)) ([6270c25](https://github.com/dryvist/ansible-proxmox-ai/commit/6270c25b8e9444dfda7fa59c38508ea9964822aa))
+* **llm_router:** keep Crawl4AI off locked profile keys ([#3442](https://github.com/dryvist/ansible-proxmox-ai/issues/3442)) ([9c1df2b](https://github.com/dryvist/ansible-proxmox-ai/commit/9c1df2bb2b975e75abe8b7f15a47515f48882b48))
+
+## [2.137.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.137.0...v2.137.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **hermes_agent:** turn the Nous guest off from one shared config include ([#3427](https://github.com/dryvist/ansible-proxmox-ai/issues/3427)) ([af00b75](https://github.com/dryvist/ansible-proxmox-ai/commit/af00b757a7266f179ee26282d75af4fd42c31fc8))
+
+## [2.137.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.136.0...v2.137.0) (2026-12-12)
+
+
+### Features
+
+* **hermes_agent:** match profile prompts to catalog files by manifest agent name ([#3438](https://github.com/dryvist/ansible-proxmox-ai/issues/3438)) ([ac0065c](https://github.com/dryvist/ansible-proxmox-ai/commit/ac0065ce57244787ac06617b5d063fefccea2d95))
+
+## [2.136.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.135.0...v2.136.0) (2026-12-12)
+
+
+### Features
+
+* serve YouTrack clerk over A2A with issue writes ([#3429](https://github.com/dryvist/ansible-proxmox-ai/issues/3429)) ([e5eb15d](https://github.com/dryvist/ansible-proxmox-ai/commit/e5eb15d9f6adff7dc8d8ec6bc62f7778e502c0da))
+
+
+### Bug Fixes
+
+* **hermes_agent:** deny the remote connector toolset on every profile ([#3426](https://github.com/dryvist/ansible-proxmox-ai/issues/3426)) ([4ba1024](https://github.com/dryvist/ansible-proxmox-ai/commit/4ba1024659e5c42785b802957746269f39f87d1a))
+* **hermes_agent:** never deliver a cron JSON envelope to chat ([#3430](https://github.com/dryvist/ansible-proxmox-ai/issues/3430)) ([fec2ae6](https://github.com/dryvist/ansible-proxmox-ai/commit/fec2ae627b7f1a7c4339ee8f854b79707e34ec62))
+
+## [2.135.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.134.0...v2.135.0) (2026-12-11)
+
+
+### Features
+
+* **hermes_agent:** run ai-news every 15 minutes ([#3424](https://github.com/dryvist/ansible-proxmox-ai/issues/3424)) ([73d465a](https://github.com/dryvist/ansible-proxmox-ai/commit/73d465a089d6c06b54ee97c681f37b757e6cad4a))
+
 ## [2.134.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.133.1...v2.134.0) (2026-12-11)
 
 

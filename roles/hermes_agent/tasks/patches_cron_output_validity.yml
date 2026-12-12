@@ -1,25 +1,8 @@
 ---
-# A cron run that returns almost nothing, or a sentence cut off mid-thought,
-# still exits with success=True and looks exactly like a completed job to
-# everything downstream. Observed live: an anomaly-sweep job posted its
-# entire "report" as the single word "Interesting", and a separate job
-# posted "Now let me check for new tickets since last run..." — a
-# mid-reasoning fragment, not a finished turn. Both were delivered to Slack
-# as normal successful runs. A degenerate completion like that is
-# indistinguishable, downstream, from "swept everything and found nothing" —
-# exactly the wrong conclusion to let stand unchallenged.
-#
-# This is the same choke point _cron_markup_guard (patches_retry_and_markup.yml)
-# already guards — every cron job's delivered content passes through it — so
-# this patch chains a second guard onto the same call rather than opening a
-# parallel path. It runs AFTER the markup guard (outermost in the call) so a
-# markup-guard warning, which already starts with ":warning:", is never
-# re-flagged as too short by this one.
-#
-# Declares failure the same way a script-fed cron does: prefixing the
-# existing _CRON_ISSUES_MARKER, which _cron_route already understands and
-# routes to the issues channel, stripping the marker before delivery. No new
-# routing mechanism, no parallel failure surface.
+# Successful JSON envelopes deliver only their non-empty plain-text outcome;
+# successful envelopes without an outcome stay silent. Error envelopes and
+# other JSON values route a short warning through _CRON_ISSUES_MARKER without
+# exposing the payload at the shared delivery guard.
 - name: Patch Hermes cron delivery with an output-validity guard
   ansible.builtin.blockinfile:
     path: "{{ hermes_agent_install_dir }}/cron/scheduler.py"
@@ -41,6 +24,24 @@
       _CRON_OUTPUT_VALIDITY_ENABLED = {{ hermes_agent_cron_output_validity_enabled }}
       _CRON_MIN_OUTPUT_LENGTH = {{ hermes_agent_cron_min_output_length }}
       _CRON_MIN_OUTPUT_LENGTH_OVERRIDES = {{ hermes_agent_cron_min_output_length_overrides }}
+      _CRON_JSON_INVALID = object()
+      _CRON_JSON_WARNING_LIMIT = 200
+
+
+      def _cron_json_value(text):
+          """Parse one JSON value, with or without a markdown code fence."""
+          candidate = (text or "").strip()
+          if candidate.startswith("```") and candidate.endswith("```"):
+              candidate = candidate[3:-3].strip()
+              if candidate[:4].lower() == "json" and (
+                  len(candidate) == 4 or candidate[4].isspace()
+              ):
+                  candidate = candidate[4:].strip()
+          try:
+              value = json.loads(candidate)
+          except (TypeError, ValueError):
+              return _CRON_JSON_INVALID
+          return value
 
       # Lead-in phrases a model uses to narrate its NEXT step ("Now let me
       # check...", "I'll look at..."), never how a finished report opens.
@@ -127,6 +128,49 @@
           if _is_cron_silence_response(text):
               return content
           name = job.get("name", job.get("id", "?"))
+          value = _cron_json_value(text)
+          if value is not _CRON_JSON_INVALID:
+              if (
+                  isinstance(value, dict)
+                  and value.get("status") == "ok"
+                  and value.get("error") is None
+              ):
+                  outcome = value.get("outcome")
+                  if isinstance(outcome, str) and outcome.strip():
+                      return outcome.strip()
+                  return "[SILENT]"
+
+              if isinstance(value, dict) and "status" in value:
+                  raw_status = value.get("status")
+                  if isinstance(raw_status, (str, int, float, bool)) or raw_status is None:
+                      status = repr(raw_status)
+                  else:
+                      status = "'unknown'"
+                  status = " ".join(status[:_CRON_JSON_WARNING_LIMIT].split())
+                  status = status.replace("{", "(").replace("}", ")")
+                  detail = value.get("error")
+                  if isinstance(detail, dict):
+                      message = detail.get("message")
+                      if isinstance(message, str) and message.strip():
+                          detail = message
+                      else:
+                          code = detail.get("code")
+                          detail = code if isinstance(code, str) and code.strip() else None
+                  if detail is None:
+                      detail = value.get("outcome")
+                  short = (
+                      " ".join(str(detail)[:_CRON_JSON_WARNING_LIMIT].split())
+                      if detail is not None else ""
+                  )
+                  short = short.replace("{", "(").replace("}", ")")
+                  what = f"status {status}" + (f": {short}" if short else "")
+              else:
+                  what = "raw JSON"
+              logger.error("Job '%s': %s — delivery suppressed", name, what)
+              return (
+                  f"{_CRON_ISSUES_MARKER} :warning: Cron '{name}' returned {what} "
+                  f"instead of a report. Raw run: {output_file}"
+              )
           floor = _CRON_MIN_OUTPUT_LENGTH_OVERRIDES.get(name, _CRON_MIN_OUTPUT_LENGTH)
           if not floor:
               return content
