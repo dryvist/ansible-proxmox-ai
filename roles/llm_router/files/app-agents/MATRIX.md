@@ -77,6 +77,8 @@ Generated from `llm_router_app_agent_tiers`; a test fails when this file drifts.
 - Allowed tools:
   - search_issues
   - get_issue
+  - create_issue
+  - update_issue
   - get_issue_comments
   - add_issue_comment
   - get_issue_fields_schema

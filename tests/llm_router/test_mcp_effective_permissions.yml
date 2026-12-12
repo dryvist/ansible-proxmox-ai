@@ -81,6 +81,13 @@
       app-agent-youtrack-write:
         YOUTRACK_AGENT_WRITE_TOKEN: fixture-youtrack-write-token
   tasks:
+    - name: Add the Crawl4AI fixture guest with its role port
+      ansible.builtin.add_host:
+        name: crawl4ai-fixture
+        groups: crawl4ai_group
+        container_ip: crawl4ai-under-test.test.example
+        crawl4ai_docker_port: 11299
+
     - name: Load production defaults
       ansible.builtin.include_vars:
         dir: "{{ _role_dir }}/defaults/main"
@@ -98,10 +105,14 @@
       ansible.builtin.set_fact:
         llm_router_serve_roster_keys: true
 
-    - name: Check both optional-server states
+    - name: Check the optional-server states with Crawl4AI enabled last
       ansible.builtin.include_tasks: assert_mcp_effective_permissions.yml
-      loop: [false, true]
+      loop:
+        - {slack_enabled: false, crawl4ai_enabled: false}
+        - {slack_enabled: true, crawl4ai_enabled: false}
+        - {slack_enabled: true, crawl4ai_enabled: true}
       loop_control:
-        loop_var: _slack_enabled
+        loop_var: _optional_mcp
       vars:
-        llm_router_mcp_slack_enabled: "{{ _slack_enabled }}"
+        llm_router_mcp_slack_enabled: "{{ _optional_mcp.slack_enabled }}"
+        llm_router_mcp_crawl4ai_enabled: "{{ _optional_mcp.crawl4ai_enabled }}"
