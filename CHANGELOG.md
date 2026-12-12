@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.137.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.137.0...v2.137.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **hermes_agent:** turn the Nous guest off from one shared config include ([#3427](https://github.com/dryvist/ansible-proxmox-ai/issues/3427)) ([af00b75](https://github.com/dryvist/ansible-proxmox-ai/commit/af00b757a7266f179ee26282d75af4fd42c31fc8))
+
 ## [2.137.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.136.0...v2.137.0) (2026-12-12)
 
 
