@@ -162,36 +162,6 @@
       changed: "{{ not hermes_agent_existing_binary.stat.exists or hermes_runtime_checkout is changed }}"
   tags: hermes_runtime_install
 
-# A run that skips the runtime install still needs the PM-managed uv: without that fact the
-# hermes_agent_uv_bin default and the plugin import's hermes_runtime_uv_bin refer to each other.
-- name: Read the PM-managed uv when the runtime install did not run
-  become: true
-  ansible.builtin.command:
-    argv:
-      - python3
-      - -c
-      - >-
-        from pm._uv import _toolchain; tools = _toolchain(realize=False);
-        print(tools[0] if tools else '')
-    chdir: "{{ hermes_agent_install_dir }}"
-  environment:
-    HERMES_HOME: "{{ hermes_agent_hermes_home }}"
-  check_mode: false
-  changed_when: false
-  failed_when: false
-  register: hermes_agent_pm_uv
-  when: hermes_runtime_pm_uv is not defined
-  tags: always
-
-- name: Publish the PM-managed uv when the runtime install did not run
-  ansible.builtin.set_fact:
-    hermes_agent_uv_bin: "{{ hermes_agent_pm_uv.stdout | trim }}"
-  when:
-    - hermes_runtime_pm_uv is not defined
-    - hermes_agent_pm_uv.rc | default(1) == 0
-    - hermes_agent_pm_uv.stdout | default('') | trim | length > 0
-  tags: always
-
 - name: Build and verify the Hermes dashboard bundle
   ansible.builtin.import_tasks: dashboard_build.yml
   tags: hermes_runtime_install
