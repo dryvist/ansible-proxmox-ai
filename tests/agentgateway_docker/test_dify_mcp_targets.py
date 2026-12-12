@@ -8,7 +8,6 @@ from typing import Any
 
 import yaml
 
-from catalog_render import derive_catalog
 from test_authz_render import ENV, ROLE_DEFAULTS, _render, _route_for_path, _routes
 
 ROOT = Path(__file__).resolve().parents[2]
