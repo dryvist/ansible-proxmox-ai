@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.137.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.137.2...v2.137.3) (2026-12-12)
+
+
+### Bug Fixes
+
+* **agentgateway_docker:** name Dify agent targets dify-&lt;app&gt; so they never collide with built-in servers ([#3434](https://github.com/dryvist/ansible-proxmox-ai/issues/3434)) ([5a87926](https://github.com/dryvist/ansible-proxmox-ai/commit/5a87926bcd3d47b5e66a1e81ec3ac6fbb3232811))
+* **hermes_agent:** give agent-created cron jobs the profile failure target ([#3432](https://github.com/dryvist/ansible-proxmox-ai/issues/3432)) ([0e55c23](https://github.com/dryvist/ansible-proxmox-ai/commit/0e55c23009d3336190a321d3433c3cf97cb21005))
+* **hermes_agent:** name and trust the gateway as the inbound A2A peer ([7e43e42](https://github.com/dryvist/ansible-proxmox-ai/commit/7e43e422ca918ebeb891c3adac887c98fad7ad3f))
+* **hermes_agent:** trust gateway-forwarded A2A requests by named peer token ([#3449](https://github.com/dryvist/ansible-proxmox-ai/issues/3449)) ([7e43e42](https://github.com/dryvist/ansible-proxmox-ai/commit/7e43e422ca918ebeb891c3adac887c98fad7ad3f))
+
 ## [2.137.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.137.1...v2.137.2) (2026-12-12)
 
 
