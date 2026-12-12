@@ -1,0 +1,55 @@
+"""A Dify app named like a sidecar keeps a distinct catalog name and route."""
+
+from __future__ import annotations
+
+from catalog_render import derive_catalog
+from test_authz_render import CRAWL4AI_OFF, _render, _route_for_path, _routes
+from test_dify_mcp_targets import _targets_from_reads
+from test_vikunja_clerk import CLERK_ON
+
+
+def test_vikunja_clerk_app_has_unique_dify_catalog_name_and_separate_route() -> None:
+    dify_url = "https://dify.example.test/mcp/server/vikunja-clerk/mcp"
+    targets = _targets_from_reads(
+        [{"item": "vikunja-clerk", "status": 200, "json": {"data": {"data": {"url": dify_url}}}}]
+    )
+    catalog_context = derive_catalog(
+        {
+            "agentgateway_docker_mcp_targets": [],
+            "agentgateway_docker_proxied_mcp_targets": [],
+            "agentgateway_docker_qdrant_mcp_enabled": False,
+            "agentgateway_docker_qdrant_memory_mcp_api_key": "",
+            "agentgateway_docker_qdrant_mcp_port": 8000,
+            "agentgateway_docker_docs_mcp_enabled": False,
+            "agentgateway_docker_qdrant_api_key": "",
+            "agentgateway_docker_docs_mcp_port": 8001,
+            "agentgateway_docker_vikunja_mcp_enabled": False,
+            "agentgateway_docker_vikunja_read_token": "",
+            "agentgateway_docker_vikunja_mcp_port": 8002,
+            **CLERK_ON,
+            **CRAWL4AI_OFF,
+            "agentgateway_docker_nautobot_read_token": "",
+            "agentgateway_docker_nautobot_openapi_enabled": False,
+            "agentgateway_docker_nautobot_mcp_enabled": False,
+            "agentgateway_docker_dify_mcp_targets": targets,
+        }
+    )
+    catalog = catalog_context["agentgateway_docker_mcp_catalog"]
+    catalog_names = [entry["name"] for entry in catalog]
+    assert len(catalog_names) == len(set(catalog_names))
+    catalog_by_name = {entry["name"]: entry for entry in catalog}
+    assert catalog_by_name["vikunja-clerk"]["target"]["mcp"]["host"] == (
+        "http://mcp-vikunja-clerk:8004/mcp"
+    )
+    assert catalog_by_name["dify-vikunja-clerk"]["target"]["mcp"]["host"] == dify_url
+
+    rendered = _render(
+        extra={**CLERK_ON, "agentgateway_docker_dify_mcp_targets": targets}
+    )
+    routes = _routes(rendered)
+    sidecar = _route_for_path(routes, "/vikunja-clerk")
+    dify = _route_for_path(routes, "/agents/dify-vikunja-clerk")
+    assert sidecar["backends"][0]["mcp"]["targets"][0]["mcp"]["host"] == (
+        "http://mcp-vikunja-clerk:8004/mcp"
+    )
+    assert dify["backends"][0]["mcp"]["targets"][0]["mcp"]["host"] == dify_url
