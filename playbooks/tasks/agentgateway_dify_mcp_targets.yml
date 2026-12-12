@@ -100,7 +100,8 @@
             {%- set response = result.json | default({}) -%}
             {%- set envelope = response.get('data', {}) if response is mapping else {} -%}
             {%- set secret = envelope.get('data', {}) if envelope is mapping else {} -%}
-            {%- set _ = targets.append({'name': result.item,
+            {%- set _ = targets.append({'name': 'dify-' ~ result.item,
+                                        'app': result.item,
                                         'url': secret.get('url', '') if secret is mapping else ''}) -%}
           {%- endfor -%}
           {{ targets }}
@@ -112,7 +113,7 @@
           {%- set invalid = [] -%}
           {%- for target in hostvars['localhost'].agentgateway_docker_dify_mcp_targets | default([]) -%}
             {%- if target.url is not string or target.url is not match('^https?://[^/]+/.+') -%}
-              {%- set _ = invalid.append(target.name) -%}
+              {%- set _ = invalid.append(target.get('app', target.name)) -%}
             {%- endif -%}
           {%- endfor -%}
           {{ invalid }}
