@@ -219,7 +219,7 @@ def walk_tagged_tasks(
             continue
         imported_role = task.get("ansible.builtin.import_role")
         if imported_role is not None:
-            if isinstance(imported_role, dict) and imported_role.get("name") == self_role:
+            if isinstance(imported_role, dict) and str(imported_role.get("name", "")).rsplit(".", 1)[-1] == self_role:
                 tasks_from = (imported_role.get("tasks_from") or "main") + ".yml"
                 walked.extend(walk_tagged_tasks(
                     yaml.safe_load((self_tasks_dir / tasks_from).read_text()) or [],
