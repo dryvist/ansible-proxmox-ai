@@ -1,4 +1,6 @@
 """Exercise the production fail-closed profile guard on local fixture homes."""
+
+from _collection_paths import hermes_role_root
 import os
 from pathlib import Path
 import subprocess
@@ -6,7 +8,7 @@ import subprocess
 import pytest
 import yaml
 
-ROLE = Path(__file__).resolve().parents[2] / 'roles/hermes_agent'
+ROLE = hermes_role_root("hermes_agent")
 
 
 def _run_guard(tmp_path, identity, isolated, state, tags):

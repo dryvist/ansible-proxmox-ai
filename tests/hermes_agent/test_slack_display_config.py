@@ -1,5 +1,7 @@
 """Slack display and cron delivery policy comes from Hermes managed scope."""
 
+from _collection_paths import hermes_role_root
+
 from pathlib import Path
 
 import yaml
@@ -7,7 +9,7 @@ import yaml
 from _role_files import role_defaults
 from test_context_limits import _render
 
-ROLE = Path(__file__).resolve().parents[2] / "roles" / "hermes_agent"
+ROLE = hermes_role_root("hermes_agent")
 TASKS = ROLE / "tasks" / "managed_config.yml"
 
 

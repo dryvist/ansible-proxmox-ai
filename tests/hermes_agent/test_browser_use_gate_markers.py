@@ -1,5 +1,7 @@
 """The Browser Use gate's page and text markers, rendered per posture."""
 
+from _collection_paths import hermes_role_root
+
 import json
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -10,8 +12,8 @@ from jinja2 import Environment
 from jinja2.nativetypes import NativeEnvironment
 
 ROOT = Path(__file__).resolve().parents[2]
-TASKS = ROOT / "roles/hermes_agent/tasks/verify_browser_use.yml"
-DEFAULTS = ROOT / "roles/hermes_agent/defaults/main/180-verify-and-watchdog.yml"
+TASKS = hermes_role_root("hermes_agent") / 'tasks' / 'verify_browser_use.yml'
+DEFAULTS = hermes_role_root("hermes_agent") / 'defaults' / 'main' / '180-verify-and-watchdog.yml'
 GROUP = ROOT / "inventory/group_vars/hermes_agent_group/95-isolated.yml"
 PROBE = "Gate — Browser Use reads its verification page"
 

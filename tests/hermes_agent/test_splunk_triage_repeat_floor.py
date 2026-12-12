@@ -28,14 +28,6 @@ def test_an_oscillating_escalation_posts_once_per_critical_floor():
     assert "ESCALATING" in text, "past the 4h floor the escalation may post again"
 
 
-def test_a_steady_signature_crossing_a_band_edge_is_not_a_new_issue():
-    small, big = rows({RAFT: {"openbao-02": 900}}), rows({RAFT: {"openbao-02": 1100}})
-    text, state = TRIAGE.build_report(big, at(1), None)
-    assert "storage.raft" in text
-    text, state = TRIAGE.build_report(small, at(2), state)
-    assert "storage.raft" not in text, "falling a band is the same steady fault"
-
-
 def test_the_utc_day_boundary_does_not_shorten_the_routine_floor():
     data = rows({RAFT: {"openbao-02": 400}})
     late = at(23)

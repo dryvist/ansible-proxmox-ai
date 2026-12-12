@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 import json
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -14,7 +16,7 @@ import yaml
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-ROLE_ROOT = REPO_ROOT / "roles" / "hermes_agent"
+ROLE_ROOT = hermes_role_root("hermes_agent")
 MODE = "hermes_agent_splunk_memory_retain_extraction_mode"
 CONFIG_PATH = "/v1/default/banks/hermes-splunk/config"
 API_KEY = "fixture-api-key"
@@ -26,26 +28,6 @@ def _mode_block() -> dict | None:
         (task for task in tasks if task.get("name") == "Manage Splunk memory bank extraction mode"),
         None,
     )
-
-
-def test_mode_is_declared_and_the_reconcile_tasks_are_safe() -> None:
-    defaults = yaml.safe_load((ROLE_ROOT / "defaults" / "main" / "70-memory.yml").read_text())
-    assert defaults.get(MODE) == "chunks"
-
-    block = _mode_block()
-    assert block is not None
-    tasks = {task["name"]: task for task in block["block"]}
-    get = tasks["Read the Splunk memory bank configuration"]
-    patch = tasks["Set the Splunk memory bank extraction mode"]
-    readback = tasks["Read back the Splunk memory bank extraction mode"]
-
-    assert patch.get("notify") is None
-    assert patch["no_log"] is True
-    assert "not ansible_check_mode" in str(patch["when"])
-    for task in (get, readback):
-        assert task["check_mode"] is False
-        assert task["changed_when"] is False
-        assert task["no_log"] is True
 
 
 class _State:

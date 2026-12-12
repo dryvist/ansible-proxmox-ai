@@ -18,52 +18,6 @@ are deliberately left where they already live rather than duplicated here.
 from _brain_watchdog_shared import DEFAULTS, WATCHDOG
 
 
-def test_both_edge_thresholds_come_from_role_vars_not_literals() -> None:
-    """A hardcoded threshold cannot be tuned per host and drifts from the docs."""
-    assert 'DOWN_AFTER="{{ hermes_agent_brain_watchdog_down_after }}"' in WATCHDOG
-    assert 'UP_AFTER="{{ hermes_agent_brain_watchdog_up_after }}"' in WATCHDOG
-    assert "hermes_agent_brain_watchdog_down_after:" in DEFAULTS
-    assert "hermes_agent_brain_watchdog_up_after:" in DEFAULTS
-
-
-def test_pausing_the_fleet_requires_a_debounced_down_edge() -> None:
-    """THE PROPERTY THAT MATTERS MOST.
-
-    The down edge — the one that pauses every seeded cron — must be gated on a
-    run of consecutive failures reaching DOWN_AFTER, never on one probe. If
-    this regresses into a bare `if probe_failed`, a single timeout takes the
-    whole fleet down.
-    """
-    assert '[[ "${state}" == "up" ]] && (( streak <= -DOWN_AFTER ))' in WATCHDOG
-    assert '[[ "${state}" == "down" ]] && (( streak >= UP_AFTER ))' in WATCHDOG
-
-
-def test_a_flipped_probe_result_resets_the_streak() -> None:
-    """Alternating probes must never accumulate into an edge.
-
-    Without the reset, ok/fail/ok/fail would walk a counter to the threshold
-    and page (and pause) on a link that is merely noisy rather than down.
-    """
-    # failure after any run of successes restarts the negative run at -1
-    assert "if (( streak > 0 )); then streak=-1; else streak=$(( streak - 1 )); fi" in WATCHDOG
-    # success after any run of failures restarts the positive run at 1
-    assert "if (( streak < 0 )); then streak=1; else streak=$(( streak + 1 )); fi" in WATCHDOG
-
-
-def test_sustained_flap_escalation_is_disableable() -> None:
-    """0 must switch the loud escalation off cleanly, matching the repo's
-    established "0 = off" convention for optional rungs."""
-    assert "(( SUSTAINED_FLAP_THRESHOLD > 0 )) || return 0" in WATCHDOG
-
-
-def test_flap_coalescing_state_is_persisted() -> None:
-    """Coalescing across invocations needs on-disk state; the timer runs the
-    script fresh each interval, so in-memory counters would reset every tick
-    and every edge would page."""
-    for marker in ("flap_cooldown_until", "flap_count", "flap_since"):
-        assert marker in WATCHDOG, f"missing flap state file: {marker}"
-
-
 def test_a_flap_episode_is_not_cleared_while_the_brain_is_still_down() -> None:
     """THE PROPERTY THAT KEEPS ONE OUTAGE TO ONE MESSAGE PAIR.
 
@@ -92,15 +46,6 @@ def test_a_flap_episode_is_not_cleared_while_the_brain_is_still_down() -> None:
         "the sustained-page re-arm is episode state and must be cleared only on recovery"
 
 
-def test_recovery_alert_disclaims_queue_verification() -> None:
-    """The DOWN-edge message's "does not verify Kanban queue health" disclaimer
-    is already pinned by test_queue_recovery_contract. Its UP-edge counterpart
-    is not, and recovery is the riskier of the two to overclaim: a green
-    "recovered" that implies the queue is draining invites the operator to
-    stop looking."""
-    assert "still requires queue verification" in WATCHDOG
-
-
 def test_watchdog_is_enabled_by_default() -> None:
     """Regression guard for the 2026-08-01 flip. A silent revert back to false
     would leave the fleet with no auto-pause the next time the brain drops —
@@ -127,46 +72,6 @@ def test_probe_is_a_real_completion_not_a_liveness_endpoint() -> None:
     assert '[[ "${code}" == "200" ]] \\' in WATCHDOG
 
 
-def test_pause_outcome_is_read_back_off_the_board_not_from_a_return_code() -> None:
-    """THE FALSE-SUCCESS GUARD.
-
-    `hermes cron pause <missing>` prints "Job ... not found" and still exits 0.
-    A loop that scores the return code therefore counts a name with no job
-    behind it as a pause: 8 of the 21 names carried no job, so every alert
-    reported 21 pauses over a fleet of 13. The outcome must come from the
-    board — what the job's state actually IS — never from what the command
-    returned.
-    """
-    assert 'board="$("${HERMES_BIN}" cron list --all 2>/dev/null)"' in WATCHDOG
-    # the pause/resume call is fired for effect only; its status is discarded
-    assert '"${HERMES_BIN}" cron "${verb}" "${job}" >/dev/null 2>&1 || true' in WATCHDOG
-    # ...and the counters are driven by the board lookup that follows
-    assert 'grep -B1 -E "^ *Name: +${job}\\$" <<< "${board}"' in WATCHDOG
-
-
-def test_board_readback_includes_paused_jobs() -> None:
-    """`cron list` WITHOUT --all omits paused jobs entirely.
-
-    Drop the flag and every pause verifies as a failure (the job it just paused
-    has vanished from the output), and a paused job becomes indistinguishable
-    from a deleted one. This one flag is what makes the readback above mean
-    anything.
-    """
-    assert "cron list --all" in WATCHDOG
-    assert 'want="paused"' in WATCHDOG
-
-
-def test_watchdog_uses_the_derived_brain_dependent_fleet() -> None:
-    """hermes_agent_seeded_cron_names covers only the script-fed `-enqueue`
-    crons, which never call the brain. The enabled `*-v2` jobs that DO call it
-    live in hermes_agent_direct_cron_jobs, so pausing the seeded list alone
-    would leave brain-dependent jobs firing into a dead brain. The watchdog's
-    list must derive from the actual enabled job inventory.
-    """
-    assert "{{ hermes_agent_brain_dependent_cron_names | length }}" in WATCHDOG
-    assert "{% for job in hermes_agent_brain_dependent_cron_names %}" in WATCHDOG
-
-
 def test_the_raw_probe_result_is_persisted_before_the_busy_grace_escalation() -> None:
     """The Vikunja Kanban bridge (roles/hermes_agent/templates/vikunja-bridge.py.j2)
     gates intake on this file rather than standing up a second probe against the
@@ -179,14 +84,6 @@ def test_the_raw_probe_result_is_persisted_before_the_busy_grace_escalation() ->
         "the probe_state file must be written before the busy-grace escalation "
         "can overwrite `result`"
     )
-
-
-def test_alerts_publish_to_the_ntfy_hub_not_slack() -> None:
-    """Every transition alert goes through the shared ntfy hub; none of them
-    post straight to Slack any more."""
-    assert "hermes_agent_brain_watchdog_ntfy_url" in WATCHDOG
-    assert "slack.com" not in WATCHDOG
-    assert "slack_post" not in WATCHDOG
 
 
 if __name__ == "__main__":

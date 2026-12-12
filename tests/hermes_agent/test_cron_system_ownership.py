@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 import ast
 from pathlib import Path
 
@@ -12,7 +14,7 @@ from _role_files import include_file, role_defaults, role_tasks_text
 from test_community_reflection import configured_community_reflection_identities
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-ROLE = REPO_ROOT / "roles" / "hermes_agent"
+ROLE = hermes_role_root("hermes_agent")
 DEFAULTS = role_defaults(ROLE)
 SPLUNK_JOBS = {
     "anomaly-hunt",

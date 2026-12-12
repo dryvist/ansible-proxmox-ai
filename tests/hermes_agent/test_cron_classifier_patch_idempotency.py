@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 import re
 import subprocess
 from pathlib import Path
@@ -11,7 +13,7 @@ import yaml
 from test_cron_wall_clock_classification import UPSTREAM_EXCERPT
 
 ROOT = Path(__file__).resolve().parents[2]
-ROLE = ROOT / "roles" / "hermes_agent"
+ROLE = hermes_role_root("hermes_agent")
 TASK_NAME = "Classify local stops and fallback exhaustion in delivered failures"
 CLASSIFIER = 'if "exceeded aggregate wall clock" in lower:'
 

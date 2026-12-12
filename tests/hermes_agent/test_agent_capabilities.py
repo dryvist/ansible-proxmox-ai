@@ -19,8 +19,8 @@ def test_every_capability_used_in_the_table_is_documented():
 
 
 def test_both_profile_loaders_exclude_pepper():
-    for path in ['roles/hermes_agent/tasks/main.yml', 'playbooks/tasks/load_hermes_profiles.yml']:
-        assert '.operational_profiles | default(true) | bool' in (ROOT / path).read_text()
+    for path in [ROLE / 'tasks/main.yml', ROOT / 'playbooks/tasks/load_hermes_profiles.yml']:
+        assert '.operational_profiles | default(true) | bool' in path.read_text()
     table = role_defaults(ROLE)['hermes_agent_capabilities_by_identity']
     assert {name for name, caps in table.items() if caps.get('operational_profiles') is False} == {
         'donna', 'hermes-private', 'pepper'}

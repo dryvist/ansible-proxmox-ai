@@ -1,5 +1,7 @@
 """The nightly Slack noise review is an isolated read-only scheduled profile."""
 
+from _collection_paths import hermes_role_root
+
 from pathlib import Path
 
 import yaml
@@ -9,7 +11,7 @@ from jinja2.nativetypes import NativeEnvironment
 from _role_files import role_defaults
 
 ROOT = Path(__file__).resolve().parents[2]
-ROLE = ROOT / "roles/hermes_agent"
+ROLE = hermes_role_root("hermes_agent")
 GROUP_VARS = ROOT / "inventory/group_vars/hermes_agent_group"
 DEFAULTS = role_defaults(ROLE)
 ROW = next(

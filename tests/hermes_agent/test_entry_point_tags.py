@@ -9,13 +9,15 @@ pins what each component tag then selects.
 
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 from pathlib import Path
 
 import yaml
 
 from _role_files import _task_items, include_file
 
-ROLE = Path(__file__).resolve().parents[2] / "roles" / "hermes_agent"
+ROLE = hermes_role_root("hermes_agent")
 TASKS = ROLE / "tasks"
 PLAYBOOK = Path(__file__).resolve().parents[2] / "playbooks" / "agents.yml"
 COMPONENT_TAGS = {

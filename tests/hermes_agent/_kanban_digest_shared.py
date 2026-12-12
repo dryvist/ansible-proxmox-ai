@@ -8,6 +8,8 @@ the same rendered artifact and the same shipped SQL Ansible would ship.
 The schema is fixed against the live kanban.db observed on the guest, so a
 Hermes upgrade that renames a column fails here rather than in Slack.
 """
+
+from _collection_paths import hermes_role_root
 import re
 import sqlite3
 import tempfile
@@ -15,8 +17,8 @@ import types
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-TEMPLATE_PATH = REPO_ROOT / "roles/hermes_agent/templates/kanban-digest.py.j2"
-DEFAULTS_PATH = REPO_ROOT / "roles" / "hermes_agent"
+TEMPLATE_PATH = hermes_role_root("hermes_agent") / 'templates' / 'kanban-digest.py.j2'
+DEFAULTS_PATH = hermes_role_root("hermes_agent")
 
 TMP = Path(tempfile.mkdtemp(prefix="kanban-digest-selfcheck-"))
 # Stand-ins for the values Ansible renders from defaults/main.yml.

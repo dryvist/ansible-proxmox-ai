@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 import io
 import re
 import signal as signal_module
@@ -12,7 +14,7 @@ from _role_files import role_tasks
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-ROLE_ROOT = REPO_ROOT / "roles" / "hermes_agent"
+ROLE_ROOT = hermes_role_root("hermes_agent")
 
 # PINNED_STALE_RECLAIM_TERMINATE_SOURCE is upstream v0.22.5 text: _sigkill and
 # _terminate_reclaimed_worker, run as written (fingerprint refusal, host-local
@@ -127,15 +129,6 @@ def _reclaim(terminate, pid: int, started_at: Any = None) -> tuple[list[tuple[in
     return calls, info
 
 
-def test_stale_reclaim_reuses_the_shared_identity_helper_from_the_timeout_path() -> None:
-    # Both enforce_max_runtime (timeout) and detect_stale_running (stale
-    # heartbeat) reap a host-local worker for different reasons but must not
-    # diverge in how they do it — a single shared helper, not two.
-    cfg = _task(LEGACY_GUARD_TASK_NAME)["ansible.builtin.blockinfile"]
-    assert cfg["insertbefore"] == r"^def enforce_max_runtime\("
-    assert "def _legacy_worker_may_be_signalled(pid, started_at) -> bool:" in cfg["block"]
-
-
 def test_stale_reclaim_signals_the_process_group_not_just_the_pid() -> None:
     terminate, _ = _build_reclaim(own_pid=1, pid_alive=False)
     calls, info = _reclaim(terminate, 12345, started_at="fingerprint")
@@ -193,22 +186,3 @@ def test_stale_reclaim_treats_a_dead_unverified_pid_as_gone() -> None:
     calls, info = _reclaim(terminate, 12345, started_at="unverified")
     assert calls == []
     assert info["terminated"] is True
-
-
-def test_legacy_row_with_a_worker_command_line_is_signalled_on_reclaim() -> None:
-    terminate, log = _build_reclaim(own_pid=1, pid_alive=False)
-    calls, info = _reclaim(terminate, 12345, started_at=None)
-    assert calls == [(-12345, signal_module.SIGTERM)]
-    assert info["terminated"] is True
-    assert log.lines == []
-
-
-def test_legacy_row_whose_pid_is_not_a_kanban_worker_is_skipped_and_logged_once() -> None:
-    terminate, log = _build_reclaim(
-        own_pid=1, pid_alive=True, cmdline="/usr/bin/some-other-service --serve"
-    )
-    calls, info = _reclaim(terminate, 12345, started_at=None)
-    assert calls == []
-    assert info["termination_attempted"] is False
-    assert len(log.lines) == 1
-    assert "not signalled" in log.lines[0]

@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-import configparser
 import json
-import os
 from pathlib import Path
 
 import pytest
+
+from _collection_paths import _collections_paths
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 LANES_RELATIVE_PATH = Path(
@@ -15,20 +15,6 @@ MODEL_CATALOG_RELATIVE_PATH = Path(
     "ansible_collections/dryvist/homelab/roles/llm_model_catalog/files/model-catalog.json"
 )
 INSTALL_HINT = "Run `ansible-galaxy install -r requirements.yml`."
-
-
-def _collections_paths() -> list[Path]:
-    configured_paths = os.environ.get("ANSIBLE_COLLECTIONS_PATH") or os.environ.get(
-        "ANSIBLE_COLLECTIONS_PATHS"
-    )
-    if configured_paths is None:
-        config = configparser.ConfigParser()
-        config.read(REPO_ROOT / "ansible.cfg")
-        configured_paths = config.get("defaults", "collections_path", fallback="")
-    paths = [Path(path).expanduser() for path in configured_paths.split(os.pathsep) if path]
-    if paths:
-        return paths
-    return [Path.home() / ".ansible/collections", Path("/usr/share/ansible/collections")]
 
 
 @pytest.fixture(scope="session")

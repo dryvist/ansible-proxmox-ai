@@ -6,6 +6,8 @@ inherits the import's keywords under every --tags selection, so the role
 defaults it to empty for a narrow run (for example `--tags hermes_crons`)
 on an isolated guest. The install itself must still get the real proxy.
 """
+
+from _collection_paths import hermes_role_root
 import os
 from pathlib import Path
 import subprocess
@@ -15,7 +17,7 @@ import yaml
 from _role_files import role_defaults
 
 ROOT = Path(__file__).resolve().parents[2]
-MAIN = ROOT / 'roles/hermes_agent/tasks/main.yml'
+MAIN = hermes_role_root("hermes_agent") / 'tasks' / 'main.yml'
 
 
 def _imports():
@@ -44,7 +46,7 @@ def test_install_tag_reaches_the_egress_fact_task(tmp_path):
 
 
 def test_proxy_expressions_render_from_the_role_default(tmp_path):
-    default = role_defaults(ROOT / 'roles/hermes_agent')['hermes_agent_proxy_environment']
+    default = role_defaults(hermes_role_root("hermes_agent"))['hermes_agent_proxy_environment']
     assert default == {}
     imports = _imports()
     expressions = [imports['install']['environment'],
@@ -59,7 +61,7 @@ def test_proxy_expressions_render_from_the_role_default(tmp_path):
                   hermes_agent_github_trust_boundary_default='fixture',
                   hermes_agent_cron_goal_mode_jobs=[], hermes_agent_kanban_goal_max_turns=1,
                   hermes_agent_proxy_environment=default,
-                  hermes_agent_guest_environment=role_defaults(ROOT / 'roles/hermes_agent')[
+                  hermes_agent_guest_environment=role_defaults(hermes_role_root("hermes_agent"))[
                       'hermes_agent_guest_environment']),
         tasks=checks)]))
     env = dict(os.environ, ANSIBLE_LOCAL_TEMP=str(tmp_path / 'local'))

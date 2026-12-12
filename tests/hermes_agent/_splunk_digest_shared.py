@@ -5,6 +5,8 @@ the contract under test is the *emitted text*. Loads the deployed
 splunk-digest.py.j2 template ONCE, so every split test module exercises the
 same rendered artifact Ansible would actually ship.
 """
+
+from _collection_paths import hermes_role_root
 import datetime as dt
 import re
 import tempfile
@@ -12,7 +14,7 @@ import types
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-TEMPLATE_PATH = REPO_ROOT / "roles/hermes_agent/templates/splunk-digest.py.j2"
+TEMPLATE_PATH = hermes_role_root("hermes_agent") / 'templates' / 'splunk-digest.py.j2'
 TEMPLATE = TEMPLATE_PATH.read_text()
 
 STATE_DIR = tempfile.mkdtemp(prefix="splunk-digest-selfcheck-")

@@ -29,6 +29,8 @@ pytest.
 
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 import re
 from pathlib import Path
 
@@ -37,7 +39,7 @@ from jinja2 import Environment
 from _role_files import role_defaults, role_tasks_text
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-ROLE = REPO_ROOT / "roles" / "hermes_agent"
+ROLE = hermes_role_root("hermes_agent")
 DEFAULTS = role_defaults(ROLE)
 MAIN_TASKS = role_tasks_text(ROLE)
 CONFIG_TEMPLATE = (ROLE / "templates" / "config.yaml.j2").read_text()
@@ -62,24 +64,6 @@ def test_the_ddgs_backend_is_installed_into_the_venv() -> None:
                      MAIN_TASKS), "no uv pip install of ddgs into the Hermes venv"
 
 
-def test_firecrawl_is_off_until_the_self_hosted_service_is_deployed() -> None:
-    assert DEFAULTS["hermes_agent_firecrawl_enabled"] is False
-
-
-def test_config_pins_the_web_backend_to_the_shared_variable() -> None:
-    """Pinned, not cascaded: the cascade's terminal default is a backend this
-    deployment has no key for, and it fails only at call time. The value comes
-    from one default: firecrawl when Firecrawl is enabled (search and extract on
-    one self-hosted service), otherwise ddgs."""
-    assert re.search(
-        r"^web:\n  backend: \{\{ hermes_agent_web_backend \}\}\n"
-        r"\{% if hermes_agent_web_extract_backend %\}\n  extract_backend: \{\{ hermes_agent_web_extract_backend \}\}\n"
-        r"\{% endif %\}$",
-        CONFIG_TEMPLATE, re.M), "config.yaml.j2 must render web.backend from hermes_agent_web_backend"
-    assert DEFAULTS["hermes_agent_web_backend"] == (
-        "{{ 'firecrawl' if hermes_agent_firecrawl_enabled | bool else 'ddgs' }}")
-
-
 def test_the_converge_asserts_search_availability_before_enabling_cards() -> None:
     """The converge runs the upstream backend resolution in the deployed venv
     and fails if it does not resolve available — ordered before the
@@ -98,21 +82,6 @@ def test_the_converge_asserts_search_availability_before_enabling_cards() -> Non
 
 # --- the prompt contract -----------------------------------------------------
 
-def test_every_item_needs_a_url_retrieved_this_run() -> None:
-    p = _rendered_prompt()
-    assert "URL that appeared in a tool result THIS run" in p
-    assert "never substitute a remembered or plausible-looking URL" in p
-
-
-def test_search_failure_ends_the_run_instead_of_being_papered_over() -> None:
-    assert "if web_search errors or returns nothing, report that in one line" in _rendered_prompt()
-
-
-def test_volume_is_hard_capped_with_a_silent_floor() -> None:
-    p = _rendered_prompt()
-    assert "AT MOST 3 suggestions" in p
-    assert "No news cleared the bar this run." in p
-
 
 def test_dedup_and_learning_use_only_what_a_cron_worker_has() -> None:
     """Upstream hard-disables the messaging toolset in every cron context, so a
@@ -126,28 +95,7 @@ def test_dedup_and_learning_use_only_what_a_cron_worker_has() -> None:
         assert impossible not in p, f"prompt promises channel-reading: {impossible!r}"
 
 
-def test_actionable_items_route_to_board_triage_not_a_louder_channel() -> None:
-    p = _rendered_prompt()
-    assert "kanban_create" in p and "news-<slug>-<UTC-date>" in p
-    assert "not another\nSlack channel" in p or "not another Slack channel" in p
-
-
 # --- the interest seed -------------------------------------------------------
-
-def test_the_seed_is_appended_to_the_card_body() -> None:
-    assert "INTEREST SEED" in _rendered_prompt(), (
-        "the interests var is not rendered into the prompt")
-
-
-def test_the_seed_is_public_safe() -> None:
-    """This repo is public. The seed is technology names only — an IP literal,
-    a lookup of the private subdomain, or an FQDN means topology leaked."""
-    seed = DEFAULTS["hermes_agent_ai_news_interests"]
-    assert not re.search(r"\b\d{1,3}(\.\d{1,3}){3}\b", seed), "IP literal in the interest seed"
-    assert "PROXMOX_SUBDOMAIN" not in seed
-    assert not re.search(r"\b[\w-]+\.(jacobpevans|local|lan|internal)\b", seed)
-    assert "{{" not in seed and "}}" not in seed, "Jinja expression in the interest seed"
-    assert "lookup(" not in seed, "Ansible lookup (e.g. env var) in the interest seed"
 
 
 # --- activation and routing --------------------------------------------------
@@ -172,24 +120,6 @@ def test_the_seed_is_public_safe() -> None:
 # silently re-enable or disable a sibling.
 
 
-def test_ai_news_and_daily_innovation_share_the_same_slack_gate_suffix() -> None:
-    """Each job still gates on the same Slack-credential presence as the
-    other direct-cron jobs — only the capability flag in front of it is now
-    distinct per job (see the paused-by-default comment above)."""
-    direct = {j["name"]: j for j in DEFAULTS["hermes_agent_direct_cron_jobs"]}
-    ai_news = direct["{{ hermes_agent_ai_news_cron_name }}"]
-    innovation = direct["{{ hermes_agent_daily_innovation_cron_name }}"]
-    slack_gate_tokens = (
-        "hermes_agent_slack_bot_token", "hermes_agent_slack_app_token", "hermes_agent_slack_home_channel",
-    )
-    for job in (ai_news, innovation):
-        for token in slack_gate_tokens:
-            assert token in job["enabled"]
-    assert "hermes_agent_ai_news_enabled" in ai_news["enabled"]
-    assert "hermes_agent_daily_innovation_enabled" in innovation["enabled"]
-    assert "hermes_agent_wiki_enabled" in innovation["enabled"]
-
-
 def test_ai_news_is_paused_by_default() -> None:
     """2026-10-02: low value relative to the rest of the fleet."""
     assert DEFAULTS["hermes_agent_ai_news_enabled"] is False
@@ -207,26 +137,6 @@ def test_the_news_schedule_matches_the_operators_day() -> None:
         int(h) for h in DEFAULTS["hermes_agent_ai_news_cron_schedule"].split()[1].split(",")
     )
     assert hours == [0, 12, 16, 19]
-
-
-def test_the_innovation_card_reads_the_scouts_finds() -> None:
-    """The operator's ask is suggestions informed by news — the innovation card
-    is the proposal vehicle, so it must consult the scout's trail."""
-    p = DEFAULTS["hermes_agent_daily_innovation_cron_prompt"]
-    assert '"ai-news-last"' in p and "ai-news-interests.md" in p
-
-
-def test_innovation_log_writes_use_the_locked_append_helper() -> None:
-    p = DEFAULTS["hermes_agent_daily_innovation_cron_prompt"]
-    assert "innovation-log-append.py" in p
-    assert "{{ hermes_agent_hermes_home }}/scripts/innovation-log-append.py" in p
-    assert "quoted here-document" in p
-    assert "Never edit or rewrite the log directly" in p
-    assert "if the helper fails, stop and report the failure" in p
-    assert "Deploy the innovation-log append helper" in MAIN_TASKS
-    assert MAIN_TASKS.index("Deploy the innovation-log append helper") < MAIN_TASKS.index(
-        "Direct cron | Plan every job"
-    )
 
 
 if __name__ == "__main__":

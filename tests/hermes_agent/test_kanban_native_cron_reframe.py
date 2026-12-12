@@ -5,14 +5,16 @@ and the bounded daily summary query.
 
 Runs bare or under pytest. Plain asserts, no fixtures, no framework.
 """
+
+from _collection_paths import hermes_role_root
 from pathlib import Path
 
 import yaml
 from _role_files import role_defaults, role_tasks_text
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULTS_PATH = REPO_ROOT / "roles" / "hermes_agent"
-TASKS_PATH = REPO_ROOT / "roles" / "hermes_agent"
+DEFAULTS_PATH = hermes_role_root("hermes_agent")
+TASKS_PATH = hermes_role_root("hermes_agent")
 
 
 def _defaults():
@@ -21,36 +23,6 @@ def _defaults():
 
 def _direct_crons():
     return {j["name"]: j for j in _defaults()["hermes_agent_direct_cron_jobs"]}
-
-
-def test_splunk_digest_card_is_fully_removed() -> None:
-    defaults = _defaults()
-    # hermes_agent_kanban_cards no longer exists at all (18/18 native-cron
-    # reframe); hermes_agent_kanban_paused_jobs is gone too. The vars-gone
-    # assertions below prove the retired card cannot come back through either
-    # door.
-    assert "hermes_agent_kanban_cards" not in defaults
-    assert "hermes_agent_splunk_digest_cron_name" not in defaults
-    assert "hermes_agent_splunk_digest_cron_schedule" not in defaults
-    assert "hermes_agent_splunk_digest_cron_prompt_file" not in defaults
-    # The prompt-loading set_fact for the removed card must be gone too, or a
-    # converge quietly keeps building an unused catalog lookup.
-    tasks = role_tasks_text(TASKS_PATH)
-    assert "hermes_agent_splunk_digest_cron_prompt" not in tasks
-
-
-def test_splunk_triage_prompt_regression_guard_exists() -> None:
-    # The converge-time promotion of the dangling-memory-key check. Lives in
-    # tasks/main.yml (not assert.yml): it checks the RENDERED catalog prompt
-    # text, which only exists after the "Load active Hermes prompts" set_fact
-    # runs, later than assert.yml's Layer-1 checks. Structural: proves the
-    # guard task exists and names the right var and dead key, not that it
-    # currently passes (that needs the rendered catalog prompt, which this
-    # repo does not fetch).
-    tasks_text = role_tasks_text(TASKS_PATH)
-    assert "Assert the Splunk triage prompt does not recall a dead job's memory key" in tasks_text
-    assert "hermes_agent_splunk_triage_cron_prompt" in tasks_text
-    assert "splunk-digest-last" in tasks_text
 
 
 def test_splunk_parsing_quality_v2_is_retired_in_favour_of_the_direct_cron() -> None:

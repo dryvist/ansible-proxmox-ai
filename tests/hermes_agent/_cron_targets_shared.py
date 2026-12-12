@@ -5,6 +5,8 @@ targets with the real set_fact tasks of the two reconcile files, then run the
 guard's own tasks in order with Jinja, so the tests exercise the written
 expressions rather than a copy of them.
 """
+
+from _collection_paths import hermes_role_root
 import base64
 import json
 import re
@@ -15,7 +17,7 @@ from jinja2.nativetypes import NativeEnvironment
 
 from _role_files import role_defaults
 
-ROLE = Path(__file__).resolve().parents[2] / "roles" / "hermes_agent"
+ROLE = hermes_role_root("hermes_agent")
 DEFAULTS = role_defaults(ROLE)
 GUARD_FILE = "refuse_main_channel_target.yml"
 READBACK_FILE = "refuse_main_channel_readback.yml"

@@ -1,4 +1,6 @@
 """The research posture's proxy hostnames and its inventory switch."""
+
+from _collection_paths import hermes_role_root
 import re
 from pathlib import Path
 
@@ -6,7 +8,7 @@ import yaml
 from jinja2.nativetypes import NativeEnvironment
 
 ROOT = Path(__file__).resolve().parents[2]
-ROLE = ROOT / 'roles/hermes_agent'
+ROLE = hermes_role_root("hermes_agent")
 
 
 def test_proxy_hostnames_follow_the_posture():

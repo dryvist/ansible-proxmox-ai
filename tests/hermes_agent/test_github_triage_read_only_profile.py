@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 from pathlib import Path
 
 from test_profile_contract import _defaults, _profiles
@@ -38,5 +40,5 @@ def test_github_triage_copy_on_the_default_home_is_withdrawn_when_the_job_moves(
     # copy left on the default home needs the removal list below to reach it.
     assert GITHUB_TRIAGE_NAME in _defaults()["hermes_agent_moved_off_default_home_cron_names"]
 
-    drift = (ROOT / "roles/hermes_agent/tasks/ssh_and_cron_drift.yml").read_text()
+    drift = (hermes_role_root("hermes_agent") / 'tasks' / 'ssh_and_cron_drift.yml').read_text()
     assert "hermes_agent_moved_off_default_home_cron_names" in drift

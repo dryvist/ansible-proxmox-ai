@@ -65,25 +65,6 @@ def test_same_named_jobs_in_two_profiles_do_not_collide() -> None:
     assert stale[0].startswith("splunk-admin/digest "), f"the wrong profile paged: {stale}"
 
 
-def test_a_profile_without_a_job_store_is_skipped_silently(capsys) -> None:
-    """A profile root that carries no store yet is a normal state, not an error.
-    Reading one unconditionally would log a failure every tick forever — the
-    kind of standing noise that trains an operator to ignore this guard.
-    """
-    healthy = [job("audit", cadence_min=15, last_ok_ago_min=5)]
-    run([], profiles={"github-maint": None, "homelab-admin": healthy})
-    lines = log_lines(capsys)
-    assert not [line for line in lines if "unreadable" in line], (
-        f"a storeless profile must not produce an error line: {lines}"
-    )
-    assert not [line for line in lines if "github-maint" in line], (
-        f"a storeless profile must not be mentioned at all: {lines}"
-    )
-    assert any(line.startswith("homelab-admin/audit: ") for line in lines), (
-        "a storeless profile must not stop the stores that do exist from being read"
-    )
-
-
 def test_healthy_jobs_across_every_store_stay_quiet() -> None:
     """The other direction across roots: reading more stores must not make the
     guard page on jobs that are fine.

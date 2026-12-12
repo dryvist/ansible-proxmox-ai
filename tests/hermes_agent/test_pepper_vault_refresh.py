@@ -1,4 +1,6 @@
 """Pepper's evidence refresh runs no hooks and persists no token."""
+
+from _collection_paths import hermes_role_root
 from pathlib import Path
 import json
 import os
@@ -7,7 +9,7 @@ import subprocess
 
 from jinja2 import Environment
 
-ROLE = Path(__file__).resolve().parents[2] / 'roles/hermes_agent'
+ROLE = hermes_role_root("hermes_agent")
 
 
 def test_service_refresh_bootstraps_and_updates_without_running_hooks_or_persisting_tokens(tmp_path):

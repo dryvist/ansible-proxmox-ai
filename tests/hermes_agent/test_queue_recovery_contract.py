@@ -1,3 +1,5 @@
+
+from _collection_paths import hermes_role_root
 from pathlib import Path
 
 import yaml
@@ -8,8 +10,8 @@ from _role_files import role_defaults
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PLAYBOOK = REPO_ROOT / "playbooks" / "recover-hermes-queue.yml"
 BOARD_TASKS = REPO_ROOT / "playbooks" / "tasks" / "recover-hermes-queue-board.yml"
-WATCHDOG = REPO_ROOT / "roles" / "hermes_agent" / "templates" / "hermes-brain-watchdog.sh.j2"
-DEFAULTS = REPO_ROOT / "roles" / "hermes_agent"
+WATCHDOG = hermes_role_root("hermes_agent") / 'templates' / 'hermes-brain-watchdog.sh.j2'
+DEFAULTS = hermes_role_root("hermes_agent")
 
 
 def test_queue_recovery_requires_confirmation_and_uses_native_archival() -> None:

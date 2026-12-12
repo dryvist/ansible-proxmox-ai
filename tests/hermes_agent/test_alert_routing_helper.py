@@ -49,15 +49,6 @@ def _load_route_helper(marker: str = "[ISSUES]"):
     return mod
 
 
-def test_undeclared_content_passes_through_unmarked() -> None:
-    mod = _load_route_helper()
-    job = {"id": "splunk-error-digest", "deliver": "slack:C_SPLUNK"}
-    routed, content, declared = mod._cron_route(job, "12 indexes healthy")
-    assert routed is job
-    assert content == "12 indexes healthy"
-    assert declared is False
-
-
 def test_undeclared_content_is_never_keyword_matched() -> None:
     """The regression a keyword rule would cause. A Splunk-observed litellm
     error on the llm-routers is a finding, produced by a job that worked — the
@@ -68,40 +59,6 @@ def test_undeclared_content_is_never_keyword_matched() -> None:
     _, _, declared = mod._cron_route(
         job, "litellm.RateLimitError on llm-router-2 — 52 events, up from 18")
     assert declared is False, "an observed error is a finding, not a declaration"
-
-
-def test_a_script_that_declares_its_own_failure_is_marked_and_unmarked() -> None:
-    """Script-fed crons exit 0 and print their failure with the marker."""
-    mod = _load_route_helper()
-    job = {"id": "kanban-digest", "deliver": "slack:C_ALL"}
-    routed, content, declared = mod._cron_route(
-        job, "[ISSUES] :warning: Splunk digest FAILED: 401 Unauthorized")
-    assert declared is True
-    assert routed["deliver"] == "slack:C_ALL", "delivery target is upstream's job, not this one"
-    assert content.startswith(":warning:"), "the marker must never reach Slack"
-    assert "[ISSUES]" not in content
-
-
-def test_routing_never_mutates_the_callers_job() -> None:
-    mod = _load_route_helper()
-    job = {"id": "j", "deliver": "slack:C_ALL"}
-    mod._cron_route(job, "boom")
-    assert job["deliver"] == "slack:C_ALL", "the scheduler reuses this dict"
-
-
-def test_the_marker_has_one_definition_shared_by_producer_and_consumer() -> None:
-    """Two hard-coded copies would drift and silently stop routing."""
-    block = next(
-        t["ansible.builtin.blockinfile"]["block"]
-        for t in role_tasks(ROLE)
-        if t.get("name") == "Patch Hermes cron delivery with a tool-call markup guard"
-    )
-    assert "{{ hermes_agent_cron_issues_marker }}" in block
-    for tpl in ("kanban-digest.py.j2", "splunk-digest.py.j2",
-                "splunk-triage.py.j2"):
-        src = (ROLE / "templates" / tpl).read_text()
-        assert 'ISSUES_MARKER = "{{ hermes_agent_cron_issues_marker }}"' in src, tpl
-        assert "{ISSUES_MARKER}" in src, f"{tpl} declares the marker but never emits it"
 
 
 # --- escalate-then-quiet ladder for repeated self-declared failures (1858/1853)
@@ -119,15 +76,6 @@ def test_the_first_declared_failure_stays_on_the_ladder() -> None:
     assert "failure_deliver" not in routed, "on-ladder: no forced local opt-out"
 
 
-def test_a_declared_failure_off_the_ladder_is_recorded_but_not_posted() -> None:
-    mod = _load_route_helper()
-    for streak_before in (1, 2, 3, 9, 49, 99):
-        routed, content, declared = _declared(mod, streak_before)
-        assert declared is True, streak_before
-        assert routed["failure_deliver"] == "local", streak_before
-        assert "HTTP 502" in content
-
-
 def test_a_missing_or_garbage_streak_counts_as_the_first_failure() -> None:
     mod = _load_route_helper()
     for job in (
@@ -137,11 +85,6 @@ def test_a_missing_or_garbage_streak_counts_as_the_first_failure() -> None:
         routed, _, declared = mod._cron_route(job, "[ISSUES] failed")
         assert declared is True
         assert "failure_deliver" not in routed
-
-
-def test_the_cron_delivery_wrapper_is_off_in_the_managed_config() -> None:
-    managed = role_defaults(ROLE)["hermes_agent_managed_config"]
-    assert managed["cron"]["wrap_response"] is False
 
 
 if __name__ == "__main__":

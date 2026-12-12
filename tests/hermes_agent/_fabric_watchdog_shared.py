@@ -12,6 +12,8 @@ test_fabric_watchdog_cron_run_log.py (the per-run countable lines).
 
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 import json
 import re
 import shutil
@@ -21,8 +23,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-TEMPLATE_PATH = REPO_ROOT / "roles/fabric_watchdog/templates/cron-success-watchdog.py.j2"
-DEFAULTS = (REPO_ROOT / "roles/fabric_watchdog/defaults/main.yml").read_text()
+TEMPLATE_PATH = hermes_role_root("fabric_watchdog") / 'templates' / 'cron-success-watchdog.py.j2'
+DEFAULTS = (hermes_role_root("fabric_watchdog") / 'defaults' / 'main.yml').read_text()
 
 TMP = Path(tempfile.mkdtemp(prefix="cron-success-watchdog-selfcheck-"))
 # The default scheduler root, laid out as the guest lays it out: the store sits

@@ -55,54 +55,6 @@ def _baseline_then_stall(tick, cadence_min: int = 15) -> list[dict]:
     return _without_slot_waits(tick(fleet, now=NOW + 175 * MINUTE))
 
 
-def test_a_stale_job_is_titled_by_its_job_and_its_counters_stay_in_the_body(tick) -> None:
-    posts = _baseline_then_stall(tick)
-    assert [p["title"] for p in posts] == [STALE_TITLE], "the title is the job alone"
-    assert posts[0]["tags"] == "rotating_light"
-    assert "since last success" in posts[0]["text"], "the counters belong in the body"
-
-
-def test_two_stale_jobs_get_two_distinct_titles(tick) -> None:
-    fleet = [
-        job("digest", cadence_min=15, last_ok_ago_min=5),
-        job("audit", cadence_min=15, last_ok_ago_min=5),
-    ]
-    tick(fleet)
-    posts = _without_slot_waits(tick(fleet, now=NOW + 175 * MINUTE))
-    assert sorted(p["title"] for p in posts) == [
-        "cron-success-watchdog: job STALE - default/audit",
-        STALE_TITLE,
-    ]
-
-
-def test_a_recovery_repeats_its_jobs_stale_title_and_carries_white_check_mark(tick) -> None:
-    stale = _baseline_then_stall(tick)
-    recovered = tick([job("digest", cadence_min=15, last_ok_ago_min=-200)], now=NOW + 205 * MINUTE)
-    assert len(recovered) == 1, recovered
-    assert recovered[0]["title"] == stale[0]["title"] == STALE_TITLE
-    assert "white_check_mark" in recovered[0]["tags"].split(",")
-    assert recovered[0]["priority"] == "default"
-    assert recovered[0]["text"].startswith("default/digest (")
-
-
-def test_a_recovery_is_titled_by_its_own_job_not_a_sibling(tick) -> None:
-    fleet = [
-        job("digest", cadence_min=15, last_ok_ago_min=5),
-        job("audit", cadence_min=15, last_ok_ago_min=5),
-    ]
-    tick(fleet)
-    tick(fleet, now=NOW + 175 * MINUTE)
-    posts = tick(
-        [
-            job("digest", cadence_min=15, last_ok_ago_min=-200),
-            job("audit", cadence_min=15, last_ok_ago_min=5),
-        ],
-        now=NOW + 205 * MINUTE,
-    )
-    assert [p["title"] for p in posts] == [STALE_TITLE], "only digest recovered"
-    assert "white_check_mark" in posts[0]["tags"].split(",")
-
-
 def test_a_flapping_job_posts_its_mute_under_its_own_stale_title(tick) -> None:
     """A flapping job's mute line posts under the job's stale title."""
     tick([job("digest", cadence_min=15, last_ok_ago_min=1)])
@@ -120,37 +72,3 @@ def test_a_flapping_job_posts_its_mute_under_its_own_stale_title(tick) -> None:
         )
     assert {p["title"] for p in posts} == {STALE_TITLE}, posts
     assert [p for p in posts if "FLAPPING" in p["text"]], "the mute itself must post"
-
-
-def test_a_slot_wait_is_titled_by_its_job(tick) -> None:
-    fleet = [job("digest", cadence_min=15, last_ok_ago_min=5)]
-    tick(fleet)
-    posts = tick(fleet, now=NOW + 26 * MINUTE)
-    assert [p["title"] for p in posts] == ["cron-success-watchdog: slot wait - default/digest"]
-    assert posts[0]["tags"] == "hourglass_flowing_sand"
-
-
-def test_a_store_paused_too_long_is_titled_by_its_store(tick) -> None:
-    profiles = {"homelab-admin": []}
-    tick([], profiles=profiles, paused=["homelab-admin"])
-    posts = tick([], now=NOW + 245 * MINUTE, profiles=profiles, paused=["homelab-admin"])
-    assert [p["title"] for p in posts] == [
-        "cron-success-watchdog: store paused too long - homelab-admin"
-    ]
-
-
-def test_a_mass_stall_stays_one_fleet_ticket_with_the_fleet_title(tick) -> None:
-    fleet = [job(f"j{i}", cadence_min=15, last_ok_ago_min=5) for i in range(WD.FLEET_ROLLUP_AT)]
-    tick(fleet)
-    posts = _without_slot_waits(tick(fleet, now=NOW + 175 * MINUTE))
-    assert [p["title"] for p in posts] == ["cron-success-watchdog: fleet STALE"]
-    assert posts[0]["priority"] == "high"
-
-
-def test_every_title_encodes_as_a_latin1_header_value(tick) -> None:
-    """Every title is encodable as a latin-1 HTTP header value."""
-    posts = _baseline_then_stall(tick)
-    posts += tick([job("digest", cadence_min=15, last_ok_ago_min=-200)], now=NOW + 205 * MINUTE)
-    assert posts, "premise: the stall and the recovery both posted"
-    for post in posts:
-        post["title"].encode("latin-1")

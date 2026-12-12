@@ -1,4 +1,6 @@
 """Pepper prefetch follows the selected runtime rollout."""
+
+from _collection_paths import hermes_role_root
 from pathlib import Path
 import os
 import subprocess
@@ -105,7 +107,7 @@ def test_rollout_tag_gate_tracks_the_runtime_entry_points():
     roster = (ROOT / 'inventory/group_vars/all/openbao_secrets/11-roster-domains.yml').read_text()
     agents = yaml.safe_load((ROOT / 'playbooks/agents.yml').read_text())
     component_tags = set(agents[0]['tags'])
-    for task in yaml.safe_load((ROOT / 'roles/hermes_agent/tasks/main.yml').read_text()):
+    for task in yaml.safe_load((hermes_role_root("hermes_agent") / 'tasks' / 'main.yml').read_text()):
         tags = task.get('tags', [])
         if isinstance(tags, str):
             tags = [tags]

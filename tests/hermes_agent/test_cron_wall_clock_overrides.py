@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 from pathlib import Path
 
 from jinja2 import Environment
@@ -17,7 +19,7 @@ from _cron_pool_ceiling_shared import (
 from _role_files import role_tasks, template_text
 
 
-ROLE_ROOT = Path(__file__).resolve().parents[2] / "roles" / "hermes_agent"
+ROLE_ROOT = hermes_role_root("hermes_agent")
 OVERRIDE_TASK = "Validate per-job aggregate cron wall-clock overrides"
 
 

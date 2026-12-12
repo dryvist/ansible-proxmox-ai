@@ -5,6 +5,8 @@ contracts) and test_vikunja_bridge_lanes.py (needs_triage/busy lane sweeps)
 both stay under the repo's per-file token budget — see .token-limits.yaml.
 A version bump to either file's test list never touches this one.
 """
+
+from _collection_paths import hermes_role_root
 import re
 import sqlite3
 import tempfile
@@ -14,7 +16,7 @@ from pathlib import Path
 from _role_files import role_defaults, role_tasks_text
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-ROLE = REPO_ROOT / "roles/hermes_agent"
+ROLE = hermes_role_root("hermes_agent")
 TEMPLATE_PATH = ROLE / "templates/vikunja-bridge.py.j2"
 TEMPLATE = TEMPLATE_PATH.read_text()
 SERVICE = (ROLE / "templates/hermes-vikunja-bridge.service.j2").read_text()

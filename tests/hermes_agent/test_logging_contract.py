@@ -1,3 +1,5 @@
+
+from _collection_paths import hermes_role_root
 from pathlib import Path
 import re
 
@@ -9,14 +11,14 @@ from _role_files import role_defaults, role_defaults_text, role_tasks_text
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULTS = role_defaults_text(REPO_ROOT / "roles" / "hermes_agent")
-RSYSLOG = (REPO_ROOT / "roles/hermes_agent/templates/hermes-agent-rsyslog.conf.j2").read_text()
-TASKS = role_tasks_text(REPO_ROOT / "roles" / "hermes_agent")
+DEFAULTS = role_defaults_text(hermes_role_root("hermes_agent"))
+RSYSLOG = (hermes_role_root("hermes_agent") / 'templates' / 'hermes-agent-rsyslog.conf.j2').read_text()
+TASKS = role_tasks_text(hermes_role_root("hermes_agent"))
 DASHBOARD_LOGGING = (
-    REPO_ROOT / "roles/hermes_agent/templates/hermes-dashboard-logging.conf.j2"
+    hermes_role_root("hermes_agent") / 'templates' / 'hermes-dashboard-logging.conf.j2'
 ).read_text()
 DASHBOARD_UNIT_TASKS = (
-    REPO_ROOT / "roles/hermes_agent/tasks/gateway_and_dashboard_units.yml"
+    hermes_role_root("hermes_agent") / 'tasks' / 'gateway_and_dashboard_units.yml'
 ).read_text()
 
 
@@ -24,7 +26,7 @@ def test_info_is_the_default_log_level_and_stays_overridable() -> None:
     assert "hermes_agent_log_level: INFO" in DEFAULTS
     assert "hermes_agent_log_level: DEBUG" not in DEFAULTS
     for template in ("config.yaml.j2", "config-profile.yaml.j2", "config-public-gateway.yaml.j2"):
-        text = (REPO_ROOT / "roles/hermes_agent/templates" / template).read_text()
+        text = (hermes_role_root("hermes_agent") / 'templates' / template).read_text()
         assert "level: {{ hermes_agent_log_level }}" in text
 
 
@@ -78,7 +80,7 @@ def test_rsyslog_paths_follow_inventory_identity_for_every_hermes_host(
     ))
     assert "hermes_agent_group" in groups
 
-    defaults = role_defaults(REPO_ROOT / "roles/hermes_agent")
+    defaults = role_defaults(hermes_role_root("hermes_agent"))
     context = {"hermes_agent_identity": identity, "ai_agents": {identity: {}}}
     env = Environment(autoescape=False)
     for key in ("hermes_agent_id", "hermes_agent_user", "hermes_agent_home",
@@ -119,7 +121,7 @@ def test_rsyslog_route_is_enabled_and_deployed_by_the_logging_tag() -> None:
     assert runtime["ansible.builtin.import_role"]["name"] == "jacobpevans.hermes.hermes_agent"
     assert "openbao_secrets_agent_runtime_selected" in runtime["when"]
 
-    role_tasks = yaml.safe_load((REPO_ROOT / "roles/hermes_agent/tasks/main.yml").read_text())
+    role_tasks = yaml.safe_load((hermes_role_root("hermes_agent") / 'tasks' / 'main.yml').read_text())
     logging = next(task for task in role_tasks
                    if task.get("ansible.builtin.import_tasks") == "syslog_route.yml")
     assert set(logging["tags"]) == {"hermes_agent_logging", "hermes_units_gateways"}
@@ -127,10 +129,10 @@ def test_rsyslog_route_is_enabled_and_deployed_by_the_logging_tag() -> None:
     finalize_entry = next(task for task in role_tasks
                           if task.get("ansible.builtin.import_tasks") == "finalize.yml")
     assert finalize_entry["tags"] == "hermes_units_gateways"
-    finalize = yaml.safe_load((REPO_ROOT / "roles/hermes_agent/tasks/finalize.yml").read_text())
+    finalize = yaml.safe_load((hermes_role_root("hermes_agent") / 'tasks' / 'finalize.yml').read_text())
     assert all(task.get("ansible.builtin.import_tasks") != "syslog_route.yml" for task in finalize)
 
-    syslog_tasks = yaml.safe_load((REPO_ROOT / "roles/hermes_agent/tasks/syslog_route.yml").read_text())
+    syslog_tasks = yaml.safe_load((hermes_role_root("hermes_agent") / 'tasks' / 'syslog_route.yml').read_text())
     deploy = next(task for task in syslog_tasks
                   if task.get("name") == "Deploy the hermes-agent rsyslog forwarding ruleset")
     assert deploy["ansible.builtin.template"]["src"] == "hermes-agent-rsyslog.conf.j2"

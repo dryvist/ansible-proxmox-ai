@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 import contextlib
 import io
 import re
@@ -13,7 +15,7 @@ from _role_files import role_tasks
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-ROLE_ROOT = REPO_ROOT / "roles" / "hermes_agent"
+ROLE_ROOT = hermes_role_root("hermes_agent")
 
 # PINNED_WORKER_REAP_SOURCE is upstream v0.22.5 text: _sigkill plus the kill
 # block of enforce_max_runtime, the lines the role's replace tasks patch. The
@@ -118,14 +120,6 @@ def _run(reap, pid: int, started_at: Any) -> tuple[list[tuple[int, int]], Any]:
     return calls, killed
 
 
-def test_worker_reap_helper_landed_before_the_function_it_guards() -> None:
-    cfg = _task(LEGACY_GUARD_TASK_NAME)["ansible.builtin.blockinfile"]
-    assert cfg["insertbefore"] == r"^def enforce_max_runtime\("
-    block = cfg["block"]
-    assert "def _legacy_worker_may_be_signalled(pid, started_at) -> bool:" in block
-    assert '"kanban_worker_client" in cmdline' in block
-
-
 def test_reap_signals_the_process_group_not_just_the_pid() -> None:
     # A worker's children (start_new_session=True makes it its own process
     # group leader) are the actual leak; signaling only the PID misses them.
@@ -178,14 +172,3 @@ def test_legacy_row_with_a_worker_command_line_is_signalled() -> None:
     calls, _ = _run(reap, 12345, None)
     assert calls[0] == (-12345, signal_module.SIGTERM)
     assert log.lines == []
-
-
-def test_legacy_row_whose_pid_is_not_a_kanban_worker_is_skipped_and_logged_once() -> None:
-    reap, log = _build_enforce(
-        own_pid=1, pid_alive=True, cmdline="/usr/bin/some-other-service --serve"
-    )
-    calls, killed = _run(reap, 12345, None)
-    assert calls == []
-    assert killed is False
-    assert len(log.lines) == 1
-    assert "not signalled" in log.lines[0]

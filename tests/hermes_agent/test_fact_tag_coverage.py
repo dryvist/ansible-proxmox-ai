@@ -20,6 +20,8 @@ defined by design in a scoped run.
 
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 import json
 import re
 from pathlib import Path
@@ -36,7 +38,7 @@ from _role_files import (
 )
 
 REPO = Path(__file__).resolve().parents[2]
-ROLE = REPO / "roles" / "hermes_agent"
+ROLE = hermes_role_root("hermes_agent")
 TASKS = ROLE / "tasks"
 PLAYBOOK = REPO / "playbooks" / "agents.yml"
 # The component tags every include in tasks/main.yml declares statically

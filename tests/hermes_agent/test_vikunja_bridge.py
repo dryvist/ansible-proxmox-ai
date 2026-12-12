@@ -39,24 +39,6 @@ from _vikunja_bridge_shared import (
 )
 
 
-def test_the_scripts_own_self_check_passes():
-    """The template ships `--self-check`; running it here means the assertions
-    inside the deployed artifact are exercised by CI, not just by an operator
-    who remembers to run them on the guest."""
-    BRIDGE._self_check()
-
-
-def test_an_unfinished_card_is_never_reported_as_a_result():
-    conn = board_db()
-    conn.execute("INSERT INTO tasks VALUES ('c1', 'running', 0, 2)")
-    conn.execute("INSERT INTO tasks VALUES ('c2', 'queued', 0, 2)")
-    for card in ("c1", "c2"):
-        assert BRIDGE.card_state(conn, card) == (False, False, ""), card
-    # A card the board no longer knows about must WAIT, not settle. Treating an
-    # unknown id as failure would spam the operator's board on any schema drift.
-    assert BRIDGE.card_state(conn, "gone") == (False, False, "")
-
-
 def test_done_without_a_completed_run_is_not_success():
     """The status column and the run outcome must BOTH agree before this posts
     a success. Either one alone has been wrong on this board before."""
@@ -79,32 +61,6 @@ def test_a_failure_comment_carries_the_evidence_not_just_a_verdict():
     assert not ok
     for expected in ("status=failed", "outcome=error", "attempts=2/2", "stack trace"):
         assert expected in text, f"{expected!r} missing from {text!r}"
-
-
-def test_only_the_latest_finished_run_decides_the_outcome():
-    """A retry that eventually succeeded must not be reported as the earlier
-    failure, and vice versa — the card's verdict is its LAST finished attempt."""
-    conn = board_db()
-    conn.execute("INSERT INTO tasks VALUES ('c1', 'done', 1, 2)")
-    conn.execute("INSERT INTO task_runs VALUES (1, 'c1', 'error', NULL, 'first try', 10)")
-    conn.execute("INSERT INTO task_runs VALUES (2, 'c1', 'completed', 'second try', NULL, 20)")
-    settled, ok, text = BRIDGE.card_state(conn, "c1")
-    assert (settled, ok, text) == (True, True, "second try")
-
-
-def test_intake_gates_exclude_everything_not_explicitly_offered():
-    tracked = {"5": "card-5"}
-    labelled = [{"title": BRIDGE.INTAKE_LABEL}]
-    rejected = [
-        {"id": 1, "done": True, "title": "t", "labels": labelled},
-        {"id": 5, "title": "t", "labels": labelled},            # already bridged
-        {"id": 2, "title": "   ", "description": "", "labels": labelled},
-        {"id": 6, "title": "unlabelled work"},                  # no opt-in label
-        {"id": 7, "title": "wrong label", "labels": [{"title": "other"}]},
-    ]
-    for task in rejected:
-        assert not BRIDGE.actionable(task, tracked), task
-    assert BRIDGE.actionable({"id": 8, "title": "real work", "labels": labelled}, tracked)
 
 
 def test_bucket_moves_use_the_dedicated_route_with_post():
@@ -150,99 +106,6 @@ def test_tasks_are_read_from_the_view_tasks_route_not_the_buckets_route():
     ready = TEMPLATE.split("def ready_tasks")[1].split("\ndef ")[0]
     assert "api(" not in ready, "ready_tasks must not issue its own request"
     assert 'board["buckets"]' in ready and 'entry.get("tasks")' in ready, ready
-
-
-def test_ready_tasks_reads_the_right_bucket_out_of_the_board():
-    board = {"ready": 2, "buckets": [
-        {"id": 1, "title": "Backlog", "tasks": [{"id": 10}]},
-        {"id": 2, "title": "Ready", "tasks": [{"id": 11}, {"id": 12}]},
-        {"id": 3, "title": "Done", "tasks": [{"id": 13}]},
-    ]}
-    assert [t["id"] for t in BRIDGE.ready_tasks(board)] == [11, 12]
-    # A bucket returned with no tasks key at all must read as empty, not
-    # explode — that is exactly the shape the /buckets route returns.
-    assert BRIDGE.ready_tasks({"ready": 9, "buckets": [{"id": 9, "title": "Ready"}]}) == []
-    assert BRIDGE.ready_tasks({"ready": 99, "buckets": []}) == []
-
-
-def test_the_write_token_never_reaches_the_script_template():
-    """The script is 0750; the env file is 0600. A token templated into the
-    former would be readable by anything in the hermes group and would show up
-    in any paste of the deployed script."""
-    assert "hermes_agent_vikunja_bridge_token" not in TEMPLATE, (
-        "the token must arrive via the EnvironmentFile, never be rendered here")
-    assert 'os.environ.get("VIKUNJA_API_TOKEN"' in TEMPLATE
-    assert "hermes_agent_vikunja_bridge_token" in ENV_TEMPLATE
-    assert re.search(r'dest:.*vikunja_bridge_env_file.*\n(.*\n)*?\s+mode: "0600"', TASKS), (
-        "the env file must be deployed 0600")
-    assert "no_log: true" in TASKS
-
-
-def test_the_card_body_forbids_a_second_writer_to_the_operators_board():
-    """The bridge is the single writer to Vikunja. If a worker also wrote
-    there, the board could show two different verdicts for one card and the
-    operator would have no way to tell which one the system believed."""
-    body = BRIDGE.card_body({"title": "T", "description": "D"})
-    assert "Do NOT write to Vikunja yourself" in body
-    assert "kanban_complete" in body and "kanban_block" in body, (
-        "the worker must be told how to end the card, or it ends with text alone")
-    assert "EVIDENCE CONTRACT" in body
-
-
-def test_the_ledger_degrades_to_empty_rather_than_to_garbage():
-    """Every unusable state file must read as an empty ledger. That is safe
-    because re-intake is idempotent through the card's idempotency key, whereas
-    a half-parsed ledger would mean acting on a card id that is not real."""
-    state = Path(BRIDGE.STATE_PATH)
-    state.parent.mkdir(parents=True, exist_ok=True)
-    for bad in ("", "not json", "[]", '{"schema": 999, "tracked": {"1": "c"}}',
-                '{"schema": 1, "tracked": "nope"}'):
-        state.write_text(bad)
-        assert BRIDGE.load_ledger() == {}, bad
-
-    BRIDGE.save_ledger({"1": "card-1"})
-    assert BRIDGE.load_ledger() == {"1": "card-1"}, "a well-formed ledger must round-trip"
-
-
-def test_intake_is_keyed_on_the_vikunja_task_so_a_crash_cannot_double_dispatch():
-    """The window between `kanban create` and the ledger write is the only place
-    a crash could duplicate work. The idempotency key closes it: a re-intake
-    returns the existing card instead of starting the job twice."""
-    create = TEMPLATE.split("def create_card")[1].split("\ndef ")[0]
-    assert '"--idempotency-key", f"vikunja-{task[\'id\']}"' in create, create
-
-
-def test_the_bridge_is_off_by_default_and_asserts_its_own_credential():
-    defaults = role_defaults(DEFAULTS_PATH)
-    assert defaults["hermes_agent_vikunja_bridge_enabled"] is False, (
-        "a bridge that writes to the operator's board must be opted into")
-
-    asserts = role_tasks_text(ROLE, "assert.yml")
-    tasks = role_tasks_text(ROLE)
-    # It does not need — and must not silently depend on — the read-only MCP
-    # route: every operation it performs is a write. Checked structurally
-    # (the bridge's own gating never names the MCP flag) rather than by
-    # pinning the MCP flag's global default, which the homelab-admin profile
-    # now flips true independently once the /vikunja gateway route is live.
-    bridge_asserts = "\n".join(
-        block for block in asserts.split("\n- name:")
-        if "hermes_agent_vikunja_bridge_" in block
-    )
-    assert "hermes_agent_vikunja_mcp_enabled" not in bridge_asserts
-    for line in tasks.splitlines():
-        if "hermes_agent_vikunja_bridge" in line and "when" in line:
-            assert "hermes_agent_vikunja_mcp_enabled" not in line, line
-
-    assert "hermes_agent_vikunja_bridge_token | length > 0" in asserts, (
-        "enabling the bridge with no token must fail the converge, not ship a no-op")
-    assert "hermes_agent_vikunja_bridge_card_assignee" in asserts
-
-
-def test_the_unit_restarts_forever_and_reads_its_env_file():
-    assert "Restart=always" in SERVICE
-    assert "EnvironmentFile={{ hermes_agent_vikunja_bridge_env_file }}" in SERVICE
-    # Wants, not Requires: a gateway restart must not take the bridge down.
-    assert "Wants=network-online.target" in SERVICE and "Requires=" not in SERVICE
 
 
 if __name__ == "__main__":

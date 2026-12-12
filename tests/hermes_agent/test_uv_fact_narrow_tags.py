@@ -6,11 +6,13 @@ runtime install's fact breaks, so a run without `hermes_runtime_install` (for ex
 `--tags hermes_profiles_env`) would fail with a recursive template. The imports leave
 `hermes_runtime_uv_bin` to the install's fact or the collection's fallback.
 """
+
+from _collection_paths import hermes_role_root
 from pathlib import Path
 
 import yaml
 
-ROLE = Path(__file__).resolve().parents[2] / 'roles/hermes_agent'
+ROLE = hermes_role_root("hermes_agent")
 
 
 def test_no_task_passes_the_runtime_uv_back_from_the_agent_uv():

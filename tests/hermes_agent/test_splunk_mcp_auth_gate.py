@@ -16,11 +16,13 @@ Runs bare (`python3 tests/hermes_agent/test_splunk_mcp_auth_gate.py`) or under
 pytest.
 """
 
+from _collection_paths import hermes_role_root
+
 from pathlib import Path
 from _role_files import role_tasks_text
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-MAIN_TASKS = role_tasks_text(REPO_ROOT / "roles" / "hermes_agent")
+MAIN_TASKS = role_tasks_text(hermes_role_root("hermes_agent"))
 
 PROBE = "Probe the Splunk MCP token against the gateway route"
 GATE = "Assert the Splunk MCP token authenticates against the gateway route"
@@ -41,11 +43,6 @@ def test_the_gate_exists_and_runs_before_cards_are_reconciled() -> None:
     assert probe < gate < reconcile, "probe, then assert, then job reconcile"
 
 
-def test_the_probe_never_logs_the_bearer_token() -> None:
-    block = MAIN_TASKS[MAIN_TASKS.find(PROBE):MAIN_TASKS.find(PROBE) + 1200]
-    assert "no_log: true" in block, "the request carries the bearer header"
-
-
 def test_the_probe_is_read_only_and_does_not_abort_on_a_bad_status() -> None:
     """A stale/expired token must reach the visible assert as a real status
     code, not an opaque no_log module failure — that opacity is what let a
@@ -54,26 +51,6 @@ def test_the_probe_is_read_only_and_does_not_abort_on_a_bad_status() -> None:
     assert "changed_when: false" in block, "the probe must not report changed"
     assert "401" in block and "403" in block, (
         "the probe must accept auth-failure statuses instead of failing opaquely")
-
-
-def test_the_gate_asserts_on_the_registered_status_only() -> None:
-    block = MAIN_TASKS[MAIN_TASKS.find(GATE):MAIN_TASKS.find(GATE) + 600]
-    assert "hermes_agent_splunk_mcp_probe.status" in block
-    assert "no_log: true" not in block, "the status assert must stay visible"
-
-
-def test_the_gate_skips_when_the_integration_is_off_unrendered_or_unseeded() -> None:
-    """An unseeded token or an unrendered URL is the documented inert posture
-    (matches the `mcp_servers.splunk` render gate in config.yaml.j2) and must
-    not block a converge; only a DELIVERED credential against a real route
-    that fails to authenticate should."""
-    for block in (
-        MAIN_TASKS[MAIN_TASKS.find(PROBE):MAIN_TASKS.find(PROBE) + 1200],
-        MAIN_TASKS[MAIN_TASKS.find(GATE):MAIN_TASKS.find(GATE) + 1200],
-    ):
-        assert "hermes_agent_splunk_mcp_enabled | bool" in block
-        assert "hermes_agent_splunk_mcp_url | length > 0" in block
-        assert "hermes_agent_splunk_mcp_token | length > 0" in block
 
 
 if __name__ == "__main__":

@@ -5,6 +5,8 @@ Loads the deployed splunk-triage.py.j2 template and the cron markup guard
 module exercises the same rendered artifacts Ansible would actually ship —
 not a hand-copied approximation of them.
 """
+
+from _collection_paths import hermes_role_root
 import datetime as dt
 import logging
 import re
@@ -15,8 +17,8 @@ from pathlib import Path
 from _role_files import role_tasks_text
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-TEMPLATE_PATH = REPO_ROOT / "roles/hermes_agent/templates/splunk-triage.py.j2"
-TASKS_PATH = REPO_ROOT / "roles" / "hermes_agent"
+TEMPLATE_PATH = hermes_role_root("hermes_agent") / 'templates' / 'splunk-triage.py.j2'
+TASKS_PATH = hermes_role_root("hermes_agent")
 
 STATE_DIR = tempfile.mkdtemp(prefix="splunk-triage-selfcheck-")
 # Stand-ins for the values Ansible renders from roles/hermes_agent/defaults/main.yml.

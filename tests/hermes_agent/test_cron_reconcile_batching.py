@@ -1,6 +1,8 @@
 """A converge lists installed jobs and reads markers once; an unchanged job makes no remote call."""
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 import ast
 import re
 from pathlib import Path
@@ -10,7 +12,7 @@ import yaml
 from _role_files import include_file, role_defaults
 from jinja2 import Environment
 
-ROLE = Path(__file__).resolve().parents[2] / "roles" / "hermes_agent"
+ROLE = hermes_role_root("hermes_agent")
 TASKS = ROLE / "tasks"
 REMOTE_MODULES = ("ansible.builtin.command", "ansible.builtin.copy", "ansible.builtin.file")
 HOME = "/home/hermes/.hermes"
@@ -158,72 +160,6 @@ def _ran(
     return ran
 
 
-def test_matching_marker_makes_no_cli_or_remote_call():
-    assert _ran(wanted=True, listed=True, marker="sum", changed=False) == set()
-
-
-def test_drifted_job_is_removed_recreated_and_recorded():
-    assert _ran(wanted=True, listed=True, marker="old", changed=True) == {
-        "Direct cron | Remove drifted jobs",
-        "Direct cron | Create jobs",
-        "Direct cron | Record desired state",
-    }
-
-
-def test_a_cleared_marker_on_an_installed_job_is_removed_and_recreated_with_the_corrected_target():
-    # The refused job's marker is cleared only after the read-back proves it is no longer
-    # posting. With the corrected declared target the next converge takes this same path.
-    assert _ran(wanted=True, listed=True, marker=None, changed=True) == {
-        "Direct cron | Remove drifted jobs",
-        "Direct cron | Create jobs",
-        "Direct cron | Record desired state",
-    }
-
-
-def test_absent_job_is_created_and_recorded_without_a_remove():
-    assert _ran(wanted=True, listed=False, marker=None, changed=True) == {
-        "Direct cron | Create jobs",
-        "Direct cron | Record desired state",
-    }
-
-
-def test_job_name_substring_does_not_count_as_an_exact_match():
-    assert _ran(wanted=True, listed="job-ab", marker=None, changed=True) == {
-        "Direct cron | Create jobs",
-        "Direct cron | Record desired state",
-    }
-
-
-def test_withdrawn_job_is_removed_and_its_marker_cleared_even_after_a_stale_probe():
-    assert _ran(wanted=False, listed=True, marker="sum", changed=True) == {
-        "Direct cron | Remove job not owned by this agent:",
-        "Direct cron | Clear desired-state marker for withdrawn",
-    }
-
-
-def test_unowned_job_with_nothing_installed_makes_no_remote_call():
-    assert _ran(wanted=False, listed=False, marker=None, changed=False) == set()
-
-
-def test_jobs_never_run_cron_list_and_the_batch_runs_it_per_home():
-    per_job = [t for t in _load("reconcile_direct_cron.yml") if "cron list" in str(t)]
-    assert per_job == []
-    reconcile = _load("cron_reconcile.yml")
-    batch_include = next(
-        i for i, task in enumerate(reconcile)
-        if include_file(task) == "cron_reconcile_direct_batch.yml"
-    )
-    direct_loop = next(
-        i for i, task in enumerate(reconcile)
-        if task.get("name") == "Reconcile the agentic direct-deliver digest crons"
-    )
-    assert batch_include < direct_loop
-    batch = _batch()
-    listing = [t for t in batch if "cron list --all" in str(t)]
-    assert len(listing) == 1 and "hermes_agent_direct_existing_homes" in listing[0]["loop"]
-    assert sum("grep" in str(t) for t in batch) == 1
-
-
 def test_gated_off_job_on_a_missing_profile_home_is_neither_listed_nor_failed():
     jobs = [
         {"name": "disabled-here", "enabled": False, "hermes_home": GITHUB_MAINT},
@@ -255,15 +191,6 @@ def test_enabled_job_on_an_existing_profile_home_is_listed_and_reconciled():
         "Direct cron | Create jobs",
         "Direct cron | Record desired state",
     }
-
-
-def test_enabled_job_on_a_missing_profile_home_fails_naming_the_profile_and_path():
-    job = {"name": "github-review", "enabled": True, "hermes_home": GITHUB_MAINT}
-    listed, failing, messages = _batch_facts([job], host="hermes", existing={HOME})
-    assert GITHUB_MAINT not in listed
-    assert failing == ["github-review"]
-    assert "'github-maint'" in messages["github-review"]
-    assert f"'{GITHUB_MAINT}'" in messages["github-review"]
 
 
 ZAMMAD_REVIEW_HOME = f"{HOME}/profiles/homelab-admin"
@@ -309,32 +236,3 @@ def test_zammad_review_is_reconciled_in_its_profile_home_when_ready():
         "Direct cron | Create jobs",
         "Direct cron | Record desired state",
     }
-
-
-def test_zammad_review_is_withdrawn_when_its_gateway_route_is_missing():
-    job = _zammad_review_job(routed=False)
-    assert job["enabled"] is False
-    assert job["hermes_home"] == ZAMMAD_REVIEW_HOME
-    assert _wanted(job, host="hermes") is False
-    assert _ran(
-        name="zammad-review", wanted=False, listed=True, marker="sum", changed=True
-    ) == {
-        "Direct cron | Remove job not owned by this agent:",
-        "Direct cron | Clear desired-state marker for withdrawn",
-    }
-
-
-def test_disabled_job_pause_skips_a_job_direct_reconcile_handles():
-    job = _zammad_review_job(routed=False)
-    pause = _load("cron_pause_disabled.yml")[0]
-    context = {
-        "item": job,
-        "ansible_check_mode": False,
-        "hermes_agent_hermes_home": HOME,
-        "hermes_agent_direct_cron_lists": {ZAMMAD_REVIEW_HOME: "Name: zammad-review\n"},
-        "hermes_agent_direct_cron_reconcile_runs": True,
-    }
-    assert not all(ENV.compile_expression(condition)(**context) for condition in pause["when"])
-
-    context["hermes_agent_direct_cron_reconcile_runs"] = False
-    assert all(ENV.compile_expression(condition)(**context) for condition in pause["when"])

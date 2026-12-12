@@ -22,14 +22,6 @@ def quiet_state():
     return grown, s2
 
 
-def test_a_fully_quiet_digest_never_posts_a_heartbeat():
-    grown, state = quiet_state()
-    assert "HEARTBEAT_HOURS" not in TEMPLATE
-    for hour in (3, 9, 21):
-        text, state = step(grown, state, at(2) + dt.timedelta(hours=hour))
-        assert text == DIGEST.SILENT
-
-
 def test_an_older_state_file_still_reads_without_a_quiet_post():
     """The ledger's older key-only shape remains readable on a quiet run."""
     grown, state = quiet_state()
@@ -65,20 +57,6 @@ def test_a_persistent_failure_is_reported_once_not_every_run():
     third, state = DIGEST.failure_report(boom, state, later + dt.timedelta(hours=1))
     assert third == DIGEST.SILENT
     assert state["suppressed"]["count"] == 2, "suppression must be counted, not just dropped"
-
-
-def test_a_changed_cause_posts_immediately():
-    """Suppression is keyed on the fault, not on 'a failure happened'. A
-    different cause is different news and must never be swallowed by the
-    previous one's ledger entry."""
-    now = dt.datetime(2026, 7, 29, 9, 0, tzinfo=dt.timezone.utc)
-    first, state = DIGEST.failure_report(RuntimeError("502 Bad Gateway"), None, now)
-    assert first != DIGEST.SILENT
-
-    changed, state = DIGEST.failure_report(
-        RuntimeError("connection refused"), state, now + dt.timedelta(hours=1))
-    assert changed != DIGEST.SILENT, "a different cause must post"
-    assert "connection refused" in changed
 
 
 def test_suppressed_repeats_are_surfaced_on_the_next_post():

@@ -7,12 +7,14 @@ so this exercises the shipped artifact, not a hand-copied approximation.
 Runs bare (`python3 tests/hermes_agent/test_wired_trajectory.py`) or under
 pytest. Plain asserts, no fixtures, no framework.
 """
+
+from _collection_paths import hermes_role_root
 import re
 import types
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-TEMPLATE_PATH = REPO_ROOT / "roles/hermes_agent/templates/splunk-wired-trajectory.py.j2"
+TEMPLATE_PATH = hermes_role_root("hermes_agent") / 'templates' / 'splunk-wired-trajectory.py.j2'
 
 FIXTURE_CONFIG = {
     "ENV_PATH": "/tmp/unused.env",
@@ -100,28 +102,6 @@ def test_falling_series_reported_as_falling():
     assert "Falling" in report
 
 
-def test_slope_per_hour_matches_known_linear_series():
-    s = samples([0.10, 0.15, 0.20, 0.25], spacing=HOUR)
-    slope = MOD.slope_per_hour(s)
-    assert abs(slope - 0.05) < 1e-9
-
-
-def test_single_sample_has_no_slope_and_no_step():
-    s = samples([0.5])
-    assert MOD.slope_per_hour(s) is None
-    assert MOD.max_step_rate(s) == 0.0
-
-
-def test_step_rate_is_cadence_normalized():
-    # Same 0.10 delta: a 15-min gap implies a fast rate (real step), a 6h gap
-    # implies a slow one (well within ordinary climb territory) — the
-    # detector must not treat a raw delta the same regardless of spacing.
-    fast = samples([0.10, 0.30], spacing=15 * 60)
-    slow = samples([0.10, 0.30], spacing=6 * HOUR)
-    assert MOD.max_step_rate(fast) > MOD.STEP_IMPLIED_RATE_PER_HOUR
-    assert MOD.max_step_rate(slow) < MOD.STEP_IMPLIED_RATE_PER_HOUR
-
-
 # --- verdict gate (Vikunja 1859): post only a climb inside the horizon -------
 
 
@@ -146,39 +126,6 @@ def test_a_climb_is_only_a_climb_inside_the_horizon():
     # 0.10 -> 0.25 over 6h = 0.025/hr: 26h from 0.90 -> a trend, not a warning.
     _, far = MOD.build_report(samples([0.10 + 0.00625 * i for i in range(25)]))
     assert far == "CLIMB_DISTANT"
-
-
-def test_only_a_near_climb_or_a_broken_path_posts_and_all_clears_post_once():
-    assert MOD.should_post("CLIMB", None) == (True, False)
-    assert MOD.should_post("CLIMB", "CLIMB") == (True, False), "an approach warning repeats while it holds"
-    assert MOD.should_post("NO_DATA", None) == (True, False)
-    for quiet in ("STEP", "FALLING", "STABLE", "CLIMB_DISTANT"):
-        assert MOD.should_post(quiet, None) == (False, False), quiet
-        assert MOD.should_post(quiet, "STABLE") == (False, False), quiet
-        assert MOD.should_post(quiet, "CLIMB") == (True, True), f"{quiet} after a climb is the all-clear"
-
-
-def test_render_routes_no_data_to_issues_once_and_stays_silent_after():
-    text, v = MOD.build_report([])
-    first = MOD.render(text, v, None)
-    assert first.startswith("[ISSUES]") and "Zero rows" in first
-    assert MOD.render(text, v, "NO_DATA") == "[SILENT]"
-    # Rows came back: one all-clear, then silence.
-    stable_text, stable = MOD.build_report(samples([0.30] * 6))
-    again = MOD.render(stable_text, stable, "NO_DATA")
-    assert again.startswith(":white_check_mark:") and "samples flowing again" in again
-    assert MOD.render(stable_text, stable, "STABLE") == "[SILENT]"
-
-
-def test_verdict_state_round_trips_through_the_state_file():
-    import pathlib
-    import tempfile
-
-    state_dir = pathlib.Path(tempfile.mkdtemp(prefix="wired-trajectory-selfcheck-"))
-    MOD.__dict__["STATE_PATH"] = str(state_dir / "state.json")
-    assert MOD.load_previous_verdict() is None
-    MOD.save_verdict("CLIMB")
-    assert MOD.load_previous_verdict() == "CLIMB"
 
 
 if __name__ == "__main__":

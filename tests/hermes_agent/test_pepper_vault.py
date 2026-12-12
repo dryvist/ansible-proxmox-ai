@@ -1,4 +1,6 @@
 """Pepper's evidence capability stays read-only and identity-scoped."""
+
+from _collection_paths import hermes_role_root
 from pathlib import Path
 import os
 import subprocess
@@ -10,7 +12,7 @@ from _role_files import role_defaults
 from test_context_limits import _render
 from test_pepper_identity import resolve
 
-ROLE = Path(__file__).resolve().parents[2] / 'roles/hermes_agent'
+ROLE = hermes_role_root("hermes_agent")
 TOOLS = ['read_text_file', 'read_multiple_files', 'list_directory',
          'directory_tree', 'search_files', 'get_file_info']
 

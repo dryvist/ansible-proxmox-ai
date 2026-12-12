@@ -13,6 +13,8 @@ before the split.
 
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 import re
 from pathlib import Path
 
@@ -79,7 +81,7 @@ def resolve_isolated(context: dict) -> dict:
     context.setdefault("hermes_agent_isolated", False)
     env = NativeEnvironment()
     env.filters["bool"] = bool
-    expression = role_defaults(Path(__file__).resolve().parents[2] / "roles/hermes_agent")["hermes_agent_is_isolated"]
+    expression = role_defaults(hermes_role_root("hermes_agent"))["hermes_agent_is_isolated"]
     context["hermes_agent_is_isolated"] = env.from_string(expression).render(**context)
     return context
 

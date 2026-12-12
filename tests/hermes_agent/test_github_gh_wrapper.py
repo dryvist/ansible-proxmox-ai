@@ -1,4 +1,6 @@
 """Self-check for the gh wrapper (files/hermes-gh.py): boundary pin and outbound gate."""
+
+from _collection_paths import hermes_role_root
 import base64
 import json
 import runpy
@@ -10,7 +12,7 @@ import pytest
 import yaml
 from jinja2.nativetypes import NativeEnvironment
 
-ROLE = Path(__file__).resolve().parents[2] / "roles" / "hermes_agent"
+ROLE = hermes_role_root("hermes_agent")
 MOD = types.SimpleNamespace(**runpy.run_path(str(ROLE / "files" / "hermes-gh.py"), run_name="wrapper"))
 
 CFG = {

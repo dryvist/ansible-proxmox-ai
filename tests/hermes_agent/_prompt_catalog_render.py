@@ -1,5 +1,7 @@
 """Run the role's prompt tasks on localhost and return rendered prompt text."""
 
+from _collection_paths import hermes_role_root
+
 import json
 import os
 from pathlib import Path
@@ -11,7 +13,7 @@ from _prompt_catalog import prompt_bodies
 from _role_files import direct_plan_var, role_defaults
 
 ROOT = Path(__file__).resolve().parents[2]
-ROLE = ROOT / "roles/hermes_agent"
+ROLE = hermes_role_root("hermes_agent")
 
 
 def _direct_job_kind(job):

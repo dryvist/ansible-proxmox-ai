@@ -1,6 +1,8 @@
 """Locked profile facts, router tool servers, and prompt manifest tool lists."""
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 from pathlib import Path
 
 import pytest
@@ -15,7 +17,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _mcp_fragment(profile: dict, manifest_entry: dict) -> dict:
-    source = (REPO_ROOT / "roles/hermes_agent/templates/config-profile.yaml.j2").read_text(
+    source = (hermes_role_root("hermes_agent") / 'templates' / 'config-profile.yaml.j2').read_text(
         encoding="utf-8"
     )
     start = source.index("{% set _mcp_splunk")

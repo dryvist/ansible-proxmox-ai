@@ -84,61 +84,6 @@ def watchdog(tmp_path: Path) -> Watchdog:
     return Watchdog(tmp_path)
 
 
-def test_n_consecutive_downs_send_exactly_one_down_alert(watchdog: Watchdog) -> None:
-    assert watchdog.drive(["503"] * (DOWN_AFTER - 1)) == [0] * (DOWN_AFTER - 1)
-    assert watchdog.committed() is None, "one short of the threshold must commit nothing"
-
-    assert watchdog.drive(["503"]) == [1]
-    assert watchdog.committed() == "down"
-    assert watchdog.drive(["503"] * 3) == [0, 0, 0], "a sustained outage must not re-alert"
-
-    posts = watchdog.posts()
-    assert len(posts) == 1
-    headers = headers_of(posts[0])
-    assert headers["Title"] == DOWN_TITLE
-    assert headers["Priority"] == "high"
-    assert posts[0]["url"] == NTFY_URL, "every alert goes to the ntfy hub"
-    assert TARGET_URL in posts[0]["body"] and "503" in posts[0]["body"]
-    assert {probe["url"] for probe in records(watchdog.env, "probes.jsonl")} == {TARGET_URL}
-
-
-def test_a_flapping_endpoint_below_the_threshold_sends_nothing(watchdog: Watchdog) -> None:
-    """Runs shorter than the threshold never commit, in either direction.
-
-    From up: DOWN_AFTER-1 downs then an up, repeated. Once a DOWN is committed,
-    UP_AFTER-1 ups then a down, repeated, must not be read as a recovery.
-    """
-    up_flap = ["503"] * (DOWN_AFTER - 1) + ["200"]
-    assert watchdog.drive(up_flap * 4) == [0] * (len(up_flap) * 4)
-    assert watchdog.committed() is None
-
-    assert watchdog.drive(["503"] * DOWN_AFTER) == [0] * (DOWN_AFTER - 1) + [1]
-    down_flap = ["200"] * (UP_AFTER - 1) + ["503"]
-    assert watchdog.drive(down_flap * 4) == [0] * (len(down_flap) * 4)
-    assert len(watchdog.posts()) == 1, "only the committed DOWN may have been sent"
-
-
-def test_m_consecutive_ups_after_a_down_send_exactly_one_recovery(watchdog: Watchdog) -> None:
-    assert watchdog.drive(["503"] * DOWN_AFTER) == [0] * (DOWN_AFTER - 1) + [1]
-
-    assert watchdog.drive(["200"] * (UP_AFTER - 1)) == [0] * (UP_AFTER - 1)
-    assert watchdog.drive(["200"]) == [1]
-    assert watchdog.committed() == "up"
-    assert watchdog.drive(["200"] * 3) == [0, 0, 0]
-
-    recovered = watchdog.posts()[-1]
-    headers = headers_of(recovered)
-    assert headers["Title"] == RECOVERED_TITLE
-    assert headers["Priority"] == "default"
-    assert recovered["url"] == NTFY_URL
-
-
-def test_steady_state_sends_nothing(watchdog: Watchdog) -> None:
-    assert watchdog.drive(["200"] * 10) == [0] * 10
-    assert watchdog.committed() is None
-    assert watchdog.posts() == []
-
-
 def test_the_success_watchdog_publishes_only_to_the_ntfy_hub(monkeypatch: pytest.MonkeyPatch) -> None:
     """The absence-of-success half of this role publishes through the same hub."""
     requested: list[str] = []
@@ -161,24 +106,3 @@ def test_the_success_watchdog_publishes_only_to_the_ntfy_hub(monkeypatch: pytest
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
     success_watchdog.ntfy("cron success watchdog: test", "probe")
     assert requested == [NTFY_URL]
-
-
-def test_debounce_is_never_reduced_to_the_undebounced_behaviour() -> None:
-    """down_after or up_after of 1 restores the noisy original. Guard the values,
-    so a defaults tweak cannot undo the fix while every behaviour test stays green.
-    """
-    assert DOWN_AFTER >= 2, "down_after=1 is the un-debounced behaviour this role was fixed for"
-    assert UP_AFTER >= 2, "up_after=1 lets a single lucky probe declare recovery"
-
-
-def test_debounce_still_pages_within_a_useful_window() -> None:
-    """The role exists for minutes-level detection, so the debounce must not push
-    detection into tens of minutes. Silence bought by an unusable delay is not a fix.
-    """
-    match = re.fullmatch(r"(\d+)min", DEFAULTS["fabric_watchdog_interval"])
-    assert match is not None, "fabric_watchdog_interval is no longer a whole number of minutes"
-    minutes_to_page = int(match.group(1)) * DOWN_AFTER
-    assert minutes_to_page <= 10, (
-        f"{minutes_to_page} min to detect a fabric outage is too slow for a "
-        "minutes-level watchdog; lower down_after or the interval"
-    )

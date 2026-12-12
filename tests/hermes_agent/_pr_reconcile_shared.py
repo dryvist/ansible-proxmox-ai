@@ -8,6 +8,8 @@ Environment instead, stubbing only the Ansible-specific filters (`comment`,
 """
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 import json
 import types
 from pathlib import Path
@@ -15,7 +17,7 @@ from pathlib import Path
 from jinja2 import Environment
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-ROLE = REPO_ROOT / "roles" / "hermes_agent"
+ROLE = hermes_role_root("hermes_agent")
 TEMPLATE = (ROLE / "templates" / "hermes-pr-reconcile.py.j2").read_text()
 
 DEFAULT_CTX = {

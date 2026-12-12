@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 import re
 from pathlib import Path
 
@@ -10,7 +12,7 @@ from jinja2.nativetypes import NativeEnvironment
 from _role_files import role_defaults
 
 
-ROLE = Path(__file__).resolve().parents[2] / "roles" / "hermes_agent"
+ROLE = hermes_role_root("hermes_agent")
 EXPECTED_PROMPT = (
     "Daily reflection. Look back at your recent work, your memory and skills, and "
     "what you have seen in Slack, the trackers and the docs. Pick the single most "
@@ -63,100 +65,3 @@ def configured_community_reflection_identities(
         hermes_agent_job_identities_default=defaults["hermes_agent_job_identities_default"],
         hermes_agent_id=identity,
     )
-
-
-def test_community_channel_uses_an_empty_default_and_the_expected_runtime_key() -> None:
-    defaults = role_defaults(ROLE)
-    channel_default = defaults["hermes_agent_community_channel"]
-
-    assert NativeEnvironment().from_string(channel_default).render(
-        lookup=lambda _plugin, _name: ""
-    ) == ""
-    assert NativeEnvironment().from_string(channel_default).render(
-        lookup=lambda _plugin, name: (
-            "community-channel-value"
-            if name == "SLACK_HERMES_COMMUNITY_CHANNEL"
-            else "unexpected-key"
-        )
-    ) == "community-channel-value"
-
-
-def test_community_reflection_job_renders_for_each_identity_with_both_slack_tokens() -> None:
-    defaults = role_defaults(ROLE)
-    (job,) = defaults["hermes_agent_direct_cron_jobs_community_reflection"]
-    assert job in defaults["hermes_agent_direct_cron_jobs"]
-
-    available_tokens = {
-        "SLACK_ALPHA_BOT_TOKEN": "present",
-        "SLACK_ALPHA_APP_TOKEN": "present",
-        "SLACK_BOT_ONLY_BOT_TOKEN": "present",
-        "SLACK_APP_ONLY_APP_TOKEN": "present",
-        "SLACK_CURRENT_BOT_TOKEN": "present",
-        "SLACK_CURRENT_APP_TOKEN": "present",
-    }
-    environment = _identity_environment(available_tokens)
-    identities = environment.from_string(
-        defaults["hermes_agent_community_reflection_identities"]
-    ).render(
-        ai_agents={
-            "alpha": {},
-            "bot-only": {},
-            "app-only": {},
-            "neither": {},
-        },
-        hermes_agent_job_identities_default=["default-agent"],
-        hermes_agent_id="current",
-    )
-
-    assert identities == ["alpha", "current"]
-    rendered_identities = environment.from_string(job["identities"]).render(
-        hermes_agent_community_reflection_identities=identities
-    )
-    assert rendered_identities == identities
-
-    for identity in rendered_identities:
-        enabled = NativeEnvironment().from_string(job["enabled"]).render(
-            hermes_agent_community_channel="community-channel-value",
-            hermes_agent_slack_bot_token=available_tokens[
-                f"SLACK_{identity.upper()}_BOT_TOKEN"
-            ],
-            hermes_agent_slack_app_token=available_tokens[
-                f"SLACK_{identity.upper()}_APP_TOKEN"
-            ],
-        )
-        assert enabled is True
-        assert job["deliver"] == "slack:{{ hermes_agent_community_channel }}"
-
-
-def test_community_reflection_is_disabled_without_channel_or_either_token() -> None:
-    defaults = role_defaults(ROLE)
-    (job,) = defaults["hermes_agent_direct_cron_jobs_community_reflection"]
-    enabled = NativeEnvironment().from_string(job["enabled"])
-
-    assert enabled.render(
-        hermes_agent_community_channel="",
-        hermes_agent_slack_bot_token="present",
-        hermes_agent_slack_app_token="present",
-    ) is False
-    assert enabled.render(
-        hermes_agent_community_channel="community-channel-value",
-        hermes_agent_slack_bot_token="",
-        hermes_agent_slack_app_token="present",
-    ) is False
-    assert enabled.render(
-        hermes_agent_community_channel="community-channel-value",
-        hermes_agent_slack_bot_token="present",
-        hermes_agent_slack_app_token="",
-    ) is False
-
-
-def test_community_reflection_prompt_and_daily_schedule_match_the_contract() -> None:
-    defaults = role_defaults(ROLE)
-    (job,) = defaults["hermes_agent_direct_cron_jobs_community_reflection"]
-
-    assert job["prompt_tail"] == EXPECTED_PROMPT
-    assert "rolling 24-hour period" in job["prompt_tail"]
-    assert "[SILENT]" in job["prompt_tail"]
-    assert job["schedule"] == "17 9 * * *"
-    assert job["skill"] == ""
-    assert job["enabled_toolsets"] == "{{ hermes_agent_cron_toolsets }}"

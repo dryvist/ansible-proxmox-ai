@@ -11,6 +11,8 @@ which change for unrelated reasons.
 
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 import re
 from pathlib import Path
 from typing import Any
@@ -33,7 +35,7 @@ from _role_files import role_tasks
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-ROLE_ROOT = REPO_ROOT / "roles" / "hermes_agent"
+ROLE_ROOT = hermes_role_root("hermes_agent")
 ACTIVE_STATUSES = (
     "triage",
     "todo",

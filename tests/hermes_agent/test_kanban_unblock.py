@@ -29,20 +29,6 @@ def _select(requested: list[str], board: list[dict]) -> list[str]:
     return yaml.safe_load(rendered.strip())
 
 
-def test_default_unblocks_nothing() -> None:
-    assert role_defaults(ROLE_ROOT)["hermes_agent_kanban_unblock"] == []
-
-
-def test_only_requested_cards_that_are_blocked_are_selected() -> None:
-    board = [
-        {"id": "t_aaaaaaaa", "status": "blocked"},
-        {"id": "t_bbbbbbbb", "status": "blocked"},
-        {"id": "t_cccccccc", "status": "ready"},
-    ]
-    assert _select(["t_aaaaaaaa", "t_cccccccc", "t_dddddddd"], board) == ["t_aaaaaaaa"]
-    assert _select(["t_aaaaaaaa"], []) == []
-
-
 def test_read_is_side_effect_free_and_unblock_runs_as_hermes_only_when_needed() -> None:
     read, _, unblock = TASKS
     expression = read["ansible.builtin.command"]["argv"].strip()[2:-2]

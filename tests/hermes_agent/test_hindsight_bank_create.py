@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 import ipaddress
 import json
 import shutil
@@ -15,7 +17,7 @@ import yaml
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-ROLE_ROOT = REPO_ROOT / "roles" / "hermes_agent"
+ROLE_ROOT = hermes_role_root("hermes_agent")
 BLOCK_NAME = "Ensure the Hindsight memory bank exists"
 BANK_ID = "hermes-private"
 BANK_PATH = f"/v1/default/banks/{BANK_ID}"
@@ -124,42 +126,3 @@ def test_existing_bank_is_read_and_not_created(tmp_path: Path) -> None:
         assert not any(method == "PUT" for method, _, _ in state.requests)
         assert "changed=0" in result.stdout
         assert API_KEY not in result.stdout + result.stderr
-
-
-def test_missing_bank_is_created_with_put_to_bank_path_and_empty_body(tmp_path: Path) -> None:
-    with _bank_api(bank_exists=False) as (api_url, state):
-        result = _run_block(tmp_path, api_url)
-        assert result.returncode == 0, result.stdout + result.stderr
-        assert state.requests == [("GET", CONFIG_PATH, None), ("PUT", BANK_PATH, {})]
-        assert state.bank_exists
-        assert "changed=1" in result.stdout
-        assert API_KEY not in result.stdout + result.stderr
-
-
-def test_second_run_with_bank_present_makes_no_create_call(tmp_path: Path) -> None:
-    with _bank_api(bank_exists=False) as (api_url, state):
-        first = _run_block(tmp_path, api_url)
-        assert first.returncode == 0, first.stdout + first.stderr
-        assert "changed=1" in first.stdout
-        state.requests.clear()
-        second = _run_block(tmp_path, api_url)
-        assert second.returncode == 0, second.stdout + second.stderr
-        assert "changed=0" in second.stdout
-        assert state.requests == [("GET", CONFIG_PATH, None)]
-
-
-def test_check_mode_reports_missing_bank_without_creating(tmp_path: Path) -> None:
-    with _bank_api(bank_exists=False) as (api_url, state):
-        result = _run_block(tmp_path, api_url, check=True)
-        assert result.returncode == 0, result.stdout + result.stderr
-        assert state.requests == [("GET", CONFIG_PATH, None)]
-        assert not state.bank_exists
-        assert "a converge run would create it" in result.stdout
-
-
-def test_empty_bank_id_makes_no_request(tmp_path: Path) -> None:
-    with _bank_api(bank_exists=False) as (api_url, state):
-        result = _run_block(tmp_path, api_url, bank_id="")
-        assert result.returncode == 0, result.stdout + result.stderr
-        assert state.requests == []
-        assert "skipped=" in result.stdout

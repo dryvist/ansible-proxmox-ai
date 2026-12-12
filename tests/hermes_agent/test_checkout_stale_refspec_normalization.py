@@ -19,6 +19,8 @@ a future edit can't silently drop the `when` gate or the normalized value.
 
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 import subprocess
 import tempfile
 import unittest
@@ -27,7 +29,7 @@ from pathlib import Path
 from _role_files import role_tasks
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-ROLE_ROOT = REPO_ROOT / "roles" / "hermes_agent"
+ROLE_ROOT = hermes_role_root("hermes_agent")
 
 TAG = "v2026.8.27"
 STALE_FETCH_REFSPEC = f"+refs/heads/{TAG}:refs/remotes/origin/{TAG}"

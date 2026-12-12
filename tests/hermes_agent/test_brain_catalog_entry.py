@@ -11,6 +11,8 @@ test names no model.
 
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 import ast
 from pathlib import Path
 
@@ -22,7 +24,7 @@ from _registry import load_registry
 from _role_files import role_defaults
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-ROLE = REPO_ROOT / "roles" / "hermes_agent"
+ROLE = hermes_role_root("hermes_agent")
 
 
 def _render_brain_entry(brain: str, registry: list[dict]) -> dict:

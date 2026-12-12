@@ -1,4 +1,6 @@
 """Render the isolated proxy policy offline."""
+
+from _collection_paths import hermes_role_root
 import pytest
 import yaml
 
@@ -38,7 +40,7 @@ def test_proxy_precedes_runtime_and_uses_the_shared_guest_role():
         'inventory_hostname in hermes_agent_isolated_hosts and not '
         '(hermes_agent_delivery_probe_only | default(false) | bool)'
     )
-    egress = yaml.safe_load((ROOT / 'roles/hermes_agent/tasks/egress.yml').read_text())
+    egress = yaml.safe_load((hermes_role_root("hermes_agent") / 'tasks' / 'egress.yml').read_text())
     wiring = egress[-1]
     assert wiring['vars']['agent_guest_no_proxy'] == '{{ agent_guest_loopback_no_proxy }}'
     assert wiring['vars']['agent_guest_proxy_system_wide'] is False

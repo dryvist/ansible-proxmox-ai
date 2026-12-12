@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 from pathlib import Path
 
 import yaml
@@ -10,7 +12,7 @@ from jinja2 import Environment, FileSystemLoader
 from _role_files import role_defaults
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-ROLE_ROOT = REPO_ROOT / "roles" / "hermes_agent"
+ROLE_ROOT = hermes_role_root("hermes_agent")
 TEMPLATES = ROLE_ROOT / "templates"
 
 

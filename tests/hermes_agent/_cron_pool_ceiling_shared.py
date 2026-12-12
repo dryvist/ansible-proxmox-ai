@@ -14,6 +14,8 @@ itself drifted from it.
 
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 import re
 import sys
 from pathlib import Path
@@ -23,7 +25,7 @@ from jinja2 import Environment
 from _group_vars import load_group_vars_all
 from _role_files import role_defaults
 
-ROLE_ROOT = Path(__file__).resolve().parents[2] / "roles" / "hermes_agent"
+ROLE_ROOT = hermes_role_root("hermes_agent")
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 sys.path.insert(0, str(ROLE_ROOT / "filter_plugins"))

@@ -1,4 +1,6 @@
 """Render the shipped gateway proxy projection under its isolated unit tag."""
+
+from _collection_paths import hermes_role_root
 import os
 from pathlib import Path
 import subprocess
@@ -12,11 +14,11 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def test_gateway_tag_prepares_and_renders_the_pepper_proxy_environment(tmp_path):
     prep = yaml.safe_load((ROOT / 'playbooks/agent-egress.yml').read_text())[0]
-    wiring = yaml.safe_load((ROOT / 'roles/hermes_agent/tasks/egress.yml').read_text())[-1]
-    runtime = next(t for t in yaml.safe_load((ROOT / 'roles/hermes_agent/tasks/main.yml').read_text())
+    wiring = yaml.safe_load((hermes_role_root("hermes_agent") / 'tasks' / 'egress.yml').read_text())[-1]
+    runtime = next(t for t in yaml.safe_load((hermes_role_root("hermes_agent") / 'tasks' / 'main.yml').read_text())
                    if t.get('ansible.builtin.import_role', {}).get('tasks_from') == 'units')
     defaults = role_defaults(ROOT / 'roles/agent_guest')
-    defaults.update(role_defaults(ROOT / 'roles/hermes_agent'))
+    defaults.update(role_defaults(hermes_role_root("hermes_agent")))
     defaults.update(
         hermes_agent_identity='pepper', hermes_agent_id='pepper', hermes_agent_isolated=True,
         ansible_managed='fixture',

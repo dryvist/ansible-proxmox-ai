@@ -7,6 +7,8 @@ Ansible's listing, so the cron ceiling is checked with `ansible-playbook`.
 
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 import os
 from pathlib import Path
 import subprocess
@@ -17,9 +19,9 @@ from _role_files import _task_items, include_file, task_tags, walk_tagged_tasks
 
 REPO = Path(__file__).resolve().parents[2]
 PLAYBOOK = REPO / "playbooks" / "agents.yml"
-HERMES_TASKS = REPO / "roles/hermes_agent/tasks"
-HERMES_ROLE = REPO / "roles/hermes_agent"
-WATCHDOG_ROLE = REPO / "roles/fabric_watchdog"
+HERMES_TASKS = hermes_role_root("hermes_agent") / 'tasks'
+HERMES_ROLE = hermes_role_root("hermes_agent")
+WATCHDOG_ROLE = hermes_role_root("fabric_watchdog")
 PLAY_TAGS = ["hermes_agent", "agent", "ai", "llm"]
 
 INCLUDE_ROLE_KEY = "ansible.builtin.include_role"

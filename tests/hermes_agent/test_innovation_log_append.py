@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from _collection_paths import hermes_role_root
+
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import subprocess
@@ -11,7 +13,7 @@ from threading import Barrier
 import unittest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-HELPER = REPO_ROOT / "roles/hermes_agent/files/hermes-innovation-log-append.py"
+HELPER = hermes_role_root("hermes_agent") / 'files' / 'hermes-innovation-log-append.py'
 
 
 def _legacy_rewrite(path: Path, record: bytes, both_read: Barrier) -> None:

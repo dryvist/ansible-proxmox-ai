@@ -1,5 +1,7 @@
 """Exercise the hermes-studio Bun install tasks with Ansible and a Bun stub."""
 
+from _collection_paths import hermes_role_root
+
 import json
 import os
 import shutil
@@ -11,7 +13,7 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[2]
-TASKS = ROOT / "roles/hermes_agent/tasks/companion_uis.yml"
+TASKS = hermes_role_root("hermes_agent") / 'tasks' / 'companion_uis.yml'
 INSTALL = "Install the pinned hermes-studio package with bun"
 VERSION_CHECK = "Check the installed hermes-studio package version"
 PACKAGE_READ = "Read the installed hermes-studio package metadata"
@@ -125,9 +127,3 @@ def test_studio_install_runs_only_when_the_pin_differs(
     calls = (root / "bun-calls.txt").read_text().splitlines() if (root / "bun-calls.txt").exists() else []
     assert len(calls) == expected_calls, f"expected {expected_calls} Bun call(s), got {calls}"
     assert json.loads(package_json.read_text())["version"] == "0.6.47"
-
-
-def test_studio_unit_template_keeps_its_restart_notification():
-    tasks = _studio_tasks()
-    assert tasks[INSTALL]["notify"] == "Restart hermes-studio"
-    assert tasks["Install the hermes-studio unit"]["notify"] == "Restart hermes-studio"

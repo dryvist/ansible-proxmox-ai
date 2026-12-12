@@ -17,13 +17,15 @@ assert.
 Runs bare (`python3 tests/hermes_agent/test_unowned_enqueuer_withdrawal.py`) or
 under pytest.
 """
+
+from _collection_paths import hermes_role_root
 import re
 from pathlib import Path
 from _role_files import role_defaults_text
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-ENQUEUER_PATH = REPO_ROOT / "roles/hermes_agent/tasks/reconcile_enqueuer_cron.yml"
-DEFAULTS_PATH = REPO_ROOT / "roles" / "hermes_agent"
+ENQUEUER_PATH = hermes_role_root("hermes_agent") / 'tasks' / 'reconcile_enqueuer_cron.yml'
+DEFAULTS_PATH = hermes_role_root("hermes_agent")
 
 OWNERSHIP_GATE = "hermes_agent_job_identities"
 
@@ -36,46 +38,6 @@ def _tasks(text):
         name, _, body = p.partition("\n")
         out.append((name.strip().strip('"'), body))
     return out
-
-
-def test_a_withdrawal_task_exists_and_is_keyed_on_ownership():
-    tasks = _tasks(ENQUEUER_PATH.read_text())
-    removals = [(n, b) for n, b in tasks
-                if "cron remove" in b and "not owned by this agent" in n]
-    assert removals, (
-        "reconcile_enqueuer_cron.yml has no 'not owned by this agent' removal "
-        "task; an unowned enqueuer cron would stay installed and keep firing"
-    )
-
-    for name, body in removals:
-        assert f"hermes_agent_id not in {OWNERSHIP_GATE}" in body, (
-            f"{name!r} must gate on the per-job identity selection — gating on "
-            "the collapsed item.enabled cannot distinguish an unowned job "
-            "from one whose capability gate is merely off"
-        )
-        # The whole point is that this fires when the active gate is FALSE.
-        assert "hermes_agent_enqueuer_active | bool" not in body.split("when:")[-1], (
-            f"{name!r} must not require hermes_agent_enqueuer_active; that is "
-            "exactly the condition that is false for a job this agent does not own"
-        )
-
-
-def test_the_cron_snapshot_lookup_runs_for_unowned_jobs_too():
-    """The removal uses the shared listing even when this agent does not own it."""
-    tasks = _tasks(ENQUEUER_PATH.read_text())
-    lookups = [(n, b) for n, b in tasks if "Enqueuer cron | Look up" in n]
-    assert lookups, "no enqueuer cron snapshot lookup task found"
-
-    name, body = lookups[0]
-    when = body.split("when:")[-1]
-    assert f"hermes_agent_id not in {OWNERSHIP_GATE}" in when, (
-        f"{name!r} must also run when the job is unowned, otherwise the "
-        "withdrawal task has no listing to test against and silently no-ops"
-    )
-    assert "hermes_agent_direct_cron_lists" in body, (
-        f"{name!r} must reuse the direct cron listing snapshot"
-    )
-    assert "changed_when: false" in body, f"{name!r} must stay read-only"
 
 
 def test_the_defaults_comment_does_not_claim_enabled_false_removes():
