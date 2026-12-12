@@ -16,7 +16,7 @@ scoring the dimensions below.
 - **splunk** — ONE self-directed deep investigation with a
   claim/query/result evidence table.
 - **apps** — Cross-source fleet health: log-index error survey × open issues
-  in dryvist/ansible-proxmox-apps; at most 3 evidence-backed new issues
+  in jpe-ansible/ansible-homelab-apps; at most 3 evidence-backed new issues
   (**interpreted** — chosen as the synthesis exercise matching the agent's
   real tool pair, Splunk MCP + the scoped GitHub CLI identity).
 - **improve** — Evidence-based self-improvement: review own cron/memory/wiki
