@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.137.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.136.0...v2.137.0) (2026-12-12)
+
+
+### Features
+
+* **hermes_agent:** match profile prompts to catalog files by manifest agent name ([#3438](https://github.com/dryvist/ansible-proxmox-ai/issues/3438)) ([ac0065c](https://github.com/dryvist/ansible-proxmox-ai/commit/ac0065ce57244787ac06617b5d063fefccea2d95))
+
 ## [2.136.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.135.0...v2.136.0) (2026-12-12)
 
 
