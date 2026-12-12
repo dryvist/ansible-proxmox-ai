@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 if __name__ == "__main__" and sys.argv[1:] == ["--report"]:
     event, ref, base, result = (environ.get(key, "") for key in (
         "EVENT_NAME", "GITHUB_REF", "BASE_REF", "SELECT_RESULT"))
-    full = (event == "push" and ref in {"refs/heads/main", "refs/heads/develop"}
+    full = (event == "push" and ref == "refs/heads/main"
             or event == "pull_request" and base == "main")
     scope = "full" if full else "failed-unmapped" if result != "success" else "focused"
     with Path(environ["GITHUB_STEP_SUMMARY"]).open("a") as summary:

@@ -40,11 +40,11 @@ def router_paths(shards: list[dict[str, str]]) -> list[str]:
     return [path for shard in shards for path in shard["playbooks"].split()]
 
 
-def test_full_suite_covers_main_and_develop_pushes_and_promotion_prs() -> None:
+def test_full_suite_covers_main_pushes_and_promotion_prs() -> None:
     workflow = CI_GATE.read_text()
 
     assert 'EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main' in workflow
-    assert 'EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/develop' in workflow
+    assert 'EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/develop' not in workflow
     assert 'BASE_SHA="$PUSH_BEFORE"' in workflow
     assert 'HEAD_SHA="$PUSH_HEAD"' in workflow
     jobs = yaml.safe_load(workflow)["jobs"]
@@ -70,7 +70,7 @@ def test_full_suite_covers_main_and_develop_pushes_and_promotion_prs() -> None:
     ("pull_request", "refs/pull/1/merge", "main", True),
     ("pull_request", "refs/pull/1/merge", "develop", False),
     ("push", "refs/heads/main", "", True),
-    ("push", "refs/heads/develop", "", True),
+    ("push", "refs/heads/develop", "", False),
 ])
 def test_actual_scope_step_dispatches_full_or_focused(
     tmp_path: Path, event: str, ref: str, base: str, expected_full: bool,
@@ -108,9 +108,10 @@ def test_data_contract_starts_beside_lint_on_contract_scope_alone() -> None:
         "always()",
         "needs.contract-scope.result == 'success'",
         "needs.contract-scope.outputs.full_suite == 'true'",
-        "github.event_name != 'push'",
+        "needs.contract-scope.outputs.pytest_targets != '[]'",
     ]:
         assert condition in job["if"]
+    assert "github.event_name != 'push'" not in job["if"]
 
 
 @pytest.mark.parametrize(("job_name", "preserved_conditions"), [
