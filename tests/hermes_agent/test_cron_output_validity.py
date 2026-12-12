@@ -227,6 +227,18 @@ def test_error_envelope_routes_a_short_warning_without_the_json() -> None:
     assert "{" not in warning
 
 
+def test_long_envelope_status_routes_one_bounded_warning_line() -> None:
+    mod = _load_guard()
+    content = json.dumps({"status": "x" * 1000, "error": "failure"})
+    job = {"id": "vikunja-due-today", "name": "vikunja-due-today"}
+    warning = mod._cron_output_validity_guard(job, "/var/log/x.json", content, True)
+    assert len(warning.splitlines()) == 1
+    assert warning.startswith(f"{_MARKER} :warning:")
+    assert "{" not in warning
+    status = warning.split("returned status ", 1)[1].split(": failure", 1)[0]
+    assert len(status) <= 200
+
+
 def test_error_envelope_uses_dict_message_and_routes_one_warning_line() -> None:
     mod = _load_guard()
     content = (
