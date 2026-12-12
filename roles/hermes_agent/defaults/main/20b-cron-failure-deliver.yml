@@ -1,0 +1,19 @@
+---
+# Agent-created jobs get the same failure target as the profile's own jobs: the
+# donna identity uses its alerts target, every other identity the shared one.
+hermes_agent_unmanaged_cron_failure_deliver: >-
+  {{ hermes_agent_donna_failure_deliver
+     if (hermes_agent_identity | default('hermes', true)) == 'donna'
+     else hermes_agent_cron_failure_deliver }}
+
+hermes_agent_cron_missing_failure_deliver_scan: |
+  import json, sys
+  from cron.jobs import list_jobs
+  excluded = set(json.loads(sys.argv[1]))
+  missing = [
+      {"id": j.get("id") or j.get("name"), "name": j.get("name") or j.get("id")}
+      for j in list_jobs(include_disabled=True)
+      if not (j.get("failure_deliver") or "").strip()
+      and (j.get("name") or "") not in excluded
+  ]
+  print(json.dumps(missing) if missing else "")

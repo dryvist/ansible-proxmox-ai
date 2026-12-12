@@ -218,14 +218,14 @@ def test_default_follows_the_profile_identity() -> None:
     assert env.from_string(expr).render(**unset) == "slack:C_ISSUES"
 
 
-def test_default_sits_right_after_the_shared_cron_failure_deliver() -> None:
-    text = (ROLE / "defaults" / "main" / "20-brain-and-slack.yml").read_text()
-    shared = text.index("hermes_agent_cron_failure_deliver:")
-    new = text.index("hermes_agent_unmanaged_cron_failure_deliver:")
-    assert shared < new
-    # Nothing else is defined between them.
-    between = text[shared:new]
-    assert between.count("\nhermes_agent_") == 0
+def test_cron_failure_route_defaults_live_in_their_own_file() -> None:
+    defaults_dir = ROLE / "defaults" / "main"
+    own = (defaults_dir / "20b-cron-failure-deliver.yml").read_text()
+    shared = (defaults_dir / "20-brain-and-slack.yml").read_text()
+    assert "hermes_agent_cron_failure_deliver:" in shared
+    for name in ("hermes_agent_unmanaged_cron_failure_deliver", "hermes_agent_cron_missing_failure_deliver_scan"):
+        assert f"\n{name}:" in own
+        assert f"\n{name}:" not in shared
 
 
 if __name__ == "__main__":
