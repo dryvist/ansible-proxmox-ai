@@ -22,8 +22,8 @@ def _collections_paths() -> list[Path]:
     return [Path.home() / ".ansible/collections", Path("/usr/share/ansible/collections")]
 
 
-def hermes_role_root(role_name: str = "hermes_agent") -> Path:
-    """Return a role from the installed jacobpevans.hermes dependency."""
+def hermes_collection_root() -> Path:
+    """Return the installed jacobpevans.hermes collection root."""
     candidates = [
         root / "ansible_collections/jacobpevans/hermes" for root in _collections_paths()
     ]
@@ -33,4 +33,9 @@ def hermes_role_root(role_name: str = "hermes_agent") -> Path:
             "jacobpevans.hermes is not installed on the configured collection paths; "
             "install requirements.yml before running collection behavior tests"
         )
-    return collection / "roles" / role_name
+    return collection
+
+
+def hermes_role_root(role_name: str = "hermes_agent") -> Path:
+    """Return a role from the installed jacobpevans.hermes dependency."""
+    return hermes_collection_root() / "roles" / role_name

@@ -3,7 +3,7 @@
 The value is now a Jinja template in defaults/main/20-brain-and-slack.yml that
 references hermes_agent_direct_cron_jobs (itself assembled from schedule
 strings, some of them one more level of `{{ var }}` indirection away) and the
-cron_min_gap_minutes filter (roles/hermes_agent/filter_plugins/cron_schedule.py).
+cron_min_gap_minutes filter (plugins/filter/cron_schedule.py).
 
 role_defaults() only resolves whole-value list concatenation, not arbitrary
 Jinja, so this renders the SAME template text Ansible would, through the SAME
@@ -14,7 +14,7 @@ itself drifted from it.
 
 from __future__ import annotations
 
-from _collection_paths import hermes_role_root
+from _collection_paths import hermes_collection_root, hermes_role_root
 
 import re
 import sys
@@ -28,7 +28,7 @@ from _role_files import role_defaults
 ROLE_ROOT = hermes_role_root("hermes_agent")
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-sys.path.insert(0, str(ROLE_ROOT / "filter_plugins"))
+sys.path.insert(0, str(hermes_collection_root() / "plugins" / "filter"))
 from cron_schedule import cron_min_gap_minutes  # noqa: E402
 
 _VAR_REF = re.compile(r"^\{\{\s*(\w+)\s*\}\}$")
@@ -66,6 +66,7 @@ def router_request_timeout_seconds() -> int:
 def _render(template: str, context: dict) -> str:
     env = Environment(autoescape=False)
     env.filters["cron_min_gap_minutes"] = cron_min_gap_minutes
+    env.filters["jacobpevans.hermes.cron_min_gap_minutes"] = cron_min_gap_minutes
     return env.from_string(template).render(**context)
 
 

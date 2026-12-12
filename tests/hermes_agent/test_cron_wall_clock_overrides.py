@@ -77,6 +77,7 @@ def test_per_job_validation_rejects_a_limit_at_the_router_ceiling() -> None:
     )
     environment = Environment(autoescape=False)
     environment.filters["cron_min_gap_minutes"] = cron_min_gap_minutes
+    environment.filters["jacobpevans.hermes.cron_min_gap_minutes"] = cron_min_gap_minutes
     valid = environment.compile_expression(router_bound)
 
     router_timeout = router_request_timeout_seconds()
