@@ -22,8 +22,8 @@ def test_agent_platform_conformance_is_required_by_merge_gate() -> None:
     jobs = yaml.safe_load(CI_GATE.read_text())["jobs"]
     conformance = jobs["conformance"]
     assert conformance["uses"] == (
-        "dryvist/.github/.github/workflows/agent-platform-conformance.yml"
-        "@v1"
+        "jpe-ansible/.github/.github/workflows/agent-platform-conformance.yml"
+        "@v0"
     )
     assert conformance["permissions"] == {"contents": "read"}
     assert "if" not in conformance
