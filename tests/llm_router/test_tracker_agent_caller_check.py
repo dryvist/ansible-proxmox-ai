@@ -9,7 +9,7 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "tests" / "hermes_agent"))
-from _shell_harness_shared import defaults_of  # noqa: E402
+from _shell_harness_shared import defaults_of, render  # noqa: E402
 
 ROUTER = defaults_of("llm_router")
 TASKS = REPO_ROOT / "roles/llm_router/tasks/verify-tracker-agent-callers.yml"
@@ -74,8 +74,11 @@ def test_result_debug_has_exactly_the_public_safe_fields() -> None:
 
 def test_rows_follow_the_caller_role_policy() -> None:
     rows = ROUTER["llm_router_tracker_agent_caller_rows"]
-    key_roles = ROUTER["_llm_router_vikunja_clerk_key_roles"]
-    roles = ROUTER["_llm_router_vikunja_clerk_roles"]
+    policy = ROUTER["llm_router_vikunja_clerk_key_policy"]
+    if isinstance(policy, str):
+        policy = yaml.safe_load(render(policy, dict(ROUTER), lenient=True))
+    key_roles = policy["key_roles"]
+    roles = policy["roles"]
 
     assert all(row["expect_role"] in roles for row in rows if row["expect_status"] == 200)
     for caller, role in key_roles.items():

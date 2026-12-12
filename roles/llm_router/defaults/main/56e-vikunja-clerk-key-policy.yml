@@ -47,7 +47,7 @@ _llm_router_vikunja_clerk_key_roles:
   hermes-vikunja-pm: vikunja-pm
   # This shared local proxy cannot distinguish its clients, so keep it inbox-only.
   litellm-local-workstation: inbox
-  claude-code: workstation
+  claude-code: workstation-semaphore-converge
   codex: workstation
   pepper: pepper
   openhands: openhands
@@ -73,7 +73,11 @@ llm_router_vikunja_clerk_key_policy: >-
   {{ {'enabled': llm_router_hermes_vikunja_clerk_variants_enabled | bool,
       'default_aliases': _llm_router_vikunja_clerk_default_key_aliases,
       'outside_trusted': _llm_router_vikunja_clerk_outside_trusted,
-      'roles': _llm_router_vikunja_clerk_roles,
+      'roles': _llm_router_vikunja_clerk_roles | combine({
+        'workstation-semaphore-converge':
+          _llm_router_vikunja_clerk_roles.workstation | combine({
+            'models': (_llm_router_vikunja_clerk_roles.workstation.models
+                       + ['agent-semaphore-converge']) | unique | list})}),
       'key_roles': _llm_router_vikunja_clerk_key_roles,
       'public_roles': _llm_router_vikunja_clerk_public_roles,
       'untrusted_roles': _llm_router_vikunja_clerk_untrusted_roles,
@@ -85,5 +89,6 @@ _llm_router_vikunja_clerk_managed_models: >-
       + _llm_router_vikunja_clerk_acceptance.models
       + (_llm_router_vikunja_clerk_acceptance.aliases.keys() | list)
       + (_llm_router_vikunja_clerk_default_key_aliases.keys() | list)
-      + (_llm_router_vikunja_clerk_roles.values() | map(attribute='models') | flatten))
+      + (_llm_router_vikunja_clerk_roles.values() | map(attribute='models') | flatten)
+      + ['agent-semaphore-converge'])
      | unique | list }}
