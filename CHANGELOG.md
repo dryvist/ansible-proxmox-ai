@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.138.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.137.3...v2.138.0) (2026-12-12)
+
+
+### Features
+
+* **agentgateway_docker:** accept the caller key as a bearer token on A2A routes ([#3450](https://github.com/dryvist/ansible-proxmox-ai/issues/3450)) ([4e624c3](https://github.com/dryvist/ansible-proxmox-ai/commit/4e624c308c4108cee551d9365c11b9b1d9e1a39d))
+
 ## [2.137.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.137.2...v2.137.3) (2026-12-12)
 
 
