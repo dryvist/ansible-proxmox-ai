@@ -5,6 +5,7 @@ from __future__ import annotations
 from catalog_render import derive_catalog
 from test_authz_render import _render, _route_for_path, _routes
 from test_dify_mcp_targets import _targets_from_reads
+from test_vikunja_clerk import CLERK_ON
 
 
 def test_vikunja_clerk_app_has_unique_dify_catalog_name_and_separate_route() -> None:
@@ -25,10 +26,7 @@ def test_vikunja_clerk_app_has_unique_dify_catalog_name_and_separate_route() -> 
             "agentgateway_docker_vikunja_mcp_enabled": False,
             "agentgateway_docker_vikunja_read_token": "",
             "agentgateway_docker_vikunja_mcp_port": 8002,
-            "agentgateway_docker_vikunja_clerk_enabled": True,
-            "agentgateway_docker_vikunja_clerk_api_token": "fixture-api-token",
-            "agentgateway_docker_vikunja_clerk_http_token": "x" * 64,
-            "agentgateway_docker_vikunja_clerk_port": 8004,
+            **CLERK_ON,
             "agentgateway_docker_crawl4ai_mcp_enabled": False,
             "agentgateway_docker_crawl4ai_mcp_url": "",
             "agentgateway_docker_crawl4ai_api_token": "",
@@ -48,13 +46,7 @@ def test_vikunja_clerk_app_has_unique_dify_catalog_name_and_separate_route() -> 
     assert catalog_by_name["dify-vikunja-clerk"]["target"]["mcp"]["host"] == dify_url
 
     rendered = _render(
-        extra={
-            "agentgateway_docker_dify_mcp_targets": targets,
-            "agentgateway_docker_vikunja_clerk_enabled": True,
-            "agentgateway_docker_vikunja_clerk_api_token": "fixture-api-token",
-            "agentgateway_docker_vikunja_clerk_http_token": "x" * 64,
-            "agentgateway_docker_vikunja_clerk_port": 8004,
-        }
+        extra={**CLERK_ON, "agentgateway_docker_dify_mcp_targets": targets}
     )
     routes = _routes(rendered)
     sidecar = _route_for_path(routes, "/vikunja-clerk")
