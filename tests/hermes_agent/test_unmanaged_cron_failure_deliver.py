@@ -156,6 +156,9 @@ def test_managed_set_is_built_from_role_sources_not_hardcoded_names() -> None:
         "hermes_agent_cron_failure_rollup_cron_name",
         "hermes_agent_pr_reconcile_cron_name",
         "hermes_agent_repo_crawl_cron_name",
+        "hermes_agent_superseded_digest_cron_name",
+        "map(attribute='supersedes')",
+        "hermes_agent_superseded_kanban_enqueuer_cron_names",
     ):
         assert source in expr, source
 
@@ -183,10 +186,11 @@ def test_managed_set_is_built_from_role_sources_not_hardcoded_names() -> None:
     )
     assert not leaked, f"hardcoded job names in {NEW_FILE.name}: {leaked}"
 
-    # The managed list itself carries only the 'name' map attribute as a literal.
+    # The managed list's only literals are attribute and test names, never job names.
     literals = set(re.findall(r"'([^']*)'|\"([^\"]*)\"", expr))
     quoted = {a or b for a, b in literals}
-    assert quoted <= {"name"}, f"unexpected literals in the managed set: {quoted}"
+    allowed = {"name", "supersedes", "defined"}
+    assert quoted <= allowed, f"unexpected literals in the managed set: {quoted}"
 
 
 def test_default_follows_the_profile_identity() -> None:

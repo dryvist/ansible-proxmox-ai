@@ -14,8 +14,11 @@
 # withdraws and pauses every entry, so all of them are managed), the monitor-mode
 # crawl job reconciled on its own in cron_reconcile_pr_repo_crawl.yml, and every
 # script/enqueuer cron (the status and board digests, the wired-memory watch, the
-# failure rollup, the PR replay, and the Splunk triage digests). No job name is
-# hardcoded here.
+# failure rollup, the PR replay, and the Splunk triage digests), plus every
+# superseded cron the role pauses rather than deletes (the v3 digest, each
+# triage job's `supersedes`, and the retired kanban enqueuers). The legacy-v2
+# paused rows are already in the direct-cron table. No job name is hardcoded
+# here.
 - name: Collect the cron job names this role manages
   ansible.builtin.set_fact:
     hermes_agent_managed_cron_names: >-
@@ -26,7 +29,11 @@
             hermes_agent_wired_trajectory_cron_name,
             hermes_agent_cron_failure_rollup_cron_name,
             hermes_agent_pr_reconcile_cron_name,
-            hermes_agent_repo_crawl_cron_name] }}
+            hermes_agent_repo_crawl_cron_name,
+            hermes_agent_superseded_digest_cron_name]
+         + (hermes_agent_triage_jobs | selectattr('supersedes', 'defined')
+            | map(attribute='supersedes') | list)
+         + hermes_agent_superseded_kanban_enqueuer_cron_names }}
   when: hermes_agent_unmanaged_cron_failure_deliver | length > 0
 
 # Read-only, same list_jobs(include_disabled=True) approach as the coverage
