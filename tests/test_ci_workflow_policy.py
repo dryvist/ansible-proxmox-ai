@@ -69,13 +69,10 @@ def test_ci_gate_header_names_the_contract_scope_gate() -> None:
     assert "All local jobs" not in header
 
 
-@pytest.mark.parametrize(("job", "guard"), [
-    ("data-contract", "github.event_name != 'push'"),
-    ("molecule-select", "github.event_name == 'pull_request'"),
-])
-def test_push_events_skip_focused_contract_and_molecule_jobs(job: str, guard: str) -> None:
-    condition = yaml.safe_load(CI_GATE.read_text())["jobs"][job]["if"]
-    assert guard in condition
+def test_push_events_skip_focused_molecule_but_not_focused_contract() -> None:
+    jobs = yaml.safe_load(CI_GATE.read_text())["jobs"]
+    assert "github.event_name == 'pull_request'" in jobs["molecule-select"]["if"]
+    assert "github.event_name != 'push'" not in jobs["data-contract"]["if"]
 
 
 PROMOTION_TIMEOUT = (

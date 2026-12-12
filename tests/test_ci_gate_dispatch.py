@@ -108,9 +108,10 @@ def test_data_contract_starts_beside_lint_on_contract_scope_alone() -> None:
         "always()",
         "needs.contract-scope.result == 'success'",
         "needs.contract-scope.outputs.full_suite == 'true'",
-        "github.event_name != 'push'",
+        "needs.contract-scope.outputs.pytest_targets != '[]'",
     ]:
         assert condition in job["if"]
+    assert "github.event_name != 'push'" not in job["if"]
 
 
 @pytest.mark.parametrize(("job_name", "preserved_conditions"), [
