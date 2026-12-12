@@ -112,6 +112,7 @@ def _render(
         "agentgateway_docker_crawl4ai_mcp_enabled": False,
         "agentgateway_docker_crawl4ai_mcp_url": "",
         "agentgateway_docker_crawl4ai_api_token": "",
+        "crawl4ai_mcp_allowed_tools": INVENTORY_VARS["crawl4ai_mcp_allowed_tools"],
         "agentgateway_docker_crawl4ai_allowed_callers": FACADE_DEFAULTS[
             "agentgateway_docker_facade_callers"
         ],
