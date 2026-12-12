@@ -40,11 +40,11 @@ def router_paths(shards: list[dict[str, str]]) -> list[str]:
     return [path for shard in shards for path in shard["playbooks"].split()]
 
 
-def test_full_suite_covers_main_and_develop_pushes_and_promotion_prs() -> None:
+def test_full_suite_covers_main_pushes_and_promotion_prs() -> None:
     workflow = CI_GATE.read_text()
 
     assert 'EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main' in workflow
-    assert 'EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/develop' in workflow
+    assert 'EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/develop' not in workflow
     assert 'BASE_SHA="$PUSH_BEFORE"' in workflow
     assert 'HEAD_SHA="$PUSH_HEAD"' in workflow
     jobs = yaml.safe_load(workflow)["jobs"]
@@ -70,7 +70,7 @@ def test_full_suite_covers_main_and_develop_pushes_and_promotion_prs() -> None:
     ("pull_request", "refs/pull/1/merge", "main", True),
     ("pull_request", "refs/pull/1/merge", "develop", False),
     ("push", "refs/heads/main", "", True),
-    ("push", "refs/heads/develop", "", True),
+    ("push", "refs/heads/develop", "", False),
 ])
 def test_actual_scope_step_dispatches_full_or_focused(
     tmp_path: Path, event: str, ref: str, base: str, expected_full: bool,
