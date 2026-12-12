@@ -127,3 +127,9 @@ def test_studio_install_runs_only_when_the_pin_differs(
     calls = (root / "bun-calls.txt").read_text().splitlines() if (root / "bun-calls.txt").exists() else []
     assert len(calls) == expected_calls, f"expected {expected_calls} Bun call(s), got {calls}"
     assert json.loads(package_json.read_text())["version"] == "0.6.47"
+
+
+def test_studio_unit_template_keeps_its_restart_notification():
+    tasks = _studio_tasks()
+    assert tasks[INSTALL]["notify"] == "Restart hermes-studio"
+    assert tasks["Install the hermes-studio unit"]["notify"] == "Restart hermes-studio"

@@ -172,3 +172,22 @@ def test_legacy_row_with_a_worker_command_line_is_signalled() -> None:
     calls, _ = _run(reap, 12345, None)
     assert calls[0] == (-12345, signal_module.SIGTERM)
     assert log.lines == []
+
+
+def test_worker_reap_helper_landed_before_the_function_it_guards() -> None:
+    cfg = _task(LEGACY_GUARD_TASK_NAME)["ansible.builtin.blockinfile"]
+    assert cfg["insertbefore"] == r"^def enforce_max_runtime\("
+    block = cfg["block"]
+    assert "def _legacy_worker_may_be_signalled(pid, started_at) -> bool:" in block
+    assert '"kanban_worker_client" in cmdline' in block
+
+
+def test_legacy_row_whose_pid_is_not_a_kanban_worker_is_skipped_and_logged_once() -> None:
+    reap, log = _build_enforce(
+        own_pid=1, pid_alive=True, cmdline="/usr/bin/some-other-service --serve"
+    )
+    calls, killed = _run(reap, 12345, None)
+    assert calls == []
+    assert killed is False
+    assert len(log.lines) == 1
+    assert "not signalled" in log.lines[0]

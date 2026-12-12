@@ -46,3 +46,43 @@ if __name__ == "__main__":
         test()
         print(f"ok  {test.__name__}")
     print(f"\n{len(tests)} checks passed")
+
+
+def test_backup_outcome_query_matches_contract():
+    assert DIGEST.BACKUP_OUTCOME_QUERY == EXPECTED_QUERY
+
+
+def test_backup_outcome_check_runs_once_after_10_utc_per_day():
+    assert not DIGEST.backup_outcome_due(at(9), None)
+    assert DIGEST.backup_outcome_due(at(10), None)
+    assert not DIGEST.backup_outcome_due(
+        at(11), {"backup_outcome_checked_date": "2026-07-24"}
+    )
+    assert DIGEST.backup_outcome_due(at(10, day=25), {"backup_outcome_checked_date": "2026-07-24"})
+
+
+def test_a_run_killed_during_the_backup_query_still_marks_today_checked():
+    async def tstats(url, token):
+        return []
+
+    async def killed(url, token):
+        raise KeyboardInterrupt  # stands in for the cron timeout killing the run
+
+    patches = {
+        "load_env": lambda path: {"SPLUNK_MCP_URL": "u", "SPLUNK_MCP_TOKEN": "t"},
+        "backup_outcome_due": lambda now, state: True,
+        "run_tstats": tstats,
+        "run_hourly_rows": tstats,
+        "run_backup_outcomes": killed,
+    }
+    saved = {name: getattr(DIGEST, name) for name in patches}
+    vars(DIGEST).update(patches)
+    try:
+        DIGEST.main()
+        raise AssertionError("the killed query must not be caught")
+    except KeyboardInterrupt:
+        pass
+    finally:
+        vars(DIGEST).update(saved)
+    today = DIGEST.dt.datetime.now(DIGEST.dt.timezone.utc).strftime("%Y-%m-%d")
+    assert DIGEST.load_state()["backup_outcome_checked_date"] == today

@@ -65,3 +65,26 @@ def test_a_run_landing_during_a_missed_tick_is_counted_once(capsys) -> None:
     assert len(lines) == 1, f"a missed tick must not skip the newest run: {lines}"
     run(later, state, now=NOW + 21 * MINUTE)
     assert cron_run_lines(capsys) == []
+
+
+def test_one_new_run_prints_exactly_one_line(capsys) -> None:
+    """One observed run, one line — per profile, with every field the contract
+    names. A store with no `deliver` field reports `target=none`.
+    """
+    digest = job("digest", cadence_min=15, last_ok_ago_min=5, deliver="slack:C0123")
+    sweep = job("sweep", cadence_min=60, last_ok_ago_min=20)
+    state = {"schema": WD.STATE_SCHEMA, "jobs": {}, "stores": {}}
+    run([digest], state, profiles={"homelab-admin": [sweep]})
+
+    lines = cron_run_lines(capsys)
+    assert len(lines) == 2, f"each newly observed run prints exactly one line: {lines}"
+    digest_line = next(line for line in lines if "job=digest " in line)
+    sweep_line = next(line for line in lines if "job=sweep " in line)
+    assert digest_line.startswith("cron-run profile=default job=digest ")
+    assert sweep_line.startswith("cron-run profile=homelab-admin job=sweep ")
+    for line, record in ((digest_line, digest), (sweep_line, sweep)):
+        assert f"status={record['last_status']} " in line
+        assert f"run_at={record['last_run_at']} " in line
+        assert "delivered=unknown " in line, "the store records no delivery outcome"
+    assert digest_line.endswith("target=slack:C0123")
+    assert sweep_line.endswith("target=none")

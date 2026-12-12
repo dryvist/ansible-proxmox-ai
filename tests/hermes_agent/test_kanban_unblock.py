@@ -44,3 +44,17 @@ def test_read_is_side_effect_free_and_unblock_runs_as_hermes_only_when_needed() 
     assert "'kanban', 'unblock'" in unblock["ansible.builtin.command"]["argv"]
     assert unblock["become_user"] == "{{ hermes_agent_user }}"
     assert unblock["when"] == "hermes_agent_kanban_unblock_ids | length > 0"
+
+
+def test_default_unblocks_nothing() -> None:
+    assert role_defaults(ROLE_ROOT)["hermes_agent_kanban_unblock"] == []
+
+
+def test_only_requested_cards_that_are_blocked_are_selected() -> None:
+    board = [
+        {"id": "t_aaaaaaaa", "status": "blocked"},
+        {"id": "t_bbbbbbbb", "status": "blocked"},
+        {"id": "t_cccccccc", "status": "ready"},
+    ]
+    assert _select(["t_aaaaaaaa", "t_cccccccc", "t_dddddddd"], board) == ["t_aaaaaaaa"]
+    assert _select(["t_aaaaaaaa"], []) == []

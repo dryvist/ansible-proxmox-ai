@@ -125,3 +125,25 @@ if __name__ == "__main__":
         test()
         print(f"ok  {test.__name__}")
     print(f"\n{len(tests)} checks passed")
+
+
+def test_a_fully_quiet_digest_never_posts_a_heartbeat():
+    grown, state = quiet_state()
+    assert "HEARTBEAT_HOURS" not in TEMPLATE
+    for hour in (3, 9, 21):
+        text, state = step(grown, state, at(2) + dt.timedelta(hours=hour))
+        assert text == DIGEST.SILENT
+
+
+def test_a_changed_cause_posts_immediately():
+    """Suppression is keyed on the fault, not on 'a failure happened'. A
+    different cause is different news and must never be swallowed by the
+    previous one's ledger entry."""
+    now = dt.datetime(2026, 7, 29, 9, 0, tzinfo=dt.timezone.utc)
+    first, state = DIGEST.failure_report(RuntimeError("502 Bad Gateway"), None, now)
+    assert first != DIGEST.SILENT
+
+    changed, state = DIGEST.failure_report(
+        RuntimeError("connection refused"), state, now + dt.timedelta(hours=1))
+    assert changed != DIGEST.SILENT, "a different cause must post"
+    assert "connection refused" in changed

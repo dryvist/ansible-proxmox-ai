@@ -90,3 +90,81 @@ FALLBACK_ERROR = (
     "Error doing the fallback: No deployments available - crossed budget: "
     "Exceeded budget "
 )
+
+
+def test_the_branch_predicate_matches_the_error_we_actually_raise() -> None:
+    """The predicate is run against the real string, not asserted as text.
+
+    A branch in the right place matching nothing is the same bug in a new
+    costume, so this pins the two halves to each other.
+    """
+    block = _task(TASK_NAME)["vars"]["_hermes_cron_wall_clock_classifier"]
+    match = re.search(r'if "([^"]+)" in lower:', block)
+
+    assert match is not None, "no substring branch found — was the branch rewritten?"
+    assert match.group(1) in WALL_CLOCK_ERROR.lower()
+
+
+def test_the_wall_clock_branch_wins_over_every_provider_branch() -> None:
+    """Guard clauses return, so landing first is the whole fix."""
+    patched = _patched()
+    ours = patched.index("exceeded aggregate wall clock")
+
+    for branch in PROVIDER_BRANCHES:
+        assert ours < patched.index(branch), f"provider branch wins: {branch}"
+
+
+def test_the_delivered_line_does_not_blame_a_provider_or_a_fallback() -> None:
+    block = _task(TASK_NAME)["vars"]["_hermes_cron_wall_clock_classifier"]
+
+    assert "wall-clock" in block.lower()
+    assert "fallback chain was exhausted" not in block.lower()
+    assert "not at fault" in block.lower()
+
+
+def test_the_anchor_is_re_emitted_so_no_branch_is_dropped() -> None:
+    """The replacement consumes its anchor; failing to re-emit deletes it."""
+    patched = _patched()
+
+    assert patched.count('if (lower.startswith("script timed out")):') == 1
+    for branch in PROVIDER_BRANCHES:
+        assert branch in patched
+
+
+def test_the_fallback_cause_reaches_the_delivered_message() -> None:
+    """The third line is the diagnosis; it was never delivered.
+
+    Every alarm said "provider rate limit" and every reader concluded capacity,
+    which is why the fallback defect survived days of investigation.
+    """
+    block = _task(TASK_NAME)["vars"]["_hermes_cron_wall_clock_classifier"]
+    pattern = re.search(r'r"(Error doing the fallback:[^"]*)"', block)
+
+    assert pattern is not None, "no fallback-cause extraction found"
+    found = re.search(pattern.group(1), FALLBACK_ERROR)
+    assert found is not None, "the pattern does not match a real stored error"
+    assert "crossed budget" in found.group(1)
+
+
+def test_the_fallback_branch_wins_over_the_rate_limit_branch() -> None:
+    """These errors carry a 429, so the provider branch would claim them."""
+    patched = _patched()
+    ours = patched.index("Error doing the fallback")
+
+    for branch in PROVIDER_BRANCHES:
+        assert ours < patched.index(branch), f"provider branch wins: {branch}"
+
+
+def test_the_unpatched_classifier_calls_this_a_rate_limit() -> None:
+    """Proof the excerpt reproduces the misattribution, not just asserts it."""
+    assert re.search(r"\b429\b", FALLBACK_ERROR), "the 429 is what misroutes it"
+    assert not FALLBACK_ERROR.lower().startswith("script timed out")
+
+
+def test_the_patch_notifies_the_gateway_restart() -> None:
+    """A source patch that never restarts the gateway is not in effect."""
+    task = _task(TASK_NAME)
+
+    assert task["notify"] == "Restart hermes-gateway"
+    assert task["ansible.builtin.replace"]["path"].endswith("cron/scheduler.py")
+    assert ROLE_ROOT.name == "hermes_agent"

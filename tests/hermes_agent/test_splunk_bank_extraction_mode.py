@@ -148,3 +148,23 @@ def test_real_ansible_play_reconciles_bank_config_idempotently() -> None:
         assert pending.returncode == 0, pending.stdout + pending.stderr
         assert "failed=0" in pending.stdout
         assert not any(method == "PATCH" for method, _, _ in state.requests)
+
+
+def test_mode_is_declared_and_the_reconcile_tasks_are_safe() -> None:
+    defaults = yaml.safe_load((ROLE_ROOT / "defaults" / "main" / "70-memory.yml").read_text())
+    assert defaults.get(MODE) == "chunks"
+
+    block = _mode_block()
+    assert block is not None
+    tasks = {task["name"]: task for task in block["block"]}
+    get = tasks["Read the Splunk memory bank configuration"]
+    patch = tasks["Set the Splunk memory bank extraction mode"]
+    readback = tasks["Read back the Splunk memory bank extraction mode"]
+
+    assert patch.get("notify") is None
+    assert patch["no_log"] is True
+    assert "not ansible_check_mode" in str(patch["when"])
+    for task in (get, readback):
+        assert task["check_mode"] is False
+        assert task["changed_when"] is False
+        assert task["no_log"] is True

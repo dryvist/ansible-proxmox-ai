@@ -171,3 +171,47 @@ if __name__ == "__main__":
         test()
         print(f"ok  {test.__name__}")
     print(f"\n{len(tests)} checks passed")
+
+
+def test_first_run_records_a_baseline_without_a_status_post():
+    text, state = step(BASE, None, 0)
+
+    assert text == DIGEST.SILENT
+    assert state["ledger"]["day"] == "2026-07-24"
+    assert ledger_keys(state) == []
+    assert state["by_index"]["os"] == {
+        "vol": 1_200_000, "hosts": 2,
+        "host_vol": {"host-a": 1_000_000, "host-b": 200_000},
+        "st_vol": {"syslog": 1_200_000},
+    }
+
+
+def test_old_schema_state_file_is_treated_as_no_baseline_not_a_crash():
+    legacy = {"schema": 2, "fingerprint": "deadbeef", "by_index": {"os": {"vol": 5, "hosts": 1}},
+              "first_seen_iso": "2026-07-23T17:52:34+00:00", "last_post_date": "2026-07-23"}
+    Path(DIGEST.STATE_PATH).write_text(json.dumps(legacy))
+
+    state = DIGEST.load_state()
+    assert state == legacy, "the old file must still parse"
+    assert DIGEST.baseline_from(state) is None, "an older schema carries no usable baseline"
+    assert DIGEST.load_ledger(state, "2026-07-24") == [], "an older schema carries no ledger"
+
+    text, payload = step(BASE, state, 0)
+    assert text == DIGEST.SILENT, "an unusable baseline initializes state without a status post"
+
+    DIGEST.save_state(payload)
+    upgraded = DIGEST.load_state()
+    assert upgraded["schema"] == DIGEST.STATE_SCHEMA
+    assert DIGEST.baseline_from(upgraded)["by_index"]["os"]["vol"] == 1_200_000
+    assert not list(Path(STATE_DIR).glob("*.tmp")), "atomic write must leave no temp file"
+
+
+def test_unchanged_findings_are_silent_across_consecutive_runs():
+    baseline, state = step(BASE, None, 0)
+    assert baseline == DIGEST.SILENT
+    moved = with_new_index(BASE)
+    first, state = step(moved, state, 1)
+    assert first != DIGEST.SILENT
+    for hour in (2, 3, 4):
+        text, state = step(moved, state, hour)
+        assert text == DIGEST.SILENT

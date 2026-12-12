@@ -45,3 +45,55 @@ def test_the_refusal_for_a_hermes_private_splunk_job_names_the_splunk_channel_se
     message, _ = _enqueuer(_enqueuer_job(deliver=f"slack:{MAIN}"), identity="hermes-private",
                            owners=HERMES_PRIVATE)
     assert "SLACK_HERMES_PRIVATE_SPLUNK_CHANNEL" in message
+
+
+def test_an_enqueuer_delivering_to_the_main_channel_fails():
+    assert not _enqueuer_passes(_enqueuer_job(deliver=f"slack:{MAIN}", script="status.py"), owners=OWNED)
+
+
+def test_an_enqueuer_failing_into_the_main_channel_fails():
+    assert not _enqueuer_passes(_enqueuer_job(deliver="local"), owners=OWNED, failure=f"slack:{MAIN}")
+
+
+def test_an_enqueuer_without_deliver_stays_local():
+    assert _enqueuer_passes(_enqueuer_job(), owners=OWNED)
+
+
+def test_a_disabled_enqueuer_is_not_checked():
+    assert _enqueuer_passes(_enqueuer_job(enabled=False, deliver=f"slack:{MAIN}"), owners=OWNED)
+
+
+def test_an_enqueuer_owned_by_another_identity_is_not_checked():
+    assert _enqueuer_passes(_enqueuer_job(deliver=f"slack:{MAIN}"), owners={})
+
+
+def test_an_unset_home_channel_fails_for_an_owned_enqueuer():
+    assert not _enqueuer_passes(_enqueuer_job(deliver="local"), owners=OWNED, home="")
+
+
+def test_a_bare_channel_id_in_an_enqueuer_target_fails():
+    assert not _enqueuer_passes(_enqueuer_job(deliver="C0EXAMPLEALL"), owners=OWNED)
+
+
+def test_the_splunk_channel_default_does_not_fall_back_to_the_home_channel():
+    assert "hermes_agent_slack_home_channel" not in DEFAULTS["hermes_agent_slack_splunk_channel"]
+
+
+def test_a_hermes_private_splunk_digest_that_lands_on_home_is_refused():
+    assert not _enqueuer_passes(_enqueuer_job(deliver=f"slack:{MAIN}"),
+                                identity="hermes-private", owners={"splunk": "hermes-private"})
+
+
+@pytest.mark.parametrize("name", SPLUNK_CHANNELS)
+def test_a_hermes_private_splunk_job_that_falls_back_to_home_is_refused(name):
+    assert _splunk_channel(name) == MAIN
+    assert not _enqueuer_passes(_enqueuer_job(deliver=f"slack:{MAIN}"), identity="hermes-private",
+                                owners=HERMES_PRIVATE)
+
+
+@pytest.mark.parametrize("name", SPLUNK_CHANNELS)
+def test_a_hermes_private_splunk_job_on_its_own_channel_passes(name):
+    channel = _splunk_channel(name, splunk_channel="C0EXAMPLESPLUNK")
+    assert channel == "C0EXAMPLESPLUNK"
+    assert _enqueuer_passes(_enqueuer_job(deliver=f"slack:{channel}"), identity="hermes-private",
+                            owners=HERMES_PRIVATE)

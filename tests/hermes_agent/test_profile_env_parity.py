@@ -135,3 +135,38 @@ def _context() -> dict[str, Any]:
         hermes_agent_github_read_token="READTOK",
     )
     return context
+
+
+def test_every_operational_setting_reaches_every_profile_store() -> None:
+    env = _jinja_env()
+    context = _context()
+    shared = _env_values(env.get_template("hermes-env-operational.j2").render(**context))
+    default_values = _env_values(env.get_template("hermes-env.j2").render(**context))
+    assert shared, "the shared operational partial rendered no settings at all"
+
+    for profile in role_defaults(ROLE_ROOT)["hermes_agent_profiles"]:
+        if profile.get("locked", False):
+            continue
+        profile_values = _env_values(
+            env.get_template("hermes-env-profile.j2").render(
+                hermes_agent_profile=profile, **context
+            )
+        )
+
+        for key, value in shared.items():
+            assert default_values.get(key) == value, (
+                f"{key} is missing from the default store, or differs from the "
+                "shared operational partial"
+            )
+            assert profile_values.get(key) == value, (
+                f"profile {profile['name']!r}: {key} must render identically to "
+                f"the default store ({value!r}), got {profile_values.get(key)!r}"
+            )
+
+        unshared = set(default_values) - set(profile_values) - _STORE_SPECIFIC_KEYS
+        assert not unshared, (
+            f"profile {profile['name']!r} never sees {sorted(unshared)}, which the "
+            "default store sets. Move the setting into "
+            "templates/hermes-env-operational.j2 so every store gets it, or add it "
+            "to _STORE_SPECIFIC_KEYS to record its intentional store-specific scope."
+        )

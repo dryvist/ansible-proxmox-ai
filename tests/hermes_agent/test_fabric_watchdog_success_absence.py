@@ -274,3 +274,59 @@ def test_the_pinned_cadence_does_not_make_the_guard_trigger_happy() -> None:
     drifted = [cron_job("triage", cadence_min=360, last_ago_min=0, next_in_min=1500, status="error")]
     stale, _, _, _ = run(drifted, state, now=NOW + 17 * 60 * MINUTE)
     assert stale == []
+
+
+def test_a_daily_job_is_not_judged_by_a_frequent_jobs_clock() -> None:
+    """The per-cadence rule's whole point: 90 minutes of silence is a stall for a
+    15-minute job and entirely normal for a daily one.
+    """
+    daily = [job("daily", cadence_min=1440, last_ok_ago_min=5)]
+    quarter = [job("quarter", cadence_min=15, last_ok_ago_min=5)]
+    later = NOW + 90 * MINUTE
+    assert run(daily, settle(daily), now=later)[0] == []
+    assert len(run(quarter, settle(quarter), now=later)[0]) == 1
+
+
+def test_every_job_gets_a_decision_line_every_tick(capsys) -> None:
+    """A guard that exits silently hides the halt it exists to catch."""
+    jobs = [job(f"j{i}", cadence_min=15, last_ok_ago_min=1) for i in range(4)]
+    state = settle(jobs)
+    log_lines(capsys)  # discard the baseline tick, or IT could satisfy the assertion
+    run(jobs, state)
+    lines = log_lines(capsys)
+    for i in range(4):
+        assert any(line.startswith(f"default/j{i}: ") for line in lines), f"j{i} evaluated in silence"
+
+
+def test_the_threshold_derives_from_the_jobs_own_cadence() -> None:
+    quarter = WD.threshold_seconds(WD.cadence_seconds(job("a", cadence_min=15, last_ok_ago_min=0)))
+    hourly = WD.threshold_seconds(WD.cadence_seconds(job("b", cadence_min=60, last_ok_ago_min=0)))
+    assert hourly > quarter, "a slower job must be given a longer threshold"
+    assert hourly == 60 * MINUTE * FIXTURE_CONFIG["MISSED_CYCLES"]
+
+
+def test_a_cron_expression_job_derives_its_cadence_without_a_cron_parser() -> None:
+    """Cron-kind jobs carry no `minutes`, so the cadence comes from the gap the
+    scheduler already computed between last_run_at and next_run_at.
+    """
+    every_6h = cron_job("triage", cadence_min=360, last_ago_min=0, next_in_min=360)
+    assert WD.cadence_seconds(every_6h) == 360 * MINUTE
+    assert WD.threshold_seconds(WD.cadence_seconds(every_6h)) == 18 * 60 * MINUTE
+
+
+def test_thresholds_match_the_shipped_defaults() -> None:
+    """Guard the values, not just the code shape — otherwise the per-cadence
+    rule can be flattened back to a global one in a defaults tweak with every
+    other test still green.
+    """
+    for name, fixture in FIXTURE_CONFIG.items():
+        if not isinstance(fixture, int):
+            continue
+        var = "fabric_watchdog_success_" + name.lower()
+        match = re.search(rf"^{var}:\s*(\d+)", DEFAULTS, re.M)
+        assert match is not None, f"{var} missing from defaults — renamed?"
+        assert int(match.group(1)) == fixture, f"{var} drifted from its self-check fixture"
+    assert FIXTURE_CONFIG["MISSED_CYCLES"] >= 2, (
+        "missed_cycles=1 pages on a single late run, which is the error-rate "
+        "alerting this watchdog was built to replace"
+    )

@@ -58,3 +58,28 @@ if __name__ == "__main__":
         if name.startswith("test_") and callable(fn):
             fn()
             print(f"ok  {name}")
+
+
+def test_the_probe_never_logs_the_bearer_token() -> None:
+    block = MAIN_TASKS[MAIN_TASKS.find(PROBE):MAIN_TASKS.find(PROBE) + 1200]
+    assert "no_log: true" in block, "the request carries the bearer header"
+
+
+def test_the_gate_asserts_on_the_registered_status_only() -> None:
+    block = MAIN_TASKS[MAIN_TASKS.find(GATE):MAIN_TASKS.find(GATE) + 600]
+    assert "hermes_agent_splunk_mcp_probe.status" in block
+    assert "no_log: true" not in block, "the status assert must stay visible"
+
+
+def test_the_gate_skips_when_the_integration_is_off_unrendered_or_unseeded() -> None:
+    """An unseeded token or an unrendered URL is the documented inert posture
+    (matches the `mcp_servers.splunk` render gate in config.yaml.j2) and must
+    not block a converge; only a DELIVERED credential against a real route
+    that fails to authenticate should."""
+    for block in (
+        MAIN_TASKS[MAIN_TASKS.find(PROBE):MAIN_TASKS.find(PROBE) + 1200],
+        MAIN_TASKS[MAIN_TASKS.find(GATE):MAIN_TASKS.find(GATE) + 1200],
+    ):
+        assert "hermes_agent_splunk_mcp_enabled | bool" in block
+        assert "hermes_agent_splunk_mcp_url | length > 0" in block
+        assert "hermes_agent_splunk_mcp_token | length > 0" in block

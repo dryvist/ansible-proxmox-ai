@@ -128,3 +128,45 @@ def test_stall_alarm_adds_no_note_when_every_ready_assignee_is_real():
         _, line = DIGEST.stall_alarm({"ready": 3, "running": 0}, NO_RUNS, NO_RUNNING,
                                      NOW, 2, 3, 1, [{"assignee": "default", "n": 3}])
     assert "non-profile" not in line
+
+
+def test_unassigned_ready_cards_are_reported_under_a_readable_name():
+    with known_profiles("default"):
+        assert "(unassigned) x4" in DIGEST.unspawnable_note([{"assignee": "", "n": 4}])
+
+
+def test_pepper_kanban_default_assignee_remains_the_default_profile():
+    role_root = hermes_role_root("hermes_agent")
+    defaults = role_defaults(role_root)
+    template = (role_root / "templates/config-kanban.yaml.j2").read_text()
+    rendered = Environment(autoescape=False).from_string(template).render(
+        **{
+            **defaults,
+            "hermes_agent_kanban_max_in_progress": 4,
+            "hermes_agent_kanban_max_in_progress_per_profile": 1,
+            "_pepper": True,
+        }
+    )
+    kanban = yaml.safe_load(rendered)
+
+    assert kanban["kanban"]["orchestrator_profile"] == "default"
+    assert kanban["kanban"]["default_assignee"] == "default"
+
+
+def test_unspawnable_note_degrades_to_silence_when_profiles_are_unreadable():
+    """Must still page. A crash report here would replace the stall alarm."""
+    prev = DIGEST.PROFILES_DIR
+    setattr(DIGEST, "PROFILES_DIR", "/nonexistent/profiles")
+    try:
+        assert DIGEST.unspawnable_note([{"assignee": "whoever", "n": 1}]) == ""
+    finally:
+        setattr(DIGEST, "PROFILES_DIR", prev)
+
+
+def test_profile_discovery_does_not_import_the_agent_package():
+    """The import version silently never fired in production: the digest runs
+    under system python, which cannot import hermes_cli, so the guard swallowed
+    the ImportError and returned '' forever. Scanning is what makes it work."""
+    src = TEMPLATE_PATH.read_text()
+    assert "list_profiles_on_disk" not in src
+    assert "os.scandir(PROFILES_DIR)" in src

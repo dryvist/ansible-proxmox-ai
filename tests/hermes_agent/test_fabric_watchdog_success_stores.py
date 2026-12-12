@@ -183,3 +183,22 @@ def test_a_store_left_stopped_indefinitely_raises_its_own_alert_once() -> None:
     assert len(late) == 1 and late[0].startswith("default "), f"{late}"
     _, _, _, again = run(jobs, state, now=NOW + 300 * MINUTE, paused=["default"])
     assert again == [], "the pause alert must not become the noise it replaces"
+
+
+def test_a_profile_without_a_job_store_is_skipped_silently(capsys) -> None:
+    """A profile root that carries no store yet is a normal state, not an error.
+    Reading one unconditionally would log a failure every tick forever — the
+    kind of standing noise that trains an operator to ignore this guard.
+    """
+    healthy = [job("audit", cadence_min=15, last_ok_ago_min=5)]
+    run([], profiles={"github-maint": None, "homelab-admin": healthy})
+    lines = log_lines(capsys)
+    assert not [line for line in lines if "unreadable" in line], (
+        f"a storeless profile must not produce an error line: {lines}"
+    )
+    assert not [line for line in lines if "github-maint" in line], (
+        f"a storeless profile must not be mentioned at all: {lines}"
+    )
+    assert any(line.startswith("homelab-admin/audit: ") for line in lines), (
+        "a storeless profile must not stop the stores that do exist from being read"
+    )

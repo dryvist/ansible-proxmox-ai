@@ -198,3 +198,39 @@ if __name__ == "__main__":
             passed += 1
             print(f"ok  {name}")
     print(f"\n{passed} checks passed")
+
+
+def test_first_run_reports_counts_and_claims_no_change():
+    text, state = TRIAGE.build_report(rows({RAFT: {"openbao-02": 400}}), at(1), None)
+    assert "storage.raft" in text and "400" in text
+    assert "NEW" not in text and "ESCALATING" not in text, \
+        "nothing can be new against an absent baseline"
+    assert state["counts"] == {TRIAGE.sig_key(RAFT): 400}
+    assert state["hosts"] == {"openbao-02": 400}
+
+
+def test_the_seen_map_is_pruned_by_age_and_size():
+    seen = {"old": "2026-07-10", "kept": "2026-07-20", "today": "2026-07-24"}
+    assert TRIAGE.prune_seen(seen, "2026-07-24") == {"kept": "2026-07-20", "today": "2026-07-24"}
+    many = {f"k{i}": f"2026-07-{i + 18:02d}" for i in range(7)}
+    assert list(TRIAGE.prune_seen(many, "2026-07-24", max_keys=2)) == ["k5", "k6"]
+
+
+def test_the_signature_normalisation_cannot_be_reordered_into_uselessness():
+    """The catch-all digit rule must come AFTER the timestamp rule. Reversed, an
+    ISO timestamp becomes <n>-<n>-<n>T<n>:<n>:<n> and one fault splits into as
+    many signatures as it has distinct timestamps — the exact failure the whole
+    change exists to remove."""
+    rules = TRIAGE.SED_RULES
+    catch_all = next(i for i, r in enumerate(rules) if r == r"s/\d+/<n>/g")
+    # Substring, not regex: these fragments ARE regex source and must be
+    # compared literally against the rule text.
+    for fragment, what in ((r"<ts>", "timestamp"), (r"<pid>", "pid"),
+                           (r"<ip>", "IP address"), (r"<hex>", "hex id")):
+        matches = [i for i, r in enumerate(rules) if fragment in r]
+        assert matches, f"no rule normalises the {what}"
+        assert max(matches) < catch_all, \
+            f"the {what} rule must precede the catch-all digit rule"
+    assert rules[0].startswith("s/^<"), "the syslog PRI strip is anchored and goes first"
+    assert catch_all == len(rules) - 2, \
+        "only whitespace collapse may follow the catch-all digit rule"

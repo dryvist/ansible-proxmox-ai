@@ -138,3 +138,38 @@ if __name__ == "__main__":
         if name.startswith("test_") and callable(fn):
             fn()
             print(f"ok  {name}")
+
+
+def test_every_recalled_memory_key_is_written_by_something() -> None:
+    """The dead-key trap, generalised.
+
+    A prompt filtering against a key nothing writes is filtering against
+    something permanently empty: the suppress branch cannot fire, so the job
+    repeats itself forever while looking correctly written. That is the exact
+    shape of the ``splunk-digest-last`` regression the converge assertion in
+    tasks/main.yml guards, which reached production because the card that owned
+    the key was removed while the recall stayed behind.
+
+    Deliberately corpus-wide rather than per-prompt: reading ANOTHER job's
+    baseline is legitimate and load-bearing here — the innovation card reads
+    ``ai-news-last`` so its proposals follow what the scout actually found (see
+    test_the_innovation_card_reads_the_scouts_finds). What must never happen is
+    a key no prompt anywhere writes.
+    """
+    recalled, saved = _usage()
+    orphans = {
+        key: sorted(readers) for key, readers in recalled.items() if key not in saved
+    }
+    assert not orphans, "\n".join(
+        f"{key!r} is recalled by {readers} but written by nothing" for key, readers in orphans.items()
+    )
+
+
+def test_every_written_memory_key_is_read_by_something() -> None:
+    """The mirror failure: a baseline maintained and never consulted looks
+    exactly like working dedup until you read the channel."""
+    recalled, saved = _usage()
+    unread = {key: sorted(writers) for key, writers in saved.items() if key not in recalled}
+    assert not unread, "\n".join(
+        f"{key!r} is written by {writers} but read by nothing" for key, writers in unread.items()
+    )

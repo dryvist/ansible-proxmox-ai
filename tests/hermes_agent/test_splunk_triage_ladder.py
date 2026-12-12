@@ -88,3 +88,24 @@ if __name__ == "__main__":
             passed += 1
             print(f"ok  {name}")
     print(f"\n{passed} checks passed")
+
+
+def test_a_share_shift_is_critical_even_when_volume_is_flat():
+    """The mix changing is how a new failure mode announces itself while totals
+    stay put — the thing a volume-only view misses."""
+    before = TRIAGE.rollup(
+        TRIAGE.parse_rows(mixed({TMPMOUNT: {"a": {"syslog": 100, "audit": 100}}}))[0],
+        "sourcetypes")
+    after = TRIAGE.rollup(
+        TRIAGE.parse_rows(mixed({TMPMOUNT: {"a": {"syslog": 40, "audit": 160}}}))[0],
+        "sourcetypes")
+    shares = [f for f in TRIAGE.composition_findings(after, before, True)
+              if f.key.startswith("share:")]
+    assert shares, "a 30-point mix shift must be a finding"
+    assert all(f.critical for f in shares)
+
+
+def test_a_move_too_small_to_mean_anything_is_not_a_finding():
+    assert TRIAGE.move_of(11, 10) is None, "series under MIN_MOVER_COUNT"
+    assert TRIAGE.move_of(105, 100) is None, "swing under the smallest band"
+    assert TRIAGE.move_of(100, None) is None, "no baseline"

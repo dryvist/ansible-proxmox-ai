@@ -208,3 +208,18 @@ if __name__ == "__main__":
         test()
         print(f"ok  {test.__name__}")
     print(f"\n{len(tests)} checks passed")
+
+
+def test_a_one_hour_burst_that_ages_out_of_a_sourcetype_is_not_down():
+    # A one-hour burst of 55k seen by one sourcetype, then 5-6k an hour. The rolling
+    # 24h total fell by the burst when it left the window; the hourly median ignores
+    # it, so no run may report the sourcetype down.
+    timeline = [5_000 + (i * 997) % 1_000 for i in range(60)]
+    timeline[30] = 55_501
+    state = None
+    for start, hour in ((29, 0), (30, 1), (31, 2)):     # the burst leaves the window at hour 2
+        window = timeline[start:start + 25]
+        spec = {**BASE, "llm": {"host-g": {"litellm:proxy": sum(window[:24])}}}
+        hourly = [hourly_row("llm", "host-g", window, at(hour), sourcetype="litellm:proxy")]
+        text, state = step(spec, state, hour, hourly=hourly)
+        assert "down" not in text, f"hour {hour}: a burst that ages out is not a decline"
