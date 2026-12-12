@@ -1,0 +1,124 @@
+---
+- name: Assert pinned Hermes version for Nous identity purge
+  ansible.builtin.assert:
+    that:
+      - hermes_agent_version == "0.23.5"
+    fail_msg: >-
+      The Nous identity purge relies on Hermes 0.23.5's logout and
+      clear_dead_guest behavior and must be rechecked on upgrade.
+
+- name: Log out the Nous provider for each Hermes profile
+  ansible.builtin.command:
+    argv: "{{ [hermes_agent_bin] + hermes_agent_cli_profile_args + ['logout', '--provider', 'nous'] }}"
+  environment:
+    HERMES_HOME: "{{ hermes_agent_cli_home }}"
+  vars:
+    hermes_agent_cli_home: >-
+      {{ hermes_agent_hermes_home if item == 'default'
+         else hermes_agent_hermes_home ~ '/profiles/' ~ item }}
+  args:
+    chdir: "{{ hermes_agent_install_dir }}"
+  become: true
+  become_user: "{{ hermes_agent_user }}"
+  register: hermes_agent_nous_logout
+  changed_when: "'Logged out of ' in hermes_agent_nous_logout.stdout"
+  failed_when: hermes_agent_nous_logout.rc != 0
+  no_log: true
+  loop: "{{ ['default'] + (hermes_agent_profiles | map(attribute='name') | list) }}"
+  loop_control:
+    label: "{{ item }}"
+
+- name: Remove a stored Nous guest through Hermes for each profile
+  ansible.builtin.command:
+    argv:
+      - "{{ hermes_agent_venv_python }}"
+      - -c
+      - |
+        from hermes_cli.auth import _load_auth_store, _load_provider_state
+        from hermes_cli.anon_auth import clear_dead_guest, is_guest_state
+
+        before = is_guest_state(_load_provider_state(_load_auth_store(), "nous"))
+        print("NOUS_GUEST_BEFORE=" + ("true" if before else "false"))
+        clear_dead_guest("operator policy: no Nous identity")
+        after = is_guest_state(_load_provider_state(_load_auth_store(), "nous"))
+        print("NOUS_GUEST_AFTER=" + ("true" if after else "false"))
+  environment:
+    HERMES_HOME: "{{ hermes_agent_cli_home }}"
+  vars:
+    hermes_agent_cli_home: >-
+      {{ hermes_agent_hermes_home if item == 'default'
+         else hermes_agent_hermes_home ~ '/profiles/' ~ item }}
+  args:
+    chdir: "{{ hermes_agent_install_dir }}"
+  become: true
+  become_user: "{{ hermes_agent_user }}"
+  register: hermes_agent_nous_guest_cleanup
+  changed_when: >-
+    'NOUS_GUEST_BEFORE=true' in hermes_agent_nous_guest_cleanup.stdout
+    and 'NOUS_GUEST_AFTER=false' in hermes_agent_nous_guest_cleanup.stdout
+  no_log: true
+  loop: "{{ ['default'] + (hermes_agent_profiles | map(attribute='name') | list) }}"
+  loop_control:
+    label: "{{ item }}"
+
+- name: Read each Hermes profile and shared Nous state after cleanup
+  ansible.builtin.command:
+    argv:
+      - "{{ hermes_agent_venv_python }}"
+      - -c
+      - |
+        import json
+        import os
+
+        from hermes_cli.auth import _load_auth_store
+        from hermes_cli.auth_nous import _read_shared_nous_state
+
+        auth_store = _load_auth_store()
+        providers = auth_store.get("providers")
+        credential_pool = auth_store.get("credential_pool")
+        shared = _read_shared_nous_state()
+        print(json.dumps({
+            "profile": os.environ["HERMES_PROFILE"],
+            "providers_nous": isinstance(providers, dict) and "nous" in providers,
+            "credential_pool_nous": isinstance(credential_pool, dict) and "nous" in credential_pool,
+            "shared_nous_identity": shared is not None,
+        }))
+  environment:
+    HERMES_HOME: "{{ hermes_agent_cli_home }}"
+    HERMES_PROFILE: "{{ item }}"
+  vars:
+    hermes_agent_cli_home: >-
+      {{ hermes_agent_hermes_home if item == 'default'
+         else hermes_agent_hermes_home ~ '/profiles/' ~ item }}
+  args:
+    chdir: "{{ hermes_agent_install_dir }}"
+  become: true
+  become_user: "{{ hermes_agent_user }}"
+  register: hermes_agent_nous_postcheck
+  changed_when: false
+  # Read-only; a check run still reads the live state.
+  check_mode: false
+  no_log: true
+  loop: "{{ ['default'] + (hermes_agent_profiles | map(attribute='name') | list) }}"
+  loop_control:
+    label: "{{ item }}"
+
+- name: Assert no Nous identity remains in any Hermes profile
+  ansible.builtin.assert:
+    that:
+      - not hermes_agent_nous_postcheck_state.providers_nous
+      - not hermes_agent_nous_postcheck_state.credential_pool_nous
+      - not hermes_agent_nous_postcheck_state.shared_nous_identity
+    fail_msg: >-
+      Hermes profile {{ hermes_agent_nous_postcheck_state.profile }} still holds Nous in
+      {{ (['providers' if hermes_agent_nous_postcheck_state.providers_nous else '']
+          + ['credential_pool' if hermes_agent_nous_postcheck_state.credential_pool_nous else '']
+          + ['shared/nous_auth.json' if hermes_agent_nous_postcheck_state.shared_nous_identity else ''])
+         | reject('equalto', '') | join(', ') }}.
+    quiet: true
+  vars:
+    hermes_agent_nous_postcheck_state: "{{ hermes_agent_nous_postcheck_result.stdout | from_json }}"
+  loop: "{{ hermes_agent_nous_postcheck.results }}"
+  loop_control:
+    loop_var: hermes_agent_nous_postcheck_result
+    label: "{{ (hermes_agent_nous_postcheck_result.stdout | from_json).profile }}"
