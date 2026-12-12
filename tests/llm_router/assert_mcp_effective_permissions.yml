@@ -133,6 +133,17 @@
         | map(attribute='object_permission.mcp_servers') | flatten
         | intersect([llm_router_mcp_crawl4ai_server_id]) | length == 0
       - >-
+        _profiles | selectattr('alias', 'in',
+          _llm_router_hermes_locked_profile_names | map('regex_replace', '^', 'hermes-') | list)
+        | map(attribute='object_permission.mcp_servers') | flatten
+        | intersect([llm_router_mcp_crawl4ai_server_id]) | length == 0
+      - >-
+        (_profiles | rejectattr('alias', 'in',
+          _llm_router_hermes_locked_profile_names | map('regex_replace', '^', 'hermes-') | list)
+        | map(attribute='object_permission.mcp_servers') | flatten
+        | intersect([llm_router_mcp_crawl4ai_server_id]) | length > 0)
+        == (llm_router_mcp_crawl4ai_enabled | bool)
+      - >-
         _llm_router_agent_keys | map(attribute='object_permission.mcp_servers')
         | flatten | intersect([llm_router_mcp_crawl4ai_server_id]) | length == 0
     fail_msg: >-

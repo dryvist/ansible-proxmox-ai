@@ -25,6 +25,7 @@
       _CRON_MIN_OUTPUT_LENGTH = {{ hermes_agent_cron_min_output_length }}
       _CRON_MIN_OUTPUT_LENGTH_OVERRIDES = {{ hermes_agent_cron_min_output_length_overrides }}
       _CRON_JSON_INVALID = object()
+      _CRON_JSON_WARNING_LIMIT = 200
 
 
       def _cron_json_value(text):
@@ -142,9 +143,10 @@
               if isinstance(value, dict) and "status" in value:
                   raw_status = value.get("status")
                   if isinstance(raw_status, (str, int, float, bool)) or raw_status is None:
-                      status = " ".join(repr(raw_status).split())
+                      status = repr(raw_status)
                   else:
                       status = "'unknown'"
+                  status = " ".join(status[:_CRON_JSON_WARNING_LIMIT].split())
                   status = status.replace("{", "(").replace("}", ")")
                   detail = value.get("error")
                   if isinstance(detail, dict):
@@ -156,7 +158,10 @@
                           detail = code if isinstance(code, str) and code.strip() else None
                   if detail is None:
                       detail = value.get("outcome")
-                  short = " ".join(str(detail)[:200].split()) if detail is not None else ""
+                  short = (
+                      " ".join(str(detail)[:_CRON_JSON_WARNING_LIMIT].split())
+                      if detail is not None else ""
+                  )
                   short = short.replace("{", "(").replace("}", ")")
                   what = f"status {status}" + (f": {short}" if short else "")
               else:
