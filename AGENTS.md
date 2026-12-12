@@ -312,8 +312,9 @@ nix develop
 
 Pull requests into `develop` use changed-role Molecule selection with lint,
 syntax, and contract checks. Pull requests into `main` run the full matrix.
-Pushes to `main` and `develop` skip Molecule and run the full Data Contract
-suite. CI-harness and GPU contract-fixture changes select the `llm_gpu_serving`
+Pushes to `main` skip Molecule and run the full Data Contract suite. Pushes to
+`develop` skip Molecule and run the Data Contract checks selected from the
+pushed changes; the promotion pull request into `main` runs the full suite. CI-harness and GPU contract-fixture changes select the `llm_gpu_serving`
 smoke scenario; other unclassified paths widen to the full matrix. The Data
 Contract selector sends any path its mapping does not cover, including an
 unmapped test playbook, to the full contract suite; it does not fail the run.
