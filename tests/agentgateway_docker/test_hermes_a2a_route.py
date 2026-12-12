@@ -97,7 +97,7 @@ def test_a2a_routes_authenticate_callers_and_use_peer_allowlists() -> None:
     assert langgraph["policies"]["urlRewrite"] == {"path": {"prefix": "/a2a/"}}
     assert hermes["policies"]["apiKey"]["mode"] == "strict"
     assert hermes["policies"]["apiKey"]["location"] == {
-        "header": {"name": "X-Agent-Key"}
+        "expression": ROLE_DEFAULTS["agentgateway_docker_a2a_caller_key_expression"]
     }
     metadata = {
         entry["metadata"]["agent"]: entry["metadata"]

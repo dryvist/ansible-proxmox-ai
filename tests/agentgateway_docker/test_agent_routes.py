@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 from cel_subset import authorize
-from test_authz_render import AGENTS, KEYS, _render, _route_for_path, _routes
+from test_authz_render import AGENTS, KEYS, ROLE_DEFAULTS, _render, _route_for_path, _routes
 from test_facade_route import CREDENTIAL_HEADERS, _task, _task_passes
 
 
@@ -57,6 +57,37 @@ def test_dify_agent_routes_use_distinct_urls_and_authenticated_peer_names() -> N
     triage = _route_for_path(routes, "/agents/triage")
     assert triage["backends"][0]["mcp"]["targets"][0]["mcp"]["host"] == targets[1]["url"]
     assert not authorize(triage["policies"]["authorization"]["rules"], {"apiKey": {"agent": "other-agent"}})[0]
+
+
+def test_a2a_uses_bearer_caller_key_while_dify_keeps_agent_key_header() -> None:
+    routes = _routes(_render(AGENTS, keys=KEYS, extra={
+        "agentgateway_docker_a2a_targets": [
+            {
+                "name": "langgraph",
+                "path_prefix": "/a2a/langgraph/",
+                "host": "langgraph.example.test:5000",
+            },
+        ],
+        "agentgateway_docker_dify_mcp_targets": [
+            {"name": "clerk", "url": "https://dify.example.test/mcp/clerk"},
+        ],
+        "agentgateway_docker_agent_roster": [
+            {"agent": "langgraph", "allowed_callers": ["other-agent"]},
+            {"agent": "clerk", "allowed_callers": ["other-agent"]},
+        ],
+    }))
+    a2a = next(
+        route for route in routes
+        if route["matches"][0]["path"].get("pathPrefix") == "/a2a/langgraph/"
+    )
+    dify = _route_for_path(routes, "/agents/clerk")
+
+    assert a2a["policies"]["apiKey"]["location"] == {
+        "expression": ROLE_DEFAULTS["agentgateway_docker_a2a_caller_key_expression"],
+    }
+    assert dify["policies"]["apiKey"]["location"] == {"header": {"name": "X-Agent-Key"}}
+    assert a2a["policies"]["requestHeaderModifier"]["remove"] == CREDENTIAL_HEADERS
+    assert dify["policies"]["requestHeaderModifier"]["remove"] == CREDENTIAL_HEADERS
 
 
 def test_connector_ownership_is_exclusive() -> None:
