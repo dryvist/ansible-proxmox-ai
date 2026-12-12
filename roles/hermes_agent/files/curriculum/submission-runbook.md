@@ -93,7 +93,7 @@ curl "${CURL_TIMEOUTS[@]}" -sS -H "Authorization: Bearer $HERMES_API_SERVER_KEY"
   `success_checks`).
 - **GitHub** — `apps` may file capped issue sets in
   `dryvist/ansible-proxmox-apps` (prefix `[hermes-fleet-health]`); `improve`
-  may file capped issue sets in `dryvist/ansible-proxmox-ai` (prefix
+  may file capped issue sets in `jpe-ansible/ansible-homelab-ai` (prefix
   `[hermes-improve]`).
 
 Save each run's final status JSON to `$CURR/results/<job>.json` for the
