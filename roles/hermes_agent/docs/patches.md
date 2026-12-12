@@ -85,10 +85,8 @@ release at the time of the audit (v0.23.4, 2026-11):
 
 ## `patches_cron_output_validity.yml` — output-validity guard
 
-- Upstream file: `cron/scheduler.py`
-- Decision: KEEP
-- Reason: upstream has no minimum-length or truncation heuristic on successful cron deliveries at either release. The guard also unwraps a single markdown code fence and parses a JSON envelope (dict or list) so no cron run ever delivers raw JSON to chat: an ok envelope delivers its `outcome` as plain text, or nothing for the jobs in `hermes_agent_cron_envelope_silent_jobs` (a healthy run is silent), while any other envelope becomes a one-line issues-channel warning quoting the status and error, never the JSON itself.
-- Evidence: [scheduler.py](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/cron/scheduler.py)
+Delivers a non-empty successful `outcome`, stays silent without one, and routes
+other JSON to issues. See [guard details](patches_cron_output_validity.md).
 
 ## `patches_goal_mode.yml` — idempotent create reconciles goal-mode fields
 
