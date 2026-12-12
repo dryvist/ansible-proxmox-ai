@@ -108,7 +108,10 @@ def test_cron_failure_routing_verifies_every_replacement() -> None:
     )
     assert "job, deliver_content, _cron_declared_failure = _cron_route" in scheduler_checks
     assert "for_failure=not d.success or _cron_declared_failure," in scheduler_checks
-    assert 'job, for_failure=not d.success or _cron_declared_failure' in scheduler_checks
+    assert (
+        'd.unresolved_origin = _origin_unresolved(job, for_failure=not d.success or _cron_declared_failure)'
+        in scheduler_checks
+    )
     assert 'for_failure=not d.success or getattr(d, "declared_failure", False)' in bookkeeping_checks
 
 
@@ -128,10 +131,7 @@ def test_preflight_accepts_only_wholly_original_or_patched_routing() -> None:
         "        job, success=d.success, error=d.error, final_response=final_response,\n"
         "        output_file=output_file, agent_declared=d.agent_declared)\n"
         "    for_failure=not d.success,\n"
-        "    d.unresolved_origin = (\n"
-        '        _normalize_deliver_value(_delivery_lane_value(job, for_failure=not d.success)) == "origin"\n'
-        "        and not _resolve_delivery_targets(job, for_failure=not d.success, skipped=(skipped := [])) and not skipped\n"
-        "    )\n"
+        "    d.unresolved_origin = _origin_unresolved(job, for_failure=not d.success)\n"
     )
     pristine_bookkeeping = (
         "        normalized_deliver=scheduler._normalize_deliver_value(\n"
