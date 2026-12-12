@@ -49,8 +49,11 @@ _llm_router_declared_virtual_keys: >-
   {%- set _key = key | combine({'models': _models | unique | list,
        'aliases': _aliases}) -%}
   {%- elif key.alias in _caller_aliases and _agent_models | length > 0 -%}
+  {%- set _semaphore_only_models = (
+       _policy.get('roles', {}).get('workstation-semaphore-converge', {}).get('models', [])
+       | reject('in', _policy.get('roles', {}).get('workstation', {}).get('models', [])) | list) -%}
   {%- set _key = key | combine({'models': ((key.models | default([]))
-       + (_agent_models | reject('in', _llm_router_vikunja_clerk_managed_models | default([])) | list))
+       + (_agent_models | reject('in', _semaphore_only_models) | list))
        | unique | list}) -%}
   {%- endif -%}
   {# Slack models leave the generic grant; trusted roles and public allowlisted roles get theirs. #}

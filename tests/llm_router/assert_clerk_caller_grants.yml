@@ -14,7 +14,9 @@
       - _clerk_profile_key.models == [llm_router_review_aliases.local]
       - "'agent-youtrack-clerk' not in _clerk_profile_key.models"
       - "'HERMES_AGENT_BEARER_TOKEN_YOUTRACK_CLERK=fixture-clerk-api-server-key' in _credentialed_environment"
-      - _workstation_clerk_models | sort == _locked_agent_models | sort
+      - >-
+        _workstation_clerk_models | sort
+        == (_locked_agent_models | difference(_claude_code_extra_models) | sort)
       - >-
         (_workstation_key.object_permission | default({})).get('mcp_servers', [])
         | intersect(_locked_profile_mcp_servers) | length == 0
@@ -39,6 +41,10 @@
       {{ _app_agent_projected_keys
          | selectattr('alias', 'equalto', 'litellm-local-workstation') | first }}
     _locked_agent_models: "{{ _llm_router_hermes_locked_profile_models }}"
+    _claude_code_extra_models: >-
+      {{ llm_router_vikunja_clerk_key_policy.roles[
+           llm_router_vikunja_clerk_key_policy.key_roles['claude-code']].models
+         | difference(llm_router_vikunja_clerk_key_policy.roles.workstation.models) }}
     _workstation_clerk_models: >-
       {{ _workstation_key.models | intersect(_locked_agent_models) }}
     _locked_profile_mcp_servers: >-
