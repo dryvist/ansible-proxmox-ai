@@ -109,3 +109,9 @@ def test_main_imports_the_purge_with_profile_environment_tasks() -> None:
         and task.get("tags") == "hermes_profiles_env"
         for task in main_tasks
     )
+
+
+def test_postcheck_runs_in_check_mode() -> None:
+    tasks = yaml.safe_load((ROLE_ROOT / "tasks" / "nous_identity_purge.yml").read_text())
+    post = next(t for t in tasks if t.get("register") == "hermes_agent_nous_postcheck")
+    assert post["check_mode"] is False
