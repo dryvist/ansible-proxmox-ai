@@ -1,4 +1,9 @@
 ---
+# Reads the agent-key header, else the bearer value of the authorization header, else nothing.
+agentgateway_docker_a2a_caller_key_expression: >-
+  "x-agent-key" in request.headers ? request.headers["x-agent-key"] :
+  ("authorization" in request.headers && request.headers["authorization"].startsWith("Bearer ") ? request.headers["authorization"].substring(7) : "")
+
 # Schema: https://raw.githubusercontent.com/agentgateway/agentgateway/v1.6.0/schema/config.json
 # Route policies use apiKey, authorization, and requestHeaderModifier;
 # Dify backends use mcp.targets[].mcp.host. Verified 2026-11-06.

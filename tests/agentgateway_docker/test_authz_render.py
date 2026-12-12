@@ -16,7 +16,7 @@ TASKS = REPO_ROOT / "roles/agentgateway_docker/tasks/main.yml"
 # The shared-route auth policies are normalized below so this remains a check of
 # the rest of the config render. Facade defaults and route identity are covered
 # in test_facade_route.py.
-BASELINE_SHA256 = "dddd7b3f35a33f43b89eff94dd5c777ecfe7e8b0eb94fdaf6a0a0e11b8d92dbd"
+BASELINE_SHA256 = "ce1f64ef4bddd7de12b2d56bcaa86e619c3d01a8e509c926b217d09f55fd7317"
 MCP_ROUTE_PATHS = ("/memory", "/docs", "/vikunja", "/nautobot")
 
 AGENTS = {
@@ -92,6 +92,9 @@ def _render(
         "agentgateway_docker_trace_sampling": "true",
         "agentgateway_docker_proxy_port": 15000,
         "agentgateway_docker_mcp_route_auth_mode": ROLE_DEFAULTS["agentgateway_docker_mcp_route_auth_mode"],
+        "agentgateway_docker_a2a_caller_key_expression": ROLE_DEFAULTS[
+            "agentgateway_docker_a2a_caller_key_expression"
+        ],
         "agentgateway_docker_mcp_targets": [
             {
                 "name": "splunk",
@@ -208,7 +211,7 @@ def baseline() -> str:
     return _strip_default_mcp_route_auth(_render())
 
 
-def test_empty_roster_renders_the_existing_config_byte_for_byte(baseline: str) -> None:
+def test_empty_roster_renders_the_pinned_default_config_byte_for_byte(baseline: str) -> None:
     assert hashlib.sha256(baseline.encode()).hexdigest() == BASELINE_SHA256
 
 
