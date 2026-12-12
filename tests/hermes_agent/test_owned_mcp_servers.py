@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import yaml
 from jinja2 import Environment
 
+from _role_files import REPO_ROOT
 from test_profile_contract import ROLE_ROOT, _RENDER_CONTEXT, _defaults, _jinja_env
 from test_profile_env_parity import _context as _env_context
 from test_profile_env_parity import _jinja_env as _env_jinja_env
@@ -72,7 +71,10 @@ def _splunk_url(identity: str, owner_map: dict[str, str]) -> str:
 
 def _splunk_token(identity: str, owner_map: dict[str, str]) -> str:
     group_vars = yaml.safe_load(
-        (ROLE_ROOT.parents[1] / "inventory/group_vars/hermes_agent_group/00-agent-settings.yml").read_text()
+        (
+            REPO_ROOT
+            / "inventory/group_vars/hermes_agent_group/00-agent-settings.yml"
+        ).read_text()
     )
     return _render_setting(
         group_vars["hermes_agent_splunk_mcp_token"],

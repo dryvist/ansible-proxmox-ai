@@ -20,6 +20,8 @@ from pathlib import Path
 
 import yaml
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
 # Matches a whole-value Jinja list-concatenation, e.g.
 #   hermes_agent_direct_cron_jobs: "{{ hermes_agent_direct_cron_jobs_assistant
 #     + hermes_agent_direct_cron_jobs_legacy_v2 + hermes_agent_direct_cron_jobs_core }}"

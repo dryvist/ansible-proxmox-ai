@@ -14,7 +14,6 @@ from __future__ import annotations
 from _collection_paths import hermes_role_root
 
 import re
-from pathlib import Path
 from typing import Any
 
 from jinja2 import Environment
@@ -31,10 +30,9 @@ from _pinned_sources_hooks import (
     PINNED_SYNC_EXTERNAL_MEMORY_SOURCE,
 )
 from _pinned_goal_loop import PINNED_KANBAN_GOAL_LOOP_SOURCE
-from _role_files import role_tasks
+from _role_files import REPO_ROOT, role_tasks
 
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
 ROLE_ROOT = hermes_role_root("hermes_agent")
 ACTIVE_STATUSES = (
     "triage",

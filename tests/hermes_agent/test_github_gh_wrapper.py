@@ -6,11 +6,12 @@ import json
 import runpy
 import sys
 import types
-from pathlib import Path
 
 import pytest
 import yaml
 from jinja2.nativetypes import NativeEnvironment
+
+from _role_files import REPO_ROOT
 
 ROLE = hermes_role_root("hermes_agent")
 MOD = types.SimpleNamespace(**runpy.run_path(str(ROLE / "files" / "hermes-gh.py"), run_name="wrapper"))
@@ -83,7 +84,7 @@ def test_identity_set_mappings_and_rendered_token_sets():
         "author": {"public": "hermes-author-public"},
     }
     group_vars = yaml.safe_load(
-        (ROLE.parents[1] / "inventory/group_vars/hermes_agent_group/90-github-identity.yml").read_text()
+        (REPO_ROOT / "inventory/group_vars/hermes_agent_group/90-github-identity.yml").read_text()
     )
     sets_env = NativeEnvironment()
     sets_env.filters["bool"] = bool

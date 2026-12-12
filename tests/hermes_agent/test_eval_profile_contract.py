@@ -3,6 +3,8 @@ from __future__ import annotations
 from typing import Any
 
 import yaml
+
+from _role_files import REPO_ROOT
 from test_profile_contract import (
     _RENDER_CONTEXT,
     ROLE_ROOT,
@@ -44,10 +46,9 @@ def _render_config(profile: dict[str, Any], memory_provider: str, **overrides: A
 
 def test_eval_completion_and_auxiliary_models_stay_within_the_key_grant() -> None:
     # Use the registry's local review alias, without retyping a serving name.
-    repo = ROLE_ROOT.parents[1]
     registry_files = (
-        repo / "llm-models.d/10-large.yml",
-        repo / "llm-models.d/60-gpu.yml",
+        REPO_ROOT / "llm-models.d/10-large.yml",
+        REPO_ROOT / "llm-models.d/60-gpu.yml",
     )
     entries = [
         entry

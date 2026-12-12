@@ -8,6 +8,8 @@ from typing import Any
 
 import yaml
 from jinja2 import Environment
+
+from _role_files import REPO_ROOT
 from test_profile_contract import ROLE_ROOT, _defaults, _jinja_env, _profiles
 
 SOUL_BASE = "Verified shared base."
@@ -197,7 +199,12 @@ def test_app_doc_without_frontmatter_is_appended_whole(tmp_path: Path) -> None:
     (llm_router / "defaults" / "main").mkdir(parents=True)
     (llm_router / "files" / "app-agents").mkdir(parents=True)
     shutil.copy(
-        ROLE_ROOT.parent / "llm_router" / "defaults" / "main" / "81-app-agents.yml",
+        REPO_ROOT
+        / "roles"
+        / "llm_router"
+        / "defaults"
+        / "main"
+        / "81-app-agents.yml",
         llm_router / "defaults" / "main" / "81-app-agents.yml",
     )
     (llm_router / "files" / "app-agents" / "vikunja.md").write_text(
