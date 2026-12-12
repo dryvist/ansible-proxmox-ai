@@ -66,6 +66,8 @@ def test_profile_config_and_credentials_are_scoped(profile, enabled, expected):
     env = ENV.get_template("hermes-env-profile-a2a.j2").render(**ctx)
     assert ("fixture-peer-token" in env) == expected
     assert "A2A_BEARER_TOKEN=\n" in env
+    assert "A2A_PEER_TOKENS=\n" in env
+    assert "A2A_TRUSTED_PEERS=\n" in env
     assert "SOURCE_A2A_PEER_0_TOKEN=\n" in env
     assert "fixture-default-token" not in env
     # Only native name/url/auth fields are sent; no bank IDs or memory grants.

@@ -1,5 +1,29 @@
 # Changelog
 
+## [2.138.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.138.0...v2.138.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **hermes_agent:** stop passing the runtime uv back from the agent uv ([#3459](https://github.com/dryvist/ansible-proxmox-ai/issues/3459)) ([064f8b8](https://github.com/dryvist/ansible-proxmox-ai/commit/064f8b8848aa9978b1cfe74160a2142b28ff3b02))
+
+## [2.138.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.137.3...v2.138.0) (2026-12-12)
+
+
+### Features
+
+* **agentgateway_docker:** accept the caller key as a bearer token on A2A routes ([#3450](https://github.com/dryvist/ansible-proxmox-ai/issues/3450)) ([4e624c3](https://github.com/dryvist/ansible-proxmox-ai/commit/4e624c308c4108cee551d9365c11b9b1d9e1a39d))
+
+## [2.137.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.137.2...v2.137.3) (2026-12-12)
+
+
+### Bug Fixes
+
+* **agentgateway_docker:** name Dify agent targets dify-&lt;app&gt; so they never collide with built-in servers ([#3434](https://github.com/dryvist/ansible-proxmox-ai/issues/3434)) ([5a87926](https://github.com/dryvist/ansible-proxmox-ai/commit/5a87926bcd3d47b5e66a1e81ec3ac6fbb3232811))
+* **hermes_agent:** give agent-created cron jobs the profile failure target ([#3432](https://github.com/dryvist/ansible-proxmox-ai/issues/3432)) ([0e55c23](https://github.com/dryvist/ansible-proxmox-ai/commit/0e55c23009d3336190a321d3433c3cf97cb21005))
+* **hermes_agent:** name and trust the gateway as the inbound A2A peer ([7e43e42](https://github.com/dryvist/ansible-proxmox-ai/commit/7e43e422ca918ebeb891c3adac887c98fad7ad3f))
+* **hermes_agent:** trust gateway-forwarded A2A requests by named peer token ([#3449](https://github.com/dryvist/ansible-proxmox-ai/issues/3449)) ([7e43e42](https://github.com/dryvist/ansible-proxmox-ai/commit/7e43e422ca918ebeb891c3adac887c98fad7ad3f))
+
 ## [2.137.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.137.1...v2.137.2) (2026-12-12)
 
 

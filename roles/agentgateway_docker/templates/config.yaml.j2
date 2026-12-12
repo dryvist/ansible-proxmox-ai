@@ -32,13 +32,17 @@
 {% endif %}
 {% endfor %}
 {%- endset %}
-{% macro agent_policies(agent) %}
+{% macro agent_policies(agent, bearer_ok=false) %}
 {% set peers = agentgateway_docker_agent_roster | selectattr('agent', 'equalto', agent) | list %}
         apiKey:
           mode: strict
           location:
+{% if bearer_ok %}
+            expression: {{ agentgateway_docker_a2a_caller_key_expression | to_json }}
+{% else %}
             header:
               name: X-Agent-Key
+{% endif %}
 {{ agentgateway_docker_api_key_block }}
         authorization:
           rules:
@@ -284,7 +288,7 @@ binds:
       - path:
           pathPrefix: {{ target.path_prefix }}
       policies:
-{{ agent_policies(target.name) }}
+{{ agent_policies(target.name, bearer_ok=true) }}
         urlRewrite:
           path:
             prefix: {{ target.get('backend_path_prefix', '/') | to_json }}
