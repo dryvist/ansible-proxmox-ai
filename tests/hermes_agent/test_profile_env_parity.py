@@ -42,6 +42,8 @@ _STORE_SPECIFIC_KEYS = {
     "API_SERVER_HOST",
     "API_SERVER_PORT",
     "A2A_BEARER_TOKEN",
+    "A2A_PEER_TOKENS",
+    "A2A_TRUSTED_PEERS",
     "A2A_HOST",
     # Slack routing ids, read by the gateway's own emitters.
     "SLACK_FIREHOSE_CHANNEL",
