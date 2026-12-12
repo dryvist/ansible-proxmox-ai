@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.139.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.138.1...v2.139.0) (2026-12-12)
+
+
+### Features
+
+* **openbao_secrets:** read the YouTrack clerk keys from the int leaf ([#3435](https://github.com/dryvist/ansible-proxmox-ai/issues/3435)) ([82a3f37](https://github.com/dryvist/ansible-proxmox-ai/commit/82a3f373ba77a88488fffb80cc6214c022db81bd))
+
 ## [2.138.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.138.0...v2.138.1) (2026-12-12)
 
 
