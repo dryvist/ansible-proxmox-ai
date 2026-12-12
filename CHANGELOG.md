@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.137.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.137.1...v2.137.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **hermes_agent:** allow the a2a block on locked profiles ([#3444](https://github.com/dryvist/ansible-proxmox-ai/issues/3444)) ([7a94672](https://github.com/dryvist/ansible-proxmox-ai/commit/7a9467237a583646311be9a790aa44b4a2612804))
+* **hermes_agent:** cap the cron envelope status in its warning line ([#3441](https://github.com/dryvist/ansible-proxmox-ai/issues/3441)) ([6270c25](https://github.com/dryvist/ansible-proxmox-ai/commit/6270c25b8e9444dfda7fa59c38508ea9964822aa))
+* **llm_router:** keep Crawl4AI off locked profile keys ([#3442](https://github.com/dryvist/ansible-proxmox-ai/issues/3442)) ([9c1df2b](https://github.com/dryvist/ansible-proxmox-ai/commit/9c1df2bb2b975e75abe8b7f15a47515f48882b48))
+
 ## [2.137.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.137.0...v2.137.1) (2026-12-12)
 
 
