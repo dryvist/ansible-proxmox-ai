@@ -61,6 +61,6 @@ def test_the_include_passes_its_tag_into_the_role():
     include = next(
         task for task in play["tasks"][0]["block"] if task.get("name") == WATCHDOG
     )
-    assert include["ansible.builtin.include_role"]["name"] == "fabric_watchdog"
+    assert include["ansible.builtin.include_role"]["name"] == "jacobpevans.hermes.fabric_watchdog"
     assert include["tags"] == ["fabric_watchdog"]
     assert include["ansible.builtin.include_role"]["apply"]["tags"] == ["fabric_watchdog"]
