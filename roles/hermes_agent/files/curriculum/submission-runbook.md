@@ -92,7 +92,7 @@ curl "${CURL_TIMEOUTS[@]}" -sS -H "Authorization: Bearer $HERMES_API_SERVER_KEY"
 - **Hermes wiki** — the substantive artifacts (pages named in each job's
   `success_checks`).
 - **GitHub** — `apps` may file capped issue sets in
-  `dryvist/ansible-proxmox-apps` (prefix `[hermes-fleet-health]`); `improve`
+  `jpe-ansible/ansible-homelab-apps` (prefix `[hermes-fleet-health]`); `improve`
   may file capped issue sets in `jpe-ansible/ansible-homelab-ai` (prefix
   `[hermes-improve]`).
 
