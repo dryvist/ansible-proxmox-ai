@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.136.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.135.0...v2.136.0) (2026-12-12)
+
+
+### Features
+
+* serve YouTrack clerk over A2A with issue writes ([#3429](https://github.com/dryvist/ansible-proxmox-ai/issues/3429)) ([e5eb15d](https://github.com/dryvist/ansible-proxmox-ai/commit/e5eb15d9f6adff7dc8d8ec6bc62f7778e502c0da))
+
+
+### Bug Fixes
+
+* **hermes_agent:** deny the remote connector toolset on every profile ([#3426](https://github.com/dryvist/ansible-proxmox-ai/issues/3426)) ([4ba1024](https://github.com/dryvist/ansible-proxmox-ai/commit/4ba1024659e5c42785b802957746269f39f87d1a))
+* **hermes_agent:** never deliver a cron JSON envelope to chat ([#3430](https://github.com/dryvist/ansible-proxmox-ai/issues/3430)) ([fec2ae6](https://github.com/dryvist/ansible-proxmox-ai/commit/fec2ae627b7f1a7c4339ee8f854b79707e34ec62))
+
 ## [2.135.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.134.0...v2.135.0) (2026-12-11)
 
 
