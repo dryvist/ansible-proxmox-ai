@@ -1,24 +1,11 @@
 ---
-# Split out of cron_reconcile.yml (token budget), included immediately before
-# the failure_deliver coverage check. Upstream v0.23.5 has no config-level
-# default for failure_deliver: cron/scheduler_delivery.py's _delivery_lane_value
-# reads only the per-job field and otherwise falls back to `deliver`. Agents
-# create jobs with `hermes cron create` and no --failure-deliver, so those jobs
-# carry no failure routing and trip the coverage assert. Give every job this
-# role does NOT manage, and that lacks a failure_deliver, the profile's failure
-# target. Strictly unmanaged-and-missing only: a managed job, or one that already
-# has an override, is never touched, so a second converge changes nothing.
+# Gives each cron job the role does not manage, and that has no failure_deliver,
+# the profile's failure target. Managed and already-routed jobs are left alone.
 #
-# The managed set is every name the role reconciles: the whole direct-cron table
-# (a superset of the owned view the Pepper assert uses — the reconcile creates,
-# withdraws and pauses every entry, so all of them are managed), the monitor-mode
-# crawl job reconciled on its own in cron_reconcile_pr_repo_crawl.yml, and every
-# script/enqueuer cron (the status and board digests, the wired-memory watch, the
-# failure rollup, the PR replay, and the Splunk triage digests), plus every
-# superseded cron the role pauses rather than deletes (the v3 digest, each
-# triage job's `supersedes`, and the retired kanban enqueuers). The legacy-v2
-# paused rows are already in the direct-cron table. No job name is hardcoded
-# here.
+# The managed set is every cron name the role reconciles or pauses, read from
+# the role's own variables: the direct-cron table, the triage jobs and the jobs
+# they supersede, the script and enqueuer crons, the repo crawl job, the
+# superseded digest and the retired kanban enqueuers.
 - name: Collect the cron job names this role manages
   ansible.builtin.set_fact:
     hermes_agent_managed_cron_names: >-
@@ -36,18 +23,13 @@
          + hermes_agent_superseded_kanban_enqueuer_cron_names }}
   when: hermes_agent_unmanaged_cron_failure_deliver | length > 0
 
-# Read-only, same list_jobs(include_disabled=True) approach as the coverage
-# check. The managed names travel as ONE JSON argv argument (sys.argv[1] under
-# `python -c`), never interpolated into the code. Prints a JSON list of
-# {"id","name"} for jobs whose failure_deliver is empty AND whose name is not in
-# the managed set; prints an empty line when there are no such jobs.
-- name: Read unmanaged cron jobs that lack a failure_deliver override
+# Read-only: lists every cron job with no failure_deliver.
+- name: Read cron jobs that lack a failure_deliver override
   ansible.builtin.command:
     argv:
       - "{{ hermes_agent_venv_python }}"
       - -c
       - "{{ hermes_agent_cron_missing_failure_deliver_scan }}"
-      - "{{ hermes_agent_managed_cron_names | to_json }}"
   environment:
     HERMES_HOME: "{{ hermes_agent_hermes_home }}"
   args:
@@ -60,10 +42,7 @@
   # Read-only; a check run needs the live value to preview cron policy.
   check_mode: false
 
-# Same CLI path/env/become as reconcile_direct_cron.yml's create and
-# refuse_main_channel_target.yml's edit. An empty list runs nothing; each edited
-# item is a real change (it was missing the override), so the next converge reads
-# an empty list and reports no change.
+# Edits only the unmanaged jobs the read found; a second converge edits none.
 - name: Give unmanaged cron jobs the profile failure target
   ansible.builtin.command: >-
     {{ hermes_agent_bin }} {{ hermes_agent_cli_profile_args | join(' ') }}
@@ -72,7 +51,9 @@
     HERMES_HOME: "{{ hermes_agent_hermes_home }}"
   become: true
   become_user: "{{ hermes_agent_user }}"
-  loop: "{{ (hermes_agent_unmanaged_cron_missing.stdout | trim | default('[]', true)) | from_json }}"
+  loop: >-
+    {{ (hermes_agent_unmanaged_cron_missing.stdout | trim | default('[]', true)) | from_json
+       | rejectattr('name', 'in', hermes_agent_managed_cron_names) | list }}
   loop_control:
     label: "{{ item.name }}"
   changed_when: true

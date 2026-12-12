@@ -324,9 +324,8 @@
 # itself) — otherwise this would fail on every converge purely because no
 # Slack issues channel is configured, which is a supported, intentional
 # state, not drift.
-# Agent-created jobs carry no failure_deliver (upstream has no config-level
-# default). Adopt the unmanaged ones that lack it into the profile's failure
-# routing before the coverage check below asserts on them.
+# Gives unmanaged cron jobs the profile's failure target before the coverage
+# check below.
 - name: Adopt unmanaged cron jobs into the profile failure routing
   ansible.builtin.include_tasks:
     file: cron_unmanaged_failure_deliver.yml
@@ -341,7 +340,6 @@
       - "{{ hermes_agent_venv_python }}"
       - -c
       - "{{ hermes_agent_cron_missing_failure_deliver_scan }}"
-      - "[]"
   environment:
     HERMES_HOME: "{{ hermes_agent_hermes_home }}"
   args:
