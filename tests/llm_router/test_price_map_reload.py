@@ -68,6 +68,7 @@ def _render_env(price_map_url: str) -> str:
         "llm_router_mcp_zammad_url": "https://zammad.example",
         "llm_router_mcp_zammad_http_token": "placeholder",
         "llm_router_mcp_slack_enabled": False,
+        "llm_router_mcp_crawl4ai_enabled": False,
         "llm_router_master_key": "sk-placeholder",
         "llm_router_llm_large_bearer": "sk-placeholder",
         "llm_router_agent_quota_reader_token_env": "AGENT_QUOTA_READER_TOKEN",

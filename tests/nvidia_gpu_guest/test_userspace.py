@@ -10,6 +10,8 @@ from pathlib import Path
 import jinja2
 import yaml
 
+from config_walk_support import walk_mappings
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ROLE_ROOT = REPO_ROOT / "roles/nvidia_gpu_guest"
 USERSPACE_TASKS = ROLE_ROOT / "tasks/install-nvidia-userspace.yml"
@@ -17,16 +19,6 @@ USERSPACE_TASKS = ROLE_ROOT / "tasks/install-nvidia-userspace.yml"
 
 def _load(path: Path):
     return yaml.safe_load(path.read_text(encoding="utf-8"))
-
-
-def _walk(node):
-    if isinstance(node, dict):
-        yield node
-        for value in node.values():
-            yield from _walk(value)
-    elif isinstance(node, list):
-        for item in node:
-            yield from _walk(item)
 
 
 def test_userspace_version_is_parsed_from_the_host_module_procfs_fixture():
@@ -87,7 +79,11 @@ def test_userspace_version_read_and_parse_fail_with_clear_messages():
 
 def test_userspace_install_is_userspace_only_and_pinned():
     tasks = _load(USERSPACE_TASKS)
-    installs = [task["ansible.builtin.apt"] for task in _walk(tasks) if "ansible.builtin.apt" in task]
+    installs = [
+        task["ansible.builtin.apt"]
+        for task in walk_mappings(tasks)
+        if "ansible.builtin.apt" in task
+    ]
     packages = yaml.safe_dump([task["name"] for task in installs])
 
     assert re.search(r"dkms|kernel|nvidia-open", packages) is None

@@ -75,6 +75,34 @@ def test_wall_timeout_matches_the_documented_formula() -> None:
     assert wall_timeout_seconds(defaults) == expected == 1800
 
 
+def test_job_with_own_wall_clock_does_not_set_store_wide_cadence() -> None:
+    defaults = resolved_defaults()
+    fast_job = {
+        "name": "fixture-fast",
+        "schedule": "*/5 * * * *",
+        "wall_clock_seconds": 120,
+    }
+    with_override = {
+        **defaults,
+        "hermes_agent_direct_cron_jobs": [
+            *defaults["hermes_agent_direct_cron_jobs"],
+            fast_job,
+        ],
+    }
+
+    assert min_job_interval_seconds(with_override) == 3600
+    assert wall_timeout_seconds(with_override) == 1800
+
+    without_override = {
+        **defaults,
+        "hermes_agent_direct_cron_jobs": [
+            *defaults["hermes_agent_direct_cron_jobs"],
+            {"name": "fixture-fast", "schedule": "*/5 * * * *"},
+        ],
+    }
+    assert min_job_interval_seconds(without_override) == 300
+
+
 # --- the operator's core relationship, enforced structurally ----------------
 
 

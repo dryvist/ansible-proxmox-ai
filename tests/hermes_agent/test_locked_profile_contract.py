@@ -24,6 +24,7 @@ ENABLED_CLERKS = {"vikunja-clerk", "youtrack-clerk", "zammad-clerk"}
 LOCKED_PROFILE_KEYS = {
     "name", "description", "mcp", "locked", "feature_gate", "soul_standalone_file"
 }
+A2A_SERVED_CLERKS = {"youtrack-clerk"}
 
 
 def _clerk() -> dict:
@@ -47,6 +48,7 @@ def test_every_clerk_is_minimal_off_by_default_and_prompted(profile: dict) -> No
         LOCKED_PROFILE_KEYS
         | ({"memory_bank_id"} if banked else set())
         | ({"thinking"} if profile["name"] in TRACKER_PROFILE_NAMES else set())
+        | ({"a2a"} if profile["name"] in A2A_SERVED_CLERKS else set())
     )
     assert len(profile["mcp"]) == 1
     gate = (
@@ -131,7 +133,8 @@ def test_converge_agent_previews_and_never_checks_or_retries() -> None:
 
 def test_clerk_is_declared_once_behind_its_own_switch() -> None:
     profile = _clerk()
-    assert set(profile) == LOCKED_PROFILE_KEYS | {"memory_bank_id", "thinking"}
+    assert set(profile) == LOCKED_PROFILE_KEYS | {"memory_bank_id", "thinking", "a2a"}
+    assert profile["a2a"] == {"name": "YouTrack clerk", "advertised_toolsets": ["youtrack_write"]}
     assert profile["mcp"] == ["youtrack_write"]
     assert profile["locked"] is True
     assert profile["feature_gate"] == "llm_router_hermes_youtrack_clerk_key_enabled"

@@ -85,10 +85,8 @@ release at the time of the audit (v0.23.4, 2026-11):
 
 ## `patches_cron_output_validity.yml` — output-validity guard
 
-- Upstream file: `cron/scheduler.py`
-- Decision: KEEP
-- Reason: upstream has no minimum-length or truncation heuristic on successful cron deliveries at either release
-- Evidence: [scheduler.py](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/cron/scheduler.py)
+Delivers a non-empty successful `outcome`, stays silent without one, and routes
+other JSON to issues. See [guard details](patches_cron_output_validity.md).
 
 ## `patches_goal_mode.yml` — idempotent create reconciles goal-mode fields
 

@@ -111,8 +111,11 @@ hermes_agent_cron_inactivity_timeout_seconds: 1800
 # value computable from static role data alone — conservative (a permanently
 # disabled fast job keeps the ceiling tighter than strictly necessary), never
 # unsafe.
+# Jobs that set their own `wall_clock_seconds` carry their own ceiling and do
+# not set the store-wide cadence.
 hermes_agent_cron_min_job_interval_seconds: >-
   {{ (hermes_agent_direct_cron_jobs
+      | rejectattr('wall_clock_seconds', 'defined')
       | map(attribute='schedule')
       | map('cron_min_gap_minutes')
       | list | min) * 60 }}

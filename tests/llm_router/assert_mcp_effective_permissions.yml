@@ -102,6 +102,44 @@
       App MCP grant holders={{ _app_mcp_grant_aliases }}, app-agent keys={{ _app_agent_key_aliases }},
       pending={{ llm_router_app_mcp_pending_clerk_route }}.
 
+- name: Scope the Crawl4AI grant to profile and workstation keys
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - >-
+        (llm_router_mcp_crawl4ai_server_id in _catalog)
+        == (llm_router_mcp_crawl4ai_enabled | bool)
+      - >-
+        (_catalog.get(llm_router_mcp_crawl4ai_server_id, {}).get('url', '')
+         == 'http://crawl4ai-under-test.test.example:11299/mcp/sse')
+        == (llm_router_mcp_crawl4ai_enabled | bool)
+      - >-
+        (_catalog.get(llm_router_mcp_crawl4ai_server_id, {}).get('auth_value', '')
+         == 'os.environ/LLM_ROUTER_MCP_CRAWL4AI_TOKEN')
+        == (llm_router_mcp_crawl4ai_enabled | bool)
+      - >-
+        (_target_keys | selectattr('alias', 'in', ['claude-code', 'codex', 'agy'])
+        | map(attribute='object_permission.mcp_servers')
+        | map('intersect', [llm_router_mcp_crawl4ai_server_id])
+        | map('length') | list == [1, 1, 1])
+        == (llm_router_mcp_crawl4ai_enabled | bool)
+      - >-
+        (llm_router_mcp_crawl4ai_server_id in
+          (_profiles | map(attribute='object_permission.mcp_servers') | flatten))
+        == (llm_router_mcp_crawl4ai_enabled | bool)
+      - >-
+        _profiles | selectattr('alias', 'in',
+          _llm_router_hermes_local_only_profiles | map('regex_replace', '^', 'hermes-') | list)
+        | map(attribute='object_permission.mcp_servers') | flatten
+        | intersect([llm_router_mcp_crawl4ai_server_id]) | length == 0
+      - >-
+        _llm_router_agent_keys | map(attribute='object_permission.mcp_servers')
+        | flatten | intersect([llm_router_mcp_crawl4ai_server_id]) | length == 0
+    fail_msg: >-
+      The Crawl4AI grant must follow its enable flag on the rendered server,
+      the workstation keys and the Hermes profile keys, and never reach the
+      locked profiles or the roster app-agent keys.
+
 - name: Select the production denial probe with another entity tool first
   ansible.builtin.include_tasks: ../../playbooks/verify/tasks/mcp-select-probe.yml
   vars:

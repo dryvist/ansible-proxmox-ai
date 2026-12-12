@@ -10,12 +10,15 @@ _llm_router_claude_ocg_model_scope: >-
   {%- endif -%}
   {%- endfor -%}
   {{ ns.names | unique | list }}
-# Workstation keys get the trusted hub servers except the app servers, plus draw.io when enabled.
+# Workstation keys get the trusted hub servers except the app servers, plus
+# Draw.io and Crawl4AI while their flags are on.
 _llm_router_workstation_mcp_servers: >-
   {{ (_llm_router_trusted_hub_servers
      | difference(llm_router_app_mcp_server_ids) | sort)
      + ([llm_router_mcp_next_ai_drawio_server_id]
-        if llm_router_mcp_next_ai_drawio_enabled | bool else []) }}
+        if llm_router_mcp_next_ai_drawio_enabled | bool else [])
+     + ([llm_router_mcp_crawl4ai_server_id]
+        if llm_router_mcp_crawl4ai_enabled | bool else []) }}
 _llm_router_target_virtual_keys:
   - alias: claude-code
     owner_filter: false  # D1: workstation keys hold no Vikunja or Zammad MCP server.

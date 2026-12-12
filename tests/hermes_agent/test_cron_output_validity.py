@@ -15,13 +15,14 @@ normal completed runs.
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 import types
 
 from jinja2 import Environment
 
-from conftest import ROLE_ROOT, _task
+from conftest import _task
 
 
 _ENV = Environment(autoescape=False)
@@ -53,6 +54,7 @@ def _load_guard(min_length=25, overrides=None, enabled=True):
     # the whole module, since only the names are the shared dependency.
     mod.__dict__.update(
         re=re,
+        json=json,
         logger=logging.getLogger("test"),
         _CRON_ISSUES_MARKER=_MARKER,
         _is_cron_silence_response=_is_cron_silence_response,
@@ -192,3 +194,88 @@ def test_truncation_detector_edge_cases() -> None:
     # A bare short word has neither signal; the length floor catches it
     # instead, which is the check meant for that shape.
     assert not looks_truncated("Interesting")
+
+
+def test_ok_envelope_report_delivers_only_its_plain_text_outcome() -> None:
+    mod = _load_guard()
+    content = json.dumps({
+        "status": "ok",
+        "outcome": "Two tasks due today: A, B.",
+        "error": None,
+    })
+    job = {"id": "vikunja-due-today", "name": "vikunja-due-today"}
+    assert mod._cron_output_validity_guard(job, "/var/log/x.json", content, True) == (
+        "Two tasks due today: A, B."
+    )
+
+
+def test_ok_envelope_without_an_outcome_is_silent() -> None:
+    mod = _load_guard()
+    content = json.dumps({"status": "ok", "error": None})
+    job = {"id": "vikunja-due-today", "name": "vikunja-due-today"}
+    assert mod._cron_output_validity_guard(job, "/var/log/x.json", content, True) == "[SILENT]"
+
+
+def test_error_envelope_routes_a_short_warning_without_the_json() -> None:
+    mod = _load_guard()
+    content = json.dumps({"status": "error", "error": "403 Forbidden on tasks_read"})
+    job = {"id": "vikunja-due-today", "name": "vikunja-due-today"}
+    warning = mod._cron_output_validity_guard(job, "/var/log/x.json", content, True)
+    assert warning.startswith(_MARKER)
+    assert "status 'error'" in warning
+    assert "403 Forbidden" in warning
+    assert "{" not in warning
+
+
+def test_error_envelope_uses_dict_message_and_routes_one_warning_line() -> None:
+    mod = _load_guard()
+    content = (
+        '{"status":"error","outcome":"","ids":[],"items":[],"readback":null,'
+        '"error":{"code":"rate_limited","message":"Current limit 30"}}'
+    )
+    job = {"id": "vikunja-due-today", "name": "vikunja-due-today"}
+    warning = mod._cron_output_validity_guard(job, "/var/log/x.json", content, True)
+    assert len(warning.splitlines()) == 1
+    assert warning.startswith(_MARKER)
+    assert "status 'error'" in warning
+    assert "returned status 'error': Current limit 30" in warning
+    assert "{" not in warning
+
+
+def test_error_envelope_uses_dict_code_when_message_is_missing() -> None:
+    mod = _load_guard()
+    content = json.dumps({"status": "error", "error": {"code": "rate_limited"}})
+    job = {"id": "vikunja-due-today", "name": "vikunja-due-today"}
+    warning = mod._cron_output_validity_guard(job, "/var/log/x.json", content, True)
+    assert "returned status 'error': rate_limited" in warning
+    assert "{" not in warning
+
+
+def test_other_json_values_route_a_raw_json_warning() -> None:
+    mod = _load_guard()
+    job = {"id": "vikunja-due-today", "name": "vikunja-due-today"}
+    for content in ('["a", "b"]', '{"message":"unwrapped"}', '"a string"', "42", "null"):
+        warning = mod._cron_output_validity_guard(job, "/var/log/x.json", content, True)
+        assert warning.startswith(_MARKER)
+        assert "raw JSON" in warning
+        assert "{" not in warning
+
+
+def test_ok_envelope_in_a_json_code_fence_matches_unwrapped_delivery() -> None:
+    mod = _load_guard()
+    envelope = json.dumps({"status": "ok", "outcome": "Two tasks due today: A, B."})
+    job = {"id": "vikunja-due-today", "name": "vikunja-due-today"}
+    unwrapped = mod._cron_output_validity_guard(job, "/var/log/x.json", envelope, True)
+    fenced = mod._cron_output_validity_guard(
+        job, "/var/log/x.json", f"```json\n{envelope}\n```", True,
+    )
+    assert fenced == unwrapped == "Two tasks due today: A, B."
+
+
+def test_a_zero_floor_does_not_exempt_json_from_the_envelope_guard() -> None:
+    mod = _load_guard(overrides={"vikunja-due-today": 0})
+    content = json.dumps({"status": "error", "error": "403 Forbidden"})
+    job = {"id": "vikunja-due-today", "name": "vikunja-due-today"}
+    warning = mod._cron_output_validity_guard(job, "/var/log/x.json", content, True)
+    assert warning.startswith(_MARKER)
+    assert "status 'error'" in warning
