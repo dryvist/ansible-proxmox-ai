@@ -194,8 +194,7 @@ jobs:
           PUSH_BEFORE: ${{ github.event.before }}
           PUSH_HEAD: ${{ github.sha }}
         run: |
-          if [[ "$EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]] ||
-             [[ "$EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/develop ]]; then
+          if [[ "$EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
             echo 'full_suite=true' >> "$GITHUB_OUTPUT"
             python .github/scripts/select-contract-scope.py --full --output "$GITHUB_OUTPUT"
             exit 0
@@ -236,7 +235,8 @@ jobs:
     if: github.event_name == 'pull_request'
     uses: ./.github/workflows/_hermes-upstream-compat.yml
 
-  # Pushes run full contract validation; pull requests use focused selection.
+  # Pushes to main and promotion PRs run full contract validation; pull requests
+  # and pushes to develop run the focused selection.
   data-contract:
     name: Data Contract
     needs: contract-scope
@@ -245,16 +245,11 @@ jobs:
       needs.contract-scope.result == 'success' &&
       (
         needs.contract-scope.outputs.full_suite == 'true' ||
-        (
-          github.event_name != 'push' &&
-          (
-            needs.contract-scope.outputs.pytest_targets != '[]' ||
-            needs.contract-scope.outputs.ansible_tests != '[]' ||
-            needs.contract-scope.outputs.llm_router_playbooks != '[]' ||
-            needs.contract-scope.outputs.run_inventory == 'true' ||
-            needs.contract-scope.outputs.run_selector_checks == 'true'
-          )
-        )
+        needs.contract-scope.outputs.pytest_targets != '[]' ||
+        needs.contract-scope.outputs.ansible_tests != '[]' ||
+        needs.contract-scope.outputs.llm_router_playbooks != '[]' ||
+        needs.contract-scope.outputs.run_inventory == 'true' ||
+        needs.contract-scope.outputs.run_selector_checks == 'true'
       )
     uses: ./.github/workflows/_data-contract.yml
     with:

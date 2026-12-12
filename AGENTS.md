@@ -255,8 +255,8 @@ Renovate-managed engine pins live in `roles/llamacpp_release/defaults/main/00-re
 
 CI uses the shared Ansible workflow: pull requests into `develop` run mapped
 changed-role scenarios; promotion pull requests into `main` run the full
-matrix. Pushes to `main` or `develop` skip Molecule and run the full Data
-Contract suite. `Merge Gate` includes Molecule and the repository contract
+matrix. Pushes skip Molecule; a push to `main` runs the full Data Contract
+suite and a push to `develop` runs the checks selected from its changes. `Merge Gate` includes Molecule and the repository contract
 checks, and allows both to be skipped only on pushes and on pull requests into
 `develop`.
 
@@ -312,8 +312,9 @@ nix develop
 
 Pull requests into `develop` use changed-role Molecule selection with lint,
 syntax, and contract checks. Pull requests into `main` run the full matrix.
-Pushes to `main` and `develop` skip Molecule and run the full Data Contract
-suite. CI-harness and GPU contract-fixture changes select the `llm_gpu_serving`
+Pushes to `main` skip Molecule and run the full Data Contract suite. Pushes to
+`develop` skip Molecule and run the Data Contract checks selected from the
+pushed changes; the promotion pull request into `main` runs the full suite. CI-harness and GPU contract-fixture changes select the `llm_gpu_serving`
 smoke scenario; other unclassified paths widen to the full matrix. The Data
 Contract selector sends any path its mapping does not cover, including an
 unmapped test playbook, to the full contract suite; it does not fail the run.
