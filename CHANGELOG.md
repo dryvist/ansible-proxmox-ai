@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.138.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.138.0...v2.138.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **hermes_agent:** stop passing the runtime uv back from the agent uv ([#3459](https://github.com/dryvist/ansible-proxmox-ai/issues/3459)) ([064f8b8](https://github.com/dryvist/ansible-proxmox-ai/commit/064f8b8848aa9978b1cfe74160a2142b28ff3b02))
+
 ## [2.138.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.137.3...v2.138.0) (2026-12-12)
 
 
