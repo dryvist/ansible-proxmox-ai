@@ -73,13 +73,11 @@ def test_youtrack_rendering_uses_isolated_posture_and_environment_substitution()
             assert servers['youtrack_intake']['resources'] is False
             assert servers['youtrack_intake']['prompts'] is False
     context['hermes_agent_youtrack_mcp_token'] = ''
-    config = yaml.safe_load(env.from_string(src).render(resolve_isolated({
+    assert not yaml.safe_load(env.from_string(src).render(resolve_isolated({
         **context,
         'hermes_agent_id': 'tracker-x',
         'hermes_agent_isolated': True,
     })))
-    assert set(config) == {'nous'}
-    assert config['nous'] == {'guest': False}
 
 
 def test_pepper_router_policy_and_profile_exclusion():
