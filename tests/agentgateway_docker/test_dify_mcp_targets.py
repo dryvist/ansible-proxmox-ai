@@ -98,13 +98,21 @@ def test_two_openbao_leaves_build_targets_and_share_hermes_callers() -> None:
     roster = _roster(targets)
 
     assert targets == [
-        {"name": "ci-fixer", "url": "https://dify.example.test/mcp/server/code-one/mcp"},
-        {"name": "code-simplifier", "url": "https://dify.example.test/mcp/server/code-two/mcp"},
+        {
+            "name": "dify-ci-fixer",
+            "app": "ci-fixer",
+            "url": "https://dify.example.test/mcp/server/code-one/mcp",
+        },
+        {
+            "name": "dify-code-simplifier",
+            "app": "code-simplifier",
+            "url": "https://dify.example.test/mcp/server/code-two/mcp",
+        },
     ]
     hermes_callers = next(entry["allowed_callers"] for entry in roster if entry["agent"] == "hermes")
     assert hermes_callers == ["hermes", "trusted-harness"]
     for app in APP_NAMES:
-        assert next(entry["allowed_callers"] for entry in roster if entry["agent"] == app) == hermes_callers
+        assert next(entry["allowed_callers"] for entry in roster if entry["agent"] == f"dify-{app}") == hermes_callers
 
 
 def test_missing_prefix_builds_no_targets_and_leaves_the_default_roster_unchanged() -> None:
@@ -220,11 +228,26 @@ def test_missing_or_non_http_leaf_urls_fail_with_the_app_name_only() -> None:
         if url:
             assert url not in message
 
+    generated = _targets_from_reads(
+        [{"item": "ci-fixer", "status": 200, "json": {"data": {"data": {}}}}]
+    )
+    assert generated[0]["name"] == "dify-ci-fixer"
+    assert generated[0]["app"] == "ci-fixer"
+    assert _invalid_apps(generated) == ["ci-fixer"]
+
 
 def test_fixture_urls_render_as_the_two_path_scoped_agent_routes() -> None:
     targets = [
-        {"name": "ci-fixer", "url": "https://dify.example.test/mcp/server/<code>/mcp"},
-        {"name": "code-simplifier", "url": "https://dify.example.test/mcp/server/<code>/mcp"},
+        {
+            "name": "dify-ci-fixer",
+            "app": "ci-fixer",
+            "url": "https://dify.example.test/mcp/server/<code>/mcp",
+        },
+        {
+            "name": "dify-code-simplifier",
+            "app": "code-simplifier",
+            "url": "https://dify.example.test/mcp/server/<code>/mcp",
+        },
     ]
     roster = _roster(targets)
     routes = _routes(
@@ -236,8 +259,8 @@ def test_fixture_urls_render_as_the_two_path_scoped_agent_routes() -> None:
         )
     )
 
-    assert _route_for_path(routes, "/agents/ci-fixer")["backends"][0]["mcp"]["targets"][0]["mcp"]["host"] == targets[0]["url"]
-    assert _route_for_path(routes, "/agents/code-simplifier")["backends"][0]["mcp"]["targets"][0]["mcp"]["host"] == targets[1]["url"]
+    assert _route_for_path(routes, "/agents/dify-ci-fixer")["backends"][0]["mcp"]["targets"][0]["mcp"]["host"] == targets[0]["url"]
+    assert _route_for_path(routes, "/agents/dify-code-simplifier")["backends"][0]["mcp"]["targets"][0]["mcp"]["host"] == targets[1]["url"]
 
 
 def test_every_task_that_reads_holds_or_renders_a_dify_url_suppresses_logs() -> None:
