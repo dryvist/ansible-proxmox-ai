@@ -13,7 +13,7 @@ def test_install_tasks_and_runtime_units_use_different_proxy_settings():
                  HTTPS_PROXY='http://proxy.example.test:3128',
                  no_proxy='localhost,127.0.0.1,::1', NO_PROXY='localhost,127.0.0.1,::1')
     role = ROOT / 'roles/hermes_agent'
-    for identity, isolated in [('pepper', True), ('donna', False)]:
+    for identity, isolated in [('pepper', True), ('donna', False), ('jarvis', False)]:
         unit = render_hermes_runtime_unit(role, 'hermes-gateway.service.j2',
                                           hermes_agent_id=identity,
                                           hermes_agent_isolated=isolated,

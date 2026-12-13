@@ -50,8 +50,8 @@ def test_allow_bots_defaults_to_none_and_renders_under_slack_extra() -> None:
     assert _render_slack(value)["extra"]["allow_bots"] == "none"
 
 
-def test_hermes_pepper_and_donna_render_allow_bots_all() -> None:
-    for identity in ("hermes", "pepper", "donna"):
+def test_hermes_pepper_donna_and_jarvis_render_allow_bots_all() -> None:
+    for identity in ("hermes", "pepper", "donna", "jarvis"):
         value = _allow_bots(identity)
         assert value == "all"
         assert _render_slack(value)["extra"]["allow_bots"] == "all"

@@ -9,7 +9,7 @@ from _role_files import role_defaults
 
 
 @pytest.mark.parametrize(('identity', 'prefix', 'isolated'), [
-    ('pepper', 'PEPPER', True), ('donna', 'DONNA', False),
+    ('pepper', 'PEPPER', True), ('donna', 'DONNA', False), ('jarvis', 'JARVIS', False),
 ])
 def test_pepper_and_donna_read_shared_slack_fields_from_their_identity_view(identity, prefix, isolated):
     context = dict(
@@ -98,7 +98,10 @@ def test_pepper_digest_accepts_only_its_declared_destinations_and_empty_disables
     assert enabled.render(hermes_agent_pepper_digest_deliver=f'slack:{home_channel}') is True
 
 
-@pytest.mark.parametrize(('identity', 'prefix'), [('pepper', 'PEPPER'), ('donna', 'DONNA')])
+@pytest.mark.parametrize(
+    ('identity', 'prefix'),
+    [('pepper', 'PEPPER'), ('donna', 'DONNA'), ('jarvis', 'JARVIS')],
+)
 @pytest.mark.parametrize(
     'source',
     ('roster-list', 'roster-string', 'openbao-field', 'empty'),

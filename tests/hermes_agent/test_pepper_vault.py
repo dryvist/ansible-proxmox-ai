@@ -16,7 +16,7 @@ TOOLS = ['read_text_file', 'read_multiple_files', 'list_directory',
 
 
 @pytest.mark.parametrize(('identity', 'isolated'), [
-    ('pepper', True), ('hermes', False), ('hermes-private', False), ('donna', False),
+    ('pepper', True), ('hermes', False), ('hermes-private', False), ('donna', False), ('jarvis', False),
 ])
 @pytest.mark.parametrize('url,enabled', [('', False), ('fixture-url', False),
                                         ('', True), ('fixture-url', True)])
@@ -57,7 +57,7 @@ def test_vault_defaults_use_the_pepper_identity_and_runtime_approle_inputs():
     defaults = role_defaults(ROLE)
     assert defaults['hermes_agent_pepper_vault_github_token_mount'] == 'github-pepper'
     assert defaults['hermes_agent_pepper_vault_github_token_set'] == 'pepper-vault-read'
-    for identity in ['pepper', 'hermes', 'hermes-private', 'donna']:
+    for identity in ['pepper', 'hermes', 'hermes-private', 'donna', 'jarvis']:
         # The vault belongs to the client posture; the research posture turns it off.
         context = dict(
             hermes_agent_id=identity, hermes_agent_isolated=identity == 'pepper',
