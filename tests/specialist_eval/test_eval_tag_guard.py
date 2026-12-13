@@ -16,7 +16,7 @@ GUARD_NAME = "Refuse an evaluation guest that also carries a production or secre
 GUARD = next(task for task in load_yaml(ROOT / "inventory/load_tofu" / GUARD_FILE) if task.get("name") == GUARD_NAME)
 FORBIDDEN = {
     "managed-secrets", "clickhouse", "ai-proxied", "dify", "langflow", "next-ai-drawio",
-    "sim", "llm-gpu-classify", "hermes-agent", "hermes-donna",
+    "sim", "llm-gpu-classify", "hermes-agent", "hermes-donna", "hermes-jarvis",
 }
 EVAL_TAGS = ["sim-eval", "future-eval"]
 

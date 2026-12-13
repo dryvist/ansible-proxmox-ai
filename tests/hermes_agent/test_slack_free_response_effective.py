@@ -41,7 +41,7 @@ def _resolved_empty_channel_defaults(defaults: dict, identity: str) -> tuple[str
     return free_response, profile_channel_lists
 
 
-@pytest.mark.parametrize("identity", ("hermes", "donna"))
+@pytest.mark.parametrize("identity", ("hermes", "donna", "jarvis"))
 def test_missing_channel_inputs_render_as_empty(identity: str) -> None:
     defaults = role_defaults(ROLE_ROOT)
     free_response, profile_channel_lists = _resolved_empty_channel_defaults(

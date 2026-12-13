@@ -23,7 +23,7 @@ def test_both_profile_loaders_exclude_pepper():
         assert '.operational_profiles | default(true) | bool' in (ROOT / path).read_text()
     table = role_defaults(ROLE)['hermes_agent_capabilities_by_identity']
     assert {name for name, caps in table.items() if caps.get('operational_profiles') is False} == {
-        'donna', 'hermes-private', 'pepper'}
+        'donna', 'hermes-private', 'jarvis', 'pepper'}
     for path in ['playbooks/agents.yml', 'playbooks/recover-hermes-queue.yml']:
         assert 'codex_runner' not in (ROOT / path).read_text()
 
@@ -32,6 +32,7 @@ def test_both_profile_loaders_exclude_pepper():
     ('pepper', True, True),
     ('hermes-private', False, True),
     ('donna', False, True),
+    ('jarvis', False, True),
     ('hermes', False, False),
 ])
 def test_operational_profiles_rule_empties_the_profile_list(identity, isolated, profiles_emptied):

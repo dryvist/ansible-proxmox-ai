@@ -60,7 +60,7 @@ def test_research_on_opens_research_tools_and_keeps_the_rest_denied():
     assert set(defaults['hermes_agent_disabled_toolsets']) <= denied
 
 
-@pytest.mark.parametrize('identity', ['hermes', 'hermes-private', 'donna'])
+@pytest.mark.parametrize('identity', ['hermes', 'hermes-private', 'donna', 'jarvis'])
 def test_the_switch_changes_nothing_for_other_identities(identity):
     assert _config(identity, True)[1] == _config(identity, False)[1]
 

@@ -56,7 +56,8 @@ def test_youtrack_rendering_uses_isolated_posture_and_environment_substitution()
                    hermes_agent_mcp_tool_timeout_seconds=180)
     # The slice starts below the template's import line; supply the module that import creates.
     context['mcp'] = _jinja_env().get_template('config-mcp-common.yaml.j2').make_module(context)
-    for identity, isolated in [('tracker-x', True), ('pepper', False), ('hermes', False), ('donna', False)]:
+    for identity, isolated in [('tracker-x', True), ('pepper', False), ('hermes', False),
+                               ('donna', False), ('jarvis', False)]:
         rendered = env.from_string(src).render(resolve_isolated({
             **context,
             'hermes_agent_id': identity,
@@ -128,6 +129,7 @@ def test_identity_mapping_and_conflicting_tag_rejection():
                    )['hermes_agent_registry'])
     assert env.from_string(mapping).render(context) == 'pepper'
     for markers, valid in [(tags, True), (tags + ['hermes-donna'], False),
+                           (tags + ['hermes-jarvis'], False),
                            (['hermes-pepper'], False), (['hermes-agent', 'hermes-unknown'], False)]:
         context['identity_markers'] = markers
         assert all(env.from_string('{{ ' + expr + ' }}').render(context) == 'True'
@@ -157,7 +159,7 @@ def test_pepper_receives_no_github_approle_inputs_from_polluted_environment():
 
 
 @pytest.mark.parametrize(('identity', 'isolated'), [
-    ('pepper', True), ('hermes', False), ('hermes-private', False), ('donna', False),
+    ('pepper', True), ('hermes', False), ('hermes-private', False), ('donna', False), ('jarvis', False),
 ])
 def test_rendered_pepper_capabilities_and_existing_identity_behavior(identity, isolated):
     defaults = role_defaults(ROLE)
@@ -248,7 +250,7 @@ def test_pepper_router_key_does_not_add_the_goal_judge_route():
     from ansible.plugins.filter.core import dict_to_list_of_dict_key_value_elements
     env.filters['dict2items'] = dict_to_list_of_dict_key_value_elements
     for identity, isolated in [('tracker-x', True), ('pepper', False), ('hermes', False),
-                               ('hermes-private', False), ('donna', False)]:
+                               ('hermes-private', False), ('donna', False), ('jarvis', False)]:
         entries = env.from_string(environment).render(resolve_isolated(dict(
             hermes_agent_id=identity, hermes_agent_isolated=isolated,
             hermes_agent_cron_goal_mode_jobs=['fixture-job'],

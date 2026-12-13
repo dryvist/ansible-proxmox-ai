@@ -10,8 +10,9 @@ ROSTER = {
     "hermes": {"container": "hermes-agent", "owns": [], "trust_tier": "trusted"},
     "router-only": {"owns": [], "trust_tier": "untrusted", "specializations": []},
     "donna": {"container": "hermes-donna", "owns": [], "trust_tier": "trusted"},
+    "jarvis": {"container": "hermes-jarvis", "owns": [], "trust_tier": "trusted"},
 }
-EXPECTED = {"hermes-agent": "hermes", "hermes-donna": "donna"}
+EXPECTED = {"hermes-agent": "hermes", "hermes-donna": "donna", "hermes-jarvis": "jarvis"}
 
 
 def _inventory_expression() -> str:

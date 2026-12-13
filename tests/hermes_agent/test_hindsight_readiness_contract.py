@@ -259,20 +259,23 @@ def test_agents_share_hindsight_service_but_not_memory_banks() -> None:
     defaults = role_defaults(ROLE_ROOT)
     hermes = _render_hindsight_config("hermes")
     donna = _render_hindsight_config("donna")
+    jarvis = _render_hindsight_config("jarvis")
 
     bank_env = Environment()
     bank_env.filters["bool"] = bool
     bank_id = bank_env.from_string(defaults["hermes_agent_memory_bank_id"])
-    for identity in ['hermes', 'hermes-private', 'donna']:
+    for identity in ['hermes', 'hermes-private', 'donna', 'jarvis']:
         assert bank_id.render(hermes_agent_id=identity, hermes_agent_is_isolated=False) == identity
     assert bank_id.render(hermes_agent_id='pepper', hermes_agent_is_isolated=True) == 'pepper'
     assert bank_id.render(hermes_agent_id='tracker-x', hermes_agent_is_isolated=True) == 'tracker-x'
-    assert hermes["mode"] == donna["mode"] == "local_external"
-    assert hermes["api_url"] == donna["api_url"]
-    assert hermes["api_key"] == donna["api_key"] == "fixture-hindsight-api-key"
+    assert hermes["mode"] == donna["mode"] == jarvis["mode"] == "local_external"
+    assert hermes["api_url"] == donna["api_url"] == jarvis["api_url"]
+    assert hermes["api_key"] == donna["api_key"]
+    assert jarvis["api_key"] == donna["api_key"]
     assert hermes["bank_id"] == "hermes"
     assert donna["bank_id"] == "donna"
-    assert hermes["bank_id"] != donna["bank_id"]
+    assert jarvis["bank_id"] == "jarvis"
+    assert len({hermes["bank_id"], donna["bank_id"], jarvis["bank_id"]}) == 3
 
 
 def test_an_unseeded_gateway_key_keeps_the_direct_config_values() -> None:
