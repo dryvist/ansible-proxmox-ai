@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.142.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.141.0...v2.142.0) (2026-12-13)
+
+
+### Features
+
+* **inventory:** register the Jarvis Hermes identity ([#3482](https://github.com/dryvist/ansible-proxmox-ai/issues/3482)) ([85be5cf](https://github.com/dryvist/ansible-proxmox-ai/commit/85be5cffd2507c165c877323c76a6893336fff44))
+
 ## [2.141.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.140.0...v2.141.0) (2026-12-13)
 
 
