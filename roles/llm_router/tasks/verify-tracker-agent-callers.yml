@@ -208,7 +208,9 @@
         or (item.expect_status == 403 and item.status in [401, 403])
       - >-
         item.expect_status != 200
-        or item.creator == ('svc-agent-' ~ item.expect_role)
+        or item.creator == (
+          llm_router_vikunja_clerk_key_policy.roles[item.expect_role].aliases[item.model]
+          | regex_replace('^agent-vikunja-clerk-', 'svc-agent-'))
       - >-
         item.expect_role not in ['inbox', 'untrusted']
         or llm_router_tracker_agent_inbox_project_id | string | length == 0
