@@ -1,5 +1,33 @@
 # Changelog
 
+## [2.141.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.140.0...v2.141.0) (2026-12-13)
+
+
+### Features
+
+* **agent:** opencode-qwen run j-45d82aff2dab48ee ([0d221e7](https://github.com/dryvist/ansible-proxmox-ai/commit/0d221e7b7e2988291594695dbb94bdcc5cde34ca))
+
+## [2.140.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.139.2...v2.140.0) (2026-12-13)
+
+
+### Features
+
+* **llm_router:** give the claude-code key the Semaphore converge agent ([#3428](https://github.com/dryvist/ansible-proxmox-ai/issues/3428)) ([76a1e33](https://github.com/dryvist/ansible-proxmox-ai/commit/76a1e336b60a87c1ecfd5ac3275c21b66328d9a7))
+
+## [2.139.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.139.1...v2.139.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* **hermes_agent:** remove stored Nous identities with Hermes' own logout and guest cleanup ([#3446](https://github.com/dryvist/ansible-proxmox-ai/issues/3446)) ([9051b7e](https://github.com/dryvist/ansible-proxmox-ai/commit/9051b7ee617edd3405225d36c6f48022f873af7e))
+
+## [2.139.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.139.0...v2.139.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **llm_router:** pin prisma 0.11.0 for LiteLLM 1.112.2 ([#3472](https://github.com/dryvist/ansible-proxmox-ai/issues/3472)) ([18a467b](https://github.com/dryvist/ansible-proxmox-ai/commit/18a467b141058105e20847fa6b7e580166e9f618))
+
 ## [2.139.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.138.1...v2.139.0) (2026-12-12)
 
 

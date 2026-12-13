@@ -126,8 +126,8 @@ Apache License 2.0 — see [LICENSE](LICENSE) for details.
 
 <https://docs.jacobpevans.com>
 
-[ci-badge]: https://github.com/dryvist/ansible-proxmox-ai/actions/workflows/ci-gate.yml/badge.svg
-[ci-workflow]: https://github.com/dryvist/ansible-proxmox-ai/actions/workflows/ci-gate.yml
+[ci-badge]: https://github.com/jpe-ansible/ansible-homelab-ai/actions/workflows/ci-gate.yml/badge.svg
+[ci-workflow]: https://github.com/jpe-ansible/ansible-homelab-ai/actions/workflows/ci-gate.yml
 
 ## CI
 

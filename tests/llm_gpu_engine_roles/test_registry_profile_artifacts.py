@@ -199,6 +199,6 @@ def test_qwen4_medium_profile_uses_no_mmap_for_the_cpu_ram_ngram_table():
         "evidence": (
             "2026-12-04 llama-bench b12969, RTX PRO 6000, UD-Q6_K_XL, -ngl 99 -fa 1 -lm none, "
             "2 passes x 3 repeats: pp4096 2070-2366 t/s, tg128 173-176 t/s "
-            "(dryvist/ansible-proxmox-ai#3146); TTFT bound derived from pp4096; replaced by suite results"
+            "(jpe-ansible/ansible-homelab-ai#3146); TTFT bound derived from pp4096; replaced by suite results"
         ),
     }
