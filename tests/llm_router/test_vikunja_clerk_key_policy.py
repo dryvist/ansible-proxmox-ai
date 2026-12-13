@@ -49,6 +49,15 @@ def test_each_role_reaches_only_its_own_clerk_variant() -> None:
         assert policy["roles"][role]["models"] == [f"agent-vikunja-clerk-{role}"]
 
 
+def test_workstation_semaphore_role_derives_all_workstation_grants_and_adds_semaphore() -> None:
+    roles = _policy()["roles"]
+    workstation = roles["workstation"]
+    semaphore = roles["workstation-semaphore-converge"]
+
+    assert semaphore["aliases"] == workstation["aliases"]
+    assert set(semaphore["models"]) == set(workstation["models"]) | {"agent-semaphore-converge"}
+
+
 def test_youtrack_clerk_is_granted_to_workstation_and_donna_only() -> None:
     roles = _policy()["roles"]
     assert "agent-youtrack-clerk" in roles["workstation"]["models"]
@@ -69,10 +78,13 @@ def test_key_roles_fail_closed_for_the_shared_proxy_and_exclude_ci() -> None:
     key_roles = policy["key_roles"]
     assert key_roles["litellm-local-workstation"] == "inbox"
     assert key_roles["hermes-default"] == "hermes"
-    assert key_roles["claude-code"] == "workstation"
+    assert key_roles["claude-code"] == "workstation-semaphore-converge"
+    assert key_roles["codex"] == "workstation"
     assert key_roles["openhands"] == "openhands"
     assert key_roles["donna"] == "donna"
-    assert set(key_roles.values()) <= set(CALLING_ROLES) | {"vikunja-pm", "donna"}
+    assert set(key_roles.values()) <= set(CALLING_ROLES) | {
+        "vikunja-pm", "workstation-semaphore-converge", "donna"
+    }
     excluded = set(policy["excluded_key_aliases"])
     assert {"github-actions", "github-actions-ci-fix", "github-actions-pr-review",
             "github-actions-oss"} <= excluded
@@ -144,12 +156,48 @@ def test_enabled_scope_projection_applies_trust_before_key_roles() -> None:
     projected = yaml.safe_load(render(ROUTER["_llm_router_declared_virtual_keys"], context))
     by_alias = {key["alias"]: key for key in projected}
 
-    assert set(by_alias["claude-code"]["models"]) == set(policy["roles"]["workstation"]["models"])
-    assert by_alias["claude-code"]["aliases"] == policy["roles"]["workstation"]["aliases"]
+    assert set(by_alias["claude-code"]["models"]) == set(
+        policy["roles"]["workstation-semaphore-converge"]["models"]
+    )
+    assert "agent-semaphore-converge" in by_alias["claude-code"]["models"]
+    assert by_alias["claude-code"]["aliases"] == policy["roles"]["workstation-semaphore-converge"]["aliases"]
     assert by_alias["codex"]["models"] == policy["outside_trusted"]["models"]
+    assert "agent-semaphore-converge" not in by_alias["codex"]["models"]
     assert by_alias["codex"]["aliases"] == policy["outside_trusted"]["aliases"]
     assert by_alias["agy"]["models"] == policy["roles"]["inbox"]["models"]
+    assert "agent-semaphore-converge" not in by_alias["agy"]["models"]
     assert by_alias["agy"]["aliases"] == {}
+
+
+def test_disabled_variants_exclude_managed_semaphore_model_from_generic_caller_keys() -> None:
+    policy = dict(_policy(), enabled=False)
+    keys = [
+        {"alias": alias, "trust_caller": alias, "models": []}
+        for alias in ("claude-code", "codex", "agy")
+    ]
+    context = {
+        **ROUTER,
+        "_llm_router_hermes_profile_keys": [],
+        "_llm_router_static_virtual_keys": keys,
+        "_llm_router_target_virtual_keys": [],
+        "_llm_router_workstation_virtual_keys": [],
+        "_llm_router_agent_keys": [],
+        "_llm_router_hermes_locked_profile_models": ["agent-semaphore-converge"],
+        "llm_router_hermes_clerk_caller_key_aliases": ["claude-code", "codex", "agy"],
+        "llm_router_vikunja_clerk_key_policy": policy,
+        "_llm_router_vikunja_clerk_managed_models": yaml.safe_load(
+            render(ROUTER["_llm_router_vikunja_clerk_managed_models"], dict(ROUTER), lenient=True)
+        ),
+        "_llm_router_trusted_caller_tiers": ["trusted"],
+        "agent_callers_default_tier": "untrusted",
+        "ai_callers": {
+            alias: {"trust_tier": "trusted"} for alias in ("claude-code", "codex", "agy")
+        },
+    }
+
+    projected = yaml.safe_load(render(ROUTER["_llm_router_declared_virtual_keys"], context))
+
+    assert all("agent-semaphore-converge" not in key["models"] for key in projected)
 
 
 def _clerk_keys_by_alias(ai_callers: dict) -> dict:

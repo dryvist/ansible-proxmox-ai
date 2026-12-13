@@ -9,7 +9,7 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "tests" / "hermes_agent"))
-from _shell_harness_shared import defaults_of  # noqa: E402
+from _shell_harness_shared import defaults_of, render  # noqa: E402
 
 ROUTER = defaults_of("llm_router")
 TASKS = REPO_ROOT / "roles/llm_router/tasks/verify-tracker-agent-callers.yml"
@@ -74,8 +74,11 @@ def test_result_debug_has_exactly_the_public_safe_fields() -> None:
 
 def test_rows_follow_the_caller_role_policy() -> None:
     rows = ROUTER["llm_router_tracker_agent_caller_rows"]
-    key_roles = ROUTER["_llm_router_vikunja_clerk_key_roles"]
-    roles = ROUTER["_llm_router_vikunja_clerk_roles"]
+    policy = ROUTER["llm_router_vikunja_clerk_key_policy"]
+    if isinstance(policy, str):
+        policy = yaml.safe_load(render(policy, dict(ROUTER), lenient=True))
+    key_roles = policy["key_roles"]
+    roles = policy["roles"]
 
     assert all(row["expect_role"] in roles for row in rows if row["expect_status"] == 200)
     for caller, role in key_roles.items():
@@ -88,6 +91,44 @@ def test_rows_follow_the_caller_role_policy() -> None:
             and row["expect_role"] == role
             for row in rows
         )
+
+
+def test_creator_assertion_derives_username_from_configured_role_alias() -> None:
+    policy = ROUTER["llm_router_vikunja_clerk_key_policy"]
+    if isinstance(policy, str):
+        policy = yaml.safe_load(render(policy, dict(ROUTER), lenient=True))
+    assert_task = next(
+        task
+        for task in _tasks(TASKS)
+        if "ansible.builtin.assert" in task
+        and "item.creator" in str(task["ansible.builtin.assert"].get("that", []))
+    )
+    creator_assertion = next(
+        clause
+        for clause in assert_task["ansible.builtin.assert"]["that"]
+        if "item.creator" in clause
+    )
+    context = {
+        "llm_router_vikunja_clerk_key_policy": policy,
+        "item": {
+            "expect_role": "workstation-semaphore-converge",
+            "model": "agent-vikunja-clerk",
+            "expect_status": 200,
+            "creator": "svc-agent-workstation",
+        },
+    }
+
+    def evaluate_creator_assertion() -> str:
+        return render("{{ " + creator_assertion + " }}", context)
+
+    assert evaluate_creator_assertion() == "True"
+    context["item"]["creator"] = "svc-agent-workstation-semaphore-converge"
+    assert evaluate_creator_assertion() == "False"
+    policy["roles"]["workstation-semaphore-converge"]["aliases"]["agent-vikunja-clerk"] = (
+        "agent-vikunja-clerk-test-derived"
+    )
+    context["item"]["creator"] = "svc-agent-test-derived"
+    assert evaluate_creator_assertion() == "True"
 
 
 def test_chat_request_has_no_retry_or_output_token_limit() -> None:
