@@ -21,7 +21,7 @@ The test changes no role configuration. Live acceptance remains a separate run.
   requires public download access before execution. Record the resolved k6 and
   extension versions with the run artifacts.
 - Use the priority-team and deployment-tag contract from
-  [the priority tiers change](https://github.com/dryvist/ansible-proxmox-ai/pull/2055).
+  [the priority tiers change](https://github.com/jpe-ansible/ansible-homelab-ai/pull/2055).
   Supply separate tier 2 and tier 0 keys with required tier tags and local-only
   model access. Both scenarios use private synthetic traffic and `&local`.
   Allow at least 1000 pending tier 2 requests and 10 tier 0 requests at the key

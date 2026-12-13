@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.141.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.140.0...v2.141.0) (2026-12-13)
+
+
+### Features
+
+* **agent:** opencode-qwen run j-45d82aff2dab48ee ([0d221e7](https://github.com/dryvist/ansible-proxmox-ai/commit/0d221e7b7e2988291594695dbb94bdcc5cde34ca))
+
 ## [2.140.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.139.2...v2.140.0) (2026-12-13)
 
 
