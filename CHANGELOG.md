@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.143.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.143.0...v2.143.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **llm_router:** keep the Semaphore converge agent key switched off ([#3488](https://github.com/dryvist/ansible-proxmox-ai/issues/3488)) ([49dc2f5](https://github.com/dryvist/ansible-proxmox-ai/commit/49dc2f51691f1d253e55ab426269283e14f545a2))
+
 ## [2.143.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.142.0...v2.143.0) (2026-12-13)
 
 
