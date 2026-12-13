@@ -41,6 +41,8 @@ def _home_context(task: dict, home: str) -> dict:
         item = {"hermes_home": home, "name": "fixture", "schedule": "daily"}
     elif expression and "item.item" in expression:
         item = {"item": home, "name": "fixture", "schedule": "daily"}
+    elif expression and "item == 'default'" in expression:
+        item = "default" if home == ROOT else home.rsplit("/profiles/", 1)[-1]
     elif expression and "{{ item }}" in expression:
         item = home
     else:
