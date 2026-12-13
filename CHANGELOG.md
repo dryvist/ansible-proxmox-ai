@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.140.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.139.2...v2.140.0) (2026-12-13)
+
+
+### Features
+
+* **llm_router:** give the claude-code key the Semaphore converge agent ([#3428](https://github.com/dryvist/ansible-proxmox-ai/issues/3428)) ([76a1e33](https://github.com/dryvist/ansible-proxmox-ai/commit/76a1e336b60a87c1ecfd5ac3275c21b66328d9a7))
+
 ## [2.139.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.139.1...v2.139.2) (2026-12-13)
 
 
