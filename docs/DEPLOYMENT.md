@@ -147,7 +147,7 @@ the config — the way Hermes itself rejected the 64k-floor violation at startup
 is tracked in [issue #800][staging]. It requires a new guest (a tofu-proxmox
 `deployment.json` change), so it is user-gated.
 
-[staging]: https://github.com/dryvist/ansible-proxmox-apps/issues/800
+[staging]: https://github.com/jpe-ansible/ansible-homelab-apps/issues/800
 
 ---
 
