@@ -56,8 +56,8 @@ def test_youtrack_rendering_uses_isolated_posture_and_environment_substitution()
                    hermes_agent_mcp_tool_timeout_seconds=180)
     # The slice starts below the template's import line; supply the module that import creates.
     context['mcp'] = _jinja_env().get_template('config-mcp-common.yaml.j2').make_module(context)
-    for identity, isolated in [('tracker-x', True), ('pepper', False), ('hermes', False),
-                               ('donna', False), ('jarvis', False)]:
+    for identity, isolated in [('tracker-x', True), ('pepper', False), ('hermes', False), ('donna', False),
+                               ('jarvis', False)]:
         rendered = env.from_string(src).render(resolve_isolated({
             **context,
             'hermes_agent_id': identity,
