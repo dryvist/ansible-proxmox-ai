@@ -2,6 +2,10 @@
 - name: Derive the container to agent map
   ansible.builtin.import_tasks: derive_agent_map.yml
 
+- name: Load the Hermes agent registry for tag validation and host projection
+  ansible.builtin.include_vars:
+    file: "{{ (ansible_config_file | dirname) ~ '/inventory/load_tofu/hermes_agent_registry.yml' }}"
+
 - name: Validate Hermes identity markers
   ansible.builtin.import_tasks: assert_hermes_identity.yml
 
@@ -100,16 +104,32 @@
     # keeps those plays from silently reverting every guest to the first
     # agent and reconciling it with the first agent's credentials.
     hermes_agent_identity: >-
+      {%- set selection = namespace(identity='', precedence=0) -%}
+      {%- set fallback = namespace(identity='') -%}
+      {%- for identity, entry in hermes_agent_registry.items() -%}
+      {%- if entry.default -%}
+      {%- set fallback.identity = identity -%}
+      {%- endif -%}
+      {%- if entry.marker in (item.value.tags | default([]))
+            and (not selection.identity or entry.precedence < selection.precedence) -%}
+      {%- set selection.identity = identity -%}
+      {%- set selection.precedence = entry.precedence -%}
+      {%- endif -%}
+      {%- endfor -%}
       {{ _ai_agent_by_container[item.key | default('')]
          if (item.key | default('')) in _ai_agent_by_container
-         else ('pepper' if 'hermes-pepper' in (item.value.tags | default([]))
-               else ('hermes-private' if 'hermes-private' in (item.value.tags | default([]))
-               else ('donna' if 'hermes-donna' in (item.value.tags | default([]))
-                     else 'hermes'))) }}
+         else (selection.identity or fallback.identity) }}
     # The isolated posture follows the firewall's proxied-egress set, which tofu-proxmox
     # selects by these published tags (modules/proxmox-stack/locals-hermes-pepper.tf).
     hermes_agent_isolated: >-
-      {{ true if (item.value.tags | default([])) | intersect(['hermes-pepper', 'hermes-isolated'])
+      {{ true if (item.value.tags | default([]))
+         | intersect((hermes_agent_registry.values()
+                      | selectattr('isolated', 'equalto', true)
+                      | map(attribute='marker') | list)
+                     + (hermes_agent_registry.values()
+                        | map(attribute='supplementary_markers') | sum(start=[])
+                        | selectattr('isolated', 'equalto', true)
+                        | map(attribute='marker') | list))
          else omit }}
   vars:
     # _ai_agent_by_container is set by derive_agent_map.yml, imported at the top of this file.
