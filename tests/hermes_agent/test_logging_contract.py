@@ -44,6 +44,7 @@ def test_rsyslog_routes_unit_children_and_file_logs() -> None:
     (["hermes-agent"], None),
     (["hermes-agent", "hermes-private"], None),
     (["hermes-agent", "hermes-donna"], None),
+    (["hermes-agent", "hermes-jarvis"], None),
     (["hermes-agent", "hermes-pepper"], None),
     ([], "roster-fixture"),
 ])

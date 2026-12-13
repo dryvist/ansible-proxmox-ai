@@ -42,7 +42,7 @@ def _run_guard(tmp_path, identity, isolated, state, tags):
 
 
 @pytest.mark.parametrize(('identity', 'isolated'), [
-    ('pepper', True), ('hermes', False), ('hermes-private', False), ('donna', False),
+    ('pepper', True), ('hermes', False), ('hermes-private', False), ('donna', False), ('jarvis', False),
 ])
 @pytest.mark.parametrize('state', ['missing', 'empty', 'inherited', 'hidden', 'symlink', 'root-link'])
 def test_inherited_profile_homes_fail_only_for_isolated_posture(tmp_path, identity, isolated, state):

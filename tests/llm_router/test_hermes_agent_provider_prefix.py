@@ -11,7 +11,7 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE_DIR = REPO_ROOT / "roles/llm_router/templates"
-AGENT_NAMES = ("hermes-agent", "hermes-private", "hermes-donna")
+AGENT_NAMES = ("hermes-agent", "hermes-private", "hermes-donna", "hermes-jarvis")
 
 
 def _render_agents() -> list[dict]:
