@@ -270,8 +270,7 @@ def test_agents_share_hindsight_service_but_not_memory_banks() -> None:
     assert bank_id.render(hermes_agent_id='tracker-x', hermes_agent_is_isolated=True) == 'tracker-x'
     assert hermes["mode"] == donna["mode"] == jarvis["mode"] == "local_external"
     assert hermes["api_url"] == donna["api_url"] == jarvis["api_url"]
-    assert hermes["api_key"] == donna["api_key"]
-    assert jarvis["api_key"] == donna["api_key"]
+    assert hermes["api_key"] == donna["api_key"] == jarvis["api_key"] == "fixture-hindsight-api-key"
     assert hermes["bank_id"] == "hermes"
     assert donna["bank_id"] == "donna"
     assert jarvis["bank_id"] == "jarvis"
