@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.143.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.142.0...v2.143.0) (2026-12-13)
+
+
+### Features
+
+* **hermes:** add the jarvis agent entries alongside donna ([#3485](https://github.com/dryvist/ansible-proxmox-ai/issues/3485)) ([ede336b](https://github.com/dryvist/ansible-proxmox-ai/commit/ede336b37959193958e85b64a5012a4090919f63))
+
 ## [2.142.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.141.0...v2.142.0) (2026-12-13)
 
 

@@ -127,6 +127,21 @@ _llm_router_target_virtual_keys:
     daily_budget: "{{ _llm_router_hermes_profile_daily_budget }}"
     router_settings:
       enable_tag_filtering: true
+  - alias: jarvis
+    value: "{{ (bao_apps_secrets | default({})).get('jarvis_llm_router_key', '') }}"
+    enabled: "{{ (bao_apps_secrets | default({})).get('jarvis_llm_router_key', '') | string | length > 0 }}"
+    allowed_classes: [local]
+    models: "{{ [llm_router_small_model, llm_router_primary_model, llm_router_large_model]
+                 + ([] if 'large' in _llm_router_roles_off else ['large'])
+                 + llm_router_d1_zdr_key_groups
+                 + [llm_router_review_aliases.local] + llm_router_studio_model_names }}"
+    models_authoritative: true
+    tags: ['&local', '&zdr', '!free', '!retains']
+    object_permission:
+      mcp_servers: [context7, grep, docs, splunk, vikunja_ro, nautobot]
+    daily_budget: "{{ _llm_router_hermes_profile_daily_budget }}"
+    router_settings:
+      enable_tag_filtering: true
   - alias: zcode
     value: "{{ (bao_apps_secrets | default({})).get('zcode_llm_router_key', '') }}"
     enabled: >-

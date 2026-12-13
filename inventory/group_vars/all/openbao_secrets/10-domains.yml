@@ -15,7 +15,8 @@ _openbao_secrets_static_optional_domains:
   - ai-runner   # CIDR-bound runner AppRole not provisioned yet
   - hermes      # AppRole credentials not provisioned yet
   - hermes-private # second Hermes identity has an independent AppRole
-  - donna       # second agent identity, features presence-gated off until seeded
+  - donna       # named agent identities; features stay presence-gated until seeded
+  - jarvis
   - clickhouse  # AppRole/policy is not provisioned yet in ansible-proxmox-apps.
                 #   This domain is prefetched for clickhouse_group and remains optional.
   - clickhouse-wall  # AppRole/policy declared in asm v0.65.0, not applied yet. DELETE once applied.
@@ -132,6 +133,7 @@ _openbao_secrets_static_domains_fleet:
       - {path: apps/hermes-github-maint, optional: true}
       - {path: apps/agy, optional: true}
       - {path: apps/donna, optional: true}
+      - {path: apps/jarvis, optional: true}
       - path: apps/hermes-vikunja-clerk
         optional: true
         enabled: "{{ llm_router_hermes_vikunja_clerk_key_enabled | default(false) | bool }}"
@@ -248,13 +250,3 @@ _openbao_secrets_static_domains_fleet:
       - mount: "{{ openbao_secrets_ai_api_key_mount }}"
         path: "{{ openbao_secrets_ai_api_key_path_prefix }}/openai"     # OPENAI_API_KEY
         optional: true
-
-# Domains an OPERATOR_VAULT_ROLE_ID / _SECRET_ID pair may serve when the
-# domain's own pair is unset: the operator identity's policies cover these.
-openbao_secrets_operator_domains:
-  - apps
-  - local-llm
-  - media
-  - monitoring
-  - local-cloud
-  - observability

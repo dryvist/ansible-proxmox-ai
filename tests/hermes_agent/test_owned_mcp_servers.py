@@ -188,7 +188,7 @@ def test_owned_gateway_key_stays_in_owner_env_and_ungranted_profile_is_blank() -
 
 def test_legacy_identities_receive_no_splunk_when_an_owner_is_registered() -> None:
     env = _jinja_env()
-    for identity in ("hermes", "hermes-private", "donna"):
+    for identity in ("hermes", "hermes-private", "donna", "jarvis"):
         context = _config_context(identity)
         assert context["hermes_agent_splunk_mcp_url"] == ""
         assert _splunk_token(identity, ROSTER) == ""
@@ -247,7 +247,7 @@ def test_owned_header_and_env_lines_hold_under_ansible_trim_blocks() -> None:
 
 def test_empty_splunk_roster_keeps_legacy_splunk_render() -> None:
     env = _jinja_env()
-    for identity in ("hermes", "hermes-private", "donna"):
+    for identity in ("hermes", "hermes-private", "donna", "jarvis"):
         context = _config_context(identity, owner_map={})
         rendered = env.get_template("config.yaml.j2").render(**context)
         server = _mcp_servers(rendered)["splunk"]

@@ -83,6 +83,15 @@ def test_donna_domain_adds_only_the_optional_slack_vendor_path():
     ]
 
 
+def test_jarvis_domain_adds_only_the_optional_slack_vendor_path():
+    (domain,) = [d for d in _static_domains() if d["name"] == "jarvis"]
+
+    assert domain["paths"] == [
+        "ai/jarvis",
+        {"mount": "secrets-external", "path": "slack/jarvis/rw", "optional": True},
+    ]
+
+
 def test_roster_agent_gets_its_paths_and_owned_mcp_paths():
     domains = _render_domains(ROSTER)
 
