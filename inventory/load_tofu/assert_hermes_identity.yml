@@ -4,17 +4,60 @@
     quiet: true
     that:
       - >-
-        identity_markers | difference(['hermes-private', 'hermes-donna', 'hermes-pepper',
-                                      'hermes-isolated', 'hermes-agent', 'hermes-ui']) | length == 0
-      - identity_markers | intersect(['hermes-private', 'hermes-donna', 'hermes-pepper']) | length <= 1
-      - "'hermes-pepper' not in identity_markers or 'hermes-agent' in identity_markers"
+        identity_markers | difference(
+          (hermes_agent_registry.values() | map(attribute='marker') | list)
+          + (hermes_agent_registry.values() | map(attribute='supplementary_markers') | sum(start=[])
+             | map(attribute='marker') | list)) | length == 0
       - >-
-        'hermes-pepper' not in identity_markers
-        or _ai_agent_by_container.get(item.key, 'pepper') == 'pepper'
+        identity_markers
+        | intersect(hermes_agent_registry.values()
+                    | selectattr('identity_marker', 'equalto', true)
+                    | map(attribute='marker') | list)
+        | length <= 1
       - >-
-        'hermes-isolated' not in identity_markers
-        or ('hermes-agent' in identity_markers and item.key in _ai_agent_by_container
-            and identity_markers | intersect(['hermes-private', 'hermes-donna', 'hermes-pepper']) | length == 0)
+        (identity_markers
+         | intersect((hermes_agent_registry.values()
+                      | selectattr('requires_agent_tag', 'equalto', true)
+                      | map(attribute='marker') | list)
+                     + (hermes_agent_registry.values()
+                        | map(attribute='supplementary_markers') | sum(start=[])
+                        | selectattr('requires_agent_tag', 'equalto', true)
+                        | map(attribute='marker') | list))
+         | length == 0)
+        or (hermes_agent_registry.values()
+            | selectattr('agent_tag', 'equalto', true)
+            | map(attribute='marker') | first) in identity_markers
+      - >-
+        (hermes_agent_registry.values()
+         | selectattr('marker', 'in', identity_markers)
+         | selectattr('container_identity', 'defined')
+         | list | length == 0)
+        or _ai_agent_by_container.get(
+             item.key,
+             (hermes_agent_registry.values()
+              | selectattr('marker', 'in', identity_markers)
+              | selectattr('container_identity', 'defined')
+              | map(attribute='container_identity') | first))
+           in (hermes_agent_registry.values()
+               | selectattr('marker', 'in', identity_markers)
+               | selectattr('container_identity', 'defined')
+               | map(attribute='container_identity') | list)
+      - >-
+        (identity_markers
+         | intersect(hermes_agent_registry.values()
+                     | map(attribute='supplementary_markers') | sum(start=[])
+                     | selectattr('requires_roster_binding', 'equalto', true)
+                     | map(attribute='marker') | list)
+         | length == 0)
+        or ((hermes_agent_registry.values()
+             | selectattr('agent_tag', 'equalto', true)
+             | map(attribute='marker') | first) in identity_markers
+            and item.key in _ai_agent_by_container
+            and identity_markers
+                | intersect(hermes_agent_registry.values()
+                           | selectattr('identity_marker', 'equalto', true)
+                           | map(attribute='marker') | list)
+                | length == 0)
     fail_msg: Invalid Hermes identity tags.
   vars:
     identity_markers: "{{ item.value.tags | default([]) | select('match', '^hermes-') | list }}"
