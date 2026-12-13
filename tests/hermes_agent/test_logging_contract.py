@@ -59,6 +59,9 @@ def test_rsyslog_paths_follow_inventory_identity_for_every_hermes_host(
     identity = Environment(autoescape=False).from_string(identity_expression).render(
         item={"key": "fixture-hermes", "value": {"tags": identity_tags}},
         _ai_agent_by_container=roster_map,
+        hermes_agent_registry=yaml.safe_load(
+            (REPO_ROOT / "inventory/load_tofu/hermes_agent_registry.yml").read_text()
+        )["hermes_agent_registry"],
     )
     if roster_identity:
         assert identity == roster_identity

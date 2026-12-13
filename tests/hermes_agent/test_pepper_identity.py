@@ -122,7 +122,10 @@ def test_identity_mapping_and_conflicting_tag_rejection():
                        intersect=lambda a, b: list(set(a) & set(b)))
     tags = ['hermes-agent', 'hermes-pepper']
     context = dict(item={'key': 'fixture', 'value': {'tags': tags}},
-                   _ai_agent_by_container={})
+                   _ai_agent_by_container={},
+                   hermes_agent_registry=yaml.safe_load(
+                       (ROOT / 'inventory/load_tofu/hermes_agent_registry.yml').read_text()
+                   )['hermes_agent_registry'])
     assert env.from_string(mapping).render(context) == 'pepper'
     for markers, valid in [(tags, True), (tags + ['hermes-donna'], False),
                            (['hermes-pepper'], False), (['hermes-agent', 'hermes-unknown'], False)]:
