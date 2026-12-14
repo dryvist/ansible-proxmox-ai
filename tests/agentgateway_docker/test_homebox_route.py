@@ -28,10 +28,10 @@ ON = {"agentgateway_docker_homebox_read_token": TOKEN}
 # Every tool the sidecar exposes, and the static prefix of the v1 path it
 # reads. Writes (create/update/delete) have no tool and no path here.
 TOOLS = {
-    "search_items": "/api/v1/items",
-    "get_item": "/api/v1/items/",
-    "list_locations": "/api/v1/locations",
-    "get_location": "/api/v1/locations/",
+    "search_items": "/api/v1/entities",
+    "get_item": "/api/v1/entities/",
+    "list_locations": "/api/v1/entities/tree",
+    "get_location": "/api/v1/entities/",
     "list_tags": "/api/v1/tags",
     "group_statistics": "/api/v1/groups/statistics",
 }
@@ -148,14 +148,14 @@ def server() -> Any:
 @pytest.mark.parametrize("method", ["POST", "PUT", "PATCH", "DELETE"])
 def test_helper_refuses_every_write_method(server: Any, method: str) -> None:
     with pytest.raises(ValueError, match="read-only"):
-        asyncio.run(server._read(method, "/api/v1/items"))
+        asyncio.run(server._read(method, "/api/v1/entities"))
 
 
 def test_get_alone_passes_the_guard(server: Any) -> None:
     # GET reaches the (stubbed) client; the stub's AssertionError proves the
     # refusal above fired before any HTTP for every other method.
     with pytest.raises(AssertionError):
-        asyncio.run(server._read("GET", "/api/v1/items"))
+        asyncio.run(server._read("GET", "/api/v1/entities"))
 
 
 # A Homebox id is a UUID; anything else must be refused before it can shape
@@ -163,7 +163,7 @@ def test_get_alone_passes_the_guard(server: Any) -> None:
 # to a different authenticated GET endpoint than the tool names.
 BAD_IDS = ["../users/self", "x?y", "a/b", "", " ", "not-a-uuid"]
 VALID_ID = "e2ea7eb1-6b1e-4a36-a6b5-8a39faeb2f32"
-ID_TOOLS = {"get_item": "/api/v1/items/", "get_location": "/api/v1/locations/"}
+ID_TOOLS = {"get_item": "/api/v1/entities/", "get_location": "/api/v1/entities/"}
 
 
 @pytest.mark.parametrize("tool_name", list(ID_TOOLS))
