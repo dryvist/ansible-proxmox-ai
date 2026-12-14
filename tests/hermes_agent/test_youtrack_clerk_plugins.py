@@ -4,37 +4,68 @@ import ast
 
 import yaml
 
+from test_eval_profile_api_server_key import _env_values, _render_profile_env
 from test_eval_profile_contract import _render_config
-from test_profile_contract import ROLE_ROOT, _defaults, _jinja_env, _profiles
+from test_profile_contract import ROLE_ROOT, _defaults, _group_vars_all, _jinja_env, _profiles
 
 
 PLUGIN_NAMES = ["youtrack-tools", "youtrack-bulk"]
 
 
-def _plugin_homes(profile_select: list[str]) -> list[str]:
+def _plugin_homes(profile_select: list[str], enabled: bool) -> list[str]:
     expression = _defaults()["hermes_agent_youtrack_clerk_plugin_homes"]
     rendered = _jinja_env().from_string(str(expression)).render(
         hermes_agent_hermes_home="/var/lib/hermes",
         hermes_agent_profiles=_profiles(),
         hermes_agent_profile_select=profile_select,
+        hermes_youtrack_clerk_plugins_enabled=enabled,
     )
     return ast.literal_eval(rendered.strip())
 
 
-def _open_names(key: str, homes: list[str]) -> list[str]:
+def _open_names(key: str, homes: list[str], enabled: bool) -> list[str]:
     expression = _defaults()[key]
     rendered = _jinja_env().from_string(str(expression)).render(
         hermes_agent_homeassistant_enabled=False,
         hermes_agent_youtrack_clerk_plugin_homes=homes,
+        hermes_youtrack_clerk_plugins_enabled=enabled,
     )
     return ast.literal_eval(rendered.strip())
 
 
+def _secret_field(descriptor: dict) -> str:
+    return _jinja_env().filters["dryvist.homelab.secret_path"](descriptor, form="field")
+
+
+def _hermes_extra_paths(enabled: bool) -> list[dict]:
+    group_vars = _group_vars_all()
+    rendered = _jinja_env().from_string(
+        str(group_vars["openbao_secrets_agent_extra_paths"]["hermes"])
+    ).render(**group_vars, hermes_youtrack_clerk_plugins_enabled=enabled)
+    return ast.literal_eval(rendered.strip())
+
+
+def _render_clerk_env(enabled: bool, bao: dict[str, str], profile: dict | None = None) -> dict[str, str]:
+    group_vars = _group_vars_all()
+    selected_profile = profile or next(p for p in _profiles() if p["name"] == "youtrack-clerk")
+    rendered = _render_profile_env(
+        selected_profile,
+        "eval-api-server-fixture",
+        hermes_youtrack_clerk_plugins_enabled=enabled,
+        hermes_agent_bao=bao,
+        hermes_agent_slack_allowed_users="U-OPERATOR,U-OTHER",
+        openbao_secrets_youtrack_url_path=group_vars["openbao_secrets_youtrack_url_path"],
+    )
+    return _env_values(rendered)
+
+
 def test_first_party_plugins_install_only_into_selected_youtrack_clerk_home() -> None:
     defaults = _defaults()
-    homes = _plugin_homes([])
-    selected_elsewhere = _plugin_homes(["github-maint"])
+    homes_off = _plugin_homes([], enabled=False)
+    homes = _plugin_homes([], enabled=True)
+    selected_elsewhere = _plugin_homes(["github-maint"], enabled=True)
 
+    assert homes_off == []
     assert homes == ["/var/lib/hermes/profiles/youtrack-clerk"]
     assert selected_elsewhere == []
     assert [plugin["name"] for plugin in defaults["hermes_agent_plugins_youtrack_clerk"]] == PLUGIN_NAMES
@@ -52,15 +83,29 @@ def test_first_party_plugins_install_only_into_selected_youtrack_clerk_home() ->
 
 
 def test_only_youtrack_clerk_config_enables_and_lifts_the_two_plugin_toolsets() -> None:
-    homes = _plugin_homes([])
-    plugin_open = _open_names("hermes_agent_profile_plugins_open", homes)
-    toolset_open = _open_names("hermes_agent_profile_toolsets_open", homes)
+    homes_off = _plugin_homes([], enabled=False)
+    plugins_off = _open_names("hermes_agent_profile_plugins_open", homes_off, enabled=False)
+    toolsets_off = _open_names("hermes_agent_profile_toolsets_open", homes_off, enabled=False)
+    homes = _plugin_homes([], enabled=True)
+    plugin_open = _open_names("hermes_agent_profile_plugins_open", homes, enabled=True)
+    toolset_open = _open_names("hermes_agent_profile_toolsets_open", homes, enabled=True)
     youtrack = next(profile for profile in _profiles() if profile["name"] == "youtrack-clerk")
     vikunja = next(profile for profile in _profiles() if profile["name"] == "vikunja-clerk")
+
+    config_off = _render_config(
+        youtrack,
+        "hindsight",
+        hermes_youtrack_clerk_plugins_enabled=False,
+        hermes_agent_profile_plugins_open=plugins_off,
+        hermes_agent_profile_toolsets_open=toolsets_off,
+    )
+    assert "plugins" not in config_off
+    assert config_off["platform_toolsets"] == {"api_server": ["todo"], "cli": ["todo"]}
 
     config = _render_config(
         youtrack,
         "hindsight",
+        hermes_youtrack_clerk_plugins_enabled=True,
         hermes_agent_profile_plugins_open=plugin_open,
         hermes_agent_profile_toolsets_open=toolset_open,
     )
@@ -74,8 +119,88 @@ def test_only_youtrack_clerk_config_enables_and_lifts_the_two_plugin_toolsets() 
     other_config = _render_config(
         vikunja,
         "hindsight",
+        hermes_youtrack_clerk_plugins_enabled=True,
         hermes_agent_profile_plugins_open=plugin_open,
         hermes_agent_profile_toolsets_open=toolset_open,
     )
     assert "plugins" not in other_config
     assert other_config["platform_toolsets"] == {"api_server": ["todo"], "cli": ["todo"]}
+
+
+def test_clerk_secret_paths_are_fetched_only_when_the_switch_is_on() -> None:
+    base = [
+        {"config": True, "service": "slack", "instance": "hermes"},
+    ]
+    gated = [
+        {"zone": "int", "service": "youtrack", "instance": "youtrack-clerk", "access": "rw"},
+        {"zone": "ext-slack", "service": "youtrack-clerk", "instance": "main", "access": "rw"},
+        {"config": True, "service": "slack", "instance": "youtrack-clerk"},
+        _group_vars_all()["openbao_secrets_youtrack_url_path"],
+    ]
+
+    assert _hermes_extra_paths(False) == base
+    assert _hermes_extra_paths(True) == base + gated
+
+
+def test_clerk_env_reads_only_its_seeded_leaves_and_stays_blank_elsewhere() -> None:
+    group_vars = _group_vars_all()
+    url_descriptor = {
+        **group_vars["openbao_secrets_youtrack_url_path"],
+        "setting": "URL",
+    }
+    token_descriptor = {
+        "zone": "int",
+        "service": "youtrack",
+        "instance": "youtrack-clerk",
+        "access": "rw",
+        "kind": "API_TOKEN",
+    }
+    bot_token_descriptor = {
+        "zone": "ext-slack",
+        "service": "youtrack-clerk",
+        "instance": "main",
+        "access": "rw",
+        "kind": "BOT_TOKEN",
+    }
+    approvals_channel_descriptor = {
+        "config": True,
+        "service": "slack",
+        "instance": "youtrack-clerk",
+        "prefix": "YOUTRACK_CLERK",
+        "setting": "HOME_CHANNEL",
+    }
+    leaf_values = {
+        _secret_field(url_descriptor): "https://youtrack.example.test",
+        _secret_field(token_descriptor): "leaf-api-token",
+        _secret_field(bot_token_descriptor): "leaf-bot-token",
+        _secret_field(approvals_channel_descriptor): "C_APPROVALS",
+        "SLACK_BOT_TOKEN": "generic-slack-bot-token",
+    }
+    clerk_off = _render_clerk_env(False, leaf_values)
+
+    assert clerk_off["YOUTRACK_TOKEN"] == ""
+    assert clerk_off["SLACK_BOT_TOKEN"] == ""
+    assert clerk_off["YOUTRACK_URL"] == ""
+    assert clerk_off["YOUTRACK_APPROVALS_CHANNEL"] == ""
+    assert clerk_off["YOUTRACK_APPROVER_USER"] == ""
+
+    clerk_on = _render_clerk_env(True, leaf_values)
+    assert clerk_on["YOUTRACK_URL"] == "https://youtrack.example.test"
+    assert clerk_on["YOUTRACK_TOKEN"] == "leaf-api-token"
+    assert clerk_on["SLACK_BOT_TOKEN"] == "leaf-bot-token"
+    assert clerk_on["YOUTRACK_APPROVALS_CHANNEL"] == "C_APPROVALS"
+    assert clerk_on["YOUTRACK_APPROVER_USER"] == "U-OPERATOR"
+    assert clerk_on["SLACK_APP_TOKEN"] == ""
+
+    orchestrator = next(p for p in _profiles() if p["name"] == "orchestrator")
+    orchestrator_on = _render_clerk_env(True, leaf_values, profile=orchestrator)
+    assert all(
+        orchestrator_on[name] == ""
+        for name in (
+            "YOUTRACK_URL",
+            "YOUTRACK_TOKEN",
+            "SLACK_BOT_TOKEN",
+            "YOUTRACK_APPROVALS_CHANNEL",
+            "YOUTRACK_APPROVER_USER",
+        )
+    )

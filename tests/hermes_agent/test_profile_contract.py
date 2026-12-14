@@ -83,6 +83,11 @@ def _jinja_env() -> Environment:
     # Ansible's own filter: a stand-in that ignored `recursive` hid a repeated key in locked profiles.
     env.filters["combine"] = combine
     env.filters["comment"] = lambda v: f"# {v}"
+    # A stable test-only key derived from the full descriptor. Runtime uses the
+    # dryvist.homelab filter to select these exact OpenBao fields.
+    env.filters["dryvist.homelab.secret_path"] = lambda descriptor, form="field": json.dumps(
+        {"form": form, **descriptor}, sort_keys=True
+    )
     # Passthrough: this module isn't testing router-key selection (that's
     # test_profile_router_key_selection.py), just credential blanking, so a
     # missing bao_apps_secrets field should render blank here, not raise.
