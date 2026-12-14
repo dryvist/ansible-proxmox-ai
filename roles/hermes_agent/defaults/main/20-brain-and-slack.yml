@@ -162,10 +162,13 @@ hermes_agent_run_budget_seconds: >-
 hermes_agent_mcp_tool_timeout_seconds: 180
 # Each Hermes instance uses its own router-key alias. The default guest keeps
 # the existing variable name; other identities use their own prefix and key.
+# An isolated identity reads only its own view. Any other identity reads the
+# shared apps view, then its own view for a key the shared view does not list.
 hermes_agent_model_api_key: >-
   {{ lookup('env', 'HERMES_AGENT_MODEL_API_KEY' if hermes_agent_id == 'hermes'
                      else hermes_agent_env_prefix ~ '_AGENT_MODEL_API_KEY')
-     | default((hermes_agent_bao if hermes_agent_is_isolated | bool else bao_apps_secrets).get(
+     | default((hermes_agent_bao if hermes_agent_is_isolated | bool
+                else hermes_agent_bao | combine(bao_apps_secrets)).get(
          'hermes_default_llm_router_key' if hermes_agent_id == 'hermes'
          else (hermes_agent_id | replace('-', '_')) ~ '_llm_router_key', ''), true)
      | mandatory('Identity-scoped Hermes router key missing from bao_apps_secrets —
