@@ -45,6 +45,14 @@ def test_a_second_isolated_identity_reads_its_router_key_from_its_own_view():
     assert resolve('hermes_agent_model_api_key', context) == 'own'
 
 
+def test_a_shared_view_identity_falls_back_to_its_own_view_for_its_router_key():
+    context = dict(ISOLATED, hermes_agent_isolated=False,
+                   hermes_agent_bao={'tracker_x_llm_router_key': 'own'}, bao_apps_secrets={})
+    assert resolve('hermes_agent_model_api_key', context) == 'own'
+    context['bao_apps_secrets'] = {'tracker_x_llm_router_key': 'shared'}
+    assert resolve('hermes_agent_model_api_key', context) == 'shared'
+
+
 def test_only_pepper_carries_the_pepper_rollout_prerequisites():
     tasks = yaml.safe_load((ROLE / 'tasks/assert_brain_and_bridge.yml').read_text())
     boundaries = next(t for t in tasks if t['name'] == 'Assert isolated identity boundaries')

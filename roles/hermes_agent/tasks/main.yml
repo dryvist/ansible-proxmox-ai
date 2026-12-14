@@ -71,6 +71,21 @@
   # Profiles guard.
   tags: always
 
+# The SIEM profile is Splunk work, so it follows the owner rule the Splunk cron
+# table and the seeded status digest already use (defaults/main/
+# 150-fleet-health-profiles.yml): the identity that owns the Splunk system, or
+# the default job identities while nobody does. Keyed on the system, never on an
+# agent name.
+- name: Keep the SIEM profile off an identity that does not own Splunk
+  ansible.builtin.set_fact:
+    hermes_agent_profiles: >-
+      {%- set splunk_owner = (ai_agent_owner | default({})).get('splunk', '') -%}
+      {{ hermes_agent_profiles
+         if hermes_agent_id in ([splunk_owner] if splunk_owner else hermes_agent_job_identities_default)
+         else hermes_agent_profiles | rejectattr('name', 'equalto', 'splunk-admin') | list }}
+  # Profiles guard: probe, install, config, cron, and content readers all consume the filtered list.
+  tags: always
+
 - name: Reject inherited Pepper profile homes before any runtime changes
   ansible.builtin.import_tasks: pepper_profiles.yml
   # Reads hermes_agent_identity, which may be set before hermes_agent_id; keeps its own fallback.
