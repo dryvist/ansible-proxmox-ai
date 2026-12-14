@@ -90,7 +90,7 @@ platform_toolsets:
   {{ platform }}: {{ (
     ((hermes_agent_cron_toolsets + _profile_toolset_additions if platform == 'cron' else _profile_toolset_additions) + _a2a_tools) | unique | list
     if not (_tracker_bank_tools_on and platform in ['api_server', 'cron'])
-    else (((hermes_agent_cron_toolsets + additions if platform == 'cron' else additions) + _a2a_tools + _tracker_bank_toolset_allowlist) | reject('in', ['memory_bank', 'mcp-memory_bank']) | unique | list)
+    else (((hermes_agent_cron_toolsets + _profile_toolset_additions if platform == 'cron' else _profile_toolset_additions) + _a2a_tools + _tracker_bank_toolset_allowlist) | reject('in', ['memory_bank', 'mcp-memory_bank']) | unique | list)
   ) | to_json }}
 {% endfor %}{{ ('  api_server: ' ~ (_tracker_bank_toolset_allowlist | to_json) ~ '\n') if _tracker_bank_tools_on and 'api_server' not in hermes_agent_profile.toolsets else '' }}{{ ('  cron: ' ~ (_tracker_bank_toolset_allowlist | to_json) ~ '\n') if _tracker_bank_tools_on and 'cron' not in hermes_agent_profile.toolsets else '' }}
 {% elif hermes_agent_profile.locked | default(false) %}

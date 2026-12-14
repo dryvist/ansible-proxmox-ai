@@ -138,6 +138,23 @@ def test_only_youtrack_clerk_config_enables_and_lifts_the_two_plugin_toolsets() 
     assert other_config["platform_toolsets"] == {"api_server": ["todo"], "cli": ["todo"]}
 
 
+def test_tracker_bank_toolsets_do_not_bypass_disabled_clerk_plugins() -> None:
+    youtrack = next(profile for profile in _profiles() if profile["name"] == "youtrack-clerk")
+    assert youtrack["locked"] is True
+    assert youtrack["memory_bank_id"]
+
+    config = _render_config(
+        youtrack,
+        "hindsight",
+        hermes_youtrack_clerk_plugins_enabled=False,
+        hermes_agent_tracker_bank_tools_enabled=True,
+        hermes_agent_hindsight_config_api_url="https://hindsight.example.test",
+        hermes_agent_tracker_bank_tool_names=[],
+    )
+
+    assert all(not (set(PLUGIN_NAMES) & set(toolsets)) for toolsets in config["platform_toolsets"].values())
+
+
 def test_clerk_secret_paths_are_fetched_only_when_the_switch_is_on() -> None:
     base = [
         {"config": True, "service": "slack", "instance": "hermes"},
