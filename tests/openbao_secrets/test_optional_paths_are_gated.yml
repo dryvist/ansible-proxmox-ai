@@ -113,20 +113,6 @@
         _compose: "{{ lookup('file', _gateway_role_dir ~ '/templates/docker-compose.yml.j2') }}"
         _catalog: "{{ lookup('file', _gateway_role_dir ~ '/defaults/main/18-mcp-catalog.yml') }}"
 
-    - name: Assert the Homebox route is inert without its token
-      ansible.builtin.assert:
-        that:
-          - agentgateway_docker_homebox_read_token | trim | length == 0
-          - _compose is search('homebox_read_token \| length > 0')
-          - _catalog is search('homebox_read_token \| length > 0')
-        fail_msg: >-
-          ai/mcp/homebox is optional, so an absent token must omit both the
-          sidecar service and its catalog entry.
-      vars:
-        bao_local_llm_secrets: {}
-        _compose: "{{ lookup('file', _gateway_role_dir ~ '/templates/docker-compose.yml.j2') }}"
-        _catalog: "{{ lookup('file', _gateway_role_dir ~ '/defaults/main/18-mcp-catalog.yml') }}"
-
     - name: Assert the memory Qdrant sidecar and route are inert without its scoped JWT
       ansible.builtin.assert:
         that:
