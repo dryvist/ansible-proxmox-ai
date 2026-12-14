@@ -73,3 +73,51 @@
         fail_msg: >-
           The loader published a gated profile or more than each enabled
           profile's name; role-only fields must not resolve in the router play.
+
+- name: Per-profile router RPM applies only to the YouTrack clerk key
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - ladder_keys_fixture.yml
+    - ../../inventory/group_vars/all/02-gpu-accelerator.yml
+  vars:
+    _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
+    hermes_agent_profiles:
+      - name: youtrack-clerk
+        locked: true
+        mcp: []
+      - name: vikunja-clerk
+        locked: true
+        mcp: []
+  tasks:
+    - name: Prepare router profile-key inputs
+      ansible.builtin.import_tasks: tasks/prepare_ladder_keys.yml
+
+    - name: Set fixture values for the two profile keys
+      ansible.builtin.set_fact:
+        bao_apps_secrets: >-
+          {{ bao_apps_secrets | combine({
+            'hermes_youtrack_clerk_llm_router_key': 'fixture-youtrack',
+            'hermes_vikunja_clerk_llm_router_key': 'fixture-vikunja'
+          }) }}
+      no_log: true
+
+    - name: Render the profile-key limits
+      ansible.builtin.set_fact:
+        _rendered_hermes_profile_keys: "{{ _llm_router_hermes_profile_keys }}"
+      no_log: true
+
+    - name: The clerk override is 300 and another locked profile keeps the default
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - >-
+            (_rendered_hermes_profile_keys
+             | selectattr('alias', 'equalto', 'hermes-youtrack-clerk') | first).rpm_limit | int == 300
+          - >-
+            (_rendered_hermes_profile_keys
+             | selectattr('alias', 'equalto', 'hermes-vikunja-clerk') | first).rpm_limit | int
+            == llm_router_hermes_local_only_rpm_limit | int
+          - >-
+            (_rendered_hermes_profile_keys
+             | selectattr('alias', 'equalto', 'hermes-vikunja-clerk') | first).rpm_limit | int == 600
