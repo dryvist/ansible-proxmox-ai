@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.145.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.145.0...v2.145.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **agentgateway:** point the Homebox MCP tools at the entities API ([#3508](https://github.com/dryvist/ansible-proxmox-ai/issues/3508)) ([0fa5db6](https://github.com/dryvist/ansible-proxmox-ai/commit/0fa5db6ab8fa2cdd964e2def1e21df3afcec9da7))
+
 ## [2.145.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.144.0...v2.145.0) (2026-12-14)
 
 
