@@ -22,12 +22,7 @@ def test_dashboard_build_uses_hermes_managed_node_and_pnpm() -> None:
         if task["name"] == "Build the Hermes dashboard frontend bundle"
     )
 
-    assert resolve_environment["ansible.builtin.command"]["argv"] == [
-        "{{ hermes_agent_bin }}",
-        "pm",
-        "env",
-        "pnpm",
-    ]
+    assert resolve_environment["ansible.builtin.command"]["argv"] == "{{ [hermes_agent_bin] + hermes_agent_cli_profile_args + ['pm', 'env', 'pnpm'] }}"
     assert resolve_environment["environment"] == {
         "HERMES_HOME": "{{ hermes_agent_hermes_home }}"
     }
