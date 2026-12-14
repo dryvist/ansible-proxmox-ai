@@ -39,6 +39,11 @@
           | first).paths | select('mapping')
          | selectattr('path', 'defined')
          | selectattr('path', 'equalto', 'apps/homeassistant') | first }}
+    _jarvis_path: >-
+      {{ (_openbao_secrets_static_domains_fleet | selectattr('name', 'equalto', 'apps')
+          | first).paths | select('mapping')
+         | selectattr('path', 'defined')
+         | selectattr('path', 'equalto', 'apps/jarvis') | first }}
     tofu_data:
       constants:
         service_ports:
@@ -106,6 +111,23 @@
         that:
           - _homeassistant_path.enabled | bool
 
+    - name: Jarvis app reads default to disabled until its apps grant exists
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - not (_jarvis_path.enabled | bool)
+          - _jarvis_path.optional | bool
+
+    - name: Enable the Jarvis app read fixture
+      ansible.builtin.set_fact:
+        llm_router_jarvis_key_enabled: true
+
+    - name: Jarvis app reads follow the explicit enable flag
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _jarvis_path.enabled | bool
+
     - name: Collect every path the apps domain declares
       ansible.builtin.set_fact:
         _apps_domain_paths: >-
@@ -149,6 +171,7 @@
         - apps/hermes-private
         - apps/pepper
         - apps/donna
+        - apps/jarvis
         - apps/claude-code
         - apps/zcode
         - apps/qwen-code

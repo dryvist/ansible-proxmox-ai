@@ -13,6 +13,7 @@
     - ../../inventory/group_vars/all/openbao_secrets/00-seed-vars.yml
     - ../../inventory/group_vars/all/openbao_secrets/10-domains-identities.yml
     - ../../inventory/group_vars/all/openbao_secrets/10-domains.yml
+    - ../../inventory/group_vars/all/openbao_secrets/10-operator-domains.yml
     - ../../inventory/group_vars/all/openbao_secrets/11-roster-domains.yml
   vars:
     _ungranted: [apps/recorder, apps/judge, apps/hermes-tracker-reporter]
@@ -84,6 +85,8 @@
           - llm_router_docs_router_snapshot_key_enabled
           - "'apps/docs-router-snapshot' in _fetched"
           - "'apps/donna' in _fetched"
+          - not llm_router_jarvis_key_enabled
+          - "'apps/jarvis' not in _fetched"
           - _ungranted | intersect(_fetched) | length == 0
           - _ungranted | difference(_declared) | length == 0
           - "'apps/agy' in _fetched"
@@ -101,12 +104,14 @@
         quiet: true
         that:
           - _ungranted | difference(_fetched) | length == 0
+          - "'apps/jarvis' in _fetched"
         fail_msg: "fetched={{ _fetched }}"
       vars:
         llm_router_agent_key_enabled: {pepper: true}
         llm_router_recorder_key_enabled: true
         llm_router_judge_key_enabled: true
         llm_router_hermes_tracker_reporter_key_enabled: true
+        llm_router_jarvis_key_enabled: true
         _fetched: >-
           {{ (_apps | select('mapping') | rejectattr('enabled', 'defined') | list
               + _apps | selectattr('enabled', 'defined') | selectattr('enabled') | list)

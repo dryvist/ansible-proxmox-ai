@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.mark.parametrize('identities', [[], ['hermes'], ['hermes-private'], ['donna'],
-                                        ['hermes', 'donna'], ['pepper'], ['hermes', 'pepper']])
+                                        ['hermes', 'donna'], ['jarvis'], ['hermes', 'jarvis'],
+                                        ['pepper'], ['hermes', 'pepper']])
 @pytest.mark.parametrize('run_tags,skip_tags,selected', [
     (['all'], [], True), (['llm_router'], [], False),
     (['hermes_agent'], [], True), (['llm'], [], True),
@@ -43,7 +44,8 @@ def test_pepper_secret_domain_is_selected_only_for_its_runtime(identities, run_t
               + identity_domains['_openbao_secrets_static_domains_identities'])
     # Include an unprovisioned roster entry: only the selected runtime may require its domain.
     context = dict(_openbao_secrets_static_domains=static,
-                   ai_agents={'pepper': {'container': 'fixture'}, 'donna': {'container': 'fixture'}},
+                   ai_agents={'pepper': {'container': 'fixture'}, 'donna': {'container': 'fixture'},
+                              'jarvis': {'container': 'fixture'}},
                    ai_agent_owner={}, ai_callers={}, openbao_app_agent_tier_reader_domains=[],
                    ansible_play_hosts_all=identities, ansible_run_tags=run_tags, ansible_skip_tags=skip_tags,
                    openbao_secrets_kv_mount=seed_vars['openbao_secrets_kv_mount'],
@@ -54,7 +56,7 @@ def test_pepper_secret_domain_is_selected_only_for_its_runtime(identities, run_t
                        difference=lambda a, b: list(set(a) - set(b)), bool=bool)
     context['openbao_secrets_agent_extra_paths'] = {
         identity: env.from_string(roster['openbao_secrets_agent_extra_paths'][identity]).render(context)
-        for identity in ('pepper', 'donna')
+        for identity in ('pepper', 'donna', 'jarvis')
         if identity in roster['openbao_secrets_agent_extra_paths']
     }
     context['openbao_secrets_agent_runtime_selected'] = env.from_string(
@@ -70,6 +72,7 @@ def test_pepper_secret_domain_is_selected_only_for_its_runtime(identities, run_t
         {'mount': seed_vars['openbao_secrets_kv_mount'], 'path': 'apps/pepper'},
     ]
     donna = [d for d in domains if d['name'] == 'donna']
+    jarvis = [d for d in domains if d['name'] == 'jarvis']
     donna_slack_config_paths = [
         path for domain in donna for path in domain['paths']
         if isinstance(path, dict) and path.get('config') is True
@@ -81,6 +84,15 @@ def test_pepper_secret_domain_is_selected_only_for_its_runtime(identities, run_t
         [{'config': True, 'service': 'slack', 'instance': 'donna'}]
         if 'donna' in identities and selected else []
     )
+    jarvis_slack_config_paths = [
+        path for domain in jarvis for path in domain['paths']
+        if isinstance(path, dict) and path.get('config') is True
+        and path.get('service') == 'slack' and path.get('instance') == 'jarvis'
+    ]
+    assert jarvis_slack_config_paths == (
+        [{'config': True, 'service': 'slack', 'instance': 'jarvis'}]
+        if 'jarvis' in identities and selected else []
+    )
     expected_static = []
     for domain in static:
         expected = domain.copy()
@@ -88,13 +100,17 @@ def test_pepper_secret_domain_is_selected_only_for_its_runtime(identities, run_t
         if (domain['name'] == 'donna' and 'donna' in identities and selected
                 and donna_slack_config_path not in domain['paths']):
             expected['paths'] = [*domain['paths'], donna_slack_config_path]
+        jarvis_slack_config_path = {'config': True, 'service': 'slack', 'instance': 'jarvis'}
+        if (domain['name'] == 'jarvis' and 'jarvis' in identities and selected
+                and jarvis_slack_config_path not in domain['paths']):
+            expected['paths'] = [*domain['paths'], jarvis_slack_config_path]
         expected_static.append(expected)
     assert [d for d in domains if d['name'] in {s['name'] for s in static}] == expected_static
     assert all(path != 'ai/pepper'
                for domain in domains for path in domain['paths'])
     play = yaml.safe_load((ROOT / 'playbooks/agents.yml').read_text())[0]
     runtime = next(task for task in play['tasks'][0]['block'] if task['name'] == 'Include hermes_agent role')
-    for identity in ['pepper', 'hermes', 'hermes-private', 'donna']:
+    for identity in ['pepper', 'hermes', 'hermes-private', 'donna', 'jarvis']:
         allowed = env.from_string('{{ ' + runtime['when'] + ' }}').render(
             context, hermes_agent_identity=identity)
         assert allowed is (selected or identity != 'pepper')

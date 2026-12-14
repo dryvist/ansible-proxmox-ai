@@ -1,5 +1,26 @@
 # Changelog
 
+## [2.143.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.143.1...v2.143.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **openbao-secrets:** gate the jarvis app read until its grant is applied ([#3491](https://github.com/dryvist/ansible-proxmox-ai/issues/3491)) ([cf8aab6](https://github.com/dryvist/ansible-proxmox-ai/commit/cf8aab6eee93105135926197a4a28f51c6963f42))
+
+## [2.143.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.143.0...v2.143.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **llm_router:** keep the Semaphore converge agent key switched off ([#3488](https://github.com/dryvist/ansible-proxmox-ai/issues/3488)) ([49dc2f5](https://github.com/dryvist/ansible-proxmox-ai/commit/49dc2f51691f1d253e55ab426269283e14f545a2))
+
+## [2.143.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.142.0...v2.143.0) (2026-12-13)
+
+
+### Features
+
+* **hermes:** add the jarvis agent entries alongside donna ([#3485](https://github.com/dryvist/ansible-proxmox-ai/issues/3485)) ([ede336b](https://github.com/dryvist/ansible-proxmox-ai/commit/ede336b37959193958e85b64a5012a4090919f63))
+
 ## [2.142.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.141.0...v2.142.0) (2026-12-13)
 
 

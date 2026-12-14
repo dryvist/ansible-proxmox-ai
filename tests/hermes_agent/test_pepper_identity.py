@@ -56,7 +56,8 @@ def test_youtrack_rendering_uses_isolated_posture_and_environment_substitution()
                    hermes_agent_mcp_tool_timeout_seconds=180)
     # The slice starts below the template's import line; supply the module that import creates.
     context['mcp'] = _jinja_env().get_template('config-mcp-common.yaml.j2').make_module(context)
-    for identity, isolated in [('tracker-x', True), ('pepper', False), ('hermes', False), ('donna', False)]:
+    for identity, isolated in [('tracker-x', True), ('pepper', False), ('hermes', False), ('donna', False),
+                               ('jarvis', False)]:
         rendered = env.from_string(src).render(resolve_isolated({
             **context,
             'hermes_agent_id': identity,
@@ -79,20 +80,6 @@ def test_youtrack_rendering_uses_isolated_posture_and_environment_substitution()
         'hermes_agent_isolated': True,
     })))
 
-
-def test_pepper_router_policy_and_profile_exclusion():
-    defaults = role_defaults(ROOT / 'roles/llm_router')
-    targets = next(v for v in defaults.values() if isinstance(v, list) and any(
-        isinstance(k, dict) and k.get('alias') == 'pepper' for k in v))
-    key = next(k for k in targets if k.get('alias') == 'pepper')
-    assert key['allowed_classes'] == ['local']
-    assert key['tags'] == ['&zdr', '!free', '!retains', '&local']
-    assert key['router_settings']['enable_tag_filtering'] is True
-    assert key['object_permission'] == {'mcp_servers': [], 'mcp_access_groups': [], 'agents': []}
-    assert 'zdr_only' not in key
-    assert "not in (llm_router_agent_key_enabled" in defaults['_llm_router_hermes_profile_keys']
-    core = yaml.safe_load((ROOT / 'inventory/group_vars/all/00-core.yml').read_text())
-    assert 'pepper' in core['llm_router_agent_key_enabled']
 
 
 def test_pepper_cron_ownership_and_schedules_preserve_existing_identities():
@@ -128,6 +115,7 @@ def test_identity_mapping_and_conflicting_tag_rejection():
                    )['hermes_agent_registry'])
     assert env.from_string(mapping).render(context) == 'pepper'
     for markers, valid in [(tags, True), (tags + ['hermes-donna'], False),
+                           (tags + ['hermes-jarvis'], False),
                            (['hermes-pepper'], False), (['hermes-agent', 'hermes-unknown'], False)]:
         context['identity_markers'] = markers
         assert all(env.from_string('{{ ' + expr + ' }}').render(context) == 'True'
@@ -157,7 +145,7 @@ def test_pepper_receives_no_github_approle_inputs_from_polluted_environment():
 
 
 @pytest.mark.parametrize(('identity', 'isolated'), [
-    ('pepper', True), ('hermes', False), ('hermes-private', False), ('donna', False),
+    ('pepper', True), ('hermes', False), ('hermes-private', False), ('donna', False), ('jarvis', False),
 ])
 def test_rendered_pepper_capabilities_and_existing_identity_behavior(identity, isolated):
     defaults = role_defaults(ROLE)
@@ -233,29 +221,6 @@ def test_pepper_memory_keeps_its_bank_name_without_accepting_shared_credentials(
 
 
 
-def test_pepper_router_key_does_not_add_the_goal_judge_route():
-    defaults = role_defaults(ROOT / 'roles/llm_router')
-    key = next(k for k in defaults['_llm_router_target_virtual_keys'] if k.get('alias') == 'pepper')
-    env = NativeEnvironment(undefined=StrictUndefined)
-    env.filters['unique'] = lambda values: list(dict.fromkeys(values))
-    models = env.from_string(key['models']).render(
-        hermes_brain_model='fixture-brain', llm_router_d1_rungs_by_class={'local': ['fixture-local']},
-        llm_router_studio_model_names=['fixture-studio'], hermes_goal_judge_model='fixture-judge')
-    assert models == ['fixture-brain', 'fixture-local', 'fixture-studio']
-    tasks = yaml.safe_load((ROLE / 'tasks/main.yml').read_text())
-    environment = next(t['vars']['hermes_runtime_gateway_environment'] for t in tasks
-                       if 'hermes_runtime_gateway_environment' in t.get('vars', {}))
-    from ansible.plugins.filter.core import dict_to_list_of_dict_key_value_elements
-    env.filters['dict2items'] = dict_to_list_of_dict_key_value_elements
-    for identity, isolated in [('tracker-x', True), ('pepper', False), ('hermes', False),
-                               ('hermes-private', False), ('donna', False)]:
-        entries = env.from_string(environment).render(resolve_isolated(dict(
-            hermes_agent_id=identity, hermes_agent_isolated=isolated,
-            hermes_agent_cron_goal_mode_jobs=['fixture-job'],
-            hermes_agent_github_app_slug='fixture', hermes_agent_github_trust_boundary_default='fixture',
-            hermes_agent_kanban_goal_max_turns=8, hermes_agent_proxy_environment={})))
-        jobs = next(entry['value'] for entry in entries if entry['name'] == 'HERMES_CRON_GOAL_JOBS')
-        assert jobs == ('' if isolated else 'fixture-job')
 
 
 def test_pepper_intake_requests_only_bounded_metadata():

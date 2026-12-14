@@ -54,6 +54,17 @@ def test_roster_home_channel_takes_precedence_over_own_bao_domain() -> None:
     assert resolved[0] == "C1ROSTER"
 
 
+def test_jarvis_home_channel_name_resolves_from_its_own_identity_view() -> None:
+    resolved = _resolved_home_channel_defaults(
+        ai_agents={},
+        hermes_agent_bao={"SLACK_JARVIS_HOME_CHANNEL_NAME": "jarvis-all"},
+        identity="jarvis",
+        env_prefix="JARVIS",
+    )
+
+    assert resolved == ("", "jarvis-all")
+
+
 def test_missing_home_channel_sources_render_empty() -> None:
     resolved = _resolved_home_channel_defaults(
         ai_agents={},
