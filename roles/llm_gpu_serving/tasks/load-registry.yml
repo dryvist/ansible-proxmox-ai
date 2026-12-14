@@ -201,12 +201,23 @@
             'upstream_model_id': artifact.hf_repo
           }) -%}
       {%- if profile.profile == 'speech' -%}
-      {%- set audio_routes = [{
+      {#- Per-route enabled (default true): a host switches a co-resident route
+          off through llm_gpu_serving_co_resident_route_overrides without
+          editing the shared registry. -#}
+      {%- set route_overrides =
+            (llm_gpu_serving_co_resident_route_overrides | default({})).get(profile.profile, {}) -%}
+      {%- set selected_routes = namespace(items=[]) -%}
+      {%- for declared_route in [{
             'client_model_id': profile.client_model_id,
             'artifact_id': selected_artifact_id
           }] + (profile.co_resident_routes | default([])) -%}
+      {%- set route = declared_route | combine(route_overrides.get(declared_route.client_model_id, {})) -%}
+      {%- if route.enabled | default(true) | bool -%}
+      {%- set selected_routes.items = selected_routes.items + [route] -%}
+      {%- endif -%}
+      {%- endfor -%}
       {%- set audio_models = namespace(items=[]) -%}
-      {%- for route in audio_routes -%}
+      {%- for route in selected_routes.items -%}
       {%- set route_artifact = llm_gpu_serving_artifacts_by_id.get(route.artifact_id) -%}
       {%- if route_artifact is not none -%}
       {#- The served id is the upstream id the router sends, as --served-model-name and --alias are. -#}
