@@ -31,7 +31,21 @@ def test_info_is_the_default_log_level_and_stays_overridable() -> None:
 def test_rsyslog_routes_unit_children_and_file_logs() -> None:
     assert "$!_SYSTEMD_UNIT startswith 'hermes-'" in RSYSLOG
     assert "($programname == 'systemd' and $msg contains 'hermes-')" in RSYSLOG
-    assert 'File="{{ hermes_agent_log_directory }}/*.log"' in RSYSLOG
+    # The agent's own four files each get their own input, tagged with the
+    # fixed per-file source type; the agent identity rides separately in the
+    # hermes_agent_identity field the ruleset sets. The old undifferentiated
+    # *.log glob must stay gone: per-file inputs alongside it would
+    # double-ship the three .log files under two tags.
+    assert 'File="{{ hermes_agent_log_directory }}/*.log"' not in RSYSLOG
+    assert 'File="{{ hermes_agent_log_directory }}/agent.log"' in RSYSLOG
+    assert 'File="{{ hermes_agent_log_directory }}/errors.log"' in RSYSLOG
+    assert 'File="{{ hermes_agent_log_directory }}/gateway.log"' in RSYSLOG
+    assert 'File="{{ hermes_agent_hermes_home }}/a2a_audit.jsonl"' in RSYSLOG
+    assert 'Tag="hermes:agent"' in RSYSLOG
+    assert 'Tag="hermes:errors"' in RSYSLOG
+    assert 'Tag="hermes:gateway"' in RSYSLOG
+    assert 'Tag="hermes:a2a_audit"' in RSYSLOG
+    assert 'set $!hermes_agent_identity = "{{ hermes_agent_id }}"' in RSYSLOG
     assert 'File="{{ hermes_agent_hermes_home }}/kanban/logs/*.log"' in RSYSLOG
     assert 'File="{{ hermes_agent_hermes_home }}/kanban/boards/*/logs/*.log"' in RSYSLOG
     assert 'File="{{ hermes_agent_hermes_home }}/profiles/{{ _profile.name }}/logs/*.log"' in RSYSLOG
@@ -95,6 +109,7 @@ def test_rsyslog_paths_follow_inventory_identity_for_every_hermes_host(
         hermes_agent_syslog_host="syslog.example.invalid",
         hermes_agent_syslog_port=6514,
         hermes_agent_syslog_queue_max_disk_space="256m",
+        hermes_agent_id=context["hermes_agent_id"],
         hermes_agent_hermes_home=context["hermes_agent_hermes_home"],
         hermes_agent_log_directory=context["hermes_agent_log_directory"],
         hermes_agent_profiles=[{"name": "profile-a"}, {"name": "profile-b"}],
@@ -102,16 +117,77 @@ def test_rsyslog_paths_follow_inventory_identity_for_every_hermes_host(
     home = context["hermes_agent_hermes_home"]
     assert home == f"/var/lib/{identity}/.hermes"
     for path in (
-        f"{home}/logs/*.log",
+        f"{home}/logs/agent.log",
+        f"{home}/logs/errors.log",
+        f"{home}/logs/gateway.log",
+        f"{home}/a2a_audit.jsonl",
         f"{home}/kanban/logs/*.log",
         f"{home}/kanban/boards/*/logs/*.log",
         f"{home}/profiles/profile-a/logs/*.log",
         f"{home}/profiles/profile-b/logs/*.log",
     ):
         assert f'File="{path}"' in rendered
+    # The per-file source types are fixed for every agent; THIS agent's
+    # identity rides in its own field, never another's.
+    for stream in ("agent", "errors", "gateway", "a2a_audit"):
+        assert f'Tag="hermes:{stream}"' in rendered
+    assert f'set $!hermes_agent_identity = "{identity}";' in rendered
     assert 'Tag="hermes-profile-profile-a"' in rendered
     assert 'Tag="hermes-profile-profile-b"' in rendered
     assert "profiles/*/" not in rendered
+
+
+def _render_rsyslog_for_sample_agent(identity: str) -> str:
+    """Render the drop-in for one sample agent, with no roster context."""
+    env = Environment(autoescape=False)
+    return env.from_string(RSYSLOG).render(
+        ansible_managed="managed by test",
+        hermes_agent_syslog_host="syslog.example.invalid",
+        hermes_agent_syslog_port=6514,
+        hermes_agent_syslog_queue_max_disk_space="256m",
+        hermes_agent_id=identity,
+        hermes_agent_hermes_home=f"/var/lib/{identity}/.hermes",
+        hermes_agent_log_directory=f"/var/lib/{identity}/.hermes/logs",
+        hermes_agent_profiles=[],
+    )
+
+
+def test_agent_log_files_are_listed_for_a_sample_agent_and_no_agent_is_named() -> None:
+    """The four files ship for ANY agent: the render lists them under the
+    sample agent's own home with the four fixed source types, and the
+    sample's own identity rides in the separate identity field. The file
+    inputs name no agent."""
+    sample = "sample-agent"
+    rendered = _render_rsyslog_for_sample_agent(sample)
+    home = f"/var/lib/{sample}/.hermes"
+    for path in (
+        f"{home}/logs/agent.log",
+        f"{home}/logs/errors.log",
+        f"{home}/logs/gateway.log",
+        f"{home}/a2a_audit.jsonl",
+    ):
+        assert f'File="{path}"' in rendered
+    for stream in ("agent", "errors", "gateway", "a2a_audit"):
+        assert f'Tag="hermes:{stream}"' in rendered
+    # The agent identity is a separate field, not part of the tag.
+    assert f'set $!hermes_agent_identity = "{sample}";' in rendered
+
+    # No agent is named: the fixed "hermes:" prefix on the tags is the
+    # product's — the source type, not an agent — so the tags are scrubbed
+    # before the roster scan. Everything else the render carries is the
+    # sample's own identity, from the role's variables. (Bare "hermes"
+    # elsewhere in the config is the product's — the Splunk index name, the
+    # hermes-* unit matcher — not an agent.)
+    roster = ("hermes", "hermes-private", "donna", "jarvis", "pepper")
+    for block in re.findall(r'input\(type="imfile".*?\)\n', rendered, re.DOTALL):
+        block = re.sub(r'Tag="hermes:(?:agent|errors|gateway|a2a_audit)"', "", block)
+        for identity in roster:
+            assert not re.search(
+                rf"(?<![\w.-]){re.escape(identity)}(?![\w.-])", block
+            ), (identity, block)
+    # The unambiguous roster identities appear nowhere in the render at all.
+    for identity in roster[1:]:
+        assert identity not in rendered, identity
 
 
 def test_rsyslog_route_is_enabled_and_deployed_by_the_logging_tag() -> None:
