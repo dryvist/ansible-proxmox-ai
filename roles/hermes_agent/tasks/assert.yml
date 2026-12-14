@@ -13,24 +13,27 @@
 # statically and inherits this file's own tag/check-mode contract instead of
 # gating on a separate include condition.
 
-- name: Gather mount facts for the roster agent home assertion
-  ansible.builtin.setup:
-    gather_subset:
-      - mounts
-  when:
-    - hermes_agent_id in (ai_agents | default({}))
-    - ansible_mounts is not defined
+- name: Check whether the roster agent home is a mount point
+  # mountpoint reads mountinfo, so it sees ZFS datasets that setup's mount
+  # facts skip (their device does not start with a slash).
+  ansible.builtin.command:
+    argv:
+      - mountpoint
+      - -q
+      - "{{ hermes_agent_home }}"
+  register: hermes_agent_home_mountpoint
   changed_when: false
+  check_mode: false
+  failed_when: hermes_agent_home_mountpoint.rc not in [0, 1, 32]
+  when: hermes_agent_id in (ai_agents | default({}))
 
 - name: Assert the roster agent home is a dedicated mount point
   ansible.builtin.assert:
     that:
-      - >-
-        (ansible_mounts | default([])
-         | selectattr('mount', 'equalto', hermes_agent_home)
-         | list | length) > 0
+      - hermes_agent_home_mountpoint.rc == 0
     fail_msg: >-
-      Roster agent home {{ hermes_agent_home }} must be a dedicated mount point.
+      Roster agent home {{ hermes_agent_home }} must be a dedicated mount point
+      (mountpoint exit {{ hermes_agent_home_mountpoint.rc }}).
   when: hermes_agent_id in (ai_agents | default({}))
 
 - name: Assert the Slack bot-message policy is supported

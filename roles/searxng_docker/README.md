@@ -24,6 +24,8 @@ fixed 8080). Image proxying stays off.
 
 `server.limiter` is on, pointed at the Compose project's Valkey sidecar
 (`searxng-valkey`, pinned by tag and digest, ping health check, and the app
-container waits on it via `depends_on.service_healthy`). Both containers
-carry health checks — the app on its own `/healthz` endpoint — and the play
-verifies `/healthz` from the guest after the restart handlers settle.
+container waits on it via `depends_on.service_healthy`). Its entrypoint runs
+as root to chown the data directory and drop to the valkey user, so it keeps
+exactly the four capabilities that needs. Both containers carry health
+checks — the app on its own `/healthz` endpoint — and the play verifies
+`/healthz` from the guest after the restart handlers settle.
