@@ -153,6 +153,13 @@ def test_clerk_secret_paths_are_fetched_only_when_the_switch_is_on() -> None:
     assert _hermes_extra_paths(True) == base + gated
 
 
+def test_youtrack_clerk_secret_path_descriptors_do_not_use_prefix() -> None:
+    source = (ROLE_ROOT / "templates" / "hermes-env-profile.j2").read_text()
+    youtrack_clerk_block = source.split("# Only youtrack-clerk gets a bot token", 1)[1].split("{% else %}", 1)[0]
+
+    assert "'prefix'" not in youtrack_clerk_block
+
+
 def test_clerk_env_reads_only_its_seeded_leaves_and_stays_blank_elsewhere() -> None:
     url_descriptor = {
         **_youtrack_url_path(),
@@ -172,18 +179,11 @@ def test_clerk_env_reads_only_its_seeded_leaves_and_stays_blank_elsewhere() -> N
         "access": "rw",
         "kind": "BOT_TOKEN",
     }
-    approvals_channel_descriptor = {
-        "config": True,
-        "service": "slack",
-        "instance": "youtrack-clerk",
-        "prefix": "YOUTRACK_CLERK",
-        "setting": "HOME_CHANNEL",
-    }
     leaf_values = {
         _secret_field(url_descriptor): "https://youtrack.example.test",
         _secret_field(token_descriptor): "leaf-api-token",
         _secret_field(bot_token_descriptor): "leaf-bot-token",
-        _secret_field(approvals_channel_descriptor): "C_APPROVALS",
+        "SLACK_YOUTRACK_CLERK_HOME_CHANNEL": "C_APPROVALS",
         "SLACK_BOT_TOKEN": "generic-slack-bot-token",
     }
     clerk_off = _render_clerk_env(False, leaf_values)

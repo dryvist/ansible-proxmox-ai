@@ -61,11 +61,7 @@ YOUTRACK_TOKEN={{ hermes_agent_bao[
     {'zone': 'int', 'service': 'youtrack', 'instance': 'youtrack-clerk', 'access': 'rw', 'kind': 'API_TOKEN'}
     | dryvist.homelab.secret_path(form='field')
   ] | mandatory('YOUTRACK_TOKEN missing from the youtrack-clerk OpenBao leaf; seed it before enabling hermes_youtrack_clerk_plugins_enabled.') }}
-YOUTRACK_APPROVALS_CHANNEL={{ hermes_agent_bao[
-    {'config': true, 'service': 'slack', 'instance': 'youtrack-clerk'}
-    | combine({'prefix': 'YOUTRACK_CLERK', 'setting': 'HOME_CHANNEL'})
-    | dryvist.homelab.secret_path(form='field')
-  ] | mandatory('YOUTRACK_APPROVALS_CHANNEL missing from the youtrack-clerk Slack config leaf; seed it before enabling hermes_youtrack_clerk_plugins_enabled.') }}
+YOUTRACK_APPROVALS_CHANNEL={{ hermes_agent_bao['SLACK_YOUTRACK_CLERK_HOME_CHANNEL'] | mandatory('YOUTRACK_APPROVALS_CHANNEL missing from the youtrack-clerk Slack config leaf; seed it before enabling hermes_youtrack_clerk_plugins_enabled.') }}
 YOUTRACK_APPROVER_USER={{ hermes_agent_slack_allowed_users.split(',') | map('trim') | select | list | first
   | mandatory('YOUTRACK_APPROVER_USER missing from the operator Slack member id source; seed it before enabling hermes_youtrack_clerk_plugins_enabled.') }}
 {% else %}
