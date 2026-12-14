@@ -1,0 +1,31 @@
+---
+- name: Remove the Homebox env file when its route is inactive
+  ansible.builtin.file:
+    path: "{{ agentgateway_docker_homebox_legacy_env_file }}"
+    state: absent
+  when: >-
+    not (agentgateway_docker_homebox_mcp_enabled | bool)
+    or agentgateway_docker_homebox_read_token | length == 0
+
+- name: Deploy the Homebox MCP env file
+  ansible.builtin.copy:
+    content: "HOMEBOX_READ_TOKEN={{ agentgateway_docker_homebox_read_token }}"
+    dest: "{{ agentgateway_docker_homebox_legacy_env_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart agentgateway
+  when:
+    - agentgateway_docker_homebox_mcp_enabled | bool
+    - agentgateway_docker_homebox_read_token | length > 0
+
+- name: Deploy Homebox MCP server script
+  ansible.builtin.copy:
+    src: mcp_homebox_server.py
+    dest: "{{ agentgateway_docker_data_dir }}/mcp_homebox_server.py"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart agentgateway
+  when: agentgateway_docker_homebox_mcp_enabled | bool

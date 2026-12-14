@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.145.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.144.0...v2.145.0) (2026-12-14)
+
+
+### Features
+
+* **agentgateway:** add a read-only Homebox MCP route ([#3505](https://github.com/dryvist/ansible-proxmox-ai/issues/3505)) ([95edd06](https://github.com/dryvist/ansible-proxmox-ai/commit/95edd06cff2a36c438020966871a01c31850669f))
+
 ## [2.144.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.143.3...v2.144.0) (2026-12-14)
 
 
