@@ -24,6 +24,7 @@ SIDECAR_FILES = REPO_ROOT / "roles/agentgateway_docker/files"
 SIDECARS = {
     "mcp-docs": "mcp_docs_server.py",
     "mcp-nautobot": "mcp_nautobot_server.py",
+    "mcp-homebox": "mcp_homebox_server.py",
 }
 HTTPX_PIN = f"httpx=={ROLE_DEFAULTS['agentgateway_docker_mcp_sidecar_httpx_version']}"
 
@@ -43,6 +44,9 @@ EXAMPLE_VALUES: dict[str, Any] = {
     "agentgateway_docker_nautobot_read_token": "example-nautobot-token",
     "agentgateway_docker_nautobot_openapi_enabled": False,
     "agentgateway_docker_nautobot_legacy_env_file": "/opt/agentgateway/nautobot.env",
+    "agentgateway_docker_homebox_url": "https://homebox.example.com",
+    "agentgateway_docker_homebox_read_token": "example-homebox-token",
+    "agentgateway_docker_homebox_legacy_env_file": "/opt/agentgateway/homebox.env",
     "agentgateway_docker_vikunja_url": "https://vikunja.example.com/api/v1",
     "agentgateway_docker_vikunja_read_token": "example-vikunja-token",
     "agentgateway_docker_vikunja_clerk_enabled": True,

@@ -150,6 +150,37 @@ services:
     volumes:
       - "{{ agentgateway_docker_data_dir }}/mcp_nautobot_server.py:/app/mcp_nautobot_server.py:ro"
 {% endif %}
+{% if agentgateway_docker_homebox_mcp_enabled | bool
+      and agentgateway_docker_homebox_read_token | length > 0 %}
+
+  # Homebox home-inventory MCP sidecar (see defaults) — FastMCP GET passthrough
+  # over Homebox's own v1 API. Reached only by the gateway over the compose
+  # network — no host port. The token rides in the 0600 env file, not the
+  # rendered environment: the sidecar's server script enforces the read-only
+  # boundary (GET-only), since a Homebox API key is always full-access.
+  mcp-homebox:
+    image: {{ agentgateway_docker_qdrant_mcp_image }}
+    container_name: mcp-homebox
+    restart: {{ agentgateway_docker_restart_policy }}
+    logging: *agentgateway_docker_logging
+    env_file:
+      - "{{ agentgateway_docker_homebox_legacy_env_file }}"
+    entrypoint: ["uv"]
+    command:
+      - "run"
+      - "--no-project"
+      - "--with"
+      - "fastmcp=={{ agentgateway_docker_homebox_mcp_fastmcp_version }}"
+      - "--with"
+      - "httpx=={{ agentgateway_docker_mcp_sidecar_httpx_version }}"
+      - "/app/mcp_homebox_server.py"
+    environment:
+      FASTMCP_SERVER_HOST: "0.0.0.0"
+      FASTMCP_SERVER_PORT: "{{ agentgateway_docker_homebox_mcp_port }}"
+      HOMEBOX_URL: "{{ agentgateway_docker_homebox_url }}"
+    volumes:
+      - "{{ agentgateway_docker_data_dir }}/mcp_homebox_server.py:/app/mcp_homebox_server.py:ro"
+{% endif %}
 {% if agentgateway_docker_qdrant_mcp_enabled | bool
       and agentgateway_docker_qdrant_memory_mcp_api_key | length > 0 %}
 
