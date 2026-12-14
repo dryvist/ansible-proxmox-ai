@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.146.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.145.1...v2.146.0) (2026-12-14)
+
+
+### Features
+
+* **hermes-agent:** ship agent and A2A audit logs ([#3503](https://github.com/dryvist/ansible-proxmox-ai/issues/3503)) ([68570d0](https://github.com/dryvist/ansible-proxmox-ai/commit/68570d03d3964316a9c96f5af482944f49254b5d))
+* **llm_gpu_serving:** reversible switch-off of the Ming TTS co-resident route on the embed guest ([#3494](https://github.com/dryvist/ansible-proxmox-ai/issues/3494)) ([0777832](https://github.com/dryvist/ansible-proxmox-ai/commit/07778322a8621bd83263a33666ba97cafe8c2607))
+* **searxng-docker:** finish the role to the crawl4ai pattern ([#3495](https://github.com/dryvist/ansible-proxmox-ai/issues/3495)) ([6ca906e](https://github.com/dryvist/ansible-proxmox-ai/commit/6ca906efb491866c6e4fc3a31a658749633e1e64))
+
 ## [2.145.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.145.0...v2.145.1) (2026-12-14)
 
 
