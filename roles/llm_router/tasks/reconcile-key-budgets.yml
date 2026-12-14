@@ -82,7 +82,9 @@
           | rejectattr('value', 'equalto', '')
           | selectattr('rpm_limit', 'defined') | list) -%}
       {{ _keys if llm_router_seed_mode == 'rebuild'
-         else (_keys | selectattr('alias', 'equalto', 'hermes-youtrack-clerk') | list) }}
+         else (_keys | selectattr('alias', 'in',
+           _llm_router_hermes_profile_rpm_overrides.keys()
+           | map('regex_replace', '^', 'hermes-') | list) | list) }}
   no_log: true
 
 - name: Resync rpm_limit on rate-limited keys
