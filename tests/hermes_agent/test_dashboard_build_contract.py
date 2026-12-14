@@ -48,7 +48,7 @@ def test_dashboard_build_uses_hermes_managed_node_and_pnpm() -> None:
     assert command["chdir"] == "{{ hermes_agent_install_dir }}"
     assert build["environment"] == {
         "HERMES_HOME": "{{ hermes_agent_hermes_home }}",
-        "PATH": "{{ (hermes_agent_pm_build_environment.stdout | from_json).PATH }}",
+        "PATH": "{{ (hermes_agent_pm_build_environment.stdout | from_json).PATH ~ ':' ~ hermes_agent_system_path }}",
     }
     assert "omit if hermes_agent_install is changed" in command["creates"]
     assert build["notify"] == "Restart hermes-dashboard"

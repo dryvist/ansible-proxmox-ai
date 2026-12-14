@@ -1,8 +1,8 @@
 ---
 # The upstream source build uses scripts/build/web.mjs to produce the dashboard
 # bundle at hermes_cli/web_dist. Hermes PM supplies the Node and pnpm runtimes;
-# `hermes pm env pnpm` resolves their package paths without inheriting the guest's
-# system PATH, so this build does not depend on system Node.js or npm.
+# `hermes pm env pnpm` prints only those package paths; the build puts them ahead
+# of the standard system directories, so no system Node.js or npm is needed.
 #
 # The build consumes the dependencies prepared by Hermes PM and writes the
 # checkout bundle served by the dashboard.
@@ -10,6 +10,10 @@
 # The `creates` guard is omitted whenever the install changes. web_dist/ is
 # gitignored and survives checkout updates, so rebuilding keeps the bundle
 # matched to the installed source.
+- name: Set the standard system PATH that follows the Hermes PM package paths
+  ansible.builtin.set_fact:
+    hermes_agent_system_path: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
 - name: Resolve the Hermes-managed dashboard build environment
   ansible.builtin.command:
     argv:
@@ -40,7 +44,7 @@
          else hermes_agent_web_dist ~ '/index.html' }}
   environment:
     HERMES_HOME: "{{ hermes_agent_hermes_home }}"
-    PATH: "{{ (hermes_agent_pm_build_environment.stdout | from_json).PATH }}"
+    PATH: "{{ (hermes_agent_pm_build_environment.stdout | from_json).PATH ~ ':' ~ hermes_agent_system_path }}"
   notify: Restart hermes-dashboard
 
 # A build that exits 0 but emits nothing still leaves the dashboard 404ing, and
