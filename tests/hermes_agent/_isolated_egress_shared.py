@@ -94,6 +94,12 @@ def _verify_isolated_proxy_policy(tmp_path, endpoint_store, youtrack, valid, tag
     )
     defaults = role_defaults(ROOT / 'roles/agent_guest')
     defaults.update(yaml.safe_load((ROOT / 'roles/squid/defaults/main.yml').read_text()))
+    install_hosts = yaml.safe_load(
+        (ROOT / 'inventory/group_vars/all/02-agent-egress.yml').read_text())['hermes_agent_install_egress_hosts']
+    defaults['hermes_agent_install_egress_hosts'] = install_hosts
+    bootstrap = defaults['squid_egress_profiles']['hermes_bootstrap']
+    assert bootstrap['group'] == 'hermes_agent_group'
+    assert bootstrap['domains'] == '{{ hermes_agent_install_egress_hosts + [squid_npm_registry_domain] }}'
     defaults['hermes_agent_isolated_hosts'] = yaml.safe_load(
         (ROOT / 'inventory/group_vars/all/01-agent-roster.yml').read_text())['hermes_agent_isolated_hosts']
     endpoints = dict(
@@ -138,6 +144,7 @@ def _verify_isolated_proxy_policy(tmp_path, endpoint_store, youtrack, valid, tag
     for task in prep.get('pre_tasks', []):
         task['ansible.builtin.include_tasks'] = str(ROOT / 'playbooks' / task['ansible.builtin.include_tasks'])
     prep['tasks'][0]['ansible.builtin.include_role']['tasks_from'] = 'egress_domains'
+    prep['tasks'][0]['when'] = 'hermes_agent_isolated | default(false) | bool'
     fetch = proxy_play['tasks'][0]['block'][0].copy()
     fetch['ansible.builtin.include_tasks'] = str(ROOT / 'playbooks' / fetch['ansible.builtin.include_tasks'])
     resolver = yaml.safe_load((ROOT / 'roles/squid/tasks/main.yml').read_text())[0]
@@ -156,11 +163,17 @@ def _verify_isolated_proxy_policy(tmp_path, endpoint_store, youtrack, valid, tag
             "'00:00:5e:00:53:02' in _squid.split('acl ai_proxied_clients arp ')[1].splitlines()[0]",
             "_squid.index('http_access deny isolated_fixture_tracker_clients')"
             " < _squid.index('http_access allow ai_proxied_clients')",
+            "_squid.index('http_access deny isolated_fixture_tracker_clients')"
+            " < _squid.index('http_access allow hermes_bootstrap_clients')",
+            "'http_access allow hermes_bootstrap_clients hermes_bootstrap_domains' in _squid",
+            "_bootstrap_domains | sort == _expected_bootstrap_domains | sort",
             "'http_access deny all' in _squid",
         ] + ([
             "'acl isolated_fixture_isolated_clients arp 00:00:5e:00:53:03' in _squid",
             "_squid.index('http_access deny isolated_fixture_isolated_clients')"
             " < _squid.index('http_access allow ai_proxied_clients')",
+            "_squid.index('http_access deny isolated_fixture_isolated_clients')"
+            " < _squid.index('http_access allow hermes_bootstrap_clients')",
             "_second_domains | sort == _expected_domains | sort",
         ] if second else []) + [
             "'fixture-password' not in _squid",
@@ -178,11 +191,11 @@ def _verify_isolated_proxy_policy(tmp_path, endpoint_store, youtrack, valid, tag
             _tracker_domains="{{ (_squid.split('acl isolated_fixture_tracker_domains dstdomain ')[1].split('\n')[0]).split() }}",
             _second_domains=("{{ (_squid.split('acl isolated_fixture_isolated_domains dstdomain ')[1].split('\n')[0])"
                              ".split() }}" if second else ''),
-            _expected_domains=['.slack.com', '{{ squid_npm_registry_domain }}', 'llm.pve.example.test',
-                               'issues.example.test', 'secrets.example.test',
-                               'github.com', 'raw.githubusercontent.com', 'objects.githubusercontent.com',
-                               'release-assets.githubusercontent.com', 'pypi.org', 'files.pythonhosted.org',
-                               'hermes-assets.nousresearch.com', 'nodejs.org'])),
+            _bootstrap_domains="{{ (_squid.split('acl hermes_bootstrap_domains dstdomain ')[1].splitlines()[0]).split() }}",
+            _expected_bootstrap_domains=[*install_hosts, defaults['squid_npm_registry_domain']],
+            _expected_domains=list(dict.fromkeys([
+                '.slack.com', defaults['squid_npm_registry_domain'], *install_hosts,
+                'llm.pve.example.test', 'issues.example.test', 'secrets.example.test'])))),
     ]
     playbook = tmp_path / 'verify.yml'
     playbook.write_text(yaml.safe_dump([
@@ -200,6 +213,7 @@ def _verify_isolated_proxy_policy(tmp_path, endpoint_store, youtrack, valid, tag
                  OPENBAO_APPROLE_EXAMPLE_ISOLATED_ROLE_ID='fixture-second-role-id',
                  OPENBAO_APPROLE_EXAMPLE_ISOLATED_SECRET_ID='fixture-second-secret-id',
                  BAO_TOKEN='fixture-converge-token',
+                 PROXMOX_SUBDOMAIN='pve.example.test',
                  ANSIBLE_OPENTELEMETRY_ENABLED='true',
                  ANSIBLE_OPENTELEMETRY_STORE_SPANS_IN_FILE='/dev/null'),
         text=True, capture_output=True, check=False)
