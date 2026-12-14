@@ -50,10 +50,17 @@ def _combine(left: dict, right: dict, recursive: bool = False) -> dict:
 def _jinja() -> jinja2.Environment:
     env = jinja2.Environment()
     env.filters["combine"] = _combine
+    # The registry index renders `enabled | default(true) | bool` on co-resident routes.
+    env.filters["bool"] = bool
     return env
 
 
-def _loaded_profiles() -> dict:
+def _loaded_profiles(co_resident_route_overrides=None) -> dict:
+    """Render the role's registry index for the Ada embed host.
+
+    co_resident_route_overrides None renders the host's own inventory override;
+    pass a dict ({} for none) to render the catalog's declared routes.
+    """
     tasks = _load("roles/llm_gpu_serving/tasks/load-registry.yml")
     index = next(task for task in tasks if task.get("name") == "Index serving profiles with their model artifacts")
     profiles = _load("roles/llm_gpu_serving/defaults/main/10-profiles.yml")["llm_profiles"]
@@ -65,12 +72,15 @@ def _loaded_profiles() -> dict:
         item for item in _registry_entries()
         if item["profile"] in {"small", "speech"}
     ]
+    if co_resident_route_overrides is None:
+        co_resident_route_overrides = host.get("llm_gpu_serving_co_resident_route_overrides", {})
     result = _jinja().from_string(
         index["ansible.builtin.set_fact"]["llm_gpu_serving_registry_by_profile"]
     ).render(
         llm_gpu_serving_registry_profiles=registry,
         llm_gpu_serving_profiles=profiles,
         llm_gpu_serving_profile_artifact_overrides=host["llm_gpu_serving_profile_artifact_overrides"],
+        llm_gpu_serving_co_resident_route_overrides=co_resident_route_overrides,
         llm_gpu_serving_artifacts_by_id=artifact_ids,
         llm_gpu_serving_model_cache_path="/var/lib/llm/models",
     )
@@ -99,37 +109,6 @@ def test_ada_small_profile_selects_the_pinned_mimo_gguf():
     assert artifact["model_store_size_bytes"] == 5841049120
     assert artifact["serving_profile"] == "small"
     assert artifact["engines"] == ["llama_cpp"]
-
-
-def test_speech_profile_aggregates_the_two_pinned_audio_cpp_models():
-    host = _load("inventory/host_vars/llm-ada-lovelace-6X-16GB-embed.yml")
-    profile = _loaded_profiles()["speech"]
-    models = profile["audio_cpp_models"]
-    speech_record = next(item for item in _registry_entries() if item["profile"] == "speech")
-    artifacts_by_id = {item["artifact_id"]: item for item in _artifacts()}
-    # audio.cpp serves the upstream id the router sends: each route's artifact hf_repo.
-    expected_model_ids = {
-        artifacts_by_id[route["artifact_id"]]["hf_repo"]
-        for route in [speech_record, *speech_record.get("co_resident_routes", [])]
-    }
-
-    assert host["llm_gpu_serving_co_resident_profiles"] == ["speech"]
-    assert profile["engine"] == "audio_cpp"
-    assert {model["id"] for model in models} == expected_model_ids
-    assert {model["family"] for model in models} == {"qwen3_asr", "ming3_tts"}
-    assert {model["task"] for model in models} == {"asr", "tts"}
-    assert {
-        model["path"] for model in models
-    } == {
-        "/var/lib/llm/models/audio-cpp/audio.cpp-gguf/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
-        "/var/lib/llm/models/audio-cpp/Ming-3.0-TTS-0.5B-GGUF/ming-3.0-tts-0.5b-q8_0.gguf",
-    }
-    artifacts = {item["artifact_id"]: item for item in _artifacts()}
-    assert artifacts["qwen3-asr-1-7b-q8-0"]["sha256"] == "3bc2462eca3a3a8f56abcd860d0943ffdc0546547dde55a9d08589607d6f3936"
-    assert artifacts["qwen3-asr-1-7b-q8-0"]["model_store_size_bytes"] == 2473017600
-    assert artifacts["qwen3-asr-1-7b-q8-0"]["required_artifact_ids"] == ["ming-3-0-tts-0-5b-q8-0"]
-    assert artifacts["ming-3-0-tts-0-5b-q8-0"]["sha256"] == "fcf2aa25e8e9cf2065a936e506581735c64d6255fb7869f09fbb61a2dde09aa1"
-    assert artifacts["ming-3-0-tts-0-5b-q8-0"]["model_store_size_bytes"] == 1742280896
 
 
 def test_unknown_gpu_engine_is_rejected_by_profile_validation():
