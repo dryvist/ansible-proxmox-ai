@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.143.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.143.2...v2.143.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* **hermes_agent:** check the roster home mount with mountpoint ([#3497](https://github.com/dryvist/ansible-proxmox-ai/issues/3497)) ([28d3f4f](https://github.com/dryvist/ansible-proxmox-ai/commit/28d3f4fa95953bb7e398930369392b842dd28880))
+
 ## [2.143.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.143.1...v2.143.2) (2026-12-14)
 
 

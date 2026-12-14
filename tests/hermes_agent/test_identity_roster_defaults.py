@@ -119,29 +119,29 @@ def test_missing_roster_user_is_tolerated_only_in_check_mode() -> None:
 
 def test_roster_home_must_be_a_mount_and_legacy_assertion_is_skipped() -> None:
     tasks = yaml.safe_load((ROLE_ROOT / "tasks" / "assert.yml").read_text())
-    gather_mounts = next(
+    check = next(
         task
         for task in tasks
-        if task.get("name") == "Gather mount facts for the roster agent home assertion"
+        if task.get("name") == "Check whether the roster agent home is a mount point"
     )
     mount_assert = next(
         task
         for task in tasks
         if task.get("name") == "Assert the roster agent home is a dedicated mount point"
     )
-    assert gather_mounts["ansible.builtin.setup"]["gather_subset"] == ["mounts"]
-    assert "ansible_mounts is not defined" in gather_mounts["when"]
+    assert check["ansible.builtin.command"]["argv"] == [
+        "mountpoint",
+        "-q",
+        "{{ hermes_agent_home }}",
+    ]
+    assert check["register"] == "hermes_agent_home_mountpoint"
+    assert check["check_mode"] is False
     condition = mount_assert["ansible.builtin.assert"]["that"][0]
-    assert _evaluate(
-        condition,
-        ansible_mounts=[{"mount": "/"}, {"mount": "/var/lib/splunk-heimdall"}],
-        hermes_agent_home="/var/lib/splunk-heimdall",
-    )
-    assert not _evaluate(
-        condition,
-        ansible_mounts=[{"mount": "/"}],
-        hermes_agent_home="/var/lib/splunk-heimdall",
-    )
-    assert not _evaluate(
-        mount_assert["when"], hermes_agent_id="hermes", ai_agents={}
-    )
+    assert _evaluate(condition, hermes_agent_home_mountpoint={"rc": 0})
+    assert not _evaluate(condition, hermes_agent_home_mountpoint={"rc": 32})
+    assert not _evaluate(condition, hermes_agent_home_mountpoint={"rc": 1})
+    for task in (check, mount_assert):
+        assert _evaluate(
+            task["when"], hermes_agent_id="splunk-heimdall", ai_agents={"splunk-heimdall": {}}
+        )
+        assert not _evaluate(task["when"], hermes_agent_id="hermes", ai_agents={})
