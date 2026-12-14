@@ -195,6 +195,27 @@ def test_co_resident_profile_uses_the_second_inventory_derived_port():
         assert rendered["litellm_params"]["max_parallel_requests"] == 4
 
 
+def test_gpu_deployment_uses_model_server_slots_when_parallel_limit_is_absent():
+    profile_name = "qwen4-35b-a3b-fp8-vllm-container"
+    entry = dict(next(entry for entry in _entries() if entry["profile"] == profile_name))
+    entry.pop("max_parallel_requests")
+    serving_slots = _serving_profiles()[profile_name]["max_num_seqs"]
+
+    assert entry["execution_width"] == serving_slots
+    assert serving_slots == 16
+    assert _render([entry])[0]["litellm_params"]["max_parallel_requests"] == serving_slots
+
+
+def test_gpu_deployment_preserves_an_explicit_parallelism_override():
+    entry = dict(_entries()[0])
+    entry.update(
+        execution_width=16,
+        max_parallel_requests=7,
+    )
+
+    assert _render([entry])[0]["litellm_params"]["max_parallel_requests"] == 7
+
+
 def test_a_deployment_without_a_profile_is_refused_not_rendered_unlabelled():
     # A GPU deployment is always a member's profile, so its lane label comes from that
     # mapping entry; a deployment without one has no label and must not render.
