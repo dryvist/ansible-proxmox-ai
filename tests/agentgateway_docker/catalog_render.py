@@ -39,6 +39,8 @@ CATALOG_INPUTS = {
     "agentgateway_docker_vikunja_url": "https://vikunja.example.com/api/v1",
     "agentgateway_docker_zammad_url": "",
     "agentgateway_docker_agentmail_key": "",
+    "agentgateway_docker_homebox_read_token": "",
+    "agentgateway_docker_homebox_mcp_enabled": True,
     "agentgateway_docker_mcp_catalog_duet_flags": ROLE_DEFAULTS["agentgateway_docker_mcp_catalog_duet_flags"],
     **{
         name: ROLE_DEFAULTS[name]
@@ -47,6 +49,7 @@ CATALOG_INPUTS = {
             "agentgateway_docker_nautobot_openapi_schema_path",
             "agentgateway_docker_nautobot_openapi_token_path",
             "agentgateway_docker_zammad_mcp_port",
+            "agentgateway_docker_homebox_mcp_port",
             "agentgateway_docker_agentmail_mcp_url",
             "agentgateway_docker_agentmail_denied_tools",
         )

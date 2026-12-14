@@ -102,6 +102,11 @@ agentgateway_docker_mcp_catalog: >-
             'host': 'http://mcp-nautobot:' ~ agentgateway_docker_nautobot_mcp_port ~ '/mcp/'}}}) -%}
     {%- endif -%}
   {%- endif -%}
+  {%- if agentgateway_docker_homebox_mcp_enabled | bool
+        and agentgateway_docker_homebox_read_token | length > 0 -%}
+    {%- set _ = catalog.append({'name': 'homebox', 'target': {'name': 'homebox', 'mcp': {
+          'host': 'http://mcp-homebox:' ~ agentgateway_docker_homebox_mcp_port ~ '/mcp/'}}}) -%}
+  {%- endif -%}
   {%- if agentgateway_docker_zammad_mcp_token | length > 0
         and agentgateway_docker_zammad_url | length > 0 -%}
     {#- Zammad-MCP in Streamable HTTP mode (docker-compose.yml.j2, mcp-zammad-duet).

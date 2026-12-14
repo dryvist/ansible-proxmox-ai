@@ -283,6 +283,25 @@ binds:
           targets:
           - {{ agentgateway_docker_mcp_catalog_by_name['nautobot'].target | to_json }}
 {% endif %}
+{% if 'homebox' in agentgateway_docker_mcp_catalog_by_name %}
+{# Homebox home inventory (capability route /homebox): the mcp_homebox_server.py
+   FastMCP sidecar (see the catalog). Read-only lives in the sidecar's
+   GET-only tool set, since a Homebox API key is always full-access. #}
+    - matches:
+      - path:
+          exact: /homebox
+      policies:
+        apiKey:
+          mode: {{ agentgateway_docker_mcp_route_auth_mode }}
+          location:
+            header:
+              name: X-Agent-Key
+{{ agentgateway_docker_api_key_block }}
+      backends:
+      - mcp:
+          targets:
+          - {{ agentgateway_docker_mcp_catalog_by_name['homebox'].target | to_json }}
+{% endif %}
 {% for target in agentgateway_docker_a2a_targets | default([]) + agentgateway_docker_roster_a2a_targets %}
     - matches:
       - path:
