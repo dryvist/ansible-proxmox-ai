@@ -145,7 +145,7 @@ def test_clerk_is_declared_once_behind_its_own_switch() -> None:
     }
     assert profile["a2a"] == {
         "name": "YouTrack clerk",
-        "advertised_toolsets": ["youtrack_write", "youtrack-tools", "youtrack-bulk"],
+        "advertised_toolsets": "{{ ['youtrack_write'] + (['youtrack-tools', 'youtrack-bulk'] if hermes_youtrack_clerk_plugins_enabled | default(false) | bool else []) }}",
     }
     assert profile["mcp"] == ["youtrack_write"]
     assert profile["locked"] is True

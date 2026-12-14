@@ -6,7 +6,7 @@ import yaml
 
 from test_eval_profile_api_server_key import _env_values, _render_profile_env
 from test_eval_profile_contract import _render_config
-from test_profile_contract import REPO_ROOT, ROLE_ROOT, _defaults, _jinja_env, _profiles
+from test_profile_contract import REPO_ROOT, ROLE_ROOT, _RENDER_CONTEXT, _defaults, _jinja_env, _profiles
 
 
 PLUGIN_NAMES = ["youtrack-tools", "youtrack-bulk"]
@@ -153,6 +153,29 @@ def test_tracker_bank_toolsets_do_not_bypass_disabled_clerk_plugins() -> None:
     )
 
     assert all(not (set(PLUGIN_NAMES) & set(toolsets)) for toolsets in config["platform_toolsets"].values())
+
+
+def test_gateway_hides_clerk_plugin_toolsets_when_the_switch_is_off() -> None:
+    profile = next(profile for profile in _profiles() if profile["name"] == "youtrack-clerk")
+    advertised = _jinja_env().from_string(profile["a2a"]["advertised_toolsets"]).render(
+        hermes_youtrack_clerk_plugins_enabled=False,
+    )
+    profile["a2a"]["advertised_toolsets"] = yaml.safe_load(advertised)
+    context = {
+        **_defaults(),
+        **_RENDER_CONTEXT,
+        "hermes_agent_profiles": [profile],
+        "hermes_agent_api_server_key": "",
+        "hermes_agent_a2a_inbound_enabled": True,
+        "hermes_agent_a2a_inbound_port": 8000,
+    }
+
+    rendered = _jinja_env().get_template("config-gateway.yaml.j2").render(**context)
+    config = yaml.safe_load(rendered)
+
+    assert config["gateway"]["platforms"]["a2a"]["extra"]["agents"]["youtrack-clerk"]["advertised_toolsets"] == [
+        "youtrack_write"
+    ]
 
 
 def test_clerk_secret_paths_are_fetched_only_when_the_switch_is_on() -> None:
