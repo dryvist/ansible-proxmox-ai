@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 import yaml
+from ansible.plugins.filter.core import FilterModule
 from jinja2 import Environment, StrictUndefined
 
 from _role_files import role_defaults
@@ -38,6 +39,11 @@ def resolve(name, context):
     env.filters['dryvist.homelab.secret_path'] = _secret_path_filter()
     env.filters['combine'] = lambda left, right: {**left, **right}
     env.filters['mandatory'] = lambda value, message='': value
+    # Ansible's core filters, for role defaults that compose other defaults'
+    # expressions (owned roster slugs -> bundle output).
+    _core_filters = FilterModule().filters()
+    env.filters.update(dict2items=_core_filters['dict2items'],
+                       extract=_core_filters['extract'])
     # Ansible's bool filter: rendered group vars arrive as the strings 'True' or 'False'.
     env.filters.update(bool=lambda x: x if isinstance(x, bool) else str(x).strip().lower() in ('true', 'yes', 'on', '1'),
                        trim=lambda x: str(x).strip(),
