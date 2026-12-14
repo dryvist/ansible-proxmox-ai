@@ -58,7 +58,7 @@ agent:
   # H-17 global deny floor — same list every profile inherits, less the toolsets this profile lifts
   # (enable_toolsets, open per hermes_agent_profile_toolsets_open); see
   # hermes_agent_disabled_toolsets in defaults/main.yml for the rationale.
-  disabled_toolsets: {{ (hermes_agent_disabled_toolsets + _locked_toolsets) | unique | list | to_json if _profile_locked else hermes_agent_disabled_toolsets | reject('in', _lifted_toolsets) | list | to_json }}
+  disabled_toolsets: {{ ((hermes_agent_disabled_toolsets + _locked_toolsets) | reject('in', _lifted_toolsets) | unique | list) | to_json if _profile_locked else hermes_agent_disabled_toolsets | reject('in', _lifted_toolsets) | list | to_json }}
 {{ context_limits.tool_output_tools_delegation(_profile_context_limits) }}
 {% if _profile_locked %}
 tools:
@@ -150,7 +150,8 @@ auxiliary:
 
 {% include 'config-session-reset.yaml.j2' %}
 
-{% if not _profile_locked %}{% include 'config-plugins.yaml.j2' %}{% include 'config-learning.yaml.j2' %}{% endif %}
+{% set _profile_plugin_extras = (hermes_agent_profile.plugins | default([])) | select('in', hermes_agent_profile_plugins_open | default([])) | list %}
+{% if not _profile_locked %}{% include 'config-plugins.yaml.j2' %}{% include 'config-learning.yaml.j2' %}{% elif _profile_plugin_extras | length > 0 %}{% set hermes_agent_plugins_enabled = [] %}{% include 'config-plugins.yaml.j2' %}{% endif %}
 {% if not _profile_locked and 'homeassistant' in (hermes_agent_profile.plugins | default([])) | select('in', hermes_agent_profile_plugins_open | default([])) | list %}
 
 # The profile uses the plugin's tools only. The plugin's platform adapter stays off, so the profile
