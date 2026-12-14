@@ -6,7 +6,7 @@ import yaml
 
 from test_eval_profile_api_server_key import _env_values, _render_profile_env
 from test_eval_profile_contract import _render_config
-from test_profile_contract import ROLE_ROOT, _defaults, _group_vars_all, _jinja_env, _profiles
+from test_profile_contract import REPO_ROOT, ROLE_ROOT, _defaults, _jinja_env, _profiles
 
 
 PLUGIN_NAMES = ["youtrack-tools", "youtrack-bulk"]
@@ -37,16 +37,27 @@ def _secret_field(descriptor: dict) -> str:
     return _jinja_env().filters["dryvist.homelab.secret_path"](descriptor, form="field")
 
 
+def _roster_domains() -> dict:
+    return yaml.safe_load(
+        (REPO_ROOT / "inventory/group_vars/all/openbao_secrets/11-roster-domains.yml").read_text()
+    )
+
+
+def _youtrack_url_path() -> dict:
+    return _roster_domains()["openbao_secrets_youtrack_url_path"]
+
+
 def _hermes_extra_paths(enabled: bool) -> list[dict]:
-    group_vars = _group_vars_all()
     rendered = _jinja_env().from_string(
-        str(group_vars["openbao_secrets_agent_extra_paths"]["hermes"])
-    ).render(**group_vars, hermes_youtrack_clerk_plugins_enabled=enabled)
+        str(_roster_domains()["openbao_secrets_agent_extra_paths"]["hermes"])
+    ).render(
+        hermes_youtrack_clerk_plugins_enabled=enabled,
+        openbao_secrets_youtrack_url_path=_youtrack_url_path(),
+    )
     return ast.literal_eval(rendered.strip())
 
 
 def _render_clerk_env(enabled: bool, bao: dict[str, str], profile: dict | None = None) -> dict[str, str]:
-    group_vars = _group_vars_all()
     selected_profile = profile or next(p for p in _profiles() if p["name"] == "youtrack-clerk")
     rendered = _render_profile_env(
         selected_profile,
@@ -54,7 +65,7 @@ def _render_clerk_env(enabled: bool, bao: dict[str, str], profile: dict | None =
         hermes_youtrack_clerk_plugins_enabled=enabled,
         hermes_agent_bao=bao,
         hermes_agent_slack_allowed_users="U-OPERATOR,U-OTHER",
-        openbao_secrets_youtrack_url_path=group_vars["openbao_secrets_youtrack_url_path"],
+        openbao_secrets_youtrack_url_path=_youtrack_url_path(),
     )
     return _env_values(rendered)
 
@@ -135,7 +146,7 @@ def test_clerk_secret_paths_are_fetched_only_when_the_switch_is_on() -> None:
         {"zone": "int", "service": "youtrack", "instance": "youtrack-clerk", "access": "rw"},
         {"zone": "ext-slack", "service": "youtrack-clerk", "instance": "main", "access": "rw"},
         {"config": True, "service": "slack", "instance": "youtrack-clerk"},
-        _group_vars_all()["openbao_secrets_youtrack_url_path"],
+        _youtrack_url_path(),
     ]
 
     assert _hermes_extra_paths(False) == base
@@ -143,9 +154,8 @@ def test_clerk_secret_paths_are_fetched_only_when_the_switch_is_on() -> None:
 
 
 def test_clerk_env_reads_only_its_seeded_leaves_and_stays_blank_elsewhere() -> None:
-    group_vars = _group_vars_all()
     url_descriptor = {
-        **group_vars["openbao_secrets_youtrack_url_path"],
+        **_youtrack_url_path(),
         "setting": "URL",
     }
     token_descriptor = {

@@ -2,10 +2,10 @@
 {% import 'config-context-limits.yaml.j2' as context_limits %}
 {% import 'config-mcp-common.yaml.j2' as mcp with context %}
 {% set _profile_locked = hermes_agent_profile.locked | default(false) | bool %}
+{% set _youtrack_plugin_names = ['youtrack-tools', 'youtrack-bulk'] %}
 {% set _youtrack_clerk_plugins_on = hermes_agent_profile.name == 'youtrack-clerk'
     and hermes_youtrack_clerk_plugins_enabled | default(false) | bool %}
 {% if not _youtrack_clerk_plugins_on %}
-{% set _youtrack_plugin_names = ['youtrack-tools', 'youtrack-bulk'] %}
 {% set hermes_agent_profile_plugins_open = hermes_agent_profile_plugins_open | default([]) | reject('in', _youtrack_plugin_names) | list %}
 {% set hermes_agent_profile_toolsets_open = hermes_agent_profile_toolsets_open | default([]) | reject('in', _youtrack_plugin_names) | list %}
 {% endif %}
@@ -86,8 +86,9 @@ tools:
 # Per-profile additions; the Cron platform inherits the shared role allowlist.
 platform_toolsets:
 {% for platform, additions in hermes_agent_profile.toolsets | dictsort %}
+{% set _profile_toolset_additions = additions if _youtrack_clerk_plugins_on else additions | reject('in', _youtrack_plugin_names) | list %}
   {{ platform }}: {{ (
-    ((hermes_agent_cron_toolsets + additions if platform == 'cron' else additions) + _a2a_tools) | unique | list
+    ((hermes_agent_cron_toolsets + _profile_toolset_additions if platform == 'cron' else _profile_toolset_additions) + _a2a_tools) | unique | list
     if not (_tracker_bank_tools_on and platform in ['api_server', 'cron'])
     else (((hermes_agent_cron_toolsets + additions if platform == 'cron' else additions) + _a2a_tools + _tracker_bank_toolset_allowlist) | reject('in', ['memory_bank', 'mcp-memory_bank']) | unique | list)
   ) | to_json }}

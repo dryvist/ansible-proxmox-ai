@@ -189,6 +189,7 @@ def test_locked_profile_renders_local_single_server_lockdown() -> None:
     config = _render_config(
         profile,
         "hindsight",
+        hermes_youtrack_clerk_plugins_enabled=True,
         hermes_agent_profile_plugins_open=["youtrack-tools", "youtrack-bulk"],
         hermes_agent_profile_toolsets_open=["youtrack-tools", "youtrack-bulk"],
     )
