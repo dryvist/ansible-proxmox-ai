@@ -83,6 +83,9 @@
           - _rendered.services['searxng-valkey'].container_name == searxng_docker_valkey_container_name
           - _rendered.services['searxng-valkey'].command == _valkey_command
           - _rendered.services['searxng-valkey'].cap_drop == ['ALL']
+          # Exactly the capabilities the image's root entrypoint needs to chown
+          # the data dir and setpriv-drop to the valkey user.
+          - _rendered.services['searxng-valkey'].cap_add == ['CHOWN', 'DAC_OVERRIDE', 'SETGID', 'SETUID']
           - _rendered.services['searxng-valkey'].security_opt == ['no-new-privileges:true']
           - _rendered.services['searxng-valkey'].restart == searxng_docker_restart_policy
           - _rendered.services['searxng-valkey'].mem_limit == searxng_docker_valkey_memory_limit
@@ -112,7 +115,7 @@
           - _custom_settings_rendered.use_default_settings.engines.keep_only == ['duckduckgo']
           - _settings_rendered.search.formats == ['html', 'json']
           - "'json' in _settings_rendered.search.formats"
-          - _settings_rendered.server.limiter | bool
+          - not (_settings_rendered.server.limiter | bool)
           - _settings_rendered.server.image_proxy is defined
           - not (_settings_rendered.server.image_proxy | bool)
           - _settings_rendered.server.secret_key == searxng_docker_secret_key

@@ -42,6 +42,12 @@ services:
     restart: {{ searxng_docker_restart_policy }}
     cap_drop:
       - ALL
+    # The root entrypoint chowns the data dir then setpriv-drops to valkey; these four caps are exactly what it needs.
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - SETGID
+      - SETUID
     security_opt:
       - no-new-privileges:true
     mem_limit: {{ searxng_docker_valkey_memory_limit }}
