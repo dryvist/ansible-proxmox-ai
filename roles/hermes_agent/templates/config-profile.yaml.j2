@@ -3,8 +3,11 @@
 {% import 'config-mcp-common.yaml.j2' as mcp with context %}
 {% set _profile_locked = hermes_agent_profile.locked | default(false) | bool %}
 {% set hermes_agent_model = hermes_agent_locked_profile_model if _profile_locked else hermes_agent_profile.model | default(hermes_agent_model) %}
-{# A plain combine replaces `tools`; recursive removes nothing. #}
-{% set _profile_context_limits = hermes_agent_context_limits | combine({'tools': {}}) if _profile_locked else hermes_agent_context_limits %}
+{% set _profile_limit_overrides = (hermes_agent_profile_context_limit_overrides | default({})).get(hermes_agent_profile.name, {}) %}
+{% set _profile_context_limits = hermes_agent_context_limits | combine(_profile_limit_overrides, recursive=true) %}
+{% if _profile_locked %}
+{% set _profile_context_limits = _profile_context_limits | combine({'tools': {}}) %}
+{% endif -%}
 # Hermes Agent profile config: {{ hermes_agent_profile.name }} — {{ hermes_agent_profile.description }}
 # A named operating profile (see hermes_agent_profiles in defaults/main.yml).
 # Scoped subset of the default profile's config.yaml: same brain/agent/session
@@ -20,7 +23,7 @@ model:
   max_tokens: {{ hermes_agent_model_max_tokens }}
   api_key: '${HERMES_AGENT_MODEL_API_KEY}'
 
-{{ context_limits.top_level(hermes_agent_context_limits) }}
+{{ context_limits.top_level(_profile_context_limits) }}
 
 {% set _profile_memory_bank_id = hermes_agent_profile.memory_bank_id | default('') | trim %}{% set _tracker_bank_tools_on = _profile_locked and (_profile_memory_bank_id | length > 0) and (hermes_agent_tracker_bank_tools_enabled | default(false) | bool) %}{% set _tracker_bank_toolset_names = [] %}{% for _tracker_mcp_name in hermes_agent_profile.mcp | default([]) %}{% if _tracker_mcp_name not in ['memory_bank', 'mcp-memory_bank'] and (_tracker_mcp_name != 'vikunja_write' or hermes_agent_router_vikunja_write_mcp_enabled | default(true) | bool) %}{% set _ = _tracker_bank_toolset_names.append('mcp-' ~ _tracker_mcp_name) %}{% endif %}{% endfor %}{% set _tracker_bank_toolset_allowlist = _tracker_bank_toolset_names if _tracker_bank_toolset_names | length > 0 else ['no_mcp'] %}
 {% set _external_memory_on = hermes_agent_profile.memory_enabled | default(true) | bool and _profile_memory_bank_id | length > 0 and hermes_agent_memory_provider == 'hindsight' %}
@@ -35,7 +38,7 @@ memory:
 {% endif %}
   memory_enabled: false
   user_profile_enabled: false
-{{ context_limits.memory(hermes_agent_context_limits) }}
+{{ context_limits.memory(_profile_context_limits) }}
 
 logging:
   level: {{ hermes_agent_log_level }}
@@ -101,7 +104,7 @@ web:
 {% if hermes_agent_web_extract_backend %}
   extract_backend: {{ hermes_agent_web_extract_backend }}
 {% endif %}
-{{ context_limits.web(hermes_agent_context_limits) }}
+{{ context_limits.web(_profile_context_limits) }}
 
 {% include 'config-browser.yaml.j2' %}
 {% endif %}
@@ -119,7 +122,7 @@ compression:
   enabled: {{ hermes_agent_context_compression_enabled | to_json }}
   threshold: {{ hermes_agent_context_compression_threshold }}
   summary_model: {{ hermes_agent_model | to_json if _profile_locked else hermes_agent_profile.model | default(hermes_agent_compression_model) | to_json }}
-{{ context_limits.compression(hermes_agent_context_limits) }}
+{{ context_limits.compression(_profile_context_limits) }}
 
 {% if hermes_agent_kanban_goal_mode | bool and not _profile_locked %}
 # Workers read the assignee's HERMES_HOME, so goal-mode judging needs this
