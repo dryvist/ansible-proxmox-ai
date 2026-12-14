@@ -2,10 +2,15 @@
 
 Ships every `hermes-*` systemd unit record and active Hermes log file under the
 identity's `/var/lib/<identity>/.hermes` home to a dedicated Splunk `index=hermes`,
-so agent health is searchable apart from the shared `os` index. The file inputs
-cover the main, Kanban, board, and profile log directories. The rsyslog unit
-match also captures child processes whose `programname` is not `hermes`. Both
-sources forward to the `hermes_agent` AI ingest listener
+so agent health is searchable apart from the shared `os` index. The agent's own
+`logs/agent.log`, `logs/errors.log`, `logs/gateway.log` and `a2a_audit.jsonl`
+each get their own file input, so every line carries a per-file source type
+`<identity>:agent`, `<identity>:errors`, `<identity>:gateway`,
+`<identity>:a2a_audit` — the identity is the role's per-guest variable, so
+every Hermes agent ships the same four files and the config names no agent.
+The Kanban, board, and profile log directories keep their own inputs. The
+rsyslog unit match also captures child processes whose `programname` is not
+`hermes`. Both sources forward to the `hermes_agent` AI ingest listener
 (`syslog.${PROXMOX_SUBDOMAIN}`, port from `tofu_data`), then `stop`s
 them so they never also double-ship into `os`. Mirrors the `openbao_audit`
 shipping pattern. The port/index/sourcetype are the single tofu-constants
@@ -28,11 +33,14 @@ the extracted model latency where Hermes emitted it:
 
 ```spl
 index=hermes
-| eval log_stream=if(match(_raw, "hermes-file"), "file", "systemd")
+| eval log_stream=if(match(_raw, "hermes:(agent|errors|gateway|a2a_audit)"), "file", "systemd")
 | eval duration_seconds=round(latency, 3)
 | sort 0 _time
 | table _time log_stream session model duration_seconds _raw
 ```
+
+The file side of that match is the per-file source type; swap `hermes` for the
+agent's own identity on any guest (`<identity>:<stream>`).
 
 Both model call paths feed that search. The worker emits `model=` and
 `latency=` on every API call; a pinned-source patch (see
