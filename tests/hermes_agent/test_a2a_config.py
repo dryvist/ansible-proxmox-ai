@@ -180,6 +180,7 @@ def test_enabled_a2a_renders_authenticated_inbound_peer_and_slack_config() -> No
         "hermes_agent_a2a_gateway_peer_name": defaults[
             "hermes_agent_a2a_gateway_peer_name"
         ],
+        "hermes_agent_a2a_public_url": "https://mcp.example.invalid/a2a/hermes",
         "hermes_agent_a2a_peers": peers,
         "hermes_agent_env_prefix": "HERMES",
         "hermes_agent_slack_rich_blocks": True,
@@ -245,6 +246,7 @@ def test_enabled_a2a_renders_authenticated_inbound_peer_and_slack_config() -> No
         hermes_agent_a2a_inbound_host="0.0.0.0",
         hermes_agent_a2a_inbound_token="fixture-inbound-token",
     )
+    assert "A2A_PUBLIC_URL=https://mcp.example.invalid/a2a/hermes" in rendered_env
     assert "A2A_PEER_TOKENS=agentgateway:fixture-inbound-token" in rendered_env
     assert "A2A_TRUSTED_PEERS=agentgateway" in rendered_env
     assert not re.search(r"^A2A_BEARER_TOKEN=.+$", rendered_env, re.MULTILINE)
