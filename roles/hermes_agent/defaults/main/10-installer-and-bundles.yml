@@ -83,8 +83,21 @@ hermes_agent_mcp_starlette_version: "1.10.0"
 # One release tag and its commit pin every agent's bundle; renovate.json's nix-hermes manager bumps both together.
 hermes_agent_nix_hermes_flake: >-
   git+https://github.com/dryvist/nix-hermes?ref=nix-hermes-v0.29.1&rev=f7f78f85af09cbb554e4e6702ae11ed818684448
+# nix-hermes bundle output for an agent that owns a system and sets no bundle_output of its own.
+hermes_agent_owned_system_bundles:
+  splunk: splunk-specialist-bundle
+# An explicit bundle_output capability wins; otherwise the system this agent owns
+# (hermes_agent_owned_mcp_slugs) picks its bundle here, else the shared default.
+# select('in', ...) drops slugs with no bundle entry, so an unmapped system falls through.
+hermes_agent_bundle_output: >-
+  {{ hermes_agent_capabilities.bundle_output
+     | default((hermes_agent_owned_mcp_slugs | default([])
+                | select('in', hermes_agent_owned_system_bundles)
+                | map('extract', hermes_agent_owned_system_bundles)
+                | select | list
+                + ['hermes-bundle']) | first, true) }}
 hermes_agent_bundle_flake_ref: >-
-  {{ hermes_agent_nix_hermes_flake }}#{{ hermes_agent_capabilities.bundle_output | default('hermes-bundle', true) }}
+  {{ hermes_agent_nix_hermes_flake }}#{{ hermes_agent_bundle_output }}
 # --- Prompt catalog at the floating v1 tag -----------------------------------
 # Supplies every prompt body the reconciles resolve by filename, including the
 # 8 hermes-digest-*.md files referenced by hermes_agent_direct_cron_jobs. A

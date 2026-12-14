@@ -1,7 +1,7 @@
 ---
-# In initial mode, reconcile-key-budgets.yml queues no existing key for a
-# budget or rate-limit resync, so a live key's UI-owned flags are left alone.
-- name: Initial mode does not resync budget or rate-limit flags on existing keys
+# In initial mode, ordinary key flags remain UI-owned. The YouTrack clerk is
+# the explicit rate-limit exception and is covered by the source contract test.
+- name: Initial mode keeps ordinary key budget and rate-limit flags UI-owned
   hosts: localhost
   gather_facts: false
   vars:
@@ -19,16 +19,20 @@
             max_budget: 1.0
             rpm_limit: 60
   tasks:
+    - name: Load the profile RPM override defaults used by reconciliation
+      ansible.builtin.include_vars:
+        file: "{{ _role_dir }}/defaults/main/56a-consumer-key-support.yml"
+
     - name: Load the production budget resync tasks
       ansible.builtin.import_tasks: "{{ _role_dir }}/tasks/reconcile-key-budgets.yml"
 
-    - name: Keep both rebuild-only update lists empty in initial mode
+    - name: Keep ordinary key updates out of the initial-mode lists
       ansible.builtin.assert:
         quiet: true
         that:
           - _llm_router_budgeted_keys == []
           - _llm_router_rate_limited_keys == []
         fail_msg: >-
-          initial mode queued existing key flags for resync:
+          initial mode queued ordinary existing key flags for resync:
           budgets={{ _llm_router_budgeted_keys | map(attribute='alias') | list }};
           rates={{ _llm_router_rate_limited_keys | map(attribute='alias') | list }}.

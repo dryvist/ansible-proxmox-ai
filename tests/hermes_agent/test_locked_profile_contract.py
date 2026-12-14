@@ -47,6 +47,7 @@ def test_every_locked_profile_is_minimal_and_feature_gated(profile: dict) -> Non
     assert set(profile) == (
         LOCKED_PROFILE_KEYS
         | ({"memory_bank_id"} if banked else set())
+        | ({"memory_enabled"} if name == "youtrack-clerk" else set())
         | ({"thinking"} if profile["name"] in TRACKER_PROFILE_NAMES else set())
         | ({"a2a"} if profile["name"] in A2A_SERVED_CLERKS else set())
     )
@@ -133,7 +134,7 @@ def test_converge_agent_previews_and_never_checks_or_retries() -> None:
 
 def test_clerk_is_declared_once_behind_its_own_switch() -> None:
     profile = _clerk()
-    assert set(profile) == LOCKED_PROFILE_KEYS | {"memory_bank_id", "thinking", "a2a"}
+    assert set(profile) == LOCKED_PROFILE_KEYS | {"memory_bank_id", "memory_enabled", "thinking", "a2a"}
     assert profile["a2a"] == {"name": "YouTrack clerk", "advertised_toolsets": ["youtrack_write"]}
     assert profile["mcp"] == ["youtrack_write"]
     assert profile["locked"] is True
@@ -178,10 +179,9 @@ def test_locked_profile_renders_local_single_server_lockdown() -> None:
 
     assert config["model"]["default"] == "local-review-fixture"
     assert config["compression"]["summary_model"] == "local-review-fixture"
-    # The clerk declares its own memory bank, so the external memory config
-    # profiles.yml deploys for it is in use; the built-in switches stay off.
+    # The YouTrack clerk opts out of external memory as well as built-in files.
     assert config["memory"] == {
-        "provider": "hindsight", "memory_enabled": False, "user_profile_enabled": False
+        "provider": "builtin", "memory_enabled": False, "user_profile_enabled": False
     }
     assert config["platform_toolsets"] == {"api_server": ["todo"], "cli": ["todo"]}
     assert LOCKED_TOOLSETS <= set(config["agent"]["disabled_toolsets"])
@@ -199,6 +199,13 @@ def test_locked_profile_renders_local_single_server_lockdown() -> None:
         },
     }
     assert "allowed_tools" not in config["mcp_servers"]["youtrack_write"]
+
+
+def test_other_tracker_clerks_keep_external_memory_enabled_by_default() -> None:
+    for name in ("vikunja-clerk", "zammad-clerk"):
+        profile = next(p for p in _defaults()["hermes_agent_profiles"] if p["name"] == name)
+        assert "memory_enabled" not in profile
+        assert _render_config(profile, "hindsight")["memory"]["provider"] == "hindsight"
 
 
 @pytest.mark.parametrize("profile", _locked(), ids=lambda p: p["name"])
