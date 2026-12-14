@@ -241,15 +241,16 @@
   when: hermes_agent_memory_provider == 'hindsight'
 
 # The default profile's bank is the one the verify.yml recall gate reads.
+# The gateway denies bank config/create, so checks and creation use the direct tenant API.
 - name: Ensure the Hindsight memory bank exists
   when:
     - hermes_agent_memory_provider == 'hindsight'
     - hermes_agent_hindsight_config_bank_id | default('') | length > 0
-    - hermes_agent_hindsight_config_api_url | default('') | length > 0
-    - hermes_agent_hindsight_config_api_key | default('') | length > 0
+    - hermes_agent_memory_api_url | default('') | length > 0
+    - hermes_agent_memory_api_key | default('') | length > 0
   vars:
     hermes_agent_bank_url: >-
-      {{ hermes_agent_hindsight_config_api_url }}{{ '/v1/default/banks/'
+      {{ hermes_agent_memory_api_url }}{{ '/v1/default/banks/'
       ~ hermes_agent_hindsight_config_bank_id }}
   block:
     - name: Read the Hindsight memory bank configuration
@@ -257,7 +258,7 @@
         url: "{{ hermes_agent_bank_url }}/config"
         method: GET
         headers:
-          Authorization: "Bearer {{ hermes_agent_hindsight_config_api_key }}"
+          Authorization: "Bearer {{ hermes_agent_memory_api_key }}"
         status_code: [200, 404]
         timeout: 30
       register: hermes_agent_bank_read
@@ -282,7 +283,7 @@
         url: "{{ hermes_agent_bank_url }}"
         method: PUT
         headers:
-          Authorization: "Bearer {{ hermes_agent_hindsight_config_api_key }}"
+          Authorization: "Bearer {{ hermes_agent_memory_api_key }}"
         body_format: json
         body: {}
         status_code: 200
