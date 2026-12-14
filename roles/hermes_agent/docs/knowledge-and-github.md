@@ -52,7 +52,7 @@ stored on the guest.
 | `hermes_agent_github_app_slug` | `jacobs-hermes-agent` | Exported as `HERMES_GITHUB_APP_SLUG` |
 
 Helper unit tests live with the skill in
-[nix-hermes](https://github.com/dryvist/nix-hermes)
+[nix-hermes](https://github.com/jpe-nix/nix-hermes)
 (`data/skills/dryvist/docs-pr/tests/`) — run `python -m pytest` from that
 skill dir (all guardrail logic, no network).
 
@@ -60,7 +60,7 @@ skill dir (all guardrail logic, no network).
 
 The dryvist skills (docs-pr, github-issues, zammad-incidents, splunk-monitor)
 and `SOUL.md` are CONTENT owned by the
-[nix-hermes](https://github.com/dryvist/nix-hermes) flake, pinned here by
+[nix-hermes](https://github.com/jpe-nix/nix-hermes) flake, pinned here by
 `hermes_agent_bundle_flake_ref` (a release tag). The converge builds that ref
 on the **controller** (`nix build`, guarded by a Layer-1 assert) and
 byte-copies the result into `$HERMES_HOME` — the guest never needs nix.
