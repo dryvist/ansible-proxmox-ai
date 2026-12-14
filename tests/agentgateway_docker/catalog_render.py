@@ -40,6 +40,7 @@ CATALOG_INPUTS = {
     "agentgateway_docker_zammad_url": "",
     "agentgateway_docker_agentmail_key": "",
     "agentgateway_docker_homebox_read_token": "",
+    "agentgateway_docker_homebox_mcp_enabled": True,
     "agentgateway_docker_mcp_catalog_duet_flags": ROLE_DEFAULTS["agentgateway_docker_mcp_catalog_duet_flags"],
     **{
         name: ROLE_DEFAULTS[name]

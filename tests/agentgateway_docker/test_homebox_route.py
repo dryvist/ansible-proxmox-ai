@@ -1,8 +1,9 @@
 """The /homebox route: inert until HOMEBOX_MCP_TOKEN is seeded (the catalog
 entry and sidecar render nothing without it), the FastMCP sidecar dials the
 Homebox v1 API, and the server itself is the read-only boundary — a Homebox
-API key is always full-access, so its HTTP helper refuses every non-GET method
-and every tool maps to one GET path."""
+API key is always full-access, so its HTTP helper refuses every non-GET method,
+the get-by-id tools refuse non-UUID ids before any request, and every tool
+maps to one GET path."""
 
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ import sys
 import types
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 import pytest
 from test_authz_render import ENV, ROLE_DEFAULTS, _render, _route_for_path, _routes
@@ -87,6 +89,19 @@ def test_seeded_sidecar_holds_the_token_in_its_own_env_file_only() -> None:
     assert TOKEN not in text
 
 
+def test_catalog_gate_needs_the_enabled_flag_not_just_the_token() -> None:
+    # docker-compose.yml.j2 and tasks/main.yml gate the homebox sidecar on the
+    # enabled flag AND the token; the catalog row obeys the same two
+    # conditions — with the flag off, the token alone must not bring the
+    # catalog entry (and with it the /homebox route) back.
+    config = _render(extra={**ON, "agentgateway_docker_homebox_mcp_enabled": False})
+    assert "/homebox" not in [
+        route["matches"][0]["path"].get("exact")
+        for route in _routes(config)
+        if "path" in route["matches"][0]
+    ]
+
+
 @pytest.fixture(scope="module")
 def server() -> Any:
     """The sidecar module with httpx and fastmcp stubbed: these tests execute
@@ -141,6 +156,46 @@ def test_get_alone_passes_the_guard(server: Any) -> None:
     # refusal above fired before any HTTP for every other method.
     with pytest.raises(AssertionError):
         asyncio.run(server._read("GET", "/api/v1/items"))
+
+
+# A Homebox id is a UUID; anything else must be refused before it can shape
+# the URL path — "/", "?", "#", or whitespace would otherwise steer the call
+# to a different authenticated GET endpoint than the tool names.
+BAD_IDS = ["../users/self", "x?y", "a/b", "", " ", "not-a-uuid"]
+VALID_ID = "e2ea7eb1-6b1e-4a36-a6b5-8a39faeb2f32"
+ID_TOOLS = {"get_item": "/api/v1/items/", "get_location": "/api/v1/locations/"}
+
+
+@pytest.mark.parametrize("tool_name", list(ID_TOOLS))
+@pytest.mark.parametrize("bad_id", BAD_IDS)
+def test_bad_ids_are_refused_before_any_http(server: Any, tool_name: str, bad_id: str) -> None:
+    with mock.patch.object(server.httpx, "AsyncClient") as client:
+        with pytest.raises(ValueError, match="UUID"):
+            asyncio.run(getattr(server, tool_name)(bad_id))
+    client.assert_not_called()
+
+
+@pytest.mark.parametrize(("tool_name", "prefix"), list(ID_TOOLS.items()))
+def test_valid_uuid_reaches_the_expected_path(
+    server: Any, monkeypatch: pytest.MonkeyPatch, tool_name: str, prefix: str
+) -> None:
+    monkeypatch.setenv("HOMEBOX_URL", "https://homebox.example.com")
+    monkeypatch.setenv("HOMEBOX_READ_TOKEN", TOKEN)
+    resp = mock.MagicMock()
+    resp.json.return_value = {"id": VALID_ID}
+    http = mock.MagicMock()
+    http.get = mock.AsyncMock(return_value=resp)
+    client = mock.MagicMock()
+    client.__aenter__.return_value = http
+    with mock.patch.object(server.httpx, "AsyncClient", mock.MagicMock(return_value=client)):
+        result = asyncio.run(getattr(server, tool_name)(VALID_ID))
+
+    assert result == {"id": VALID_ID}
+    http.get.assert_awaited_once_with(
+        f"https://homebox.example.com{prefix}{VALID_ID}",
+        headers={"Authorization": f"Bearer {TOKEN}"},
+        params=None,
+    )
 
 
 def test_every_registered_tool_is_exposed(server: Any) -> None:

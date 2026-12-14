@@ -12,11 +12,28 @@ FASTMCP_SERVER_PORT.
 """
 
 import os
+import uuid
+from urllib.parse import quote
 
 import httpx
 from fastmcp import FastMCP
 
 mcp = FastMCP("homebox")
+
+
+def _validated_id(kind: str, value: str) -> str:
+    """Homebox ids are UUIDs, so anything else is refused before it can shape
+    the URL path — an id with "/", "?", or whitespace would otherwise route
+    the call to a different authenticated GET endpoint. The round-trip also
+    rejects non-canonical spellings (braces, uppercase, missing hyphens); the
+    surviving id is percent-encoded so it stays exactly the one path segment."""
+    try:
+        canonical = str(uuid.UUID(value))
+    except (TypeError, ValueError):
+        raise ValueError(f"{kind} must be a UUID, got {value!r}") from None
+    if canonical != value:
+        raise ValueError(f"{kind} must be a canonical UUID string, got {value!r}")
+    return quote(value, safe="")
 
 
 async def _read(method: str, path: str, params: dict | None = None) -> dict:
@@ -46,7 +63,7 @@ async def search_items(query: str = "", page: int = 1, page_size: int = 20) -> d
 async def get_item(item_id: str) -> dict:
     """Fetch one inventory item with all its fields (quantity, price,
     location, tags, warranty details) by its id."""
-    return await _read("GET", f"/api/v1/items/{item_id}")
+    return await _read("GET", f"/api/v1/items/{_validated_id('item_id', item_id)}")
 
 
 @mcp.tool
@@ -60,7 +77,7 @@ async def list_locations() -> dict:
 async def get_location(location_id: str) -> dict:
     """Fetch one location by its id, including the items stored there and
     any child locations."""
-    return await _read("GET", f"/api/v1/locations/{location_id}")
+    return await _read("GET", f"/api/v1/locations/{_validated_id('location_id', location_id)}")
 
 
 @mcp.tool
