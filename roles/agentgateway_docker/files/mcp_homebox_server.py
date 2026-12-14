@@ -1,5 +1,5 @@
 """Homebox home-inventory MCP server: read-only GET tools over Homebox's own
-v1 REST API (items, locations, tags, group statistics).
+v1 REST API (entities, tags, group statistics).
 
 Read-only by construction HERE, not in the credential: a Homebox API key
 always carries its creating user's full access (Homebox has no read-only key
@@ -55,29 +55,31 @@ async def _read(method: str, path: str, params: dict | None = None) -> dict:
 @mcp.tool
 async def search_items(query: str = "", page: int = 1, page_size: int = 20) -> dict:
     """Search the home inventory (name, description, notes, fields). Empty
-    query lists items. Paginated: `page` (1-based) of `page_size` items."""
-    return await _read("GET", "/api/v1/items", params={"q": query, "page": page, "pageSize": page_size})
+    query lists everything. Results include locations as well as items; each
+    entity's `entityType.isLocation` tells them apart. Paginated: `page`
+    (1-based) of `page_size` entities."""
+    return await _read("GET", "/api/v1/entities", params={"q": query, "page": page, "pageSize": page_size})
 
 
 @mcp.tool
 async def get_item(item_id: str) -> dict:
     """Fetch one inventory item with all its fields (quantity, price,
     location, tags, warranty details) by its id."""
-    return await _read("GET", f"/api/v1/items/{_validated_id('item_id', item_id)}")
+    return await _read("GET", f"/api/v1/entities/{_validated_id('item_id', item_id)}")
 
 
 @mcp.tool
 async def list_locations() -> dict:
     """List the inventory locations (rooms, shelves, boxes) with their
     item counts."""
-    return await _read("GET", "/api/v1/locations")
+    return await _read("GET", "/api/v1/entities/tree")
 
 
 @mcp.tool
 async def get_location(location_id: str) -> dict:
     """Fetch one location by its id, including the items stored there and
     any child locations."""
-    return await _read("GET", f"/api/v1/locations/{_validated_id('location_id', location_id)}")
+    return await _read("GET", f"/api/v1/entities/{_validated_id('location_id', location_id)}")
 
 
 @mcp.tool
