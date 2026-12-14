@@ -23,12 +23,11 @@ model:
 {{ context_limits.top_level(hermes_agent_context_limits) }}
 
 {% set _profile_memory_bank_id = hermes_agent_profile.memory_bank_id | default('') | trim %}{% set _tracker_bank_tools_on = _profile_locked and (_profile_memory_bank_id | length > 0) and (hermes_agent_tracker_bank_tools_enabled | default(false) | bool) %}{% set _tracker_bank_toolset_names = [] %}{% for _tracker_mcp_name in hermes_agent_profile.mcp | default([]) %}{% if _tracker_mcp_name not in ['memory_bank', 'mcp-memory_bank'] and (_tracker_mcp_name != 'vikunja_write' or hermes_agent_router_vikunja_write_mcp_enabled | default(true) | bool) %}{% set _ = _tracker_bank_toolset_names.append('mcp-' ~ _tracker_mcp_name) %}{% endif %}{% endfor %}{% set _tracker_bank_toolset_allowlist = _tracker_bank_toolset_names if _tracker_bank_toolset_names | length > 0 else ['no_mcp'] %}
-{% set _external_memory_on = _profile_memory_bank_id | length > 0 and hermes_agent_memory_provider == 'hindsight' %}
+{% set _external_memory_on = hermes_agent_profile.memory_enabled | default(true) | bool and _profile_memory_bank_id | length > 0 and hermes_agent_memory_provider == 'hindsight' %}
 memory:
-  # Built-in file memory (MEMORY.md/USER.md) is off for every profile, whatever a
-  # profile entry's memory_enabled says. Memory comes only from the external
-  # provider, and only for a profile that declares its own memory_bank_id; every
-  # other profile gets the built-in provider, inert with both switches off.
+  # Built-in file memory (MEMORY.md/USER.md) is off for every profile. External
+  # memory requires the profile switch (on by default) and its own memory bank;
+  # every other profile gets the built-in provider, inert with both switches off.
   provider: {{ hermes_agent_memory_provider if _external_memory_on else 'builtin' }}
 {% if not _profile_locked %}
   nudge_interval: {{ hermes_agent_memory_nudge_interval | int }}

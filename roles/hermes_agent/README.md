@@ -62,11 +62,12 @@ covers the role's configuration surface; that doc covers running it.
 
 Every config this role renders turns Hermes's built-in file memory off —
 `memory_enabled: false` and `user_profile_enabled: false` in all branches of
-`config.yaml.j2` and `config-profile.yaml.j2` — so memory comes only from the
-external memory service, and only for a profile that declares a
-`memory_bank_id` (a profile without one renders `provider: builtin`, inert
-with both switches off; a `memory_enabled` field on a profile entry no longer
-changes this). A local `MEMORY.md`/`USER.md` that an older deploy left in a
+`config.yaml.j2` and `config-profile.yaml.j2`. External Hindsight memory is
+enabled by default for a profile that declares a `memory_bank_id`. Setting
+`memory_enabled: false` on a profile selects `provider: builtin` and skips that
+profile's Hindsight provider config; profiles without a bank also use the inert
+built-in provider. This switch never turns built-in file memory on. A local
+`MEMORY.md`/`USER.md` that an older deploy left in a
 memory folder (`HERMES_HOME` for the default profile, `HERMES_HOME/profiles/<name>/`
 for a named one) moves to `HERMES_HOME/retired-memory/<profile>/<file>.<UTC date>`
 on converge; when the profile has a bank, its text is sent once to that bank
