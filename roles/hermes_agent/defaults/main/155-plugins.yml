@@ -65,7 +65,8 @@ hermes_agent_plugins_youtrack_clerk:
     requirements: []
 hermes_agent_youtrack_clerk_plugin_homes: >-
   {{ [hermes_agent_hermes_home ~ '/profiles/youtrack-clerk']
-     if ('youtrack-clerk' in (hermes_agent_profiles | map(attribute='name') | list)
+     if (hermes_youtrack_clerk_plugins_enabled | default(false) | bool
+         and 'youtrack-clerk' in (hermes_agent_profiles | map(attribute='name') | list)
          and (hermes_agent_profile_select | default([]) | length == 0
               or 'youtrack-clerk' in hermes_agent_profile_select)) else [] }}
 
@@ -90,11 +91,13 @@ hermes_agent_homeassistant_plugin_homes: >-
 hermes_agent_profile_plugins_open: >-
   {{ (['homeassistant'] if hermes_agent_homeassistant_enabled | bool else [])
      + (['youtrack-tools', 'youtrack-bulk']
-        if hermes_agent_youtrack_clerk_plugin_homes | length > 0 else []) }}
+        if (hermes_youtrack_clerk_plugins_enabled | default(false) | bool
+            and hermes_agent_youtrack_clerk_plugin_homes | length > 0) else []) }}
 hermes_agent_profile_toolsets_open: >-
   {{ (['homeassistant'] if hermes_agent_homeassistant_enabled | bool else [])
      + (['youtrack-tools', 'youtrack-bulk']
-        if hermes_agent_youtrack_clerk_plugin_homes | length > 0 else []) }}
+        if (hermes_youtrack_clerk_plugins_enabled | default(false) | bool
+            and hermes_agent_youtrack_clerk_plugin_homes | length > 0) else []) }}
 
 # Install the provider for every identity; memory.provider gates its activation.
 hermes_agent_plugins: >-
