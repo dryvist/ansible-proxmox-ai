@@ -9,6 +9,12 @@
     ansible_managed: Ansible managed
     _compose_template: "{{ playbook_dir }}/../../roles/searxng_docker/templates/docker-compose.yml.j2"
     _settings_template: "{{ playbook_dir }}/../../roles/searxng_docker/templates/settings.yml.j2"
+    _pinned_image: >-
+      ghcr.io/searxng/searxng:2026.12.12-24d2ed53d@sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0
+    _pinned_valkey_image: >-
+      ghcr.io/valkey-io/valkey:9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
+    _valkey_command: valkey-server --save 300 1 --save 60 1000 --loglevel warning
+    _expected_engines: ['duckduckgo', 'brave', 'wikipedia', 'github', 'stackoverflow', 'arxiv']
   tasks:
     - name: Assert the OpenBao secret key takes precedence over the environment fallback
       ansible.builtin.assert:
@@ -48,7 +54,7 @@
       ansible.builtin.assert:
         quiet: true
         that:
-          - _rendered.services.searxng.image == 'docker.io/searxng/searxng:2026.11.29-8fb6347d1'
+          - _rendered.services.searxng.image == _pinned_image
           - _rendered.services.searxng.container_name == 'searxng'
           - _rendered.services.searxng.ports == ['8080:8080']
           - _nondefault_rendered.services.searxng.ports == ['12345:8080']
@@ -59,6 +65,33 @@
           - _rendered.services.searxng.pids_limit == searxng_docker_pids_limit
           - _rendered.services.searxng.volumes == ['./settings.yml:/etc/searxng/settings.yml:ro']
           - _rendered.services.searxng.tmpfs is not defined
+
+    - name: Assert the app container health check targets /healthz and waits for Valkey
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _rendered.services.searxng.healthcheck is defined
+          - _rendered.services.searxng.healthcheck.test | first == 'CMD'
+          - "'/healthz' in (_rendered.services.searxng.healthcheck.test | join(' '))"
+          - _rendered.services.searxng.depends_on['searxng-valkey'].condition == 'service_healthy'
+
+    - name: Assert the Valkey sidecar deployment settings
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _rendered.services['searxng-valkey'].image == _pinned_valkey_image
+          - _rendered.services['searxng-valkey'].container_name == searxng_docker_valkey_container_name
+          - _rendered.services['searxng-valkey'].command == _valkey_command
+          - _rendered.services['searxng-valkey'].cap_drop == ['ALL']
+          - _rendered.services['searxng-valkey'].security_opt == ['no-new-privileges:true']
+          - _rendered.services['searxng-valkey'].restart == searxng_docker_restart_policy
+          - _rendered.services['searxng-valkey'].mem_limit == searxng_docker_valkey_memory_limit
+          - _rendered.services['searxng-valkey'].pids_limit == searxng_docker_valkey_pids_limit
+          - _rendered.services['searxng-valkey'].volumes == ['valkey-data:/data']
+          - >-
+            _rendered.services['searxng-valkey'].healthcheck.test
+            == ['CMD-SHELL', 'valkey-cli ping | grep PONG']
+          - _rendered.volumes['valkey-data'] is defined
 
     - name: Render the settings document
       ansible.builtin.set_fact:
@@ -74,11 +107,13 @@
       ansible.builtin.assert:
         quiet: true
         that:
-          - >-
-            _settings_rendered.use_default_settings.engines.keep_only
-            == ['duckduckgo', 'brave', 'wikipedia', 'github', 'stackoverflow', 'arxiv']
+          - _settings_rendered.use_default_settings.engines.keep_only == _expected_engines
+          - _settings_rendered.use_default_settings.engines.keep_only | length == 6
           - _custom_settings_rendered.use_default_settings.engines.keep_only == ['duckduckgo']
           - _settings_rendered.search.formats == ['html', 'json']
           - "'json' in _settings_rendered.search.formats"
-          - not (_settings_rendered.server.limiter | bool)
+          - _settings_rendered.server.limiter | bool
+          - _settings_rendered.server.image_proxy is defined
+          - not (_settings_rendered.server.image_proxy | bool)
           - _settings_rendered.server.secret_key == searxng_docker_secret_key
+          - _settings_rendered.valkey.url == 'valkey://searxng-valkey:6379/0'
