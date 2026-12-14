@@ -267,11 +267,16 @@
           - "\"elif _authoritative and _models_changed\" in _keys_text"
           - "\"_body | combine({'models': _models_target})\" in _keys_text"
           - "\"if llm_router_seed_mode == 'rebuild'\" in _budgets_text"
+          - "\"_llm_router_hermes_profile_rpm_overrides.keys()\" in _budgets_text"
+          - "\"map('regex_replace', '^', 'hermes-')\" in _budgets_text"
+          - "\"selectattr('alias', 'in',\" in _budgets_text"
+          - "'rpm_limit:' in _rpm_body"
           - "'models' not in _budgets_body"
         fail_msg: >-
           Seeded models and MCP permissions must reconcile on every converge,
-          while budgets remain rebuild-gated and the seed play imports the
-          Git-owned key-policy reconciler.
+          while budgets remain rebuild-gated, the YouTrack clerk RPM limit
+          reconciles in initial mode, and the seed play imports the Git-owned
+          key-policy reconciler.
       vars:
         _seed_keys_text: "{{ _seed_keys_source.content | b64decode }}"
         _keys_text: "{{ _key_policy_source.content | b64decode }}"
@@ -281,6 +286,8 @@
         # of the resync task down to its `status_code:` line.
         _budgets_body: >-
           {{ (_budgets_source.content | b64decode).split('body:')[1].split('status_code:')[0] }}
+        _rpm_body: >-
+          {{ (_budgets_source.content | b64decode).split('body:')[2].split('status_code:')[0] }}
 
 - name: The role rebuild set branches on llm_router_seed_mode
   hosts: localhost

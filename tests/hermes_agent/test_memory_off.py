@@ -38,11 +38,16 @@ def _unlocked_nudge(provider: str) -> dict:
     return {"nudge_interval": 0 if provider == "hindsight" else 10}
 
 
-def test_a_locked_profile_with_a_bank_serves_the_fleet_memory_provider() -> None:
-    """The lock itself never switched memory off — it only removed tools. With
-    the built-in stores off, the declared bank is what keeps the external
-    memory config profiles.yml already deploys for a locked profile in use."""
-    memory = _profile_memory(_profile("youtrack-clerk"), "hindsight")
+def test_youtrack_clerk_disables_external_memory() -> None:
+    profile = _profile("youtrack-clerk")
+    assert profile["memory_enabled"] is False
+    memory = _profile_memory(profile, "hindsight")
+    assert memory == {"provider": "builtin", **SWITCHES_OFF}
+
+
+def test_another_locked_profile_keeps_external_memory_by_default() -> None:
+    """The default keeps a banked locked profile on the fleet provider."""
+    memory = _profile_memory(_profile("vikunja-clerk"), "hindsight")
     assert memory == {"provider": "hindsight", **SWITCHES_OFF}
 
 
@@ -51,7 +56,7 @@ def test_a_locked_profile_without_a_bank_stays_builtin() -> None:
     assert memory == {"provider": "builtin", **SWITCHES_OFF}
 
 
-def test_a_profile_level_memory_enabled_true_no_longer_turns_the_switches_on() -> None:
+def test_external_memory_does_not_enable_builtin_file_memory() -> None:
     memory = _profile_memory({**_profile("splunk-admin"), "memory_enabled": True}, "hindsight")
     assert memory == {"provider": "hindsight", **SWITCHES_OFF, **_unlocked_nudge("hindsight")}
 

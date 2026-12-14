@@ -20,6 +20,7 @@
       feature_gate: llm_router_hermes_youtrack_clerk_key_enabled
       soul_standalone_file: youtrack-clerk.soul.md
       memory_bank_id: youtrack-clerk-bank
+      memory_enabled: false
     _locked_profile_without_memory:
       name: semaphore-converge
       description: Narrow converge profile
@@ -61,6 +62,23 @@
             msg: The locked-profile guard admitted a non-boolean thinking value.
       rescue:
         - name: Require the locked-profile assertion to refuse non-boolean thinking
+          ansible.builtin.assert:
+            quiet: true
+            that:
+              - ansible_failed_task.name == 'Assert locked profile has no extra configuration fields'
+
+    - name: Refuse a locked profile with a non-boolean memory switch
+      block:
+        - name: Run the locked-profile guard with a string memory switch
+          ansible.builtin.include_tasks: "{{ _role_dir }}/tasks/assert-locked-profile.yml"
+          vars:
+            item: "{{ _locked_profile | combine({'memory_enabled': 'false'}) }}"
+
+        - name: Fail if the guard admitted a non-boolean memory switch
+          ansible.builtin.fail:
+            msg: The locked-profile guard admitted a non-boolean memory switch.
+      rescue:
+        - name: Require the locked-profile assertion to refuse a non-boolean memory switch
           ansible.builtin.assert:
             quiet: true
             that:

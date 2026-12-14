@@ -75,9 +75,9 @@ def test_hindsight_is_the_default_provider_and_local_memory_stays_off() -> None:
             assert "memory_enabled: false" in memory
             assert "user_profile_enabled: false" in memory
         else:
-            # Built-in memory stays off. A profile uses Hindsight only with its
-            # own memory_bank_id, matching the deployed config.
-            assert "{% set _external_memory_on = _profile_memory_bank_id | length > 0 and hermes_agent_memory_provider == 'hindsight' %}" in source
+            # Built-in memory stays off. A profile uses Hindsight only when its
+            # memory switch is on and it has its own memory_bank_id.
+            assert "{% set _external_memory_on = hermes_agent_profile.memory_enabled | default(true) | bool and _profile_memory_bank_id | length > 0 and hermes_agent_memory_provider == 'hindsight' %}" in source
             assert "{% set _profile_memory_bank_id = hermes_agent_profile.memory_bank_id | default('') | trim %}" in source
             assert "provider: {{ hermes_agent_memory_provider if _external_memory_on else 'builtin' }}" in memory
             assert "memory_enabled: false" in memory
