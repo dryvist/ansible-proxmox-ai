@@ -1,38 +1,46 @@
 ---
-# The dashboard SPA is NOT shipped down the git-checkout install path. Upstream
-# gitignores hermes_cli/web_dist/ and builds it in release CI, so the published
-# PyPI wheel carries the bundle but a `--branch <tag>` checkout never does, and
-# install.sh runs no frontend build of its own. Result: the dashboard answers
-# {"error":"Frontend not built. Run: cd web && npm run build"} on / while every
-# /api/* route stays healthy — it looks like an outage and is a missing artifact.
+# The upstream source build uses scripts/build/web.mjs to produce the dashboard
+# bundle at hermes_cli/web_dist. Hermes PM supplies the Node and pnpm runtimes;
+# `hermes pm env pnpm` prints only those package paths; the build puts them ahead
+# of the standard system directories, so no system Node.js or npm is needed.
 #
-# Building alone does not fix it, because two different trees are in play. The
-# app is installed as a REGULAR wheel, so hermes_cli/web_server.py resolves its
-# default dist as Path(__file__).parent / "web_dist" INSIDE site-packages, while
-# `npm run build` writes to the CHECKOUT (web/vite.config.ts outDir
-# "../hermes_cli/web_dist"). The build output and the search path never meet.
+# The build consumes the dependencies prepared by Hermes PM and writes the
+# checkout bundle served by the dashboard.
 #
-# HERMES_WEB_DIST on the dashboard unit is the seam upstream provides for exactly
-# this (their Dockerfile and Nix package both set it). Pointing it at the
-# checkout's output is also the durable choice: `hermes update` rebuilds that
-# same path via _build_web_ui(PROJECT_ROOT / "web"), so the daemon keeps the
-# bundle current after we seed it here, instead of us racing its self-updates.
-#
-# npm ci is deliberately NOT run: the installer already populated node_modules in
-# both the root and the web workspace, and the repo pins a single root
-# package-lock.json for an npm workspace, so a lone `npm ci` inside web/ would
-# fight that layout.
-#
-# The `creates` guard is DROPPED on an upgrade. web_dist/ is gitignored, so it
-# survives the checkout moving to a new release — the guard would then skip the
-# rebuild forever and serve the previous release's bundle against the new API.
+# The `creates` guard is omitted whenever the install changes. web_dist/ is
+# gitignored and survives checkout updates, so rebuilding keeps the bundle
+# matched to the installed source.
+- name: Set the standard system PATH that follows the Hermes PM package paths
+  ansible.builtin.set_fact:
+    hermes_agent_system_path: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+- name: Resolve the Hermes-managed dashboard build environment
+  ansible.builtin.command:
+    argv: "{{ [hermes_agent_bin] + hermes_agent_cli_profile_args + ['pm', 'env', 'pnpm'] }}"
+  environment:
+    HERMES_HOME: "{{ hermes_agent_hermes_home }}"
+  register: hermes_agent_pm_build_environment
+  changed_when: false
+  check_mode: false
+
 - name: Build the Hermes dashboard frontend bundle
   ansible.builtin.command:
-    cmd: npm run build
-    chdir: "{{ hermes_agent_install_dir }}/web"
+    argv:
+      - node
+      - scripts/build/web.mjs
+      - --source
+      - "{{ hermes_agent_install_dir }}"
+      - --icons
+      - "{{ hermes_agent_install_dir }}"
+      - --out
+      - "{{ hermes_agent_web_dist }}"
+    chdir: "{{ hermes_agent_install_dir }}"
     creates: >-
       {{ omit if hermes_agent_install is changed
          else hermes_agent_web_dist ~ '/index.html' }}
+  environment:
+    HERMES_HOME: "{{ hermes_agent_hermes_home }}"
+    PATH: "{{ (hermes_agent_pm_build_environment.stdout | from_json).PATH ~ ':' ~ hermes_agent_system_path }}"
   notify: Restart hermes-dashboard
 
 # A build that exits 0 but emits nothing still leaves the dashboard 404ing, and
@@ -47,9 +55,9 @@
   ansible.builtin.fail:
     msg: >-
       {{ hermes_agent_web_dist }}/index.html is absent after the frontend build.
-      The dashboard will serve "Frontend not built" on /. Check that node and npm
-      are on PATH in the guest and that {{ hermes_agent_install_dir }}/web
-      has its node_modules populated.
+      The dashboard will serve "Frontend not built" on /. Check that Hermes PM
+      provides Node and pnpm and that {{ hermes_agent_install_dir }}/node_modules
+      contains the prepared frontend dependencies.
   when:
     - not ansible_check_mode
     - not hermes_agent_web_dist_stat.stat.exists
