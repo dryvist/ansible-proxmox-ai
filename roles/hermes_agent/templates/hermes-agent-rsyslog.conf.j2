@@ -17,6 +17,10 @@
 # so it is evaluated before any 10-forward-cribl.conf catch-all.
 
 ruleset(name="hermes_agent") {
+  # Every event this ruleset forwards carries the guest's agent identity as
+  # its own field, so consumers attribute lines per agent; the tags stay the
+  # fixed source types and name no agent.
+  set $!hermes_agent_identity = "{{ hermes_agent_id }}";
   action(type="omfwd"
          target="{{ hermes_agent_syslog_host }}"
          port="{{ hermes_agent_syslog_port }}"
@@ -32,36 +36,38 @@ ruleset(name="hermes_agent") {
 module(load="imfile")
 
 # The agent's own log files, one input per file so every line carries its own
-# source type. The source type is "<agent identity>:<stream>": the identity is
-# this role's per-guest variable, so every Hermes agent ships the same four
-# files from the role and this config never names an agent. The audit file is
-# JSON Lines — one JSON object per line — at the top of the agent home. These
-# replace the old undifferentiated *.log glob: per-file inputs must not
-# coexist with it, or the three .log files would ship twice under two tags.
+# source type. The source type is the fixed "hermes:<stream>" — identical for
+# every Hermes agent; the agent identity rides separately in the
+# hermes_agent_identity field the ruleset sets on every forwarded event, from
+# this role's per-guest variable, so the config never names an agent. The
+# audit file is JSON Lines — one JSON object per line — at the top of the
+# agent home. These replace the old undifferentiated *.log glob: per-file
+# inputs must not coexist with it, or the three .log files would ship twice
+# under two tags.
 input(type="imfile"
       File="{{ hermes_agent_log_directory }}/agent.log"
-      Tag="{{ hermes_agent_id }}:agent"
+      Tag="hermes:agent"
       PersistStateInterval="100"
       freshStartTail="off"
       Ruleset="hermes_agent")
 
 input(type="imfile"
       File="{{ hermes_agent_log_directory }}/errors.log"
-      Tag="{{ hermes_agent_id }}:errors"
+      Tag="hermes:errors"
       PersistStateInterval="100"
       freshStartTail="off"
       Ruleset="hermes_agent")
 
 input(type="imfile"
       File="{{ hermes_agent_log_directory }}/gateway.log"
-      Tag="{{ hermes_agent_id }}:gateway"
+      Tag="hermes:gateway"
       PersistStateInterval="100"
       freshStartTail="off"
       Ruleset="hermes_agent")
 
 input(type="imfile"
       File="{{ hermes_agent_hermes_home }}/a2a_audit.jsonl"
-      Tag="{{ hermes_agent_id }}:a2a_audit"
+      Tag="hermes:a2a_audit"
       PersistStateInterval="100"
       freshStartTail="off"
       Ruleset="hermes_agent")
