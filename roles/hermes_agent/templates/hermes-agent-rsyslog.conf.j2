@@ -1,7 +1,8 @@
 # {{ ansible_managed }}
 # Ship all Hermes logs to the hermes_agent AI ingest listener:
 #   journald (every hermes-* unit, including differently tagged child processes)
-#   + agent, Kanban worker, board worker, and per-profile log files
+#   + the agent's own agent/errors/gateway/a2a_audit files, Kanban worker,
+#   board worker, and per-profile log files
 #   -> {{ hermes_agent_syslog_host }}:{{ hermes_agent_syslog_port }} (tcp)
 #   -> HAProxy -> Cribl Stream (ai_stamp) -> Splunk index=hermes.
 #
@@ -30,9 +31,37 @@ ruleset(name="hermes_agent") {
 
 module(load="imfile")
 
+# The agent's own log files, one input per file so every line carries its own
+# source type. The source type is "<agent identity>:<stream>": the identity is
+# this role's per-guest variable, so every Hermes agent ships the same four
+# files from the role and this config never names an agent. The audit file is
+# JSON Lines — one JSON object per line — at the top of the agent home. These
+# replace the old undifferentiated *.log glob: per-file inputs must not
+# coexist with it, or the three .log files would ship twice under two tags.
 input(type="imfile"
-      File="{{ hermes_agent_log_directory }}/*.log"
-      Tag="hermes-file"
+      File="{{ hermes_agent_log_directory }}/agent.log"
+      Tag="{{ hermes_agent_id }}:agent"
+      PersistStateInterval="100"
+      freshStartTail="off"
+      Ruleset="hermes_agent")
+
+input(type="imfile"
+      File="{{ hermes_agent_log_directory }}/errors.log"
+      Tag="{{ hermes_agent_id }}:errors"
+      PersistStateInterval="100"
+      freshStartTail="off"
+      Ruleset="hermes_agent")
+
+input(type="imfile"
+      File="{{ hermes_agent_log_directory }}/gateway.log"
+      Tag="{{ hermes_agent_id }}:gateway"
+      PersistStateInterval="100"
+      freshStartTail="off"
+      Ruleset="hermes_agent")
+
+input(type="imfile"
+      File="{{ hermes_agent_hermes_home }}/a2a_audit.jsonl"
+      Tag="{{ hermes_agent_id }}:a2a_audit"
       PersistStateInterval="100"
       freshStartTail="off"
       Ruleset="hermes_agent")
