@@ -26,7 +26,6 @@ SPLUNK_JOBS = {
     "splunk-security-digest",
     "splunk-status-digest",
     "splunk-triage",
-    "voice-learn",
     "wired-trajectory-watch",
 }
 
