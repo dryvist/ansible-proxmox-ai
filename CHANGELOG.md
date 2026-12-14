@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.143.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.143.1...v2.143.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **openbao-secrets:** gate the jarvis app read until its grant is applied ([#3491](https://github.com/dryvist/ansible-proxmox-ai/issues/3491)) ([cf8aab6](https://github.com/dryvist/ansible-proxmox-ai/commit/cf8aab6eee93105135926197a4a28f51c6963f42))
+
 ## [2.143.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.143.0...v2.143.1) (2026-12-13)
 
 
