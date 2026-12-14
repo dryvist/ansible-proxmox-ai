@@ -1,10 +1,13 @@
 ---
 - name: Derive the isolated identity's endpoint allowlist
   ansible.builtin.import_tasks: egress_domains.yml
+  when: hermes_agent_is_isolated | bool
 
-- name: Prepare the isolated identity's shared proxy wiring
+- name: Prepare the Hermes guest proxy wiring
   vars:
-    agent_guest_no_proxy: "{{ agent_guest_loopback_no_proxy }}"
+    agent_guest_no_proxy: >-
+      {{ agent_guest_loopback_no_proxy if hermes_agent_is_isolated | bool
+      else agent_guest_no_proxy_default }}
     agent_guest_proxy_system_wide: false
   block:
     - name: Configure the existing guest proxy files

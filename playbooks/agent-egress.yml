@@ -26,10 +26,9 @@
         tasks_from: egress
       vars:
         hermes_agent_egress_host_overrides: >-
-          {{ squid_isolated_endpoint_hosts_by_identity.get(hermes_agent_identity, {}) }}
+          {{ (squid_isolated_endpoint_hosts_by_identity | default({})).get(hermes_agent_identity, {}) }}
       when: >-
-        inventory_hostname in hermes_agent_isolated_hosts and not
-        (hermes_agent_delivery_probe_only | default(false) | bool)
+        not (hermes_agent_delivery_probe_only | default(false) | bool)
 
 - name: Configure the agent-plane egress proxy
   hosts: squid_group
