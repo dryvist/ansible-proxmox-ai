@@ -9,6 +9,14 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ROLE_ROOT = REPO_ROOT / "roles" / "searxng_docker"
 SECRET_DOMAINS = REPO_ROOT / "inventory/group_vars/all/openbao_secrets/10-domains.yml"
+PINNED_IMAGE = (
+    "ghcr.io/searxng/searxng:2026.12.12-24d2ed53d"
+    "@sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0"
+)
+PINNED_VALKEY_IMAGE = (
+    "ghcr.io/valkey-io/valkey:9.2.2-alpine"
+    "@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a"
+)
 
 
 def test_compose_renders_upstream_single_container_contract() -> None:
@@ -44,11 +52,36 @@ def test_disabled_gate_skips_every_role_task_without_a_secret_key() -> None:
     )
 
 
+def test_enabled_role_fails_without_a_secret_key() -> None:
+    env = {key: value for key, value in os.environ.items() if key != "SEARXNG_SECRET_KEY"}
+    result = subprocess.run(
+        [
+            "ansible-playbook",
+            "tests/searxng_docker/test_required_secret.yml",
+            "-i",
+            "localhost,",
+            "-c",
+            "local",
+        ],
+        cwd=REPO_ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode != 0, "the enabled role must fail while the secret key is unset"
+    assert (
+        "searxng_docker_secret_key must be supplied by "
+        "bao_apps_secrets.searxng_secret_key or SEARXNG_SECRET_KEY." in result.stdout
+    )
+
+
 def test_secret_key_prefers_bao_and_falls_back_to_the_environment() -> None:
     defaults = yaml.safe_load((ROLE_ROOT / "defaults" / "main.yml").read_text(encoding="utf-8"))
     tasks = yaml.safe_load((ROLE_ROOT / "tasks" / "main.yml").read_text(encoding="utf-8"))
 
-    assert defaults["searxng_docker_image"] == "docker.io/searxng/searxng:2026.11.29-8fb6347d1"
+    assert defaults["searxng_docker_image"] == PINNED_IMAGE
+    assert defaults["searxng_docker_valkey_image"] == PINNED_VALKEY_IMAGE
     assert defaults["searxng_docker_port"] == 8080
     assert defaults["searxng_docker_enabled"] is False
     assert defaults["searxng_docker_engines_keep_only"] == [
