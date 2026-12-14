@@ -18,6 +18,7 @@ VOICE_LEARN_JOB = "voice-learn"
 # so no real agent name appears here. DEFAULT_IDENTITY is the role's own default
 # job identity, the one that keeps Splunk work while nobody owns it.
 OWNER = "agent-b"
+STYLE_OWNER = "agent-c"
 DEFAULT_IDENTITY = "hermes"
 
 
@@ -45,16 +46,20 @@ def _owned_job_names(identity: str, owners: dict[str, str]) -> set[str]:
     return {env.from_string(job["name"]).render(**context) for job in jobs}
 
 
-def test_the_splunk_owner_gets_the_siem_profile_and_the_voice_learn_job():
+def test_the_splunk_owner_gets_the_siem_profile():
     owners = {"splunk": OWNER}
     assert SPLUNK_PROFILE in [profile["name"] for profile in _profiles(OWNER, owners)]
-    assert VOICE_LEARN_JOB in _owned_job_names(OWNER, owners)
 
 
-def test_an_identity_that_does_not_own_splunk_gets_neither():
+def test_the_voice_learn_job_follows_the_style_owner_not_the_splunk_owner():
+    owners = {"splunk": OWNER, "style": STYLE_OWNER}
+    assert VOICE_LEARN_JOB in _owned_job_names(STYLE_OWNER, owners)
+    assert VOICE_LEARN_JOB not in _owned_job_names(OWNER, owners)
+
+
+def test_an_identity_that_does_not_own_splunk_does_not_get_the_siem_profile():
     owners = {"splunk": OWNER}
     assert SPLUNK_PROFILE not in [profile["name"] for profile in _profiles(DEFAULT_IDENTITY, owners)]
-    assert VOICE_LEARN_JOB not in _owned_job_names(DEFAULT_IDENTITY, owners)
     # Every other profile survives the filter untouched.
     assert [profile["name"] for profile in _profiles(DEFAULT_IDENTITY, owners)] == [
         profile["name"]
@@ -63,7 +68,7 @@ def test_an_identity_that_does_not_own_splunk_gets_neither():
     ]
 
 
-def test_with_no_splunk_owner_the_default_identities_keep_both():
+def test_with_no_owner_the_default_identities_keep_the_profile_and_the_job():
     default_identities = DEFAULTS["hermes_agent_job_identities_default"]
     for identity in default_identities:
         assert SPLUNK_PROFILE in [profile["name"] for profile in _profiles(identity, {})]
