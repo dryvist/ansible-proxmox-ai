@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.146.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.146.0...v2.146.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **hermes_agent:** build the dashboard with the Hermes-managed Node runtime ([#3515](https://github.com/dryvist/ansible-proxmox-ai/issues/3515)) ([77eab58](https://github.com/dryvist/ansible-proxmox-ai/commit/77eab5879f71c0f7bdb425dcb5e78f940309f9bf))
+* **hermes_agent:** route every Hermes guest's runtime install through the proxy ([#3511](https://github.com/dryvist/ansible-proxmox-ai/issues/3511)) ([71179c5](https://github.com/dryvist/ansible-proxmox-ai/commit/71179c5c17304b558dd0984778e00d86591c7fee))
+
 ## [2.146.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.145.1...v2.146.0) (2026-12-14)
 
 
