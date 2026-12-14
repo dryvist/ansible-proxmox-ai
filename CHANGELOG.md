@@ -1,5 +1,33 @@
 # Changelog
 
+## [2.145.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.145.0...v2.145.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **agentgateway:** point the Homebox MCP tools at the entities API ([#3508](https://github.com/dryvist/ansible-proxmox-ai/issues/3508)) ([0fa5db6](https://github.com/dryvist/ansible-proxmox-ai/commit/0fa5db6ab8fa2cdd964e2def1e21df3afcec9da7))
+
+## [2.145.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.144.0...v2.145.0) (2026-12-14)
+
+
+### Features
+
+* **agentgateway:** add a read-only Homebox MCP route ([#3505](https://github.com/dryvist/ansible-proxmox-ai/issues/3505)) ([95edd06](https://github.com/dryvist/ansible-proxmox-ai/commit/95edd06cff2a36c438020966871a01c31850669f))
+
+## [2.144.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.143.3...v2.144.0) (2026-12-14)
+
+
+### Features
+
+* **searxng-docker:** finish the role to the crawl4ai pattern ([#3500](https://github.com/dryvist/ansible-proxmox-ai/issues/3500)) ([b56fba2](https://github.com/dryvist/ansible-proxmox-ai/commit/b56fba222741b2f40ce1a149d9143a78fee254b2))
+
+## [2.143.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.143.2...v2.143.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* **hermes_agent:** check the roster home mount with mountpoint ([#3497](https://github.com/dryvist/ansible-proxmox-ai/issues/3497)) ([28d3f4f](https://github.com/dryvist/ansible-proxmox-ai/commit/28d3f4fa95953bb7e398930369392b842dd28880))
+
 ## [2.143.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.143.1...v2.143.2) (2026-12-14)
 
 

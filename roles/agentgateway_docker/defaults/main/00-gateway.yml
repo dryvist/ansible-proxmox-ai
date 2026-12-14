@@ -224,6 +224,37 @@ agentgateway_docker_nautobot_read_token: >-
      | default(lookup('env', 'NAUTOBOT_MCP_TOKEN'), true) }}
 
 # =============================================================================
+# Homebox MCP sidecar — a ~110-line FastMCP GET passthrough
+# (files/mcp_homebox_server.py) over Homebox's own v1 REST API (items,
+# locations, tags, group statistics), same shape as the Nautobot sidecar (thin
+# passthrough, no local state). READ-ONLY by construction in the server, not
+# in the credential: a Homebox API key always carries its creating user's
+# full access (Homebox has no read-only key or role), so the sidecar exposes
+# only GET tools and refuses every other method before the socket is touched.
+# Served at the /homebox capability route; same inert-until-creds gating as
+# the other sidecars.
+# =============================================================================
+agentgateway_docker_homebox_mcp_enabled: true
+# Same base image as the nautobot/docs/qdrant sidecars (uv, so `uv run --with
+# fastmcp` needs no separate Dockerfile); fastmcp and httpx pins below.
+# renovate: datasource=pypi depName=fastmcp
+agentgateway_docker_homebox_mcp_fastmcp_version: "4.2.6"
+# Compose-network-internal only, like the nautobot/docs sidecar ports.
+agentgateway_docker_homebox_mcp_port: 8006
+# Homebox's public UI FQDN also serves the v1 API. Override via HOMEBOX_MCP_URL
+# if Homebox moves; inert anyway until the read token exists.
+agentgateway_docker_homebox_url: >-
+  {{ lookup('env', 'HOMEBOX_MCP_URL')
+     | default('https://homebox.' ~ (lookup('env', 'PROXMOX_SUBDOMAIN')
+        or undef('PROXMOX_SUBDOMAIN required (Doppler)')), true) }}
+# Bao-first, controller-env fallback. Empty => the sidecar and /homebox route
+# are both omitted.
+agentgateway_docker_homebox_read_token: >-
+  {{ (bao_local_llm_secrets | default({}))['HOMEBOX_MCP_TOKEN']
+     | default(lookup('env', 'HOMEBOX_MCP_TOKEN'), true) }}
+agentgateway_docker_homebox_legacy_env_file: "{{ agentgateway_docker_data_dir }}/homebox.env"
+
+# =============================================================================
 # Tracing — OTLP/HTTP to the shared Cribl Stream receiver (telemetry always via
 # Cribl; traces go to Langfuse + Phoenix). Endpoint contract comes from
 # group_vars/all/. Sampling: keep everything while traffic is low.
