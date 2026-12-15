@@ -149,6 +149,7 @@ def test_eval_profile_keeps_ungranted_integration_credentials_blank() -> None:
         "SLACK_BOT_TOKEN",
         "SLACK_APP_TOKEN",
         "SLACK_ALLOWED_USERS",
+        "SLACK_API_HUMAN_USERS",
         "SLACK_HOME_CHANNEL",
         "SLACK_HOME_CHANNEL_NAME",
         "GH_PAT_WRITE_PROJECT_ISSUES",
