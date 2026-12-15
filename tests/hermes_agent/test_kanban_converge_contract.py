@@ -64,6 +64,7 @@ def test_optional_declared_buckets_may_be_empty_but_names_stay_distinct():
     base = {
         "hermes_agent_id": "hermes",
         "hermes_agent_kanban_orchestrator_profile": "orchestrator",
+        "hermes_agent_job_identities_default": ["hermes"],
         "hermes_agent_profiles": [{"name": "orchestrator"}],
         "hermes_agent_vikunja_bridge_bucket_ready": "Ready",
         "hermes_agent_vikunja_bridge_bucket_in_progress": "",
@@ -96,6 +97,7 @@ def test_orchestrator_membership_only_applies_to_materialized_profiles():
     conditions = assertion["ansible.builtin.assert"]["that"]
     base = {
         "hermes_agent_kanban_orchestrator_profile": "orchestrator",
+        "hermes_agent_job_identities_default": ["hermes"],
         "hermes_agent_vikunja_bridge_bucket_ready": "Ready",
         "hermes_agent_vikunja_bridge_bucket_in_progress": "",
         "hermes_agent_vikunja_bridge_bucket_done": "",
@@ -130,6 +132,16 @@ def test_orchestrator_membership_only_applies_to_materialized_profiles():
     assert not _conditions_pass(
         conditions,
         _declared_bucket_context(assertion, normal_missing),
+    )
+
+    specialist = {
+        **base,
+        "hermes_agent_id": "specialist",
+        "hermes_agent_profiles": [{"name": "worker"}],
+    }
+    assert _conditions_pass(
+        conditions,
+        _declared_bucket_context(assertion, specialist),
     )
 
     normal_present = {
