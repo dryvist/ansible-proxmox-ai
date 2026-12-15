@@ -11,6 +11,12 @@ hermes_agent_isolated_firecrawl_host: "{{ hermes_agent_firecrawl_api_url | ansib
 hermes_agent_isolated_otel_host: "{{ hermes_agent_otel_endpoint | ansible.builtin.urlsplit('hostname') }}"
 # Keep the isolated policy and the shared bootstrap ACL on the same host list.
 hermes_agent_isolated_install_egress_hosts: "{{ hermes_agent_install_egress_hosts }}"
+# Tags that place a Hermes guest on the proxied-egress firewall profile, which has no direct WAN rule.
+hermes_agent_proxy_only_tags: [hermes-pepper, hermes-isolated]
+# A proxy-only guest runs its gateway through the proxy.
+hermes_agent_proxy_only: >-
+  {{ (hermes_agent_is_isolated | bool)
+     or ((host_tags | default([])) | intersect(hermes_agent_proxy_only_tags) | length > 0) }}
 # egress.yml replaces this on isolated guests; empty for --tags runs that skip agent-egress.yml.
 hermes_agent_proxy_environment: {}
 # Environment for guest-side Ansible network tasks; controller-delegated tasks set their own environment.
