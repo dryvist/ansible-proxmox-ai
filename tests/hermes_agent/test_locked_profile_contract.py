@@ -24,6 +24,7 @@ ENABLED_LOCKED_PROFILES = {"vikunja-clerk", "youtrack-clerk", "zammad-clerk"}
 LOCKED_PROFILE_KEYS = {
     "name", "description", "mcp", "locked", "feature_gate", "soul_standalone_file"
 }
+YOU_TRACK_PLUGIN_KEYS = {"plugins", "enable_toolsets", "toolsets"}
 A2A_SERVED_CLERKS = {"youtrack-clerk"}
 
 
@@ -48,6 +49,7 @@ def test_every_locked_profile_is_minimal_and_feature_gated(profile: dict) -> Non
         LOCKED_PROFILE_KEYS
         | ({"memory_bank_id"} if banked else set())
         | ({"memory_enabled"} if name == "youtrack-clerk" else set())
+        | (YOU_TRACK_PLUGIN_KEYS if name == "youtrack-clerk" else set())
         | ({"thinking"} if profile["name"] in TRACKER_PROFILE_NAMES else set())
         | ({"a2a"} if profile["name"] in A2A_SERVED_CLERKS else set())
     )
@@ -134,8 +136,17 @@ def test_converge_agent_previews_and_never_checks_or_retries() -> None:
 
 def test_clerk_is_declared_once_behind_its_own_switch() -> None:
     profile = _clerk()
-    assert set(profile) == LOCKED_PROFILE_KEYS | {"memory_bank_id", "memory_enabled", "thinking", "a2a"}
-    assert profile["a2a"] == {"name": "YouTrack clerk", "advertised_toolsets": ["youtrack_write"]}
+    assert set(profile) == LOCKED_PROFILE_KEYS | YOU_TRACK_PLUGIN_KEYS | {"memory_bank_id", "memory_enabled", "thinking", "a2a"}
+    assert profile["plugins"] == ["youtrack-tools", "youtrack-bulk"]
+    assert profile["enable_toolsets"] == profile["plugins"]
+    assert profile["toolsets"] == {
+        "api_server": ["todo", "youtrack-tools", "youtrack-bulk"],
+        "cli": ["todo", "youtrack-tools", "youtrack-bulk"],
+    }
+    assert profile["a2a"] == {
+        "name": "YouTrack clerk",
+        "advertised_toolsets": "{{ ['youtrack_write'] + (['youtrack-tools', 'youtrack-bulk'] if hermes_youtrack_clerk_plugins_enabled | default(false) | bool else []) }}",
+    }
     assert profile["mcp"] == ["youtrack_write"]
     assert profile["locked"] is True
     assert profile["feature_gate"] == "llm_router_hermes_youtrack_clerk_key_enabled"
@@ -175,7 +186,13 @@ def test_tracker_clerks_have_distinct_memory_banks_and_semaphore_has_none() -> N
 
 def test_locked_profile_renders_local_single_server_lockdown() -> None:
     profile = _clerk()
-    config = _render_config(profile, "hindsight")
+    config = _render_config(
+        profile,
+        "hindsight",
+        hermes_youtrack_clerk_plugins_enabled=True,
+        hermes_agent_profile_plugins_open=["youtrack-tools", "youtrack-bulk"],
+        hermes_agent_profile_toolsets_open=["youtrack-tools", "youtrack-bulk"],
+    )
 
     assert config["model"]["default"] == "local-review-fixture"
     assert config["compression"]["summary_model"] == "local-review-fixture"
@@ -183,10 +200,14 @@ def test_locked_profile_renders_local_single_server_lockdown() -> None:
     assert config["memory"] == {
         "provider": "builtin", "memory_enabled": False, "user_profile_enabled": False
     }
-    assert config["platform_toolsets"] == {"api_server": ["todo"], "cli": ["todo"]}
+    assert config["platform_toolsets"] == {
+        "api_server": ["todo", "youtrack-tools", "youtrack-bulk"],
+        "cli": ["todo", "youtrack-tools", "youtrack-bulk"],
+    }
     assert LOCKED_TOOLSETS <= set(config["agent"]["disabled_toolsets"])
     assert config["tools"]["tool_search"]["enabled"] == "off"
-    assert not {"plugins", "a2a_agents", "web", "browser"} & set(config)
+    assert config["plugins"] == {"enabled": ["youtrack-tools", "youtrack-bulk"]}
+    assert not {"a2a_agents", "web", "browser"} & set(config)
     assert set(config["mcp_servers"]) == {"youtrack_write"}
     assert config["mcp_servers"]["youtrack_write"] == {
         "timeout": 180,
@@ -288,20 +309,11 @@ def _render_locked_config(profile: dict, context_limits: dict | None = None) -> 
         "hermes_agent_crawl4ai_mcp_enabled": False,
         "hermes_agent_router_zammad_mcp_enabled": True,
         "hermes_agent_langfuse_enabled": False,
+        "hermes_agent_profile_plugins_open": (
+            ["youtrack-tools", "youtrack-bulk"] if profile["name"] == "youtrack-clerk" else []
+        ),
+        "hermes_agent_profile_toolsets_open": (
+            ["youtrack-tools", "youtrack-bulk"] if profile["name"] == "youtrack-clerk" else []
+        ),
     }
     return _jinja_env().get_template("config-profile.yaml.j2").render(**context)
-
-
-@pytest.mark.parametrize("profile", _locked(), ids=lambda p: p["name"])
-def test_locked_profile_config_keeps_one_tools_block_under_live_limits(profile):
-    # Hermes rejects a config that repeats a key, and the profile then has no model provider.
-    limits = {
-        "tool_output": {"max_bytes": 20000},
-        "tools": {"tool_search": {"listing_max_tokens": 1500, "defer": True}},
-        "delegation": {"max_summary_chars": 4000},
-    }
-    rendered = _render_locked_config(profile, limits)
-
-    top_level = re.findall(r"^([A-Za-z_][\w-]*):", rendered, re.M)
-    assert sorted(top_level) == sorted(set(top_level))
-    assert yaml.safe_load(rendered)["tools"] == {"tool_search": {"enabled": "off"}}

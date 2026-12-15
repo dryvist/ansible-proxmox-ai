@@ -11,11 +11,15 @@
       - >-
         item | dict2items | map(attribute='key')
         | difference(['name', 'description', 'mcp', 'locked', 'feature_gate',
-        'soul_standalone_file', 'memory_bank_id', 'memory_enabled', 'role_facts', 'thinking', 'a2a'])
+        'soul_standalone_file', 'memory_bank_id', 'memory_enabled', 'role_facts', 'thinking', 'a2a',
+        'plugins', 'enable_toolsets', 'toolsets'])
         | length == 0
       - item.memory_enabled is not defined or item.memory_enabled is boolean
       - item.thinking is not defined or item.thinking is boolean
       - item.a2a is not defined or item.a2a is mapping
+      - >-
+        item.name == 'youtrack-clerk'
+        or (item.plugins is not defined and item.enable_toolsets is not defined and item.toolsets is not defined)
       - >-
         item.role_facts is not defined
         or (item.role_facts is string and item.role_facts | trim | length > 0)
@@ -37,8 +41,8 @@
     fail_msg: >-
       Locked profile {{ item.name }} accepts only name, description, mcp, locked, feature_gate,
       soul_standalone_file, memory_bank_id, optional boolean memory_enabled, optional non-empty
-      string role_facts, optional boolean thinking, and optional mapping a2a; remove other fields
-      or correct their type.
+      string role_facts, optional boolean thinking, optional mapping a2a, and the YouTrack clerk's
+      plugin/toolset fields; remove other fields or correct their type.
   when: item.locked | default(false) | bool
 
 - name: Assert locked profile memory bank is private and unique
