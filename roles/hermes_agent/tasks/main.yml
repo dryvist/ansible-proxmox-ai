@@ -76,13 +76,23 @@
 # 150-fleet-health-profiles.yml): the identity that owns the Splunk system, or
 # the default job identities while nobody does. Keyed on the system, never on an
 # agent name.
+# A profile bank equal to the agent bank is the agent bank, so the key is dropped.
 - name: Keep the SIEM profile off an identity that does not own Splunk
   ansible.builtin.set_fact:
     hermes_agent_profiles: >-
       {%- set splunk_owner = (ai_agent_owner | default({})).get('splunk', '') -%}
-      {{ hermes_agent_profiles
+      {%- set owned_profiles = hermes_agent_profiles
          if hermes_agent_id in ([splunk_owner] if splunk_owner else hermes_agent_job_identities_default)
-         else hermes_agent_profiles | rejectattr('name', 'equalto', 'splunk-admin') | list }}
+         else hermes_agent_profiles | rejectattr('name', 'equalto', 'splunk-admin') | list -%}
+      {%- set profiles_without_agent_bank = [] -%}
+      {%- for profile in owned_profiles -%}
+      {%- set _ = profiles_without_agent_bank.append(
+           profile | dict2items | rejectattr('key', 'equalto', 'memory_bank_id') | items2dict
+           if profile.memory_bank_id is defined
+              and profile.memory_bank_id == hermes_agent_memory_bank_id
+           else profile) -%}
+      {%- endfor -%}
+      {{ profiles_without_agent_bank }}
   # Profiles guard: probe, install, config, cron, and content readers all consume the filtered list.
   tags: always
 
