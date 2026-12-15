@@ -122,6 +122,6 @@ def test_non_owner_default_identity_keeps_its_dedicated_splunk_bank_without_an_o
 def test_the_rule_keys_on_the_owned_system_and_not_on_an_agent_name():
     expression = _splunk_profile_guard()["ansible.builtin.set_fact"]["hermes_agent_profiles"]
     # The only literals the rule may name are the owned system, profile, and
-    # bank key — never an identity. `name`/`equalto` are the filter's arguments.
-    literals = set(re.findall(r"'([^']*)'", expression)) - {"", "name", "equalto"}
+    # bank key — never an identity. `name`/`key`/`equalto` are filter arguments.
+    literals = set(re.findall(r"'([^']*)'", expression)) - {"", "name", "key", "equalto"}
     assert literals == {"splunk", SPLUNK_PROFILE, "memory_bank_id"}
