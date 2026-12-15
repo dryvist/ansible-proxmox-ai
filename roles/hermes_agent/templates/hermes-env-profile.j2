@@ -45,8 +45,32 @@ API_SERVER_KEY={{ hermes_agent_eval_api_server_key }}
 
 {% include 'hermes-env-langfuse.j2' %}
 
-# One Slack socket per identity: only the main gateway holds the Slack tokens; named profiles render both blank and post through it (gateway.profile_routes, defaults/main/152-profile-slack-routes.yml).
+# Only youtrack-clerk gets a bot token for posting; no profile gets a Slack app token.
+{% set _youtrack_clerk_plugins_on = hermes_agent_profile.name == 'youtrack-clerk'
+   and hermes_youtrack_clerk_plugins_enabled | default(false) | bool %}
+{% if _youtrack_clerk_plugins_on %}
+SLACK_BOT_TOKEN={{ hermes_agent_bao[
+    {'zone': 'ext-slack', 'service': 'youtrack-clerk', 'instance': 'main', 'access': 'rw', 'kind': 'BOT_TOKEN'}
+    | dryvist.homelab.secret_path(form='field')
+  ] | mandatory('SLACK_BOT_TOKEN missing from the youtrack-clerk OpenBao leaf; seed it before enabling hermes_youtrack_clerk_plugins_enabled.') }}
+YOUTRACK_URL={{ hermes_agent_bao[
+    openbao_secrets_youtrack_url_path | combine({'setting': 'URL'})
+    | dryvist.homelab.secret_path(form='field')
+  ] | mandatory('YOUTRACK_URL missing from the YouTrack URL leaf; seed it before enabling hermes_youtrack_clerk_plugins_enabled.') }}
+YOUTRACK_TOKEN={{ hermes_agent_bao[
+    {'zone': 'int', 'service': 'youtrack', 'instance': 'youtrack-clerk', 'access': 'rw', 'kind': 'API_TOKEN'}
+    | dryvist.homelab.secret_path(form='field')
+  ] | mandatory('YOUTRACK_TOKEN missing from the youtrack-clerk OpenBao leaf; seed it before enabling hermes_youtrack_clerk_plugins_enabled.') }}
+YOUTRACK_APPROVALS_CHANNEL={{ hermes_agent_bao['SLACK_YOUTRACK_CLERK_HOME_CHANNEL'] | mandatory('YOUTRACK_APPROVALS_CHANNEL missing from the youtrack-clerk Slack config leaf; seed it before enabling hermes_youtrack_clerk_plugins_enabled.') }}
+YOUTRACK_APPROVER_USER={{ hermes_agent_slack_allowed_users.split(',') | map('trim') | select | list | first
+  | mandatory('YOUTRACK_APPROVER_USER missing from the operator Slack member id source; seed it before enabling hermes_youtrack_clerk_plugins_enabled.') }}
+{% else %}
 SLACK_BOT_TOKEN=
+YOUTRACK_URL=
+YOUTRACK_TOKEN=
+YOUTRACK_APPROVALS_CHANNEL=
+YOUTRACK_APPROVER_USER=
+{% endif %}
 SLACK_APP_TOKEN=
 SLACK_ALLOWED_USERS={{ hermes_agent_slack_allowed_users if 'slack' in (hermes_agent_profile.env | default([])) else '' }}
 SLACK_HOME_CHANNEL={{ hermes_agent_slack_home_channel if 'slack' in (hermes_agent_profile.env | default([])) else '' }}

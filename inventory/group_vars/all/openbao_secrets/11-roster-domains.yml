@@ -23,7 +23,12 @@ openbao_secrets_agent_extra_paths:
   hermes: >-
     {{ [
          {'config': true, 'service': 'slack', 'instance': 'hermes'}
-       ] }}
+       ] + ([
+         {'zone': 'int', 'service': 'youtrack', 'instance': 'youtrack-clerk', 'access': 'rw'},
+         {'zone': 'ext-slack', 'service': 'youtrack-clerk', 'instance': 'main', 'access': 'rw'},
+         {'config': true, 'service': 'slack', 'instance': 'youtrack-clerk'},
+         openbao_secrets_youtrack_url_path
+       ] if hermes_youtrack_clerk_plugins_enabled | default(false) | bool else []) }}
 
 # Match the Hermes runtime play and task tags before its always-tagged prerequisites run.
 openbao_secrets_agent_runtime_selected: >-

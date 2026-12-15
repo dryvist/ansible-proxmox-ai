@@ -15,15 +15,12 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _mcp_fragment(profile: dict, manifest_entry: dict) -> dict:
-    source = (REPO_ROOT / "roles/hermes_agent/templates/config-profile.yaml.j2").read_text(
-        encoding="utf-8"
-    )
-    start = source.index("{% set _mcp_splunk")
-    end = source.index("\ntimezone:", start)
-    fragment = source[start:end]
+    fragment = (
+        REPO_ROOT / "roles/hermes_agent/templates/config-profile-mcp.yaml.j2"
+    ).read_text(encoding="utf-8")
     context = {
         "hermes_agent_profile": profile,
-        # The fragment starts below the template line that sets this flag.
+        # The parent template sets this flag before including the MCP fragment.
         "_profile_locked": bool(profile.get("locked", False)),
         "_tracker_bank_tools_on": False,
         "_tracker_bank_toolset_allowlist": [],
@@ -44,7 +41,7 @@ def _mcp_fragment(profile: dict, manifest_entry: dict) -> dict:
         "hermes_agent_mcp_connect_timeout": 20,
         "hermes_agent_model_base_url": "fixture-router/v1",
     }
-    # The fragment starts below the template's import line; supply the module that import creates.
+    # The parent imports this module before including the MCP fragment.
     context["mcp"] = _jinja_env().get_template("config-mcp-common.yaml.j2").make_module(context)
     rendered = render(fragment, context)
     return yaml.safe_load(rendered) or {}

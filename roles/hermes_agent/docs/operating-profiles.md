@@ -64,7 +64,7 @@ profile.
 | `tracker-reporter` | Change-only task and incident summaries | Vikunja + router incident MCP; own bank | Kanban, env, skills, other MCP |
 | `vikunja-pm` | Task filing, updates, labels, relations and comments | Router Vikunja write tier (no delete); own bank | Kanban, env, skills, other MCP |
 | `zammad-ops` | Ops incident lifecycle; never deletes | Zammad env, `zammad-incidents`; own bank | MCP, Splunk, GitHub, Home Assistant, Kanban |
-| `youtrack-clerk` | Narrow YouTrack requests | Router write tier; local model; own bank | Native toolsets, memory tools, skills, plugins, A2A, other MCP |
+| `youtrack-clerk` | Narrow YouTrack requests | Local model; own bank | Other plugins, skills, memory tools, outbound A2A, other MCP |
 | `vikunja-clerk` | Narrow Vikunja task requests | Router clerk tier; local model; own bank | Native toolsets, memory tools, skills, plugins, A2A, other MCP |
 | `zammad-clerk` | Narrow Zammad ticket requests | Router write tier; local model; own bank | Native toolsets, memory tools, skills, plugins, A2A, other MCP |
 | `semaphore-converge` | Previews and confirmed runs | One router write tier; local-only model | Native toolsets, memory, skills, plugins, A2A, other MCP |
@@ -82,6 +82,8 @@ model, exposes one app-agent MCP server, and has built-in memory disabled. Each
 tracker clerk declares its own Hindsight bank with auto-retain and context mode;
 context mode adds no memory tools. The tracker clerks have no other memory, and
 `semaphore-converge` remains memory-free.
+`youtrack-clerk` additionally enables only the first-party `youtrack-tools`
+and `youtrack-bulk` plugins; the latter gates bulk writes on approval.
 The clerk's router key is the key that holds its tier: the router turns an
 app-agent tier on only when the tier's token is seeded and a roster entry or a
 locked profile holds a key for it. A seeded token that nothing holds stays off.

@@ -71,18 +71,29 @@
   # Profiles guard.
   tags: always
 
-# The SIEM profile is Splunk work, so it follows the owner rule the Splunk cron
-# table and the seeded status digest already use (defaults/main/
-# 150-fleet-health-profiles.yml): the identity that owns the Splunk system, or
-# the default job identities while nobody does. Keyed on the system, never on an
-# agent name.
-- name: Keep the SIEM profile off an identity that does not own Splunk
+# A profile with a system follows that system's owner. A profile without a
+# system uses the default job identities; a system without an owner uses them too.
+# The agent bank stays implicit when a profile bank equals the agent bank.
+- name: Keep each operating profile on the identity that owns its system
   ansible.builtin.set_fact:
     hermes_agent_profiles: >-
-      {%- set splunk_owner = (ai_agent_owner | default({})).get('splunk', '') -%}
-      {{ hermes_agent_profiles
-         if hermes_agent_id in ([splunk_owner] if splunk_owner else hermes_agent_job_identities_default)
-         else hermes_agent_profiles | rejectattr('name', 'equalto', 'splunk-admin') | list }}
+      {%- set owned_profiles = [] -%}
+      {%- for profile in hermes_agent_profiles -%}
+      {%- set profile_system = profile.system | default('', true) -%}
+      {%- set system_owner = (ai_agent_owner | default({})).get(profile_system, '') -%}
+      {%- if hermes_agent_id in ([system_owner] if system_owner else hermes_agent_job_identities_default) -%}
+      {%- set _ = owned_profiles.append(profile) -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {%- set profiles_without_agent_bank = [] -%}
+      {%- for profile in owned_profiles -%}
+      {%- set _ = profiles_without_agent_bank.append(
+           profile | dict2items | rejectattr('key', 'equalto', 'memory_bank_id') | items2dict
+           if profile.memory_bank_id is defined
+              and profile.memory_bank_id == hermes_agent_memory_bank_id
+           else profile) -%}
+      {%- endfor -%}
+      {{ profiles_without_agent_bank }}
   # Profiles guard: probe, install, config, cron, and content readers all consume the filtered list.
   tags: always
 
@@ -286,7 +297,7 @@
           {'name': 'HERMES_CRON_GOAL_JOBS',
            'value': (hermes_agent_cron_goal_mode_jobs if not hermes_agent_is_isolated else []) | join(',')},
           {'name': 'HERMES_CRON_GOAL_MAX_TURNS', 'value': hermes_agent_kanban_goal_max_turns}
-         ] + ((hermes_agent_proxy_environment if hermes_agent_is_isolated else {})
+         ] + ((hermes_agent_proxy_environment if hermes_agent_proxy_only else {})
               | dict2items(key_name='name', value_name='value')) }}
     # The dashboard resolves its config from the sticky active profile when one is
     # set, and the profile config.yaml carries no dashboard block. The OIDC
