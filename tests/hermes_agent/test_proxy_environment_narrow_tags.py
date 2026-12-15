@@ -55,7 +55,7 @@ def test_proxy_expressions_render_from_the_role_default(tmp_path):
     playbook.write_text(yaml.safe_dump([dict(
         name='Render the proxy expressions on an isolated guest from the role default',
         hosts='localhost', gather_facts=False,
-        vars=dict(hermes_agent_is_isolated=True, hermes_agent_github_app_slug='fixture',
+        vars=dict(hermes_agent_is_isolated=True, hermes_agent_proxy_only=True, hermes_agent_github_app_slug='fixture',
                   hermes_agent_github_trust_boundary_default='fixture',
                   hermes_agent_cron_goal_mode_jobs=[], hermes_agent_kanban_goal_max_turns=1,
                   hermes_agent_proxy_environment=default,
