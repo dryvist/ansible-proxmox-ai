@@ -96,10 +96,15 @@ def _verify_isolated_proxy_policy(tmp_path, endpoint_store, youtrack, valid, tag
     defaults.update(yaml.safe_load((ROOT / 'roles/squid/defaults/main.yml').read_text()))
     install_hosts = yaml.safe_load(
         (ROOT / 'inventory/group_vars/all/02-agent-egress.yml').read_text())['hermes_agent_install_egress_hosts']
+    egress = yaml.safe_load((ROOT / 'inventory/group_vars/all/02-agent-egress.yml').read_text())
     defaults['hermes_agent_install_egress_hosts'] = install_hosts
+    defaults['hermes_agent_runtime_egress_hosts'] = egress['hermes_agent_runtime_egress_hosts']
+    assert '.slack.com' in egress['hermes_agent_runtime_egress_hosts']
     bootstrap = defaults['squid_egress_profiles']['hermes_bootstrap']
     assert bootstrap['group'] == 'hermes_agent_group'
-    assert bootstrap['domains'] == '{{ hermes_agent_install_egress_hosts + [squid_npm_registry_domain] }}'
+    assert bootstrap['domains'] == (
+        '{{ hermes_agent_install_egress_hosts + hermes_agent_runtime_egress_hosts'
+        ' + [squid_npm_registry_domain] }}')
     defaults['hermes_agent_isolated_hosts'] = yaml.safe_load(
         (ROOT / 'inventory/group_vars/all/01-agent-roster.yml').read_text())['hermes_agent_isolated_hosts']
     endpoints = dict(
@@ -192,7 +197,8 @@ def _verify_isolated_proxy_policy(tmp_path, endpoint_store, youtrack, valid, tag
             _second_domains=("{{ (_squid.split('acl isolated_fixture_isolated_domains dstdomain ')[1].split('\n')[0])"
                              ".split() }}" if second else ''),
             _bootstrap_domains="{{ (_squid.split('acl hermes_bootstrap_domains dstdomain ')[1].splitlines()[0]).split() }}",
-            _expected_bootstrap_domains=[*install_hosts, defaults['squid_npm_registry_domain']],
+            _expected_bootstrap_domains=[*install_hosts, *egress['hermes_agent_runtime_egress_hosts'],
+                                         defaults['squid_npm_registry_domain']],
             _expected_domains=list(dict.fromkeys([
                 '.slack.com', defaults['squid_npm_registry_domain'], *install_hosts,
                 'llm.pve.example.test', 'issues.example.test', 'secrets.example.test'])))),
