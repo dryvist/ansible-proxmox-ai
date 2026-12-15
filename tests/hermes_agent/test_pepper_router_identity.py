@@ -45,6 +45,7 @@ def test_pepper_router_key_does_not_add_the_goal_judge_route():
             hermes_agent_id=identity, hermes_agent_isolated=isolated,
             hermes_agent_cron_goal_mode_jobs=['fixture-job'],
             hermes_agent_github_app_slug='fixture', hermes_agent_github_trust_boundary_default='fixture',
-            hermes_agent_kanban_goal_max_turns=8, hermes_agent_proxy_environment={})))
+            hermes_agent_kanban_goal_max_turns=8, hermes_agent_proxy_environment={},
+            hermes_agent_proxy_only=isolated)))
         jobs = next(entry['value'] for entry in entries if entry['name'] == 'HERMES_CRON_GOAL_JOBS')
         assert jobs == ('' if isolated else 'fixture-job')
