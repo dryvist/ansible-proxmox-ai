@@ -75,8 +75,83 @@ def test_config_pins_the_web_backend_to_the_shared_variable() -> None:
         r"\{% if hermes_agent_web_extract_backend %\}\n  extract_backend: \{\{ hermes_agent_web_extract_backend \}\}\n"
         r"\{% endif %\}$",
         CONFIG_TEMPLATE, re.M), "config.yaml.j2 must render web.backend from hermes_agent_web_backend"
-    assert DEFAULTS["hermes_agent_web_backend"] == (
-        "{{ 'firecrawl' if hermes_agent_firecrawl_enabled | bool else '' }}")
+    backend_default = DEFAULTS["hermes_agent_web_backend"]
+    assert "hermes_agent_research_egress_hosts" in backend_default
+    assert "hermes_agent_runtime_egress_hosts" in backend_default
+    assert "hermes_agent_id" not in backend_default
+
+
+def _resolve_web_backend(*, isolated: bool, research_enabled: bool,
+                         research_egress: list[str], runtime_egress: list[str],
+                         firecrawl: bool = False) -> str:
+    environment = Environment(autoescape=False)
+    environment.filters["bool"] = bool
+    return environment.from_string(DEFAULTS["hermes_agent_web_backend"]).render(
+        hermes_agent_firecrawl_enabled=firecrawl,
+        hermes_agent_is_isolated=isolated,
+        hermes_agent_research_enabled=research_enabled,
+        hermes_agent_research_egress_hosts=research_egress,
+        hermes_agent_egress_inventory={},
+        hermes_agent_runtime_egress_hosts=runtime_egress,
+    )
+
+
+def test_isolated_research_guest_keeps_web_and_search_when_egress_allows_ddgs() -> None:
+    backend = _resolve_web_backend(
+        isolated=True,
+        research_enabled=True,
+        research_egress=["duckduckgo.com", "html.duckduckgo.com", "lite.duckduckgo.com"],
+        runtime_egress=[".slack.com"],
+    )
+    assert backend == "ddgs"
+
+    _, config = _render(
+        "config.yaml.j2",
+        _sample_limits(),
+        hermes_agent_is_isolated=True,
+        hermes_agent_pepper_research_enabled=True,
+        hermes_agent_web_backend=backend,
+        hermes_agent_web_extract_backend="",
+    )
+    assert not ({"web", "search"} & set(config["agent"]["disabled_toolsets"]))
+
+
+def test_shared_guest_without_firecrawl_has_no_backend_and_disables_web_and_search() -> None:
+    backend = _resolve_web_backend(
+        isolated=False,
+        research_enabled=False,
+        research_egress=[],
+        runtime_egress=[".slack.com", "docs.cribl.io"],
+    )
+    assert backend == ""
+
+    _, config = _render(
+        "config.yaml.j2",
+        _sample_limits(),
+        hermes_agent_is_isolated=False,
+        hermes_agent_web_backend=backend,
+        hermes_agent_web_extract_backend="",
+    )
+    assert {"web", "search"} <= set(config["agent"]["disabled_toolsets"])
+
+
+def test_shared_guest_can_use_ddgs_when_its_runtime_egress_allows_a_search_host() -> None:
+    assert _resolve_web_backend(
+        isolated=False,
+        research_enabled=False,
+        research_egress=[],
+        runtime_egress=["html.duckduckgo.com"],
+    ) == "ddgs"
+
+
+def test_firecrawl_remains_the_preferred_web_backend() -> None:
+    assert _resolve_web_backend(
+        isolated=True,
+        research_enabled=True,
+        research_egress=["duckduckgo.com"],
+        runtime_egress=[],
+        firecrawl=True,
+    ) == "firecrawl"
 
 
 def test_search_toolsets_are_disabled_without_a_backend() -> None:

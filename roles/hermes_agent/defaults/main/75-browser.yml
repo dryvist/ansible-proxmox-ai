@@ -51,8 +51,9 @@ hermes_agent_browser_auto_local_for_private_urls: true
 # not verify (it runs with USE_DB_AUTHENTICATION=false) and exists only because
 # the client refuses an empty one. Access control is the firewall, which admits
 # only the Hermes container IDs.
-# Firecrawl stays off until the self-hosted service is deployed. With no backend,
-# the config disables both web and search toolsets instead of selecting ddgs.
+# Firecrawl stays off until the self-hosted service is deployed. Keyless ddgs is
+# available only when the guest's effective egress allowlist includes one of its
+# DuckDuckGo hosts; otherwise the config disables both web and search toolsets.
 hermes_agent_firecrawl_enabled: false
 hermes_agent_firecrawl_api_url: >-
   https://firecrawl.{{ lookup('env', 'PROXMOX_SUBDOMAIN')
@@ -61,8 +62,22 @@ hermes_agent_firecrawl_api_url: >-
 # same split every other credential in this role uses: the role declares the
 # knob, the inventory supplies the value from OpenBao.
 hermes_agent_firecrawl_api_key: ""
-# The web backend every rendered config uses: Firecrawl serves search and extract when enabled.
-# An empty value means no backend is configured and the templates disable web/search toolsets.
-hermes_agent_web_backend: "{{ 'firecrawl' if hermes_agent_firecrawl_enabled | bool else '' }}"
+# Every rendered config uses the effective backend. Isolated guests use the
+# validated proxy allowlist projection; shared guests use their runtime allowlist.
+# Firecrawl serves search and extract when enabled; ddgs serves search only when
+# DuckDuckGo is admitted; an empty value disables web and search toolsets.
+hermes_agent_web_backend: >-
+  {{ 'firecrawl' if hermes_agent_firecrawl_enabled | bool
+     else 'ddgs' if (
+       (((hermes_agent_egress_inventory | default({})).hermes_agent_research_egress_hosts
+         | default(hermes_agent_research_egress_hosts | default([])))
+        if (hermes_agent_is_isolated | bool
+            and (((hermes_agent_egress_inventory | default({})).hermes_agent_research_enabled
+                  | default(hermes_agent_research_enabled | default(false))) | bool))
+        else (hermes_agent_runtime_egress_hosts | default([])
+              if not hermes_agent_is_isolated | bool else []))
+       | select('in', ['duckduckgo.com', 'html.duckduckgo.com', 'lite.duckduckgo.com'])
+       | list | length > 0
+     ) else '' }}
 # Extraction backend, set only while Firecrawl is enabled.
 hermes_agent_web_extract_backend: "{{ 'firecrawl' if hermes_agent_firecrawl_enabled | bool else '' }}"
