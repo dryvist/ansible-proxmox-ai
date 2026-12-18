@@ -10,10 +10,8 @@ import tempfile
 from pathlib import Path
 
 import yaml
-from jinja2 import Environment
-
 from _role_files import role_defaults
-
+from jinja2 import Environment
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ROLE_ROOT = REPO_ROOT / "roles" / "hermes_agent"
@@ -177,6 +175,9 @@ def test_enabled_a2a_renders_authenticated_inbound_peer_and_slack_config() -> No
     context = {
         "hermes_agent_a2a_inbound_enabled": defaults["hermes_agent_a2a_inbound_enabled"],
         "hermes_agent_a2a_inbound_port": 9901,
+        "hermes_agent_a2a_max_pingpong_turns": defaults[
+            "hermes_agent_a2a_max_pingpong_turns"
+        ],
         "hermes_agent_a2a_gateway_peer_name": defaults[
             "hermes_agent_a2a_gateway_peer_name"
         ],
@@ -251,6 +252,7 @@ def test_enabled_a2a_renders_authenticated_inbound_peer_and_slack_config() -> No
     assert "A2A_TRUSTED_PEERS=agentgateway" in rendered_env
     assert not re.search(r"^A2A_BEARER_TOKEN=.+$", rendered_env, re.MULTILINE)
     assert "A2A_HOST=0.0.0.0" in rendered_env
+    assert "A2A_MAX_PINGPONG_TURNS=25" in rendered_env
     assert "HERMES_A2A_PEER_0_TOKEN=fixture-outbound-token" in rendered_env
 
 
