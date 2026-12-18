@@ -44,10 +44,11 @@ def _runs_defaults() -> dict:
     return yaml.safe_load(RUNS_FILE.read_text())
 
 
-def _render(value: object, **overrides: object) -> str:
+def _render(value: object, **overrides: object) -> object:
     env = Environment(autoescape=False)
     env.filters["bool"] = bool
-    return env.from_string(str(value)).render(**{**_runs_defaults(), **overrides})
+    rendered = env.from_string(str(value)).render(**{**_runs_defaults(), **overrides})
+    return yaml.safe_load(rendered)
 
 
 def _jobs() -> dict[str, dict]:
@@ -107,18 +108,22 @@ def test_audit_runs_use_only_their_requested_toolsets(identity: dict) -> None:
     jobs = _jobs()
 
     assert jobs["self-audit"]["enabled_toolsets"] == "{{ hermes_agent_cron_toolsets }}"
-    assert jobs["operator-waits"]["enabled_toolsets"] == [
-        "memory",
-        "session_search",
-        "mcp-vikunja",
-    ]
-    assert jobs["simplify"]["enabled_toolsets"] == [
-        "memory",
-        "skills",
-        "file",
-        "todo",
-        "mcp-vikunja",
-    ]
+    assert _render(
+        jobs["operator-waits"]["enabled_toolsets"],
+        hermes_agent_vikunja_mcp_available=True,
+    ) == ["memory", "session_search", "mcp-vikunja"]
+    assert _render(
+        jobs["operator-waits"]["enabled_toolsets"],
+        hermes_agent_vikunja_mcp_available=False,
+    ) == ["memory", "session_search"]
+    assert _render(
+        jobs["simplify"]["enabled_toolsets"],
+        hermes_agent_vikunja_mcp_available=True,
+    ) == ["memory", "skills", "file", "todo", "mcp-vikunja"]
+    assert _render(
+        jobs["simplify"]["enabled_toolsets"],
+        hermes_agent_vikunja_mcp_available=False,
+    ) == ["memory", "skills", "file", "todo"]
 
 
 def test_fixed_layout_runs_skip_the_generic_cron_footer() -> None:
