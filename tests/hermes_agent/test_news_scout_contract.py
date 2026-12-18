@@ -35,12 +35,14 @@ from pathlib import Path
 import yaml
 from jinja2 import Environment
 from _role_files import role_defaults, role_tasks_text
+from test_context_limits import _render, _sample_limits
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ROLE = REPO_ROOT / "roles" / "hermes_agent"
 DEFAULTS = role_defaults(ROLE)
 MAIN_TASKS = role_tasks_text(ROLE)
 CONFIG_TEMPLATE = (ROLE / "templates" / "config.yaml.j2").read_text()
+MCP_PRECHECK = ROLE / "tasks" / "mcp_precheck.yml"
 
 _ENV = Environment(autoescape=False)
 
@@ -67,17 +69,111 @@ def test_firecrawl_is_off_until_the_self_hosted_service_is_deployed() -> None:
 
 
 def test_config_pins_the_web_backend_to_the_shared_variable() -> None:
-    """Pinned, not cascaded: the cascade's terminal default is a backend this
-    deployment has no key for, and it fails only at call time. The value comes
-    from one default: firecrawl when Firecrawl is enabled (search and extract on
-    one self-hosted service), otherwise ddgs."""
+    """Use the managed service when enabled; omit search when no backend exists."""
     assert re.search(
         r"^web:\n  backend: \{\{ hermes_agent_web_backend \}\}\n"
         r"\{% if hermes_agent_web_extract_backend %\}\n  extract_backend: \{\{ hermes_agent_web_extract_backend \}\}\n"
         r"\{% endif %\}$",
         CONFIG_TEMPLATE, re.M), "config.yaml.j2 must render web.backend from hermes_agent_web_backend"
-    assert DEFAULTS["hermes_agent_web_backend"] == (
-        "{{ 'firecrawl' if hermes_agent_firecrawl_enabled | bool else 'ddgs' }}")
+    backend_default = DEFAULTS["hermes_agent_web_backend"]
+    assert "hermes_agent_research_egress_hosts" in backend_default
+    assert "hermes_agent_runtime_egress_hosts" in backend_default
+    assert "hermes_agent_id" not in backend_default
+
+
+def _resolve_web_backend(*, isolated: bool, research_enabled: bool,
+                         research_egress: list[str], runtime_egress: list[str],
+                         firecrawl: bool = False) -> str:
+    environment = Environment(autoescape=False)
+    environment.filters["bool"] = bool
+    return environment.from_string(DEFAULTS["hermes_agent_web_backend"]).render(
+        hermes_agent_firecrawl_enabled=firecrawl,
+        hermes_agent_is_isolated=isolated,
+        hermes_agent_research_enabled=research_enabled,
+        hermes_agent_research_egress_hosts=research_egress,
+        hermes_agent_egress_inventory={},
+        hermes_agent_runtime_egress_hosts=runtime_egress,
+    )
+
+
+def test_isolated_research_guest_keeps_web_and_search_when_egress_allows_ddgs() -> None:
+    backend = _resolve_web_backend(
+        isolated=True,
+        research_enabled=True,
+        research_egress=["duckduckgo.com", "html.duckduckgo.com", "lite.duckduckgo.com"],
+        runtime_egress=[".slack.com"],
+    )
+    assert backend == "ddgs"
+
+    _, config = _render(
+        "config.yaml.j2",
+        _sample_limits(),
+        hermes_agent_is_isolated=True,
+        hermes_agent_pepper_research_enabled=True,
+        hermes_agent_web_backend=backend,
+        hermes_agent_web_extract_backend="",
+    )
+    assert not ({"web", "search"} & set(config["agent"]["disabled_toolsets"]))
+
+
+def test_shared_guest_without_firecrawl_has_no_backend_and_disables_web_and_search() -> None:
+    backend = _resolve_web_backend(
+        isolated=False,
+        research_enabled=False,
+        research_egress=[],
+        runtime_egress=[".slack.com", "docs.cribl.io"],
+    )
+    assert backend == ""
+
+    _, config = _render(
+        "config.yaml.j2",
+        _sample_limits(),
+        hermes_agent_is_isolated=False,
+        hermes_agent_web_backend=backend,
+        hermes_agent_web_extract_backend="",
+    )
+    assert {"web", "search"} <= set(config["agent"]["disabled_toolsets"])
+
+
+def test_shared_guest_can_use_ddgs_when_its_runtime_egress_allows_a_search_host() -> None:
+    assert _resolve_web_backend(
+        isolated=False,
+        research_enabled=False,
+        research_egress=[],
+        runtime_egress=["html.duckduckgo.com"],
+    ) == "ddgs"
+
+
+def test_firecrawl_remains_the_preferred_web_backend() -> None:
+    assert _resolve_web_backend(
+        isolated=True,
+        research_enabled=True,
+        research_egress=["duckduckgo.com"],
+        runtime_egress=[],
+        firecrawl=True,
+    ) == "firecrawl"
+
+
+def test_search_toolsets_are_disabled_without_a_backend() -> None:
+    _, gateway = _render(
+        "config.yaml.j2", _sample_limits(),
+        hermes_agent_web_backend="", hermes_agent_web_extract_backend="",
+    )
+    _, profile = _render(
+        "config-profile.yaml.j2", _sample_limits(),
+        hermes_agent_web_backend="", hermes_agent_web_extract_backend="",
+    )
+    for config in (gateway, profile):
+        assert {"web", "search"} <= set(config["agent"]["disabled_toolsets"])
+
+
+def test_search_toolsets_remain_enabled_when_firecrawl_is_configured() -> None:
+    _, config = _render(
+        "config.yaml.j2", _sample_limits(),
+        hermes_agent_web_backend="firecrawl",
+        hermes_agent_web_extract_backend="firecrawl",
+    )
+    assert not ({"web", "search"} & set(config["agent"]["disabled_toolsets"]))
 
 
 def test_the_converge_asserts_search_availability_before_enabling_cards() -> None:
@@ -94,6 +190,10 @@ def test_the_converge_asserts_search_availability_before_enabling_cards() -> Non
     assert gate < reconcile, "the assertion must run before jobs are reconciled"
     assert "_is_backend_available" in MAIN_TASKS, (
         "the gate must run the real upstream availability check, not a proxy")
+    precheck = yaml.safe_load(MCP_PRECHECK.read_text())
+    search_check = next(task for task in precheck if task.get("name") ==
+                        "Assert the configured web search backend resolves as available")
+    assert search_check["when"] == "hermes_agent_web_backend | default('') | length > 0"
 
 
 # --- the prompt contract -----------------------------------------------------
