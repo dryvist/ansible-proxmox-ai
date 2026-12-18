@@ -35,12 +35,14 @@ from pathlib import Path
 import yaml
 from jinja2 import Environment
 from _role_files import role_defaults, role_tasks_text
+from test_context_limits import _render, _sample_limits
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ROLE = REPO_ROOT / "roles" / "hermes_agent"
 DEFAULTS = role_defaults(ROLE)
 MAIN_TASKS = role_tasks_text(ROLE)
 CONFIG_TEMPLATE = (ROLE / "templates" / "config.yaml.j2").read_text()
+MCP_PRECHECK = ROLE / "tasks" / "mcp_precheck.yml"
 
 _ENV = Environment(autoescape=False)
 
@@ -67,17 +69,36 @@ def test_firecrawl_is_off_until_the_self_hosted_service_is_deployed() -> None:
 
 
 def test_config_pins_the_web_backend_to_the_shared_variable() -> None:
-    """Pinned, not cascaded: the cascade's terminal default is a backend this
-    deployment has no key for, and it fails only at call time. The value comes
-    from one default: firecrawl when Firecrawl is enabled (search and extract on
-    one self-hosted service), otherwise ddgs."""
+    """Use the managed service when enabled; omit search when no backend exists."""
     assert re.search(
         r"^web:\n  backend: \{\{ hermes_agent_web_backend \}\}\n"
         r"\{% if hermes_agent_web_extract_backend %\}\n  extract_backend: \{\{ hermes_agent_web_extract_backend \}\}\n"
         r"\{% endif %\}$",
         CONFIG_TEMPLATE, re.M), "config.yaml.j2 must render web.backend from hermes_agent_web_backend"
     assert DEFAULTS["hermes_agent_web_backend"] == (
-        "{{ 'firecrawl' if hermes_agent_firecrawl_enabled | bool else 'ddgs' }}")
+        "{{ 'firecrawl' if hermes_agent_firecrawl_enabled | bool else '' }}")
+
+
+def test_search_toolsets_are_disabled_without_a_backend() -> None:
+    _, gateway = _render(
+        "config.yaml.j2", _sample_limits(),
+        hermes_agent_web_backend="", hermes_agent_web_extract_backend="",
+    )
+    _, profile = _render(
+        "config-profile.yaml.j2", _sample_limits(),
+        hermes_agent_web_backend="", hermes_agent_web_extract_backend="",
+    )
+    for config in (gateway, profile):
+        assert {"web", "search"} <= set(config["agent"]["disabled_toolsets"])
+
+
+def test_search_toolsets_remain_enabled_when_firecrawl_is_configured() -> None:
+    _, config = _render(
+        "config.yaml.j2", _sample_limits(),
+        hermes_agent_web_backend="firecrawl",
+        hermes_agent_web_extract_backend="firecrawl",
+    )
+    assert not ({"web", "search"} & set(config["agent"]["disabled_toolsets"]))
 
 
 def test_the_converge_asserts_search_availability_before_enabling_cards() -> None:
@@ -94,6 +115,10 @@ def test_the_converge_asserts_search_availability_before_enabling_cards() -> Non
     assert gate < reconcile, "the assertion must run before jobs are reconciled"
     assert "_is_backend_available" in MAIN_TASKS, (
         "the gate must run the real upstream availability check, not a proxy")
+    precheck = yaml.safe_load(MCP_PRECHECK.read_text())
+    search_check = next(task for task in precheck if task.get("name") ==
+                        "Assert the configured web search backend resolves as available")
+    assert search_check["when"] == "hermes_agent_web_backend | default('') | length > 0"
 
 
 # --- the prompt contract -----------------------------------------------------

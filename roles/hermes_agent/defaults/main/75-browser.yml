@@ -51,8 +51,8 @@ hermes_agent_browser_auto_local_for_private_urls: true
 # not verify (it runs with USE_DB_AUTHENTICATION=false) and exists only because
 # the client refuses an empty one. Access control is the firewall, which admits
 # only the Hermes container IDs.
-# Firecrawl stays off until the self-hosted service is deployed. While it is off,
-# web.backend renders ddgs and no web.extract_backend is rendered.
+# Firecrawl stays off until the self-hosted service is deployed. With no backend,
+# the config disables both web and search toolsets instead of selecting ddgs.
 hermes_agent_firecrawl_enabled: false
 hermes_agent_firecrawl_api_url: >-
   https://firecrawl.{{ lookup('env', 'PROXMOX_SUBDOMAIN')
@@ -61,8 +61,8 @@ hermes_agent_firecrawl_api_url: >-
 # same split every other credential in this role uses: the role declares the
 # knob, the inventory supplies the value from OpenBao.
 hermes_agent_firecrawl_api_key: ""
-# The web backend every rendered config uses: firecrawl serves search and extract from the
-# self-hosted service once Firecrawl is enabled; ddgs (search-only) is the fallback.
-hermes_agent_web_backend: "{{ 'firecrawl' if hermes_agent_firecrawl_enabled | bool else 'ddgs' }}"
+# The web backend every rendered config uses: Firecrawl serves search and extract when enabled.
+# An empty value means no backend is configured and the templates disable web/search toolsets.
+hermes_agent_web_backend: "{{ 'firecrawl' if hermes_agent_firecrawl_enabled | bool else '' }}"
 # Extraction backend, set only while Firecrawl is enabled.
 hermes_agent_web_extract_backend: "{{ 'firecrawl' if hermes_agent_firecrawl_enabled | bool else '' }}"
