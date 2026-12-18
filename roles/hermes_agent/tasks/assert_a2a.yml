@@ -23,3 +23,14 @@
     fail_msg: Every authorized A2A peer requires its own seeded bearer token.
   loop: "{{ hermes_agent_a2a_authorized_peers }}"
   no_log: true
+
+- name: Require A2A max ping-pong turns within pinned cap
+  ansible.builtin.assert:
+    that:
+      - hermes_agent_a2a_max_pingpong_turns | int >= 1
+      - hermes_agent_a2a_max_pingpong_turns | int <= 50
+    fail_msg: >-
+      hermes_agent_a2a_max_pingpong_turns must be between 1 and 50 (the cap
+      enforced after tasks/patches_a2a_pingpong_cap.yml), got
+      {{ hermes_agent_a2a_max_pingpong_turns }}.
+  when: hermes_agent_a2a_inbound_enabled | bool

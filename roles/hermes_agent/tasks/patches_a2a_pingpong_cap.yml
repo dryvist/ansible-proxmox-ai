@@ -1,0 +1,56 @@
+---
+# Upstream NousResearch/hermes-agent caps A2A_MAX_PINGPONG_TURNS at
+# _HARD_MAX_PINGPONG = 20 in plugins/platforms/a2a/protocol.py, silently
+# clamping higher configured values (such as 25 for interactive youtrack-clerk
+# sessions). Raise the hard cap to 50 so configured env overrides up to 50
+# take effect without silent clamping.
+- name: Read Hermes A2A protocol module before raising ping-pong turn cap
+  ansible.builtin.slurp:
+    src: "{{ hermes_agent_install_dir }}/plugins/platforms/a2a/protocol.py"
+  register: hermes_agent_a2a_protocol_pre
+  changed_when: false
+
+- name: Assert upstream A2A ping-pong cap anchor is present
+  when: not ansible_check_mode
+  vars:
+    hermes_agent_a2a_protocol_source: >-
+      {{ hermes_agent_a2a_protocol_pre.content | b64decode }}
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - "'min(v, _HARD_MAX_PINGPONG)' in hermes_agent_a2a_protocol_source"
+      - >-
+        ('_DEFAULT_MAX_PINGPONG, _HARD_MAX_PINGPONG = 5, 20' in hermes_agent_a2a_protocol_source)
+        or ('_DEFAULT_MAX_PINGPONG, _HARD_MAX_PINGPONG = 5, 50' in hermes_agent_a2a_protocol_source)
+    fail_msg: >-
+      plugins/platforms/a2a/protocol.py no longer matches the expected
+      _HARD_MAX_PINGPONG cap structure; update patches_a2a_pingpong_cap.yml
+      before converging.
+
+- name: Raise Hermes A2A ping-pong hard cap from 20 to 50
+  ansible.builtin.replace:
+    path: "{{ hermes_agent_install_dir }}/plugins/platforms/a2a/protocol.py"
+    regexp: '^_DEFAULT_MAX_PINGPONG, _HARD_MAX_PINGPONG = 5, 20$'
+    replace: '_DEFAULT_MAX_PINGPONG, _HARD_MAX_PINGPONG = 5, 50'
+  notify: Restart hermes-gateway
+
+- name: Read back Hermes A2A protocol module after patching
+  when: not ansible_check_mode
+  ansible.builtin.slurp:
+    src: "{{ hermes_agent_install_dir }}/plugins/platforms/a2a/protocol.py"
+  register: hermes_agent_a2a_protocol_post
+  changed_when: false
+
+- name: Verify Hermes A2A ping-pong hard cap was raised to 50
+  when: not ansible_check_mode
+  vars:
+    hermes_agent_a2a_protocol_patched: >-
+      {{ hermes_agent_a2a_protocol_post.content | b64decode }}
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - "'_DEFAULT_MAX_PINGPONG, _HARD_MAX_PINGPONG = 5, 50' in hermes_agent_a2a_protocol_patched"
+      - "'_DEFAULT_MAX_PINGPONG, _HARD_MAX_PINGPONG = 5, 20' not in hermes_agent_a2a_protocol_patched"
+    fail_msg: >-
+      plugins/platforms/a2a/protocol.py does not contain the patched
+      _HARD_MAX_PINGPONG = 50 cap after replace.
