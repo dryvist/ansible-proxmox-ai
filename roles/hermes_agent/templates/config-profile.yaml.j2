@@ -30,6 +30,10 @@ model:
   max_tokens: {{ hermes_agent_model_max_tokens }}
   api_key: '${HERMES_AGENT_MODEL_API_KEY}'
 
+# Use the bundled model list instead of refreshing the remote catalog.
+model_catalog:
+  enabled: false
+
 {{ context_limits.top_level(_profile_context_limits) }}
 
 {% set _profile_memory_bank_id = hermes_agent_profile.memory_bank_id | default('') | trim %}{% set _tracker_bank_tools_on = _profile_locked and (_profile_memory_bank_id | length > 0) and (hermes_agent_tracker_bank_tools_enabled | default(false) | bool) %}{% set _tracker_bank_toolset_names = [] %}{% for _tracker_mcp_name in hermes_agent_profile.mcp | default([]) %}{% if _tracker_mcp_name not in ['memory_bank', 'mcp-memory_bank'] and (_tracker_mcp_name != 'vikunja_write' or hermes_agent_router_vikunja_write_mcp_enabled | default(true) | bool) %}{% set _ = _tracker_bank_toolset_names.append('mcp-' ~ _tracker_mcp_name) %}{% endif %}{% endfor %}{% set _tracker_bank_toolset_allowlist = _tracker_bank_toolset_names if _tracker_bank_toolset_names | length > 0 else ['no_mcp'] %}

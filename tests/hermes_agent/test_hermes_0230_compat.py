@@ -21,6 +21,7 @@ def test_gateway_and_profiles_render_hermes_023_browser_config() -> None:
     }
     for template in ("config.yaml.j2", "config-profile.yaml.j2"):
         rendered, config = _render(template, {})
+        assert config["model_catalog"] == {"enabled": False}, template
         assert config["browser"] == expected, template
         assert "record_sessions" not in rendered
         assert "allow_private_urls" not in config["browser"]
