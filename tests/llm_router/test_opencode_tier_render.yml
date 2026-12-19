@@ -25,14 +25,6 @@
 #     -i localhost, -c local
 
 - name: Verify the seeded OpenCode subscription tier renders once per upstream
-  # Every other fixture in this file leaves OPENCODE_API_KEY unseeded, so the
-  # tier's whole render block sat on the false branch of its credential gate and
-  # nothing in it was ever executed. This play is the one that runs it.
-  #
-  # Every expectation below is DERIVED -- from the registry entries and from the
-  # tier's own defaults. A literal model id, order or window typed here would be
-  # a second place the value lives, which is the duplication llm-models.d/
-  # exists to remove; it would also keep passing after the registry changed.
   hosts: localhost
   gather_facts: false
   vars_files:
@@ -73,6 +65,9 @@
       ansible.builtin.include_role:
         name: llm_router
         tasks_from: registry.yml
+
+    - name: Add the test-only OpenCode Responses entry before rendering
+      ansible.builtin.include_tasks: tasks/opencode_responses_fixture.yml
 
     - name: Seed the subscription credential and nothing else
       ansible.builtin.set_fact:

@@ -10,23 +10,20 @@ import tempfile
 from pathlib import Path
 
 import yaml
-from jinja2 import Environment
-
 from _role_files import role_defaults
-
+from jinja2 import Environment
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ROLE_ROOT = REPO_ROOT / "roles" / "hermes_agent"
 CONFIG_TEMPLATE = (ROLE_ROOT / "templates" / "config.yaml.j2").read_text()
 ENV_TEMPLATE = (ROLE_ROOT / "templates" / "hermes-env.j2").read_text()
 LEGACY_SLACK_CONFIG = """platforms:
-  # Slack delivery behavior: replies and cron continuations go in threads (see
-  # hermes_agent_slack_reply_in_thread for why the two knobs move together).
+  # Ordinary replies follow this policy. The shared managed config pins the
+  # cron delivery surface once for the default gateway and every profile.
   # These are bridged from platforms.<p> by gateway/config.py; Slack enablement
   # still comes from the SLACK_* tokens in .env, so this block only tunes behavior.
   slack:
     reply_in_thread: true
-    cron_continuable_surface: thread
     gateway_restart_notification: false
     extra:
       allow_bots: "none"
@@ -91,7 +88,6 @@ def test_default_slack_config_routes_reactions_on_bot_posts() -> None:
             hermes_agent_slack_rich_blocks=defaults["hermes_agent_slack_rich_blocks"],
             hermes_agent_slack_reaction_triggers=defaults["hermes_agent_slack_reaction_triggers"],
             hermes_agent_slack_reply_in_thread=True,
-            hermes_agent_slack_cron_continuable_surface="thread",
         )
     )["platforms"]["slack"]
     assert slack["extra"] == {"allow_bots": "none", "reaction_triggers": True}
@@ -141,7 +137,6 @@ def test_explicitly_disabling_a2a_keeps_existing_gateway_and_slack_config() -> N
             hermes_agent_slack_rich_blocks=False,
             hermes_agent_slack_reaction_triggers=False,
             hermes_agent_slack_reply_in_thread=True,
-            hermes_agent_slack_cron_continuable_surface="thread",
         )
         assert slack_config == LEGACY_SLACK_CONFIG
 
@@ -177,9 +172,13 @@ def test_enabled_a2a_renders_authenticated_inbound_peer_and_slack_config() -> No
     context = {
         "hermes_agent_a2a_inbound_enabled": defaults["hermes_agent_a2a_inbound_enabled"],
         "hermes_agent_a2a_inbound_port": 9901,
+        "hermes_agent_a2a_max_pingpong_turns": defaults[
+            "hermes_agent_a2a_max_pingpong_turns"
+        ],
         "hermes_agent_a2a_gateway_peer_name": defaults[
             "hermes_agent_a2a_gateway_peer_name"
         ],
+        "hermes_agent_a2a_public_url": "https://mcp.example.invalid/a2a/hermes",
         "hermes_agent_a2a_peers": peers,
         "hermes_agent_env_prefix": "HERMES",
         "hermes_agent_slack_rich_blocks": True,
@@ -233,7 +232,6 @@ def test_enabled_a2a_renders_authenticated_inbound_peer_and_slack_config() -> No
         _slack_on=True,
         hermes_agent_slack_rich_blocks=True,
         hermes_agent_slack_reply_in_thread=True,
-        hermes_agent_slack_cron_continuable_surface="thread",
     ))
     assert slack["platforms"]["slack"]["extra"]["rich_blocks"] is True
 
@@ -245,10 +243,12 @@ def test_enabled_a2a_renders_authenticated_inbound_peer_and_slack_config() -> No
         hermes_agent_a2a_inbound_host="0.0.0.0",
         hermes_agent_a2a_inbound_token="fixture-inbound-token",
     )
+    assert "A2A_PUBLIC_URL=https://mcp.example.invalid/a2a/hermes" in rendered_env
     assert "A2A_PEER_TOKENS=agentgateway:fixture-inbound-token" in rendered_env
     assert "A2A_TRUSTED_PEERS=agentgateway" in rendered_env
     assert not re.search(r"^A2A_BEARER_TOKEN=.+$", rendered_env, re.MULTILINE)
     assert "A2A_HOST=0.0.0.0" in rendered_env
+    assert "A2A_MAX_PINGPONG_TURNS=25" in rendered_env
     assert "HERMES_A2A_PEER_0_TOKEN=fixture-outbound-token" in rendered_env
 
 

@@ -78,6 +78,11 @@ hermes_agent_vikunja_mcp_enabled: true
 hermes_agent_vikunja_mcp_url: >-
   https://mcp.{{ lookup('env', 'PROXMOX_SUBDOMAIN')
   or undef('PROXMOX_SUBDOMAIN required (Doppler)') }}/vikunja
+# The URL above is the shared keyless gateway route. Without that route, an
+# agent needs its own API token for the stdio client; otherwise no entry exists.
+hermes_agent_vikunja_mcp_available: >-
+  {{ (hermes_agent_vikunja_bridge_token | default('', true) | length > 0)
+     or (hermes_agent_vikunja_mcp_enabled | bool) }}
 
 # --- Crawl4AI page-reader MCP client (web page -> markdown) -------------------
 # Thin pointer to the shared agentgateway /crawl4ai route — the gateway holds

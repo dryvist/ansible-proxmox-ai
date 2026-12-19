@@ -34,7 +34,6 @@ def render(private: bool, public: bool = False, **extra) -> dict:
         hermes_agent_github_route_bot_login="example-bot[bot]",
         hermes_agent_slack_bot_token="xoxb",
         hermes_agent_slack_reply_in_thread=False,
-        hermes_agent_slack_cron_continuable_surface="in_channel",
         hermes_agent_webhook_enabled=True,
         hermes_agent_webhook_secret="s",
         hermes_agent_webhook_port=8644,

@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from ansible.plugins.filter.core import combine
 from jinja2 import Environment, FileSystemLoader
 
 from _role_files import role_defaults, role_tasks, resolve_isolated
@@ -53,6 +54,7 @@ def _render(template: str, limits: dict[str, Any], **overrides: Any) -> tuple[st
     )
     env.filters["to_json"] = __import__("json").dumps
     env.filters["bool"] = bool
+    env.filters["combine"] = combine
     env.filters["comment"] = lambda value: f"# {value}"
     defaults = role_defaults(ROLE_ROOT)
     context = {**_group_vars_all(), **defaults, **_RENDER_CONTEXT}
@@ -143,6 +145,34 @@ def test_bundle_limits_render_once_at_upstream_paths_in_all_configs() -> None:
         assert "soul_base_max_tokens" not in rendered
         for key in ("context_file_max_chars", "file_read_max_chars", "max_bytes", "memory_char_limit"):
             assert rendered.count(f"{key}:") == 1
+
+
+def test_profile_context_file_limit_override_is_scoped_to_youtrack_clerk() -> None:
+    defaults = role_defaults(ROLE_ROOT)
+    profiles = defaults["hermes_agent_profiles"]
+    clerk = next(profile for profile in profiles if profile["name"] == "youtrack-clerk")
+    another = next(profile for profile in profiles if profile["name"] == "orchestrator")
+    limits = _sample_limits()
+
+    _, clerk_config = _render("config-profile.yaml.j2", limits, hermes_agent_profile=clerk)
+    _, another_config = _render("config-profile.yaml.j2", limits, hermes_agent_profile=another)
+
+    assert clerk_config["context_file_max_chars"] == 24000
+    assert another_config["context_file_max_chars"] == 12000
+
+
+def test_empty_profile_context_limit_overrides_keep_shared_limit_for_every_profile() -> None:
+    limits = _sample_limits()
+    profiles = role_defaults(ROLE_ROOT)["hermes_agent_profiles"]
+
+    for profile in profiles:
+        _, config = _render(
+            "config-profile.yaml.j2",
+            limits,
+            hermes_agent_profile=profile,
+            hermes_agent_profile_context_limit_overrides={},
+        )
+        assert config["context_file_max_chars"] == 12000, profile["name"]
 
 
 def test_empty_bundle_limits_render_no_optional_caps() -> None:

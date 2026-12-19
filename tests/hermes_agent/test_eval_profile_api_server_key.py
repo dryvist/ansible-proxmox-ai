@@ -50,7 +50,7 @@ def _resolve_eval_api_server_key(secrets: dict[str, str]) -> str:
     return _jinja_env().from_string(str(default)).render(bao_apps_secrets=secrets)
 
 
-def _render_profile_env(profile: dict, eval_api_server_key: str) -> str:
+def _render_profile_env(profile: dict, eval_api_server_key: str, **overrides) -> str:
     context = dict(_RENDER_CONTEXT)
     profile_key = f"hermes_{profile['name'].replace('-', '_')}_llm_router_key"
     profile_secrets = {profile_key: "router-key-fixture"}
@@ -80,6 +80,7 @@ def _render_profile_env(profile: dict, eval_api_server_key: str) -> str:
         hermes_agent_homeassistant_home_channel="homeassistant-channel-fixture",
         hermes_agent_homeassistant_entity_denylist="homeassistant-entities-fixture",
     )
+    context.update(overrides)
     return _jinja_env().get_template("hermes-env-profile.j2").render(
         hermes_agent_profile=profile, **context
     )
@@ -148,6 +149,7 @@ def test_eval_profile_keeps_ungranted_integration_credentials_blank() -> None:
         "SLACK_BOT_TOKEN",
         "SLACK_APP_TOKEN",
         "SLACK_ALLOWED_USERS",
+        "SLACK_API_HUMAN_USERS",
         "SLACK_HOME_CHANNEL",
         "SLACK_HOME_CHANNEL_NAME",
         "GH_PAT_WRITE_PROJECT_ISSUES",

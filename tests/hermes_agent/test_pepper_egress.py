@@ -63,5 +63,5 @@ def test_guest_installs_after_the_runtime_fetch_through_the_guest_proxy():
     imports = [t for t in tasks if t.get('ansible.builtin.import_tasks') in ('venv_extras_and_users.yml', 'browser.yml')]
     imports.extend(t for t in plugin_tasks
                    if (t.get('ansible.builtin.import_role') or {}).get('tasks_from') == 'plugins')
-    assert len(imports) == 4
+    assert len(imports) == 5
     assert all(t['environment'] == '{{ hermes_agent_guest_environment }}' for t in imports)

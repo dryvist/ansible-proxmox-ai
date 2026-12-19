@@ -126,7 +126,10 @@ def render_hermes_runtime_unit(consumer_role: Path, template_name: str, **overri
     resolve_isolated(context)
     env = NativeEnvironment(autoescape=False, undefined=StrictUndefined)
     env.filters['dict2items'] = dict_to_list_of_dict_key_value_elements
+    env.filters['bool'] = bool
+    env.filters['intersect'] = lambda left, right: [item for item in left if item in right]
     for key in (
+        "hermes_agent_proxy_only",
         "hermes_agent_hermes_home",
         "hermes_agent_web_dist",
         "hermes_agent_gateway_cmd",

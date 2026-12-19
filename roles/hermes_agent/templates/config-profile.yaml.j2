@@ -2,9 +2,19 @@
 {% import 'config-context-limits.yaml.j2' as context_limits %}
 {% import 'config-mcp-common.yaml.j2' as mcp with context %}
 {% set _profile_locked = hermes_agent_profile.locked | default(false) | bool %}
+{% set _youtrack_plugin_names = ['youtrack-tools', 'youtrack-bulk'] %}
+{% set _youtrack_clerk_plugins_on = hermes_agent_profile.name == 'youtrack-clerk'
+    and hermes_youtrack_clerk_plugins_enabled | default(false) | bool %}
+{% if not _youtrack_clerk_plugins_on %}
+{% set hermes_agent_profile_plugins_open = hermes_agent_profile_plugins_open | default([]) | reject('in', _youtrack_plugin_names) | list %}
+{% set hermes_agent_profile_toolsets_open = hermes_agent_profile_toolsets_open | default([]) | reject('in', _youtrack_plugin_names) | list %}
+{% endif %}
 {% set hermes_agent_model = hermes_agent_locked_profile_model if _profile_locked else hermes_agent_profile.model | default(hermes_agent_model) %}
-{# A plain combine replaces `tools`; recursive removes nothing. #}
-{% set _profile_context_limits = hermes_agent_context_limits | combine({'tools': {}}) if _profile_locked else hermes_agent_context_limits %}
+{% set _profile_limit_overrides = (hermes_agent_profile_context_limit_overrides | default({})).get(hermes_agent_profile.name, {}) %}
+{% set _profile_context_limits = hermes_agent_context_limits | combine(_profile_limit_overrides, recursive=true) %}
+{% if _profile_locked %}
+{% set _profile_context_limits = _profile_context_limits | combine({'tools': {}}) %}
+{% endif -%}
 # Hermes Agent profile config: {{ hermes_agent_profile.name }} — {{ hermes_agent_profile.description }}
 # A named operating profile (see hermes_agent_profiles in defaults/main.yml).
 # Scoped subset of the default profile's config.yaml: same brain/agent/session
@@ -20,7 +30,11 @@ model:
   max_tokens: {{ hermes_agent_model_max_tokens }}
   api_key: '${HERMES_AGENT_MODEL_API_KEY}'
 
-{{ context_limits.top_level(hermes_agent_context_limits) }}
+# Use the bundled model list instead of refreshing the remote catalog.
+model_catalog:
+  enabled: false
+
+{{ context_limits.top_level(_profile_context_limits) }}
 
 {% set _profile_memory_bank_id = hermes_agent_profile.memory_bank_id | default('') | trim %}{% set _tracker_bank_tools_on = _profile_locked and (_profile_memory_bank_id | length > 0) and (hermes_agent_tracker_bank_tools_enabled | default(false) | bool) %}{% set _tracker_bank_toolset_names = [] %}{% for _tracker_mcp_name in hermes_agent_profile.mcp | default([]) %}{% if _tracker_mcp_name not in ['memory_bank', 'mcp-memory_bank'] and (_tracker_mcp_name != 'vikunja_write' or hermes_agent_router_vikunja_write_mcp_enabled | default(true) | bool) %}{% set _ = _tracker_bank_toolset_names.append('mcp-' ~ _tracker_mcp_name) %}{% endif %}{% endfor %}{% set _tracker_bank_toolset_allowlist = _tracker_bank_toolset_names if _tracker_bank_toolset_names | length > 0 else ['no_mcp'] %}
 {% set _external_memory_on = hermes_agent_profile.memory_enabled | default(true) | bool and _profile_memory_bank_id | length > 0 and hermes_agent_memory_provider == 'hindsight' %}
@@ -35,13 +49,15 @@ memory:
 {% endif %}
   memory_enabled: false
   user_profile_enabled: false
-{{ context_limits.memory(hermes_agent_context_limits) }}
+{{ context_limits.memory(_profile_context_limits) }}
 
 logging:
   level: {{ hermes_agent_log_level }}
 
 {% set _lifted_toolsets = (hermes_agent_profile.enable_toolsets | default([])) | select('in', hermes_agent_profile_toolsets_open | default([])) | list %}
 {% set _locked_toolsets = ['web', 'browser', 'terminal', 'file', 'code_execution', 'vision', 'video', 'image_gen', 'video_gen', 'x_search', 'tts', 'stt', 'skills', 'kanban', 'memory', 'context_engine', 'session_search', 'connections', 'clarify', 'delegation', 'cronjob', 'discord', 'discord_admin', 'yuanbao', 'computer_use', 'homeassistant', 'spotify'] %}
+{% set _disabled_web_toolsets = [] if hermes_agent_web_backend | default('') | length > 0 else ['web', 'search'] %}
+{% set _profile_disabled_toolsets = ((hermes_agent_disabled_toolsets + (_locked_toolsets if _profile_locked else [])) | reject('in', _lifted_toolsets) | list + _disabled_web_toolsets) | unique | list %}
 agent:
   max_turns: {{ hermes_agent_clerk_max_turns if '-clerk' in hermes_agent_profile.name else hermes_agent_max_turns }}
   run_budget_seconds: {{ hermes_agent_run_budget_seconds }}
@@ -58,7 +74,7 @@ agent:
   # H-17 global deny floor — same list every profile inherits, less the toolsets this profile lifts
   # (enable_toolsets, open per hermes_agent_profile_toolsets_open); see
   # hermes_agent_disabled_toolsets in defaults/main.yml for the rationale.
-  disabled_toolsets: {{ (hermes_agent_disabled_toolsets + _locked_toolsets) | unique | list | to_json if _profile_locked else hermes_agent_disabled_toolsets | reject('in', _lifted_toolsets) | list | to_json }}
+  disabled_toolsets: {{ _profile_disabled_toolsets | to_json }}
 {{ context_limits.tool_output_tools_delegation(_profile_context_limits) }}
 {% if _profile_locked %}
 tools:
@@ -76,10 +92,11 @@ tools:
 # Per-profile additions; the Cron platform inherits the shared role allowlist.
 platform_toolsets:
 {% for platform, additions in hermes_agent_profile.toolsets | dictsort %}
+{% set _profile_toolset_additions = additions if (_youtrack_clerk_plugins_on | default(false) | bool) else additions | reject('in', _youtrack_plugin_names) | list %}
   {{ platform }}: {{ (
-    ((hermes_agent_cron_toolsets + additions if platform == 'cron' else additions) + _a2a_tools) | unique | list
+    ((hermes_agent_cron_toolsets + _profile_toolset_additions if platform == 'cron' else _profile_toolset_additions) + _a2a_tools) | unique | list
     if not (_tracker_bank_tools_on and platform in ['api_server', 'cron'])
-    else (((hermes_agent_cron_toolsets + additions if platform == 'cron' else additions) + _a2a_tools + _tracker_bank_toolset_allowlist) | reject('in', ['memory_bank', 'mcp-memory_bank']) | unique | list)
+    else (((hermes_agent_cron_toolsets + _profile_toolset_additions if platform == 'cron' else _profile_toolset_additions) + _a2a_tools + _tracker_bank_toolset_allowlist) | reject('in', ['memory_bank', 'mcp-memory_bank']) | unique | list)
   ) | to_json }}
 {% endfor %}{{ ('  api_server: ' ~ (_tracker_bank_toolset_allowlist | to_json) ~ '\n') if _tracker_bank_tools_on and 'api_server' not in hermes_agent_profile.toolsets else '' }}{{ ('  cron: ' ~ (_tracker_bank_toolset_allowlist | to_json) ~ '\n') if _tracker_bank_tools_on and 'cron' not in hermes_agent_profile.toolsets else '' }}
 {% elif hermes_agent_profile.locked | default(false) %}
@@ -93,15 +110,13 @@ terminal:
   timeout: 180
 
 {% if not _profile_locked %}
-# Same pin as the default profile's config.yaml; without it the backend rides
-# the key/env auto-detect cascade, which a stray provider key could redirect.
-# The backend is hermes_agent_web_backend (75-browser.yml), the same value as config.yaml.j2.
+# Same backend as the default config. An empty value is paired with disabled web/search toolsets.
 web:
   backend: {{ hermes_agent_web_backend }}
 {% if hermes_agent_web_extract_backend %}
   extract_backend: {{ hermes_agent_web_extract_backend }}
 {% endif %}
-{{ context_limits.web(hermes_agent_context_limits) }}
+{{ context_limits.web(_profile_context_limits) }}
 
 {% include 'config-browser.yaml.j2' %}
 {% endif %}
@@ -119,7 +134,7 @@ compression:
   enabled: {{ hermes_agent_context_compression_enabled | to_json }}
   threshold: {{ hermes_agent_context_compression_threshold }}
   summary_model: {{ hermes_agent_model | to_json if _profile_locked else hermes_agent_profile.model | default(hermes_agent_compression_model) | to_json }}
-{{ context_limits.compression(hermes_agent_context_limits) }}
+{{ context_limits.compression(_profile_context_limits) }}
 
 {% if hermes_agent_kanban_goal_mode | bool and not _profile_locked %}
 # Workers read the assignee's HERMES_HOME, so goal-mode judging needs this
@@ -150,7 +165,8 @@ auxiliary:
 
 {% include 'config-session-reset.yaml.j2' %}
 
-{% if not _profile_locked %}{% include 'config-plugins.yaml.j2' %}{% include 'config-learning.yaml.j2' %}{% endif %}
+{% set _profile_plugin_extras = (hermes_agent_profile.plugins | default([])) | select('in', hermes_agent_profile_plugins_open | default([])) | list %}
+{% if not _profile_locked %}{% include 'config-plugins.yaml.j2' %}{% include 'config-learning.yaml.j2' %}{% elif _profile_plugin_extras | length > 0 %}{% set hermes_agent_plugins_enabled = [] %}{% include 'config-plugins.yaml.j2' %}{% endif %}
 {% if not _profile_locked and 'homeassistant' in (hermes_agent_profile.plugins | default([])) | select('in', hermes_agent_profile_plugins_open | default([])) | list %}
 
 # The profile uses the plugin's tools only. The plugin's platform adapter stays off, so the profile
@@ -168,93 +184,7 @@ platforms:
 kanban:
   dispatch_in_gateway: false
 
-{% set _mcp_splunk = ('splunk' in hermes_agent_profile.mcp) and (hermes_agent_splunk_access | bool) and (hermes_agent_splunk_mcp_enabled | bool) and (hermes_agent_splunk_mcp_url | length > 0) %}
-{% set _mcp_owned_slugs = hermes_agent_owned_mcp_slugs | default([]) | select('in', hermes_agent_profile.mcp) | list %}
-{% set _mcp_docs = ('docs' in hermes_agent_profile.mcp) and (hermes_agent_docs_mcp_enabled | bool) %}
-{% set _mcp_grep = ('grep' in hermes_agent_profile.mcp) and (hermes_agent_grep_mcp_enabled | bool) %}
-{% set _mcp_vikunja = ('vikunja' in hermes_agent_profile.mcp) and (hermes_agent_vikunja_mcp_enabled | bool) %}
-{% set _mcp_crawl4ai = ('crawl4ai' in hermes_agent_profile.mcp) and (hermes_agent_crawl4ai_mcp_enabled | default(false) | bool) %}
-{% set _mcp_zammad = ('zammad' in hermes_agent_profile.mcp) and (hermes_agent_router_zammad_mcp_enabled | default(true) | bool) %}
-{% set _mcp_app_agent_servers = [] %}
-{% for _mcp_name in hermes_agent_profile.mcp | default([]) %}
-{% if (_profile_locked or _mcp_name.endswith(('_read', '_write', '_admin', '_clerk')))
-    and (_mcp_name != 'vikunja_write' or hermes_agent_router_vikunja_write_mcp_enabled | default(true) | bool) %}
-{% set _ = _mcp_app_agent_servers.append(_mcp_name) %}
-{% endif %}
-{% endfor %}
-{% set _profile_prompt_manifest_entry = (hermes_agent_profile_prompt_manifest_by_soul | default({})).get(hermes_agent_profile.soul_standalone_file | default(''), {}) %}
-{% set _mcp_nautobot = ('nautobot' in hermes_agent_profile.mcp) and (hermes_agent_nautobot_mcp_enabled | bool) %}
-{% if _mcp_splunk or _mcp_docs or _mcp_grep or _mcp_vikunja or _mcp_crawl4ai or _mcp_nautobot or _mcp_zammad or _mcp_app_agent_servers or _tracker_bank_tools_on %}
-# MCP servers this profile is scoped to reach. ${VARS} resolve from THIS
-# profile's own .env at connect time — never the default profile's.
-mcp_servers:
-{% if _mcp_splunk %}
-  splunk:
-    {{ mcp.settings() }}
-    url: "${SPLUNK_MCP_URL}"
-    headers:
-      Authorization: "Bearer ${SPLUNK_MCP_TOKEN}"
-{% if 'splunk' in _mcp_owned_slugs %}
-      X-Agent-Key: "${HERMES_AGENT_GATEWAY_KEY}"
-{% endif %}
-{% endif %}
-{% if _mcp_docs %}
-  docs:
-    {{ mcp.settings() }}
-    url: "{{ hermes_agent_docs_mcp_url }}"
-{% endif %}
-{% if _mcp_grep %}
-  grep:
-    {{ mcp.settings() }}
-    url: "{{ hermes_agent_grep_mcp_url }}"
-{% endif %}
-{% if _mcp_vikunja %}
-{% include 'config-vikunja-mcp.yaml.j2' %}
-{% endif %}
-{% if _mcp_crawl4ai %}
-  crawl4ai:
-    {{ mcp.settings() }}
-    url: "{{ hermes_agent_crawl4ai_mcp_url }}"
-{% if 'crawl4ai' in _mcp_owned_slugs %}
-    headers:
-      X-Agent-Key: "${HERMES_AGENT_GATEWAY_KEY}"
-{% endif %}
-{% endif %}
-{% if _mcp_zammad %}
-  zammad:
-    {{ mcp.settings() }}
-    url: "{{ hermes_agent_model_base_url.removesuffix('/v1') }}/mcp"
-    headers:
-      Authorization: "Bearer ${HERMES_AGENT_MODEL_API_KEY}"
-      x-mcp-servers: "zammad"
-{% endif %}
-{% for _mcp_server_id in _mcp_app_agent_servers %}
-  {{ _mcp_server_id }}:
-    {{ mcp.settings() }}
-    url: "{{ hermes_agent_model_base_url.removesuffix('/v1') }}/mcp"
-    headers:
-      Authorization: "Bearer ${HERMES_AGENT_MODEL_API_KEY}"
-      x-mcp-servers: "{{ _mcp_server_id }}"
-{% if _profile_prompt_manifest_entry.tools is defined %}
-    tools:
-{# The router's /mcp endpoint names each tool `<server id>-<tool>`; the manifest lists bare tool names. #}
-      include: {{ (_profile_prompt_manifest_entry.tools + (_profile_prompt_manifest_entry.write_tools | default([]))) | unique | map('regex_replace', '^', _mcp_server_id ~ '-') | list | to_json }}
-{% endif %}
-{% endfor %}{{ (
-  '  memory_bank:\n'
-  ~ '    ' ~ mcp.settings() ~ '\n'
-  ~ '    url: "' ~ hermes_agent_hindsight_config_api_url.rstrip('/') ~ '/mcp/' ~ _profile_memory_bank_id ~ '/"\n'
-  ~ '    headers:\n'
-  ~ '      Authorization: "Bearer ${MEMORY_BANK_API_KEY}"\n'
-  ~ '    tools:\n'
-  ~ '      include: ' ~ (hermes_agent_tracker_bank_tool_names | to_json)
-) if _tracker_bank_tools_on else '' }}
-{% if _mcp_nautobot %}
-  nautobot:
-    {{ mcp.settings() }}
-    url: "{{ hermes_agent_nautobot_mcp_url }}"
-{% endif %}
-{% endif %}
+{% include 'config-profile-mcp.yaml.j2' %}
 
 timezone: '{{ hermes_agent_timezone }}'
 {% include 'config-nous.yaml.j2' +%}
