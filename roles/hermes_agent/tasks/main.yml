@@ -188,6 +188,16 @@
       changed: "{{ not hermes_agent_existing_binary.stat.exists or hermes_runtime_checkout is changed }}"
   tags: hermes_runtime_install
 
+# Every component below that names the Hermes venv needs this path, and a run scoped away from hermes_runtime_install
+# never publishes it. The task skips once the install component has published it.
+- name: Resolve the Hermes virtualenv for runs that skip the install component
+  ansible.builtin.import_tasks: resolve_venv.yml
+  tags:
+    - hermes_patches
+    - hermes_profiles_env
+    - hermes_crons
+    - hermes_delivery_probe
+
 - name: Build and verify the Hermes dashboard bundle
   ansible.builtin.import_tasks: dashboard_build.yml
   tags: hermes_runtime_install

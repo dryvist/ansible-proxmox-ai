@@ -1,0 +1,28 @@
+---
+# A run scoped to components other than hermes_runtime_install never publishes hermes_runtime_venv, so every later task
+# would name the default install-dir venv. Ask the same upstream resolver the runtime install uses, so the path is the
+# venv selected for this HERMES_HOME on this guest.
+- name: Resolve the PM-selected Hermes virtualenv when the install component did not publish it
+  become: true
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - >-
+        from pathlib import Path; from pm.environments import selected_venv; print(selected_venv(Path.cwd()))
+    chdir: "{{ hermes_agent_install_dir }}"
+  environment:
+    HERMES_HOME: "{{ hermes_agent_hermes_home }}"
+  check_mode: false
+  changed_when: false
+  failed_when: false
+  register: hermes_agent_resolved_venv
+  when: hermes_runtime_venv is not defined
+
+- name: Publish the resolved Hermes virtualenv path
+  ansible.builtin.set_fact:
+    hermes_agent_resolved_venv_path: "{{ hermes_agent_resolved_venv.stdout_lines | last }}"
+  when:
+    - hermes_agent_resolved_venv is not skipped
+    - hermes_agent_resolved_venv.rc == 0
+    - hermes_agent_resolved_venv.stdout_lines | default([]) | length > 0
