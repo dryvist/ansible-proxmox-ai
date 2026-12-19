@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.149.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.0...v2.149.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hermes_agent:** send only the final answer from the API server ([#3557](https://github.com/dryvist/ansible-proxmox-ai/issues/3557)) ([8a8ae3f](https://github.com/dryvist/ansible-proxmox-ai/commit/8a8ae3ff6faff9ad448947089570189087835e5e))
+* **hermes_agent:** send the owner gateway header in the Splunk MCP probe ([#3556](https://github.com/dryvist/ansible-proxmox-ai/issues/3556)) ([f432054](https://github.com/dryvist/ansible-proxmox-ai/commit/f4320543c0c60fd3ff5065aa3e5bb6785e8917a3))
+
 ## [2.149.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.148.0...v2.149.0) (2026-12-19)
 
 

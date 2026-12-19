@@ -9,3 +9,9 @@ hermes_agent_owned_mcp_slugs: >-
 # The secrets collection stores this field in the agent's `apps/<agent>-gw` leaf.
 hermes_agent_gateway_key_field: >-
   {{ (ai_agent_gateway_key_fields | default({})).get(hermes_agent_id, '') }}
+
+# The owner gateway key value (the X-Agent-Key header on owned MCP routes); empty
+# for an agent that owns no MCP slug.
+hermes_agent_gateway_key: >-
+  {{ (openbao_secrets_by_domain[hermes_agent_id][hermes_agent_gateway_key_field] | default(''))
+     if hermes_agent_owned_mcp_slugs | default([]) | length > 0 else '' }}
