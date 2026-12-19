@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.149.5](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.4...v2.149.5) (2026-12-19)
+
+
+### Bug Fixes
+
+* **jinja:** write regex escapes and backreferences with one backslash ([#3571](https://github.com/dryvist/ansible-proxmox-ai/issues/3571)) ([2fc7ca8](https://github.com/dryvist/ansible-proxmox-ai/commit/2fc7ca884e220d9ff4dee6918d64795b19504680))
+
 ## [2.149.4](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.3...v2.149.4) (2026-12-19)
 
 
