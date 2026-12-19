@@ -155,7 +155,10 @@ ROSTER: dict[str, Any] = {
 
 def _derived(roster: dict[str, Any], env: dict[str, str] | None = None,
              secrets: dict[str, str] | None = None) -> Any:
-    rendered = ENV.from_string(ROLE_DEFAULTS["agentgateway_docker_roster_a2a_targets"]).render(
+    # Ansible keeps the backslashes of a variable template as written; plain
+    # Jinja decodes them, so double them to render what Ansible renders.
+    source = ROLE_DEFAULTS["agentgateway_docker_roster_a2a_targets"].replace("\\", "\\\\")
+    rendered = ENV.from_string(source).render(
         ai_agents=roster,
         agentgateway_docker_a2a_targets=ROLE_DEFAULTS["agentgateway_docker_a2a_targets"],
         bao_apps_secrets=secrets or {},

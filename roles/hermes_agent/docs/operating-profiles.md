@@ -121,6 +121,9 @@ on the gateway's A2A listener under `/<profile>`, while
 `hermes_agent_a2a_inbound_enabled` is on. Optional keys: `name` (default
 `Hermes <profile>`), `description` (default the profile's `description`) and
 `advertised_toolsets`.
+A profile's `platform_hints` mapping renders as its config's `platform_hints`;
+`youtrack-clerk` sets `a2a.replace` to `hermes_agent_clerk_a2a_platform_hint`, so
+the A2A hint asks for the clerk's JSON object instead of a prose reply.
 
 **Concurrency**: `hermes_agent_kanban_max_in_progress` is the SUM cap across
 every profile combined. It takes the shared `ai_agent_default_concurrency`

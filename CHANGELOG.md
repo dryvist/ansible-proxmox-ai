@@ -1,5 +1,57 @@
 # Changelog
 
+## [2.150.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.150.2...v2.150.3) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hermes_agent:** let a profile replace the A2A platform hint ([#3583](https://github.com/dryvist/ansible-proxmox-ai/issues/3583)) ([2c69bc9](https://github.com/dryvist/ansible-proxmox-ai/commit/2c69bc96cc9420fd0b3d8be6d22b52f6102c8958))
+* **hermes_agent:** name platform_hints in the locked-profile failure message ([#3591](https://github.com/dryvist/ansible-proxmox-ai/issues/3591)) ([fefc57a](https://github.com/dryvist/ansible-proxmox-ai/commit/fefc57a926a1936c7e19887c7687d376cbacb9d0))
+
+## [2.150.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.150.1...v2.150.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* **llm-router:** turn on Home Assistant's router key read ([#3584](https://github.com/dryvist/ansible-proxmox-ai/issues/3584)) ([bb70d89](https://github.com/dryvist/ansible-proxmox-ai/commit/bb70d896175da3186d154821cab793d5e507f372))
+
+## [2.150.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.150.0...v2.150.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hermes_agent:** pin nix-hermes v0.36.2 ([#3585](https://github.com/dryvist/ansible-proxmox-ai/issues/3585)) ([d774769](https://github.com/dryvist/ansible-proxmox-ai/commit/d77476972492d3ddd0c1cb3ab078eeb6fcd6f49f))
+* **llm_router:** read the Home Assistant router key through the secret-path grammar ([#3577](https://github.com/dryvist/ansible-proxmox-ai/issues/3577)) ([432673e](https://github.com/dryvist/ansible-proxmox-ai/commit/432673e905855141716d9e7a910d4b16e339bcdf))
+
+## [2.150.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.6...v2.150.0) (2026-12-19)
+
+
+### Features
+
+* **llm_router:** Qwen Cloud purpose aliases for sandbox coding ([#3549](https://github.com/dryvist/ansible-proxmox-ai/issues/3549)) ([582a256](https://github.com/dryvist/ansible-proxmox-ai/commit/582a256b53a128d34e83aaee5dbc0e5a3f7feba3))
+
+## [2.149.6](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.5...v2.149.6) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hermes_agent:** fetch the companion UI checkout in full ([#3573](https://github.com/dryvist/ansible-proxmox-ai/issues/3573)) ([ef29caf](https://github.com/dryvist/ansible-proxmox-ai/commit/ef29cafeaa7066a8400d1c4c9a0308776357145f))
+* **hermes_agent:** pin nix-hermes v0.36.1 ([#3576](https://github.com/dryvist/ansible-proxmox-ai/issues/3576)) ([908b16e](https://github.com/dryvist/ansible-proxmox-ai/commit/908b16e808ac68abaafcebf7b71e9ac065085a7b))
+
+## [2.149.5](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.4...v2.149.5) (2026-12-19)
+
+
+### Bug Fixes
+
+* **jinja:** write regex escapes and backreferences with one backslash ([#3571](https://github.com/dryvist/ansible-proxmox-ai/issues/3571)) ([2fc7ca8](https://github.com/dryvist/ansible-proxmox-ai/commit/2fc7ca884e220d9ff4dee6918d64795b19504680))
+
+## [2.149.4](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.3...v2.149.4) (2026-12-19)
+
+
+### Bug Fixes
+
+* **llm_router:** give the per-member completion a budget that returns text ([#3568](https://github.com/dryvist/ansible-proxmox-ai/issues/3568)) ([f8c13af](https://github.com/dryvist/ansible-proxmox-ai/commit/f8c13af1058f5eff08564a4491c920670645a41d))
+
 ## [2.149.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.2...v2.149.3) (2026-12-19)
 
 
