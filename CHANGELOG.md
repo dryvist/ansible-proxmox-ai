@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.154.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.154.1...v2.154.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hermes_agent:** one cron output guard for every profile, with one-line failure notices ([#3619](https://github.com/dryvist/ansible-proxmox-ai/issues/3619)) ([706c2a5](https://github.com/dryvist/ansible-proxmox-ai/commit/706c2a5b734cddb399e2b133a9d08a0f36b94310))
+
 ## [2.154.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.154.0...v2.154.1) (2026-12-19)
 
 
