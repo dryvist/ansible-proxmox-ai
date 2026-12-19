@@ -18,6 +18,7 @@ from _alert_routing_shared import (
     MAIN_TASKS,
     SPLUNK_STATUS,
     TRIAGE,
+    _ENV,
     _deliver_targets,
     _resolve,
 )
@@ -30,6 +31,19 @@ def test_failure_and_splunk_channels_resolve_from_identity_environment() -> None
     assert ctx["hermes_agent_slack_splunk_channel"] == "C_SPLUNK"
     assert ctx["hermes_agent_slack_noise_channel"] == "C_HOME"
     assert ctx["hermes_agent_digest_slack_channel"] == "C_HOME"
+
+
+def test_the_identity_domain_view_carries_the_splunk_channel() -> None:
+    """Same precedence as hermes_agent_slack_home_channel_name: the identity's
+    domain view supplies the channel; the environment is only the fallback."""
+    ctx = _resolve({})
+    # No SLACK_HERMES_SPLUNK_CHANNEL in the simulated environment.
+    assert ctx["hermes_agent_slack_splunk_channel"] == ""
+    ctx["hermes_agent_bao"] = {"SLACK_HERMES_SPLUNK_CHANNEL": "C_VIEW_SPLUNK"}
+    rendered = _ENV.from_string(
+        str(DEFAULTS["hermes_agent_slack_splunk_channel"])
+    ).render(**ctx, lookup=lambda plugin, name: "")
+    assert rendered.strip() == "C_VIEW_SPLUNK"
 
 
 def test_splunk_findings_and_work_reports_keep_their_destinations() -> None:
