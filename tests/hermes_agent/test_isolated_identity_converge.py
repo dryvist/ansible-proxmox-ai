@@ -45,6 +45,22 @@ def test_companion_ui_network_steps_use_the_guest_environment() -> None:
                 assert "hermes_agent_guest_environment" in str(task["environment"]), task["name"]
 
 
+def test_companion_ui_git_tasks_use_a_full_fetch() -> None:
+    tasks = yaml.safe_load((ROLE_ROOT / "tasks" / "companion_uis.yml").read_text())
+
+    def git_modules(items):
+        for task in items or []:
+            if "ansible.builtin.git" in task:
+                yield task["ansible.builtin.git"]
+            for section in ("block", "rescue", "always"):
+                yield from git_modules(task.get(section, []))
+
+    git_tasks = list(git_modules(tasks))
+    assert git_tasks
+    # A shallow fetch into a detached tag checkout fails in the git module.
+    assert all("depth" not in task for task in git_tasks)
+
+
 def test_no_pepper_scheduled_job_delivers_to_the_home_channel() -> None:
     """The main-channel rule keeps scheduled output out of the home channel."""
     defaults = role_defaults(ROLE_ROOT)

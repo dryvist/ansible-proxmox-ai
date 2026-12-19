@@ -46,6 +46,16 @@ def test_the_identity_domain_view_carries_the_splunk_channel() -> None:
     assert rendered.strip() == "C_VIEW_SPLUNK"
 
 
+def test_identity_view_splunk_channel_takes_precedence_over_environment() -> None:
+    ctx = _resolve({})
+    ctx["hermes_agent_bao"] = {"SLACK_HERMES_SPLUNK_CHANNEL": "C_VIEW_SPLUNK"}
+    rendered = _ENV.from_string(
+        str(DEFAULTS["hermes_agent_slack_splunk_channel"])
+    ).render(**ctx, lookup=lambda plugin, name: "C_ENV_SPLUNK")
+
+    assert rendered.strip() == "C_VIEW_SPLUNK"
+
+
 def test_splunk_findings_and_work_reports_keep_their_destinations() -> None:
     ctx = _resolve(CONFIGURED)
     assert _deliver_targets(SPLUNK_STATUS, ctx, MAIN_TASKS) == "slack:C_SPLUNK"

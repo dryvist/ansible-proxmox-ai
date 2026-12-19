@@ -182,7 +182,7 @@ def test_empty_bundle_limits_render_no_optional_caps() -> None:
         "defer", "memory_char_limit", "user_char_limit", "proactive_prune_tokens",
     }
     for template in TEMPLATES:
-        rendered, config = _render(template, {})
+        rendered, config = _render(template, {}, hermes_agent_notion_mcp_enabled=False)
         assert not (optional_keys & _walk_keys(config)), template
         assert "tool_output:" not in rendered
         assert "tools:" not in rendered

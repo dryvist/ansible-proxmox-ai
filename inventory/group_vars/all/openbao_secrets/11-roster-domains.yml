@@ -143,6 +143,16 @@ openbao_secrets_domains: >-
         {%- endfor -%}
       {%- endif -%}
     {%- endif -%}
+    {#- A roster entry's secret_paths lists extra leaves its own policy grants. -#}
+    {%- set roster_agent = (ai_agents | default({})).get(domain.name) -%}
+    {%- if roster_agent is mapping and domain.name in selected_identities
+          and openbao_secrets_agent_runtime_selected | bool -%}
+      {%- for secret_path in roster_agent.secret_paths | default([]) -%}
+        {%- if secret_path not in paths -%}
+          {%- set _ = paths.append(secret_path) -%}
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endif -%}
     {%- set legacy_domain = domain.copy() -%}
     {%- set _ = legacy_domain.update({'paths': paths}) -%}
     {%- set _ = domains.append(legacy_domain) -%}
@@ -164,6 +174,13 @@ openbao_secrets_domains: >-
       {%- if not has_app_path -%}
         {%- set paths = ['apps/' ~ agent_name] + paths -%}
       {%- endif -%}
+      {%- if agent_name in selected_identities and openbao_secrets_agent_runtime_selected | bool -%}
+        {%- for secret_path in agent.secret_paths | default([]) -%}
+          {%- if secret_path not in paths -%}
+            {%- set _ = paths.append(secret_path) -%}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endif -%}
       {%- if agent_name in selected_identities and openbao_secrets_agent_runtime_selected | bool
             and agent_name not in domains | map(attribute='name') | list -%}
         {%- set _ = domains.append({'name': agent_name, 'paths': paths, 'required': true}) -%}
@@ -178,6 +195,13 @@ openbao_secrets_domains: >-
     {%- for slug in agent.owns | default([]) -%}
       {%- set _ = paths.append('ai/mcp/' ~ slug) -%}
     {%- endfor -%}
+    {%- if agent_name in selected_identities and openbao_secrets_agent_runtime_selected | bool -%}
+      {%- for secret_path in agent.secret_paths | default([]) -%}
+        {%- if secret_path not in paths -%}
+          {%- set _ = paths.append(secret_path) -%}
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endif -%}
     {#- A container-less agent that owns nothing has no consumer of its own domain: the router
         reads apps/<agent> via llm-router-agent-keys and the gateway reads apps/<agent>-gw via
         agentgateway-agent-keys, so it gets no required AppRole login of its own. -#}

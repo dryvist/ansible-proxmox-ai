@@ -87,6 +87,39 @@ def _domains(ai_agents, *, extra_paths=None, play_hosts=(), hostvars=None, runti
     )
 
 
+def test_roster_secret_paths_are_scoped_to_the_matching_runtime_domain():
+    notion_path = {
+        "zone": "ext-saas",
+        "service": "notion",
+        "instance": "example-agent",
+        "access": "ro",
+    }
+    roster = {
+        "example-agent": {
+            "container": "example-agent-container",
+            "owns": [],
+            "secret_paths": [notion_path],
+        },
+        "other-agent": {"container": "other-agent-container", "owns": []},
+    }
+    domains = _domains(
+        roster,
+        play_hosts=["example-agent", "other-agent"],
+        hostvars={
+            "example-agent": {"hermes_agent_identity": "example-agent"},
+            "other-agent": {"hermes_agent_identity": "other-agent"},
+        },
+        runtime_selected=True,
+    )
+    by_name = {domain["name"]: domain for domain in domains}
+
+    assert by_name["example-agent"]["paths"].count(notion_path) == 1
+    assert not any(
+        isinstance(path, dict) and path.get("service") == "notion"
+        for path in by_name["other-agent"]["paths"]
+    )
+
+
 def _domain_names(ai_agents):
     return [domain["name"] for domain in _domains(ai_agents)]
 
