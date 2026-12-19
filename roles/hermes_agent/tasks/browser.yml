@@ -106,7 +106,9 @@
       'Installed' in hermes_agent_browser_use_install.stderr
       or 'Uninstalled' in hermes_agent_browser_use_install.stderr
     )
-  notify: Restart hermes-gateway
+  notify:
+    - Restart hermes-gateway
+    - Reload browser-harness daemon
   when: (hermes_agent_browser_use_probe.stdout | trim) != hermes_agent_browser_use_version
 
 - name: Create persistent Browser Use state and Chromium profile directories
@@ -135,6 +137,30 @@
     state: started
     enabled: true
     daemon_reload: true
+
+# Detect a stale daemon even when the client was upgraded before this converge.
+# finalize.yml flushes the reload handler before the verification client call.
+- name: Probe Browser Use daemon protocol compatibility
+  ansible.builtin.command:
+    argv:
+      - timeout
+      - "{{ hermes_agent_verify_browser_use_timeout }}"
+      - "{{ hermes_agent_venv }}/bin/browser-use"
+    stdin: 'print("browser-harness protocol probe")'
+  environment:
+    HOME: "{{ hermes_agent_home }}"
+    HERMES_HOME: "{{ hermes_agent_hermes_home }}"
+    BROWSER_USE_HOME: "{{ hermes_agent_browser_use_home }}"
+    BH_HOME: "{{ hermes_agent_browser_use_home }}"
+    BH_CHROME_PATH: "{{ hermes_agent_chromium_executable }}"
+    BU_CDP_URL: "{{ hermes_agent_browser_use_cdp_url }}"
+  become: true
+  become_user: "{{ hermes_agent_user }}"
+  register: hermes_agent_browser_harness_probe
+  failed_when: false
+  changed_when: "'daemon-outdated' in hermes_agent_browser_harness_probe.stderr"
+  notify: Reload browser-harness daemon
+  when: not ansible_check_mode
 
 # web_extract's Firecrawl backend imports the SDK lazily, through
 # tools.lazy_deps.ensure. That path cannot work in this venv — the same broken
