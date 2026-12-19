@@ -50,14 +50,11 @@
              | selectattr('provider', 'equalto', 'openai')
              | selectattr('enabled', 'equalto', true)
              | selectattr('api_base_field', 'defined')
-             | selectattr('client_model_id', 'match', '^qwen')
+             | selectattr('client_model_id', 'match', '^qwencloud-')
              | list }}
 
-    - name: Select the Qwen 3.8 entries and rendered deployments
+    - name: Select the rendered Qwen Cloud deployments
       ansible.builtin.set_fact:
-        _qwen_38_entries: >-
-          {{ _qwen_entries
-             | selectattr('client_model_id', 'match', '^qwen3[.]8-') | list }}
         _qwen_deployments: >-
           {{ _config.model_list
              | selectattr('litellm_params.api_key', 'defined')
@@ -72,6 +69,8 @@
       ansible.builtin.assert:
         quiet: true
         that:
+          - _qwen_entries | map(attribute='client_model_id') | sort
+            == ['qwencloud-balanced', 'qwencloud-fast', 'qwencloud-max']
           - >-
             _qwen_entries | map(attribute='client_model_id') | sort
             == (_config.model_list
@@ -81,20 +80,21 @@
           - _qwen_deployments | length == _qwen_entries | length
         fail_msg: "All credentialed Qwen client names must render once."
 
-    - name: Assert every rendered Qwen deployment is admin-only and non-ZDR
+    - name: Assert every rendered Qwen deployment is sandbox-only and non-ZDR
       ansible.builtin.assert:
         quiet: true
         that:
-          - item.benchmark_only is true
+          - item.benchmark_only is not defined
           - item.zero_data_retention is false
           - item.hermes_chain is false
-          - item.client_model_id in llm_router_benchmark_only_model_names
-          - item.route_group in llm_router_benchmark_only_model_names
+          - "'sandbox-only' in item.tags"
+          - item.client_model_id in llm_router_sandbox_only_model_ids
+          - item.route_group not in llm_router_benchmark_only_model_names
           - >-
             _config.model_list
             | selectattr('model_name', 'equalto', item.route_group)
             | list | length == 1
-        fail_msg: "Every Qwen model must render as an admin-only, non-ZDR deployment."
+        fail_msg: "Every Qwen model must render as a sandbox-only, non-ZDR deployment."
       loop: "{{ _qwen_entries }}"
       loop_control:
         label: "{{ item.client_model_id }}"
@@ -104,43 +104,34 @@
         quiet: true
         that:
           - _qwen_entries | length > 0
+          - _qwen_entries | length == 3
           - _qwen_entries | map(attribute='client_model_id') | unique | length == _qwen_entries | length
-          - _qwen_38_entries | length == 0
+          - _qwen_entries | map(attribute='upstream_model_id') | sort
+            == ['qwen3.7-plus', 'qwen3.8-flash', 'qwen4-max']
           - _qwen_entries | map(attribute='key_field') | unique | length == 1
           - _qwen_deployments | length == _qwen_entries | length
         fail_msg: "The registered Qwen entries or rendered deployments are missing or duplicated."
 
-    - name: Assert the preview deployment has a nine RPM ceiling and an ordinary local fallback
+    - name: Assert each Qwen deployment retains its RPM ceiling
       ansible.builtin.assert:
         quiet: true
         that:
-          - _preview_rpm is integer
-          - _preview_rpm == 9
-          - >-
-            (_ordinary_pairs | selectattr('key', 'equalto', _preview.route_group)
-             | map(attribute='value') | list) == [[_medium]]
-          - >-
-            _config.model_list | selectattr('model_name', 'equalto', _medium)
-            | selectattr('litellm_params.tags', 'contains', 'local') | list | length > 0
-          - _preview.route_group not in llm_router_fallback_map
-          - _preview.route_group not in (_context_pairs | map(attribute='key') | list)
-          - _preview.route_group not in ((_ordinary_pairs + _context_pairs) | map(attribute='value') | flatten)
-          - _preview.route_group not in (_config.router_settings.default_fallbacks | default([]))
+          - _qwen_deployment.litellm_params.rpm | int == 9
+        fail_msg: "Every Qwen Cloud deployment must retain the nine RPM ceiling."
+      loop: "{{ _qwen_entries }}"
+      loop_control:
+        label: "{{ item.client_model_id }}"
       vars:
-        _preview: "{{ _qwen_entries | difference(_qwen_38_entries) | first }}"
-        _preview_rpm: >-
-          {{ (_qwen_deployments | selectattr('model_name', 'equalto', _preview.route_group)
-              | first).litellm_params.rpm }}
-        _medium: "{{ _llm_router_declared_primary.route_group }}"
-        _ordinary_pairs: "{{ _config.router_settings.fallbacks | map('dict2items') | flatten }}"
-        _context_pairs: >-
-          {{ _config.router_settings.context_window_fallbacks | default([]) | map('dict2items') | flatten }}
+        _qwen_deployment: >-
+          {{ _config.model_list
+             | selectattr('model_name', 'equalto', item.route_group)
+             | first }}
 
     - name: Assert each OpenAI-compatible chat entry resolves and projects registry metadata
       ansible.builtin.assert:
         quiet: true
         that:
-          - item.client_model_id == item.upstream_model_id
+          - item.upstream_model_id == _qwen_upstream_by_alias[item.client_model_id]
           - item.route_group == item.client_model_id
           - item.litellm_model_name == 'openai/' ~ item.upstream_model_id
           - item.provider == 'openai'
@@ -165,14 +156,21 @@
           - _qwen_deployment.model_info.max_output_tokens | int == item.max_output_tokens | int
           - item.model_info.plan_credit_unit is defined
           - _qwen_deployment.model_info.plan_credit_unit == item.model_info.plan_credit_unit
-          - item.model_info.plan_credit_multiplier_off_peak is defined
           - >-
-            _qwen_deployment.model_info.plan_credit_multiplier_off_peak
-            == item.model_info.plan_credit_multiplier_off_peak
-          - item.model_info.plan_off_peak_window_utc is defined
+            (item.client_model_id == 'qwencloud-fast'
+             and item.model_info.plan_credit_multiplier_off_peak == 0.08
+             and item.model_info.plan_off_peak_window_utc == '14:00-24:00')
+            or
+            (item.client_model_id != 'qwencloud-fast'
+             and item.model_info.plan_credit_multiplier_off_peak is not defined
+             and item.model_info.plan_off_peak_window_utc is not defined)
           - >-
-            _qwen_deployment.model_info.plan_off_peak_window_utc
-            == item.model_info.plan_off_peak_window_utc
+            (_qwen_deployment.model_info.plan_credit_multiplier_off_peak
+             | default(none))
+            == (item.model_info.plan_credit_multiplier_off_peak | default(none))
+          - >-
+            (_qwen_deployment.model_info.plan_off_peak_window_utc | default(none))
+            == (item.model_info.plan_off_peak_window_utc | default(none))
           - >-
             _qwen_deployment.model_info ==
             (_qwen_deployment.model_info | combine(item.model_info, recursive=true))
@@ -190,102 +188,40 @@
       loop_control:
         label: "{{ item.client_model_id }}"
       vars:
+        _qwen_upstream_by_alias:
+          qwencloud-fast: qwen3.8-flash
+          qwencloud-balanced: qwen3.7-plus
+          qwencloud-max: qwen4-max
         _qwen_deployment: >-
           {{ _config.model_list
              | selectattr('model_name', 'equalto', item.route_group)
              | selectattr('litellm_params.model', 'equalto', item.litellm_model_name)
              | first }}
 
-    - name: Build benchmark filter cases, including an explicit false value
-      ansible.builtin.set_fact:
-        _qwen_false_benchmark_case: >-
-          {{ (_qwen_entries | first)
-             | combine({'benchmark_only': false}) }}
-        _qwen_benchmark_test_entries: >-
-          {{ _qwen_entries
-             + [((_qwen_entries | first)
-                | combine({'benchmark_only': false}))] }}
-
-    - name: Assert explicit false remains in the non-benchmark set
+    - name: Assert only the public sandbox key reaches the Qwen Cloud aliases
       ansible.builtin.assert:
         quiet: true
         that:
-          - _qwen_false_benchmark_case.benchmark_only is false
+          - _sandbox_key.models | intersect(_qwen_entries | map(attribute='client_model_id') | list) | sort
+            == (_qwen_entries | map(attribute='client_model_id') | sort | list)
           - >-
-            _qwen_entries
-            | selectattr('benchmark_only', 'defined')
-            | selectattr('benchmark_only', 'equalto', true)
-            | list | length > 0
-          - >-
-            _qwen_false_benchmark_case in
-            ((_qwen_benchmark_test_entries | rejectattr('benchmark_only', 'defined') | list)
-             + (_qwen_benchmark_test_entries | selectattr('benchmark_only', 'defined')
-                | rejectattr('benchmark_only', 'equalto', true) | list))
-          - >-
-            _qwen_false_benchmark_case not in
-            (_qwen_benchmark_test_entries | selectattr('benchmark_only', 'defined')
-             | selectattr('benchmark_only', 'equalto', true) | list)
-        fail_msg: "An explicit false benchmark_only value must remain eligible."
-
-    - name: Assert benchmark-only entries do not enter shared ladders or partner key scopes
-      ansible.builtin.assert:
-        quiet: true
-        that:
-          - item.route_group not in llm_router_d1_ladder_groups
-          - item.route_group not in (llm_router_d1_rungs_by_class.values() | flatten)
-          - item.route_group not in llm_router_hermes_cloud_zero_retry_groups
-          - item.route_group not in llm_router_multi_member_cloud_groups
-          - item.route_group not in llm_router_external_terminal_rungs
-          - item.route_group not in llm_router_hermes_default_fallback_chain
-          - item.route_group not in llm_router_hermes_cloud_only_fallback_groups
-          - item.route_group not in llm_router_hermes_cloud_subscription_groups
-          - item.route_group not in llm_router_hermes_cloud_paid_groups
-          - item.route_group not in llm_router_hermes_cloud_free_groups
-          - item.route_group not in llm_router_hermes_cloud_api_key_groups
-          - item.route_group not in llm_router_local_only_fail_fast_names
-          - item.client_model_id not in llm_router_entry_point_names
-          - item.route_group not in llm_router_entry_point_names
-          - item.route_group not in llm_router_d1_zdr_key_groups
-          - item.route_group not in llm_router_zdr_asserted_group_names
-          - item.client_model_id not in llm_router_zdr_asserted_group_names
-          - item.route_group not in llm_router_d1_public_key_groups
-          - item.client_model_id not in _llm_router_key_scope_all
-          - item.route_group not in _llm_router_key_scope_all
-          - >-
-            item.client_model_id not in
             (_llm_router_declared_virtual_keys
              | rejectattr('alias', 'equalto', 'sandbox-agent')
-             | map(attribute='models') | flatten)
+             | map(attribute='models') | flatten
+             | intersect(_qwen_entries | map(attribute='client_model_id') | list)
+             | length) == 0
           - >-
-            item.route_group not in
-            (_llm_router_declared_virtual_keys
+            (llm_router_virtual_keys
              | rejectattr('alias', 'equalto', 'sandbox-agent')
-             | map(attribute='models') | flatten)
-          - item.client_model_id not in (llm_router_virtual_keys
-              | rejectattr('alias', 'equalto', 'sandbox-agent')
-              | map(attribute='models') | flatten)
-          - item.route_group not in (llm_router_virtual_keys
-              | rejectattr('alias', 'equalto', 'sandbox-agent')
-              | map(attribute='models') | flatten)
-        fail_msg: "A benchmark-only route entered a shared ladder or partner key scope."
-      loop: >-
-        {{ _qwen_benchmark_test_entries
-           | selectattr('benchmark_only', 'defined')
-           | selectattr('benchmark_only', 'equalto', true) | list }}
-      loop_control:
-        label: "{{ item.client_model_id }}"
-
-    - name: Assert only the public sandbox key reaches a benchmark-only model, and only one tagged sandbox-only
-      ansible.builtin.assert:
-        quiet: true
-        that:
-          - _sandbox_key.models | intersect(llm_router_benchmark_only_model_names) | sort
-            == (llm_router_benchmark_only_model_names | intersect(llm_router_sandbox_only_model_ids) | sort)
-          - llm_router_benchmark_only_model_names | intersect(llm_router_sandbox_only_model_ids) | length > 0
+             | map(attribute='models') | flatten
+             | intersect(_qwen_entries | map(attribute='client_model_id') | list)
+             | length) == 0
+          - (_qwen_entries | map(attribute='client_model_id') | list)
+            | difference(_llm_router_key_scope_all) | length == 3
           - _llm_router_declared_primary.route_group in _sandbox_key.models
           - (_sandbox_key.sensitivity_tag | default('')) == '&sensitivity:public'
           - "'&zdr' not in (_sandbox_key.tags | default([]))"
-        fail_msg: "The sandbox key must reach exactly the benchmark-only models tagged sandbox-only."
+        fail_msg: "Only the public sandbox key may reach the three Qwen Cloud aliases."
       vars:
         # The key is enabled only when its secret field is present, so the scope is resolved here with a fixture value.
         bao_apps_secrets:
