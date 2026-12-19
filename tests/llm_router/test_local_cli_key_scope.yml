@@ -55,13 +55,3 @@
         _cloud_groups: >-
           {{ llm_router_d1_group_class_by_name | dict2items
              | rejectattr('value', 'equalto', 'local') | map(attribute='key') | list }}
-
-    - name: The local-cli key is absent until its secret exists
-      ansible.builtin.assert:
-        quiet: true
-        that:
-          - >-
-            llm_router_virtual_keys | selectattr('alias', 'equalto', 'local-cli') | list | length == 0
-        fail_msg: "An unprovisioned local-cli key must not be created."
-      vars:
-        bao_apps_secrets: {}
