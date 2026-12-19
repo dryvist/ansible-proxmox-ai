@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.149.4](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.3...v2.149.4) (2026-12-19)
+
+
+### Bug Fixes
+
+* **llm_router:** give the per-member completion a budget that returns text ([#3568](https://github.com/dryvist/ansible-proxmox-ai/issues/3568)) ([f8c13af](https://github.com/dryvist/ansible-proxmox-ai/commit/f8c13af1058f5eff08564a4491c920670645a41d))
+
 ## [2.149.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.2...v2.149.3) (2026-12-19)
 
 
