@@ -38,13 +38,21 @@
         _config: "{{ lookup('template', _role_dir ~ '/templates/config.yaml.j2') | from_yaml }}"
         _environment: "{{ lookup('template', _role_dir ~ '/templates/litellm.env.j2') }}"
 
+    - name: Resolve the authoritative sandbox key alias from the role inputs
+      ansible.builtin.set_fact:
+        _sandbox_key_alias: >-
+          {{ _llm_router_declared_virtual_keys
+             | selectattr('tags_authoritative', 'defined')
+             | selectattr('tags_authoritative', 'equalto', true)
+             | map(attribute='alias') | first }}
+
     - name: Set the public sandbox caller fixture and materialize every key
       ansible.builtin.set_fact:
         agent_callers_tiers: [trusted, public, untrusted]
         agent_callers_default_tier: untrusted
         ai_callers: >-
           {{ ai_callers | default({})
-             | combine({'sandbox-agent': {'trust_tier': 'public'}}, recursive=true) }}
+             | combine({(_sandbox_key_alias): {'trust_tier': 'public'}}, recursive=true) }}
         _llm_router_declared_virtual_keys: >-
           {{ _llm_router_declared_virtual_keys
              | map('combine', {'enabled': true, 'value': llm_router_master_key}) | list }}
@@ -67,14 +75,14 @@
     - name: Resolve the sandbox key, Qwen deployments, and other key grants
       ansible.builtin.set_fact:
         _sandbox_key: >-
-          {{ _materialized_keys | selectattr('alias', 'equalto', 'sandbox-agent') | first }}
+          {{ _materialized_keys | selectattr('alias', 'equalto', _sandbox_key_alias) | first }}
         _qwen_deployments: >-
           {{ _rendered_config.model_list
              | selectattr('model_name', 'in', _qwen_entries | map(attribute='route_group') | list)
              | list }}
         _other_keys_with_sandbox_models: >-
           {%- set ns = namespace(aliases=[]) -%}
-          {%- for key in _materialized_keys if key.alias != 'sandbox-agent'
+          {%- for key in _materialized_keys if key.alias != _sandbox_key_alias
                 and key.models | intersect(llm_router_sandbox_only_model_ids) | length > 0 -%}
           {%- set ns.aliases = ns.aliases + [key.alias] -%}
           {%- endfor -%}
@@ -115,27 +123,60 @@
           Qwen tag mismatches={{ _qwen_tag_mismatches }};
           other sandbox grants={{ _other_keys_with_sandbox_models }}.
 
-    - name: Model a live key retaining the stale !retains tag
+    - name: Extract the production key creation metadata expression
+      ansible.builtin.set_fact:
+        _seed_key_metadata_expression: >-
+          {{ (lookup('ansible.builtin.file', _role_dir ~ '/tasks/seed-keys.yml') | from_yaml
+              | selectattr('name', 'search', '^Create the caller keys') | first)
+             ['ansible.builtin.uri']['body']['metadata'] }}
+
+    - name: Allocate a temporary expression template
+      ansible.builtin.tempfile:
+        state: file
+        suffix: .j2
+      register: _key_update_template
+      vars:
+        ansible_become: false
+
+    - name: Write the production key creation metadata expression
+      ansible.builtin.copy:
+        dest: "{{ _key_update_template.path }}"
+        content: "{{ _seed_key_metadata_expression }}"
+        mode: '0600'
+      vars:
+        ansible_become: false
+
+    - name: Render live metadata from the production key creation expression
+      ansible.builtin.set_fact:
+        _sandbox_live_metadata: "{{ lookup('ansible.builtin.template', _key_update_template.path) }}"
+      vars:
+        item: "{{ _sandbox_key }}"
+
+    - name: Model the live key differing only by the stale !retains class tag
+      ansible.builtin.set_fact:
+        _sandbox_live_key: >-
+          {{ {'key_alias': _sandbox_key.alias,
+              'models': _sandbox_key.models,
+              'router_settings': _sandbox_key.router_settings | default({}),
+              'object_permission': _sandbox_key.object_permission
+                | default(llm_router_mcp_default_object_permission),
+              'metadata': _sandbox_live_metadata | combine({'tags':
+                ((_sandbox_live_metadata.tags | default([])) + ['!retains']) | unique | list})}
+             | combine({'team_id': _sandbox_key.team_id}
+                if _sandbox_key.team_id is defined else {})
+             | combine({'aliases': _sandbox_key.aliases}
+                if _sandbox_key.aliases is defined else {})
+             | combine({'allowed_routes': _sandbox_key.allowed_routes}
+                if _sandbox_key.allowed_routes is defined else {}) }}
+
+    - name: Set the initial-mode key reconciliation fixture
       ansible.builtin.set_fact:
         llm_router_seed_mode: initial
-        _llm_router_live_key_aliases: [sandbox-agent]
+        _llm_router_live_key_aliases: ["{{ _sandbox_key.alias }}"]
         llm_router_virtual_keys: ["{{ _sandbox_key }}"]
         llm_router_existing_keys:
           json:
-            keys:
-              - key_alias: sandbox-agent
-                models: "{{ _sandbox_key.models }}"
-                router_settings: "{{ _sandbox_key.router_settings | default({}) }}"
-                object_permission: >-
-                  {{ _sandbox_key.object_permission
-                     | default(llm_router_mcp_default_object_permission) }}
-                metadata:
-                  app: sandbox-agent
-                  tier: subscription
-                  trust_tier: public
-                  tags: "{{ (_sandbox_key.tags | reject('equalto', '!paid-zdr') | list)
-                     + [_sandbox_key.sensitivity_tag, '!retains'] }}"
-                  priority_policy: "{{ _sandbox_key.metadata.priority_policy }}"
+            keys: ["{{ _sandbox_live_key }}"]
 
     - name: Extract the key reconciliation expression
       ansible.builtin.set_fact:
@@ -144,25 +185,30 @@
               | from_yaml | first)
              ['ansible.builtin.set_fact']['_llm_router_key_updates'] }}
 
-    - name: Create a renderable copy of the reconciliation expression
-      ansible.builtin.tempfile:
-        state: file
-        suffix: .j2
-      register: _key_update_template
-      become: false
-
     - name: Write the reconciliation expression to the temporary template
       ansible.builtin.copy:
         dest: "{{ _key_update_template.path }}"
         content: "{{ _key_update_expression }}"
         mode: '0600'
-      become: false
+      vars:
+        ansible_become: false
 
     - name: Render the key update for a live database tag set
       ansible.builtin.set_fact:
         _sandbox_key_updates: "{{ lookup('ansible.builtin.template', _key_update_template.path) }}"
 
-    - name: Reconcile stale retention tags and restore declared sandbox denies
+    - name: Assert the stale class tag produces a key update
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - >-
+            _sandbox_key_updates
+            | selectattr('alias', 'equalto', _sandbox_key.alias) | list | length == 1
+        fail_msg: >-
+          The declared sandbox key's stale class tag did not produce an update:
+          {{ _sandbox_key_updates }}.
+
+    - name: Remove the stale class tag while preserving declared sandbox denies
       ansible.builtin.assert:
         quiet: true
         that:
@@ -171,7 +217,7 @@
           - "'!paid-zdr' in _sandbox_key_update.body.metadata.tags"
           - "'!free' in _sandbox_key_update.body.metadata.tags"
         fail_msg: >-
-          Sandbox key reconciliation did not remove stale tags or restore declared denies:
+          Sandbox key reconciliation retained a stale class tag or removed a declared deny:
           {{ _sandbox_key_updates }}.
       vars:
         _sandbox_key_update: "{{ _sandbox_key_updates | first }}"
