@@ -52,12 +52,8 @@
           '(?m)^([ \\t]*)for_failure=not d\\.success,$'
           )) is not none
           and (hermes_agent_cron_failure_routing_source_text | regex_search(
-          '(?m)^([ \\t]*)d\\.unresolved_origin = \\(\\n'
-          ~ '[ \\t]*_normalize_deliver_value\\(_delivery_lane_value\\(job,'
-          ~ ' for_failure=not d\\.success\\)\\) == "origin"\\n'
-          ~ '[ \\t]*and not _resolve_delivery_targets\\(job, for_failure=not d\\.success,'
-          ~ ' skipped=\\(skipped := \\[\\]\\)\\) and not skipped\\n'
-          ~ '[ \\t]*\\)$'
+          '(?m)^([ \\t]*)d\\.unresolved_origin = _origin_unresolved\\('
+          ~ 'job, for_failure=not d\\.success\\)$'
           )) is not none
           and (hermes_agent_cron_failure_bookkeeping_source_text | regex_search(
           '(?m)^([ \\t]*)scheduler\\._delivery_lane_value\\(job, for_failure=not d\\.success\\)\\),$'
@@ -73,7 +69,7 @@
           in hermes_agent_cron_failure_routing_source_text
           and 'for_failure=not d.success or _cron_declared_failure,'
           in hermes_agent_cron_failure_routing_source_text
-          and 'job, for_failure=not d.success or _cron_declared_failure)) == "origin"'
+          and 'd.unresolved_origin = _origin_unresolved(job, for_failure=not d.success or _cron_declared_failure)'
           in hermes_agent_cron_failure_routing_source_text
           and 'for_failure=not d.success or getattr(d, "declared_failure", False))),'
           in hermes_agent_cron_failure_bookkeeping_source_text
@@ -123,19 +119,8 @@
 - name: Route unresolved_origin through the failure lane for a declared failure
   ansible.builtin.replace:
     path: "{{ hermes_agent_install_dir }}/cron/scheduler.py"
-    regexp: |-
-      ^([ \t]*)d\.unresolved_origin = \($
-      [ \t]*_normalize_deliver_value\(_delivery_lane_value\(job, for_failure=not d\.success\)\) == "origin"$
-      [ \t]*and not _resolve_delivery_targets\(job, for_failure=not d\.success, skipped=.*\) and not skipped$
-      [ \t]*\)$
-    replace: |-
-      \1d.unresolved_origin = (
-      \1    _normalize_deliver_value(_delivery_lane_value(
-      \1        job, for_failure=not d.success or _cron_declared_failure)) == "origin"
-      \1    and not _resolve_delivery_targets(
-      \1        job, for_failure=not d.success or _cron_declared_failure,
-      \1        skipped=(skipped := [])) and not skipped
-      \1)
+    regexp: '^([ \t]*)d\.unresolved_origin = _origin_unresolved\(job, for_failure=not d\.success\)$'
+    replace: '\g<1>d.unresolved_origin = _origin_unresolved(job, for_failure=not d.success or _cron_declared_failure)'
   notify: Restart hermes-gateway
 
 # _finish_completed_run classifies the delivery outcome for the run ledger
