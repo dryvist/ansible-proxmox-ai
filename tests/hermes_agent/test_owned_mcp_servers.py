@@ -125,10 +125,11 @@ def test_notion_mcp_is_presence_gated_and_read_only() -> None:
     context = _config_context("example-agent")
     context.update(
         hermes_agent_notion_mcp_enabled=True,
-        hermes_agent_notion_mcp_version="2.7.0",
+        hermes_agent_notion_mcp_version="2.6.2",
         hermes_agent_notion_mcp_tools=[
             "API-post-search",
             "API-retrieve-a-page",
+            "API-retrieve-page-markdown",
             "API-get-block-children",
             "API-retrieve-a-database",
             "API-retrieve-a-data-source",
@@ -140,7 +141,7 @@ def test_notion_mcp_is_presence_gated_and_read_only() -> None:
     servers = _mcp_servers(env.get_template("config.yaml.j2").render(**context))
     server = servers["notion"]
     assert server["command"] == "/usr/bin/npx"
-    assert server["args"] == ["-y", "@notionhq/notion-mcp-server@2.7.0"]
+    assert server["args"] == ["-y", "@notionhq/notion-mcp-server@2.6.2"]
     assert server["env"] == {"NOTION_TOKEN": "${NOTION_TOKEN}"}
     assert server["tools"]["include"] == context["hermes_agent_notion_mcp_tools"]
     assert not any(
@@ -152,6 +153,18 @@ def test_notion_mcp_is_presence_gated_and_read_only() -> None:
     context["hermes_agent_notion_mcp_enabled"] = False
     servers = _mcp_servers(env.get_template("config.yaml.j2").render(**context))
     assert "notion" not in servers
+
+
+def test_notion_token_uses_the_agent_secret_grammar_field() -> None:
+    rendered = _jinja_env().from_string(_defaults()["hermes_agent_notion_token"]).render(
+        hermes_agent_env_prefix="EXAMPLE_AGENT",
+        hermes_agent_bao={
+            "NOTION_EXAMPLE_AGENT_RO_API_TOKEN": "tok",
+            "NOTION_TOKEN": "wrong",
+        },
+    )
+
+    assert rendered == "tok"
 
 
 def test_owned_splunk_route_uses_the_roster_agents_key() -> None:

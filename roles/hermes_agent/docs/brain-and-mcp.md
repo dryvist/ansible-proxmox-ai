@@ -27,12 +27,10 @@ env fallback; the entry is omitted until the key is set.
 
 ## Notion MCP
 
-Any agent identity with a `NOTION_TOKEN` field receives the official Notion
-stdio MCP server. Its tool allowlist exposes search and read-only retrieval and
-query operations. The integration token is read-only in Notion and can access
-only pages shared with it; Hermes resolves the token from `.env` when the
-server connects. The agent's roster entry lists its Notion leaf under
-`secret_paths`, so only an agent granted that leaf reads it.
+The agent's own view receives `NOTION_<ENV_PREFIX>_RO_API_TOKEN` from its
+roster `secret_paths` leaf. The role passes that value to the server as
+`NOTION_TOKEN`; the integration is read-only and can access only pages shared
+with it.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
