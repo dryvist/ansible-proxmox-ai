@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.152.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.152.0...v2.152.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hermes_agent:** pin nix-hermes v0.36.4 ([#3608](https://github.com/dryvist/ansible-proxmox-ai/issues/3608)) ([e9d5f40](https://github.com/dryvist/ansible-proxmox-ai/commit/e9d5f40cdbcebfad8ead1bb97847751de46fd890))
+* **llm_router:** drop live consumer-class tags a key no longer declares ([#3594](https://github.com/dryvist/ansible-proxmox-ai/issues/3594)) ([57bc04d](https://github.com/dryvist/ansible-proxmox-ai/commit/57bc04d9df74cc136b69be4cf8473000e1716cb8))
+
+## [2.152.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.151.0...v2.152.0) (2026-12-19)
+
+
+### Features
+
+* **llm_router:** add the local-only local-cli key ([#3582](https://github.com/dryvist/ansible-proxmox-ai/issues/3582)) ([79e7d88](https://github.com/dryvist/ansible-proxmox-ai/commit/79e7d88fb9d62590b284167d38df69e1a2f9836d))
+
+
+### Bug Fixes
+
+* **hermes_agent:** pin nix-hermes v0.36.3 ([#3600](https://github.com/dryvist/ansible-proxmox-ai/issues/3600)) ([4e5bec0](https://github.com/dryvist/ansible-proxmox-ai/commit/4e5bec02a3247dd2b0b5c6ab255cd346666107f8))
+
 ## [2.151.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.150.4...v2.151.0) (2026-12-19)
 
 
