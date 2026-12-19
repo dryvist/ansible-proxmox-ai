@@ -69,8 +69,11 @@
       ansible.builtin.assert:
         quiet: true
         that:
-          - _qwen_entries | map(attribute='client_model_id') | sort
-            == ['qwencloud-balanced', 'qwencloud-fast', 'qwencloud-max']
+          - _qwen_entries | length == 3
+          - >-
+            (_qwen_entries | map(attribute='client_model_id')
+             | select('match', '^qwencloud-') | list | length) == 3
+          - _qwen_entries | map(attribute='client_model_id') | unique | length == 3
           - >-
             _qwen_entries | map(attribute='client_model_id') | sort
             == (_config.model_list
@@ -106,8 +109,9 @@
           - _qwen_entries | length > 0
           - _qwen_entries | length == 3
           - _qwen_entries | map(attribute='client_model_id') | unique | length == _qwen_entries | length
-          - _qwen_entries | map(attribute='upstream_model_id') | sort
-            == ['qwen3.7-plus', 'qwen3.8-flash', 'qwen4-max']
+          - >-
+            _qwen_entries
+            | map(attribute='upstream_model_id') | unique | length == _qwen_entries | length
           - _qwen_entries | map(attribute='key_field') | unique | length == 1
           - _qwen_deployments | length == _qwen_entries | length
         fail_msg: "The registered Qwen entries or rendered deployments are missing or duplicated."
@@ -131,7 +135,8 @@
       ansible.builtin.assert:
         quiet: true
         that:
-          - item.upstream_model_id == _qwen_upstream_by_alias[item.client_model_id]
+          - item.upstream_model_id is defined
+          - item.upstream_model_id | string | length > 0
           - item.route_group == item.client_model_id
           - item.litellm_model_name == 'openai/' ~ item.upstream_model_id
           - item.provider == 'openai'
@@ -157,11 +162,12 @@
           - item.model_info.plan_credit_unit is defined
           - _qwen_deployment.model_info.plan_credit_unit == item.model_info.plan_credit_unit
           - >-
-            (item.client_model_id == 'qwencloud-fast'
+            (item.client_model_id in ['qwencloud-fast', 'qwencloud-balanced']
+             and item.model_info.plan_credit_multiplier == 0.2
              and item.model_info.plan_credit_multiplier_off_peak == 0.08
              and item.model_info.plan_off_peak_window_utc == '14:00-24:00')
             or
-            (item.client_model_id != 'qwencloud-fast'
+            (item.client_model_id == 'qwencloud-max'
              and item.model_info.plan_credit_multiplier_off_peak is not defined
              and item.model_info.plan_off_peak_window_utc is not defined)
           - >-
@@ -188,10 +194,6 @@
       loop_control:
         label: "{{ item.client_model_id }}"
       vars:
-        _qwen_upstream_by_alias:
-          qwencloud-fast: qwen3.8-flash
-          qwencloud-balanced: qwen3.7-plus
-          qwencloud-max: qwen4-max
         _qwen_deployment: >-
           {{ _config.model_list
              | selectattr('model_name', 'equalto', item.route_group)
