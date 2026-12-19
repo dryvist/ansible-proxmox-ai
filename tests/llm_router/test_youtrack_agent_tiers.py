@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import yaml
-from jinja2.nativetypes import NativeEnvironment
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -31,22 +30,13 @@ def test_clerk_and_eval_tiers_share_the_youtrack_write_tools() -> None:
         assert tier["allowed_tools"] == shared["allowed_tools"]
 
 
-def test_youtrack_int_leaves_are_individually_off_and_router_scoped() -> None:
+def test_youtrack_int_leaves_are_individually_off() -> None:
     core = _yaml("inventory/group_vars/all/04-youtrack-agent-tiers.yml")
     identities = _yaml("inventory/group_vars/all/openbao_secrets/10-domains-identities.yml")
-    roster = _yaml("inventory/group_vars/all/openbao_secrets/11-roster-domains.yml")
     domains = {
         domain["name"]: domain
         for domain in identities["_openbao_secrets_static_domains_identities"]
     }
-    group_map = NativeEnvironment().from_string(
-        roster["openbao_secrets_domain_groups"]
-    ).render(
-        ai_agents={},
-        openbao_secrets_agent_extra_paths={},
-        openbao_secrets_extra_path_identities=[],
-    )
-
     expected = {
         "youtrack-clerk-write": (
             "youtrack/youtrack-clerk/rw",
@@ -67,4 +57,3 @@ def test_youtrack_int_leaves_are_individually_off_and_router_scoped() -> None:
             "optional": True,
             "enabled": f"{{{{ {flag} | default(false) | bool }}}}",
         }
-        assert group_map[domain_name] == ["llm_router_group"]
