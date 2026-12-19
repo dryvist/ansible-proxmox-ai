@@ -195,13 +195,12 @@ a2a_agents:
 {% if _slack_on or _webhook_on %}
 platforms:
 {% if _slack_on %}
-  # Slack delivery behavior: replies and cron continuations go in threads (see
-  # hermes_agent_slack_reply_in_thread for why the two knobs move together).
+  # Ordinary replies follow this policy. The shared managed config pins the
+  # cron delivery surface once for the default gateway and every profile.
   # These are bridged from platforms.<p> by gateway/config.py; Slack enablement
   # still comes from the SLACK_* tokens in .env, so this block only tunes behavior.
   slack:
     reply_in_thread: {{ hermes_agent_slack_reply_in_thread | to_json }}
-    cron_continuable_surface: {{ hermes_agent_slack_cron_continuable_surface }}
     gateway_restart_notification: {{ hermes_agent_slack_gateway_restart_notification | default(false) | to_json }}
     extra:
       allow_bots: {{ hermes_agent_slack_allow_bots | default('none') | to_json }}

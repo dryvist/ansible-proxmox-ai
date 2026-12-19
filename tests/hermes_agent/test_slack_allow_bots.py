@@ -39,7 +39,6 @@ def _render_slack(allow_bots: str) -> dict:
         hermes_agent_slack_rich_blocks=False,
         hermes_agent_slack_reaction_triggers=False,
         hermes_agent_slack_reply_in_thread=True,
-        hermes_agent_slack_cron_continuable_surface="thread",
     )
     return yaml.safe_load(rendered)["platforms"]["slack"]
 

@@ -3,6 +3,8 @@
 from pathlib import Path
 
 import yaml
+from ansible.plugins.filter.core import combine
+from jinja2.nativetypes import NativeEnvironment
 
 from _role_files import role_defaults
 from test_context_limits import _render
@@ -27,12 +29,46 @@ def test_managed_config_defaults_pin_slack_display_and_cron_delivery():
                 }
             }
         },
+        "platforms": {
+            "slack": {
+                "extra": {
+                    "cron_continuable_surface": "{{ hermes_agent_slack_cron_continuable_surface }}",
+                }
+            }
+        },
         "platform_hints": {"slack": {"append": "{{ hermes_agent_slack_output_rules }}"}},
         "cron": {
             "wrap_response": False,
             "failure_repeat_alert_hours": "{{ hermes_agent_cron_failure_repeat_alert_hours }}",
         },
     }
+
+
+def test_managed_cron_surface_reaches_every_rendered_hermes_profile():
+    defaults = role_defaults(ROLE)
+    managed = defaults["hermes_agent_managed_config"]
+    surface_template = managed["platforms"]["slack"]["extra"]["cron_continuable_surface"]
+    surface = NativeEnvironment().from_string(surface_template).render(**defaults)
+    overlay = {"platforms": {"slack": {"extra": {"cron_continuable_surface": surface}}}}
+
+    assert defaults["hermes_agent_slack_cron_continuable_surface"] == "in_channel"
+    assert surface == "in_channel"
+
+    _, default_config = _render("config.yaml.j2", {})
+    effective_default = combine(default_config, overlay, recursive=True)
+    assert (
+        effective_default["platforms"]["slack"]["extra"]["cron_continuable_surface"]
+        == "in_channel"
+    )
+
+    for profile in defaults["hermes_agent_profiles"]:
+        _, profile_config = _render(
+            "config-profile.yaml.j2", {}, hermes_agent_profile=profile
+        )
+        effective_profile = combine(profile_config, overlay, recursive=True)
+        assert effective_profile["platforms"]["slack"]["extra"]["cron_continuable_surface"] == (
+            "in_channel"
+        ), profile["name"]
 
 
 def test_slack_output_rules_come_checksummed_from_the_v1_prompt_pack():
