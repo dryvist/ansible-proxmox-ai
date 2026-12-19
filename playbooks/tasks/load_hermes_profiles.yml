@@ -27,7 +27,8 @@
     file: "{{ _hermes_agent_role_dir }}/defaults/main/00-agent-capabilities.yml"
     name: _hermes_agent_capability_defaults
 
-# Only the name and the router-facing security markers cross into this play:
+# Only the name, the router-facing security markers and a locked profile's model
+# cross into this play:
 # other profile fields may reference a variable only hermes_agent defines.
 - name: Publish hermes_agent_profiles to this play
   ansible.builtin.set_fact:
@@ -47,6 +48,9 @@
       {%- set _public_profile = {'name': profile.name} -%}
       {%- if profile.locked | default(false) -%}
       {%- set _public_profile = _public_profile | combine({'locked': true, 'mcp': profile.mcp}) -%}
+      {%- if profile.model is defined -%}
+      {%- set _public_profile = _public_profile | combine({'model': profile.model}) -%}
+      {%- endif -%}
       {%- endif -%}
       {%- set ns.profiles = ns.profiles + [_public_profile] -%}
       {%- endif -%}
