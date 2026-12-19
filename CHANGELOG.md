@@ -1,5 +1,27 @@
 # Changelog
 
+## [2.150.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.6...v2.150.0) (2026-12-19)
+
+
+### Features
+
+* **llm_router:** Qwen Cloud purpose aliases for sandbox coding ([#3549](https://github.com/dryvist/ansible-proxmox-ai/issues/3549)) ([582a256](https://github.com/dryvist/ansible-proxmox-ai/commit/582a256b53a128d34e83aaee5dbc0e5a3f7feba3))
+
+## [2.149.6](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.5...v2.149.6) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hermes_agent:** fetch the companion UI checkout in full ([#3573](https://github.com/dryvist/ansible-proxmox-ai/issues/3573)) ([ef29caf](https://github.com/dryvist/ansible-proxmox-ai/commit/ef29cafeaa7066a8400d1c4c9a0308776357145f))
+* **hermes_agent:** pin nix-hermes v0.36.1 ([#3576](https://github.com/dryvist/ansible-proxmox-ai/issues/3576)) ([908b16e](https://github.com/dryvist/ansible-proxmox-ai/commit/908b16e808ac68abaafcebf7b71e9ac065085a7b))
+
+## [2.149.5](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.4...v2.149.5) (2026-12-19)
+
+
+### Bug Fixes
+
+* **jinja:** write regex escapes and backreferences with one backslash ([#3571](https://github.com/dryvist/ansible-proxmox-ai/issues/3571)) ([2fc7ca8](https://github.com/dryvist/ansible-proxmox-ai/commit/2fc7ca884e220d9ff4dee6918d64795b19504680))
+
 ## [2.149.4](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.3...v2.149.4) (2026-12-19)
 
 
