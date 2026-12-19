@@ -87,7 +87,7 @@ starts cleanly regardless.
 | --- | --- | --- |
 | `hermes_agent_splunk_mcp_enabled` | `true` | Register the Splunk MCP server |
 | `hermes_agent_splunk_mcp_url` | `mcp.<sub>/splunk` | Agentgateway route (non-secret) |
-| `hermes_agent_splunk_mcp_token` | `""` | Bearer token (bao/env) |
+| `hermes_agent_splunk_mcp_token` | `""` | Owner reads own OpenBao view |
 
 ## Splunk monitoring (self-directed 24/7 analyst)
 
