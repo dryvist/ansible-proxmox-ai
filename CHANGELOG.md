@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.149.6](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.5...v2.149.6) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hermes_agent:** fetch the companion UI checkout in full ([#3573](https://github.com/dryvist/ansible-proxmox-ai/issues/3573)) ([ef29caf](https://github.com/dryvist/ansible-proxmox-ai/commit/ef29cafeaa7066a8400d1c4c9a0308776357145f))
+* **hermes_agent:** pin nix-hermes v0.36.1 ([#3576](https://github.com/dryvist/ansible-proxmox-ai/issues/3576)) ([908b16e](https://github.com/dryvist/ansible-proxmox-ai/commit/908b16e808ac68abaafcebf7b71e9ac065085a7b))
+
 ## [2.149.5](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.4...v2.149.5) (2026-12-19)
 
 
