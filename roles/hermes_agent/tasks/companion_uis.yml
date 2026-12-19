@@ -14,12 +14,13 @@
     # agent checkout. A `creates:`-guarded clone would bind the pin only on a
     # guest's first install and let the app own its version afterwards, which is
     # how the agent itself drifted two releases behind its pin.
+    # A full fetch: the git module's shallow fetch into an existing detached tag
+    # checkout fails when the remote HEAD ref is absent (ansible/ansible#87879).
     - name: Pin the hermes-webui checkout to its release tag
       ansible.builtin.git:
         repo: "{{ hermes_agent_webui_repo_url }}"
         dest: "{{ hermes_agent_webui_install_dir }}"
         version: "{{ hermes_agent_webui_version_tag }}"
-        depth: 1
         force: true
       register: hermes_agent_webui_checkout
 
