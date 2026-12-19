@@ -50,7 +50,7 @@ agentgateway_docker_roster_a2a_targets: >-
   {%- set targets = [] -%}
   {%- for name, agent in (ai_agents | default({})) | dictsort
         if agent.a2a_url is defined and name not in static_names -%}
-    {%- if agent.a2a_url is not match('^http://[^/\\s]+(/\\S*)?$') -%}
+    {%- if agent.a2a_url is not match('^http://[^/\s]+(/\S*)?$') -%}
       {{ undef('roster agent ' ~ name ~ ' a2a_url must be an http:// URL') }}
     {%- endif -%}
     {%- set key = name | replace('-', '_') -%}
@@ -59,7 +59,7 @@ agentgateway_docker_roster_a2a_targets: >-
     {%- set target = {
         'name': name,
         'path_prefix': '/a2a/' ~ name ~ '/',
-        'host': agent.a2a_url | regex_replace('^http://([^/]+).*$', '\\1'),
+        'host': agent.a2a_url | regex_replace('^http://([^/]+).*$', '\1'),
         'backend_path_prefix': agent.a2a_url | regex_replace('^http://[^/]+', '') or '/'} -%}
     {%- if token | length > 0 -%}
       {%- set _ = target.update({'bearer_token': token}) -%}
