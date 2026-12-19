@@ -74,6 +74,17 @@
         name: llm_router
         tasks_from: registry.yml
 
+    - name: Load the test-only OpenCode Responses registry entry
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/fixtures/opencode-responses-registry.yml"
+        name: _opencode_responses_fixture
+
+    - name: Add the fixture entry to this play's model registry
+      ansible.builtin.set_fact:
+        llm_router_model_registry: >-
+          {{ llm_router_model_registry
+             + _opencode_responses_fixture.llm_router_opencode_responses_registry_fixture }}
+
     - name: Seed the subscription credential and nothing else
       ansible.builtin.set_fact:
         bao_local_llm_secrets:
