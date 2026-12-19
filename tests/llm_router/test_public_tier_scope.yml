@@ -118,7 +118,8 @@
         _qwen_non_zdr_sandbox_ids: >-
           {{ llm_router_registry_enabled
              | selectattr('client_model_id', 'in', llm_router_sandbox_only_model_ids)
-             | rejectattr('zero_data_retention', 'equalto', true)
+             | selectattr('zero_data_retention', 'defined')
+             | rejectattr('zero_data_retention')
              | map(attribute='client_model_id') | list }}
 
     - name: Every other rendered key keeps the same model and tag scope
