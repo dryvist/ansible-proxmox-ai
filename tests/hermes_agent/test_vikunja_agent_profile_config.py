@@ -1,6 +1,7 @@
 """Locked profile facts, router tool servers, and prompt manifest tool lists."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -14,7 +15,7 @@ from test_crawl4ai_mcp_entry import _config, _mcp_servers, _render_config
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def _mcp_fragment(profile: dict, manifest_entry: dict) -> dict:
+def _mcp_fragment(profile: dict, manifest_entry: dict, **overrides: object) -> dict:
     fragment = (
         REPO_ROOT / "roles/hermes_agent/templates/config-profile-mcp.yaml.j2"
     ).read_text(encoding="utf-8")
@@ -32,6 +33,13 @@ def _mcp_fragment(profile: dict, manifest_entry: dict) -> dict:
         "hermes_agent_docs_mcp_enabled": False,
         "hermes_agent_grep_mcp_enabled": False,
         "hermes_agent_vikunja_mcp_enabled": False,
+        "hermes_agent_vikunja_bridge_token": "",
+        "hermes_agent_vikunja_mcp_url": "https://mcp.example.invalid/vikunja",
+        "hermes_agent_vikunja_mcp_api_url": "https://vikunja.example.invalid/api/v1",
+        "hermes_agent_vikunja_mcp_command": "/usr/bin/npx",
+        "hermes_agent_vikunja_mcp_package": "@democratize-technology/vikunja-mcp",
+        "hermes_agent_vikunja_mcp_version": "0.2.0",
+        "hermes_agent_studio_node_prefix": "/opt/node",
         "hermes_agent_crawl4ai_mcp_enabled": False,
         "hermes_agent_router_zammad_mcp_enabled": False,
         "hermes_agent_nautobot_mcp_enabled": False,
@@ -41,9 +49,18 @@ def _mcp_fragment(profile: dict, manifest_entry: dict) -> dict:
         "hermes_agent_mcp_connect_timeout": 20,
         "hermes_agent_model_base_url": "fixture-router/v1",
     }
+    context.update(overrides)
+    context["hermes_agent_vikunja_mcp_available"] = bool(
+        context["hermes_agent_vikunja_mcp_enabled"]
+        or context["hermes_agent_vikunja_bridge_token"]
+    )
     # The parent imports this module before including the MCP fragment.
     context["mcp"] = _jinja_env().get_template("config-mcp-common.yaml.j2").make_module(context)
-    rendered = render(fragment, context)
+    environment = _jinja_env()
+    environment.filters["regex_replace"] = lambda value, pattern, replacement="": re.sub(
+        pattern, replacement, value
+    )
+    rendered = environment.from_string(fragment).render(**context)
     return yaml.safe_load(rendered) or {}
 
 
@@ -181,3 +198,33 @@ def test_vikunja_mcp_uses_identity_stdio_or_keeps_gateway(identity: str, token: 
 
     env_source = (ROLE_ROOT / "templates/hermes-env.j2").read_text()
     assert "VIKUNJA_API_TOKEN=" + "{{ hermes_agent_vikunja_bridge_token }}" in env_source
+
+
+def test_vikunja_profile_server_requires_a_credential_or_the_gateway_route() -> None:
+    profile = {
+        "name": "vikunja-user",
+        "description": "fixture",
+        "mcp": ["vikunja"],
+        "soul_standalone_file": "vikunja-user.soul.md",
+    }
+
+    # The URL branch is a keyless gateway route; keep it when the route is enabled.
+    gateway = _mcp_fragment(
+        profile, {}, hermes_agent_vikunja_mcp_enabled=True
+    )["mcp_servers"]["vikunja"]
+    assert gateway["url"] == "https://mcp.example.invalid/vikunja"
+    assert "command" not in gateway
+
+    identity = _mcp_fragment(
+        profile,
+        {},
+        hermes_agent_vikunja_bridge_token="agent-token",
+        hermes_agent_vikunja_mcp_enabled=False,
+    )["mcp_servers"]["vikunja"]
+    assert identity["command"] == "/usr/bin/npx"
+    assert "url" not in identity
+
+    unavailable = _mcp_fragment(
+        profile, {}, hermes_agent_vikunja_mcp_enabled=False
+    )
+    assert "mcp_servers" not in unavailable

@@ -28,7 +28,10 @@ def test_managed_config_defaults_pin_slack_display_and_cron_delivery():
             }
         },
         "platform_hints": {"slack": {"append": "{{ hermes_agent_slack_output_rules }}"}},
-        "cron": {"wrap_response": False},
+        "cron": {
+            "wrap_response": False,
+            "failure_repeat_alert_hours": "{{ hermes_agent_cron_failure_repeat_alert_hours }}",
+        },
     }
 
 
