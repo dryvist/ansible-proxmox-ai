@@ -137,8 +137,8 @@ def test_converge_agent_previews_and_never_checks_or_retries() -> None:
 def test_clerk_is_declared_once_behind_its_own_switch() -> None:
     profile = _clerk()
     assert set(profile) == LOCKED_PROFILE_KEYS | YOU_TRACK_PLUGIN_KEYS | {"memory_bank_id", "memory_enabled", "thinking", "a2a"}
-    assert profile["plugins"] == ["youtrack-tools", "youtrack-bulk"]
-    assert profile["enable_toolsets"] == profile["plugins"]
+    assert profile["plugins"] == ["youtrack-tools", "youtrack-bulk", "clerk-envelope-guard"]
+    assert profile["enable_toolsets"] == ["youtrack-tools", "youtrack-bulk"]
     assert profile["toolsets"] == {
         "api_server": ["todo", "youtrack-tools", "youtrack-bulk"],
         "cli": ["todo", "youtrack-tools", "youtrack-bulk"],
@@ -190,7 +190,7 @@ def test_locked_profile_renders_local_single_server_lockdown() -> None:
         profile,
         "hindsight",
         hermes_youtrack_clerk_plugins_enabled=True,
-        hermes_agent_profile_plugins_open=["youtrack-tools", "youtrack-bulk"],
+        hermes_agent_profile_plugins_open=["youtrack-tools", "youtrack-bulk", "clerk-envelope-guard"],
         hermes_agent_profile_toolsets_open=["youtrack-tools", "youtrack-bulk"],
     )
 
@@ -206,7 +206,9 @@ def test_locked_profile_renders_local_single_server_lockdown() -> None:
     }
     assert LOCKED_TOOLSETS <= set(config["agent"]["disabled_toolsets"])
     assert config["tools"]["tool_search"]["enabled"] == "off"
-    assert config["plugins"] == {"enabled": ["youtrack-tools", "youtrack-bulk"]}
+    assert config["plugins"] == {
+        "enabled": ["youtrack-tools", "youtrack-bulk", "clerk-envelope-guard"]
+    }
     assert not {"a2a_agents", "web", "browser"} & set(config)
     assert set(config["mcp_servers"]) == {"youtrack_write"}
     assert config["mcp_servers"]["youtrack_write"] == {
@@ -310,7 +312,8 @@ def _render_locked_config(profile: dict, context_limits: dict | None = None) -> 
         "hermes_agent_router_zammad_mcp_enabled": True,
         "hermes_agent_langfuse_enabled": False,
         "hermes_agent_profile_plugins_open": (
-            ["youtrack-tools", "youtrack-bulk"] if profile["name"] == "youtrack-clerk" else []
+            ["youtrack-tools", "youtrack-bulk", "clerk-envelope-guard"]
+            if profile["name"] == "youtrack-clerk" else []
         ),
         "hermes_agent_profile_toolsets_open": (
             ["youtrack-tools", "youtrack-bulk"] if profile["name"] == "youtrack-clerk" else []
