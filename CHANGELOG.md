@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.150.4](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.150.3...v2.150.4) (2026-12-19)
+
+
+### Bug Fixes
+
+* **llm_router:** keep sandbox-only Qwen Cloud aliases out of shared rungs ([#3586](https://github.com/dryvist/ansible-proxmox-ai/issues/3586)) ([dd5d4c9](https://github.com/dryvist/ansible-proxmox-ai/commit/dd5d4c9777f3fa080ace30b5a2a8887b99be378f))
+
 ## [2.150.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.150.2...v2.150.3) (2026-12-19)
 
 
