@@ -84,6 +84,7 @@ def _splunk_token(identity: str, owner_map: dict[str, str]) -> str:
 def _config_context(identity: str, owner_map: dict[str, str] = ROSTER) -> dict:
     context = dict(_defaults())
     context.update(_RENDER_CONTEXT)
+    context["hermes_agent_notion_mcp_enabled"] = False
     access = _splunk_access(identity, owner_map)
     context.update(
         hermes_agent_id=identity,
@@ -117,6 +118,53 @@ def _mcp_servers(rendered: str) -> dict:
         assert server["lazy"] is True
         assert server["connect_timeout"] == 20
     return servers
+
+
+def test_notion_mcp_is_presence_gated_and_read_only() -> None:
+    env = _jinja_env()
+    context = _config_context("example-agent")
+    context.update(
+        hermes_agent_notion_mcp_enabled=True,
+        hermes_agent_notion_mcp_version="2.6.2",
+        hermes_agent_notion_mcp_tools=[
+            "API-post-search",
+            "API-retrieve-a-page",
+            "API-retrieve-page-markdown",
+            "API-get-block-children",
+            "API-retrieve-a-database",
+            "API-retrieve-a-data-source",
+            "API-query-data-source",
+            "API-retrieve-a-page-property",
+        ],
+    )
+
+    servers = _mcp_servers(env.get_template("config.yaml.j2").render(**context))
+    server = servers["notion"]
+    assert server["command"] == "/usr/bin/npx"
+    assert server["args"] == ["-y", "@notionhq/notion-mcp-server@2.6.2"]
+    assert server["env"] == {"NOTION_TOKEN": "${NOTION_TOKEN}"}
+    assert server["tools"]["include"] == context["hermes_agent_notion_mcp_tools"]
+    assert not any(
+        forbidden in name.lower()
+        for name in server["tools"]["include"]
+        for forbidden in ("create", "update", "patch", "delete", "comment")
+    )
+
+    context["hermes_agent_notion_mcp_enabled"] = False
+    servers = _mcp_servers(env.get_template("config.yaml.j2").render(**context))
+    assert "notion" not in servers
+
+
+def test_notion_token_uses_the_agent_secret_grammar_field() -> None:
+    rendered = _jinja_env().from_string(_defaults()["hermes_agent_notion_token"]).render(
+        hermes_agent_env_prefix="EXAMPLE_AGENT",
+        hermes_agent_bao={
+            "NOTION_EXAMPLE_AGENT_RO_API_TOKEN": "tok",
+            "NOTION_TOKEN": "wrong",
+        },
+    )
+
+    assert rendered == "tok"
 
 
 def test_owned_splunk_route_uses_the_roster_agents_key() -> None:
