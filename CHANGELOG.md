@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.153.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.152.1...v2.153.0) (2026-12-19)
+
+
+### Features
+
+* **llm_router:** grant a locked Hermes profile key its declared model ([#3609](https://github.com/dryvist/ansible-proxmox-ai/issues/3609)) ([7e75b26](https://github.com/dryvist/ansible-proxmox-ai/commit/7e75b261e14990d4c3602a07f5d5feaa22a19643))
+
+
+### Bug Fixes
+
+* **openbao-secrets:** gate the local-cli app read until its grant is applied ([#3606](https://github.com/dryvist/ansible-proxmox-ai/issues/3606)) ([3012277](https://github.com/dryvist/ansible-proxmox-ai/commit/30122778c3d094757474481d0a72e4f168db0aa8))
+
 ## [2.152.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.152.0...v2.152.1) (2026-12-19)
 
 
