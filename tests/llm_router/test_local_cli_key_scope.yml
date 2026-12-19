@@ -10,10 +10,13 @@
     _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
     hermes_brain_model: "{{ llm_router_primary_model }}"
     hindsight_retain_model: "{{ llm_router_small_model }}"
-    bao_apps_secrets:
-      local_cli_llm_router_key: sk-fixture-local-cli
     bao_local_llm_secrets: {}
   tasks:
+    # The shared fixture file sets bao_apps_secrets and outranks play vars; set_fact outranks both.
+    - name: Add the local-cli secret to the fixture app secrets
+      ansible.builtin.set_fact:
+        bao_apps_secrets: "{{ bao_apps_secrets | combine({'local_cli_llm_router_key': 'sk-fixture-local-cli'}) }}"
+
     - name: Load defaults and the model registry
       ansible.builtin.include_vars:
         dir: "{{ _role_dir }}/defaults/main"
@@ -69,11 +72,14 @@
         _unmapped_models: >-
           {{ _key.models | difference(_key_classified_entries | map(attribute='key') | list) }}
 
-    # Task vars override the fixture secret only while refreshing the cached projection.
+    - name: Remove the local-cli secret from the fixture app secrets
+      ansible.builtin.set_fact:
+        bao_apps_secrets: >-
+          {{ bao_apps_secrets | dict2items
+             | rejectattr('key', 'equalto', 'local_cli_llm_router_key') | items2dict }}
+
     - name: Re-materialize projections without the local-cli OpenBao secret
       ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
-      vars:
-        bao_apps_secrets: {}
 
     - name: Omit local-cli key when its OpenBao secret is absent
       ansible.builtin.assert:
