@@ -287,6 +287,7 @@ def test_benchmark_only_false_is_normal_in_hermes_cloud_segments() -> None:
             "36-hermes-cloud-segments.yml",
             f"llm_router_hermes_cloud_{suffix}_groups",
             _llm_router_m_hermes_cloud_models_credentialed=rows,
+            llm_router_sandbox_only_model_ids=[],
         )
         assert projected == [f"fixture-{suffix}-false", f"fixture-{suffix}-absent"]
 

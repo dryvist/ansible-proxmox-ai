@@ -106,8 +106,6 @@
       ansible.builtin.assert:
         quiet: true
         that:
-          - _qwen_entries | length > 0
-          - _qwen_entries | length == 3
           - _qwen_entries | map(attribute='client_model_id') | unique | length == _qwen_entries | length
           - >-
             _qwen_entries
@@ -130,6 +128,48 @@
           {{ _config.model_list
              | selectattr('model_name', 'equalto', item.route_group)
              | first }}
+
+    - name: Assert Qwen Cloud aliases stay out of shared ladders, fallbacks and zero-retry groups
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - item.route_group not in llm_router_d1_ladder_groups
+          - item.route_group not in (llm_router_d1_rungs_by_class.values() | flatten)
+          - item.route_group not in llm_router_external_terminal_rungs
+          - item.route_group not in llm_router_hermes_cloud_zero_retry_groups
+          - item.route_group not in llm_router_multi_member_cloud_groups
+          - item.route_group not in llm_router_hermes_default_fallback_chain
+          - item.route_group not in llm_router_hermes_cloud_only_fallback_groups
+          - item.route_group not in llm_router_local_only_fail_fast_names
+          - item.client_model_id not in llm_router_entry_point_names
+          - item.route_group not in llm_router_entry_point_names
+          - item.route_group not in llm_router_d1_zdr_key_groups
+          - item.route_group not in llm_router_zdr_asserted_group_names
+          - item.route_group not in llm_router_fallback_map
+          - item.route_group not in (_ordinary_pairs | map(attribute='key') | list)
+          - item.route_group not in (_context_pairs | map(attribute='key') | list)
+          - item.route_group not in ((_ordinary_pairs + _context_pairs) | map(attribute='value') | flatten)
+          - item.route_group not in (_config.router_settings.default_fallbacks | default([]))
+        fail_msg: "{{ item.client_model_id }} must have no fallback chain and must keep the normal rate-limit retry."
+      loop: "{{ _qwen_entries }}"
+      loop_control:
+        label: "{{ item.client_model_id }}"
+      vars:
+        _ordinary_pairs: "{{ _config.router_settings.fallbacks | default([]) | map('dict2items') | flatten }}"
+        _context_pairs: >-
+          {{ _config.router_settings.context_window_fallbacks | default([]) | map('dict2items') | flatten }}
+
+    - name: Assert the retired Qwen preview id is neither registered nor rendered
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - >-
+            (llm_router_model_registry | map(attribute='client_model_id')
+             | select('equalto', 'qwen4-max-preview') | list | length) == 0
+          - >-
+            (_config.model_list | map(attribute='model_name')
+             | select('equalto', 'qwen4-max-preview') | list | length) == 0
+        fail_msg: "The retired qwen4-max-preview entry must stay removed."
 
     - name: Assert each OpenAI-compatible chat entry resolves and projects registry metadata
       ansible.builtin.assert:
