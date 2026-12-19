@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.149.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.148.0...v2.149.0) (2026-12-19)
+
+
+### Features
+
+* **hermes:** install clerk-envelope-guard for youtrack-clerk ([#3551](https://github.com/dryvist/ansible-proxmox-ai/issues/3551)) ([03f8803](https://github.com/dryvist/ansible-proxmox-ai/commit/03f8803aa0483f16ce715a2e7b3256c4a65d9fbd))
+* **llm_router:** verify each member's readiness, database and one completion ([#3555](https://github.com/dryvist/ansible-proxmox-ai/issues/3555)) ([ed4f321](https://github.com/dryvist/ansible-proxmox-ai/commit/ed4f32111e0ce134e652f0e90ea192c31307e727))
+
 ## [2.148.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.147.0...v2.148.0) (2026-12-19)
 
 
