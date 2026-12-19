@@ -45,7 +45,15 @@ API_SERVER_KEY={{ hermes_agent_eval_api_server_key }}
 
 {% include 'hermes-env-langfuse.j2' %}
 
-# Only youtrack-clerk gets a bot token for posting; no profile gets a Slack app token.
+# Only youtrack-clerk gets a bot token for posting; no profile gets a Slack app token.{# The youtrack-clerk profile's YouTrack MCP server uses the clerk account's credential. #}{{ (
+    '\nYOUTRACK_MCP_TOKEN='
+    ~ (hermes_agent_bao[
+        {'zone': 'int', 'service': 'youtrack', 'instance': 'youtrack-clerk', 'access': 'rw', 'kind': 'API_TOKEN'}
+        | dryvist.homelab.secret_path(form='field')
+      ] | mandatory('YOUTRACK_MCP_TOKEN missing from the youtrack-clerk OpenBao leaf; seed it before enabling hermes_agent_youtrack_mcp_enabled.'))
+  ) if (hermes_agent_profile.name == 'youtrack-clerk'
+        and hermes_agent_is_isolated | bool
+        and hermes_agent_youtrack_mcp_enabled | default(false) | bool) else '' }}
 {% set _youtrack_clerk_plugins_on = hermes_agent_profile.name == 'youtrack-clerk'
    and hermes_youtrack_clerk_plugins_enabled | default(false) | bool %}
 {% if _youtrack_clerk_plugins_on %}

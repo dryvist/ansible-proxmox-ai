@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import ast
 
+import pytest
 import yaml
 
+import test_eval_profile_api_server_key as profile_env_render
 from test_eval_profile_api_server_key import _env_values, _render_profile_env
 from test_eval_profile_contract import _render_config
 from test_profile_contract import REPO_ROOT, ROLE_ROOT, _RENDER_CONTEXT, _defaults, _jinja_env, _profiles
@@ -286,3 +288,71 @@ def test_clerk_env_reads_only_its_seeded_leaves_and_stays_blank_elsewhere() -> N
             "YOUTRACK_APPROVER_USER",
         )
     )
+
+
+def test_clerk_youtrack_mcp_uses_its_own_leaf_over_the_shared_host_token() -> None:
+    clerk = next(profile for profile in _profiles() if profile["name"] == "youtrack-clerk")
+    token_descriptor = {
+        "zone": "int",
+        "service": "youtrack",
+        "instance": "youtrack-clerk",
+        "access": "rw",
+        "kind": "API_TOKEN",
+    }
+    clerk_token = "clerk-mcp-token-fixture"
+    shared_host_token = "shared-host-token-fixture"
+
+    rendered = _render_profile_env(
+        clerk,
+        "eval-api-server-fixture",
+        hermes_agent_bao={_secret_field(token_descriptor): clerk_token},
+        hermes_agent_is_isolated=True,
+        hermes_agent_youtrack_mcp_enabled=True,
+        hermes_agent_youtrack_mcp_token=shared_host_token,
+    )
+    values = _env_values(rendered)
+
+    assert values["YOUTRACK_MCP_TOKEN"] == clerk_token
+    assert values["YOUTRACK_MCP_TOKEN"] != shared_host_token
+
+
+def test_clerk_youtrack_mcp_requires_its_own_leaf(monkeypatch) -> None:
+    clerk = next(profile for profile in _profiles() if profile["name"] == "youtrack-clerk")
+    environment = _jinja_env()
+
+    def mandatory(value, message=""):
+        if not value:
+            raise ValueError(message)
+        return value
+
+    environment.filters["mandatory"] = mandatory
+    monkeypatch.setattr(profile_env_render, "_jinja_env", lambda: environment)
+
+    with pytest.raises(ValueError, match="YOUTRACK_MCP_TOKEN missing from the youtrack-clerk OpenBao leaf"):
+        _render_profile_env(
+            clerk,
+            "eval-api-server-fixture",
+            hermes_agent_bao={},
+            hermes_agent_is_isolated=True,
+            hermes_agent_youtrack_mcp_enabled=True,
+            hermes_agent_youtrack_mcp_token="shared-host-token-fixture",
+        )
+
+
+def test_other_profile_envs_do_not_add_a_youtrack_mcp_override() -> None:
+    shared_host_token = "shared-host-token-fixture"
+
+    for profile in _profiles():
+        if profile["name"] == "youtrack-clerk":
+            continue
+
+        rendered = _render_profile_env(
+            profile,
+            "eval-api-server-fixture",
+            hermes_agent_bao={},
+            hermes_agent_is_isolated=True,
+            hermes_agent_youtrack_mcp_enabled=True,
+            hermes_agent_youtrack_mcp_token=shared_host_token,
+        )
+
+        assert "YOUTRACK_MCP_TOKEN" not in _env_values(rendered), profile["name"]
