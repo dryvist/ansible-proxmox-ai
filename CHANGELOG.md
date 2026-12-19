@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.150.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.150.2...v2.150.3) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hermes_agent:** let a profile replace the A2A platform hint ([#3583](https://github.com/dryvist/ansible-proxmox-ai/issues/3583)) ([2c69bc9](https://github.com/dryvist/ansible-proxmox-ai/commit/2c69bc96cc9420fd0b3d8be6d22b52f6102c8958))
+* **hermes_agent:** name platform_hints in the locked-profile failure message ([#3591](https://github.com/dryvist/ansible-proxmox-ai/issues/3591)) ([fefc57a](https://github.com/dryvist/ansible-proxmox-ai/commit/fefc57a926a1936c7e19887c7687d376cbacb9d0))
+
 ## [2.150.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.150.1...v2.150.2) (2026-12-19)
 
 
