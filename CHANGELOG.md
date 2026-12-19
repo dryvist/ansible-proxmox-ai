@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.149.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.2...v2.149.3) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hermes_agent:** read the Splunk channel from the identity domain view ([#3565](https://github.com/dryvist/ansible-proxmox-ai/issues/3565)) ([6c0851f](https://github.com/dryvist/ansible-proxmox-ai/commit/6c0851fb16e60190522a52bdda04c83b067f86af))
+
 ## [2.149.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.1...v2.149.2) (2026-12-19)
 
 
