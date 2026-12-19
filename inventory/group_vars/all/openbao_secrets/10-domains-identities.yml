@@ -180,3 +180,17 @@ _openbao_secrets_static_domains_identities:
   - name: clickhouse-wall
     paths:
       - ai/clickhouse-wall  # WALL_READER_PASSWORD (wall read-only ClickHouse user)
+  # The router reads these account-scoped YouTrack tokens from int-zone leaves
+  # only while the matching tier switch is enabled.
+  - name: app-agent-youtrack-clerk-write
+    paths:
+      - mount: int
+        path: youtrack/youtrack-clerk/rw
+        optional: true
+        enabled: "{{ llm_router_youtrack_clerk_write_tier_enabled | default(false) | bool }}"
+  - name: app-agent-youtrack-eval-write
+    paths:
+      - mount: int
+        path: youtrack/youtrack-eval/rw
+        optional: true
+        enabled: "{{ llm_router_youtrack_eval_write_tier_enabled | default(false) | bool }}"
