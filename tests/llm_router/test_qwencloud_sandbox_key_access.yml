@@ -133,7 +133,8 @@
                   app: sandbox-agent
                   tier: subscription
                   trust_tier: public
-                  tags: "{{ _sandbox_key.tags + [_sandbox_key.sensitivity_tag, '!retains'] }}"
+                  tags: "{{ (_sandbox_key.tags | reject('equalto', '!paid-zdr') | list)
+                     + [_sandbox_key.sensitivity_tag, '!retains'] }}"
                   priority_policy: "{{ _sandbox_key.metadata.priority_policy }}"
 
     - name: Extract the key reconciliation expression
@@ -159,7 +160,7 @@
       ansible.builtin.set_fact:
         _sandbox_key_updates: "{{ lookup('ansible.builtin.template', _key_update_template.path) }}"
 
-    - name: Reconcile stale retention tags without dropping sandbox denies
+    - name: Reconcile stale retention tags and restore declared sandbox denies
       ansible.builtin.assert:
         quiet: true
         that:
@@ -168,7 +169,7 @@
           - "'!paid-zdr' in _sandbox_key_update.body.metadata.tags"
           - "'!free' in _sandbox_key_update.body.metadata.tags"
         fail_msg: >-
-          Sandbox key reconciliation did not remove only the stale retention deny:
+          Sandbox key reconciliation did not remove stale tags or restore declared denies:
           {{ _sandbox_key_updates }}.
       vars:
         _sandbox_key_update: "{{ _sandbox_key_updates | first }}"
