@@ -32,7 +32,7 @@ def test_clerk_and_eval_tiers_share_the_youtrack_write_tools() -> None:
 
 
 def test_youtrack_int_leaves_are_individually_off_and_router_scoped() -> None:
-    core = _yaml("inventory/group_vars/all/00-core.yml")
+    core = _yaml("inventory/group_vars/all/04-youtrack-agent-tiers.yml")
     identities = _yaml("inventory/group_vars/all/openbao_secrets/10-domains-identities.yml")
     roster = _yaml("inventory/group_vars/all/openbao_secrets/11-roster-domains.yml")
     domains = {
