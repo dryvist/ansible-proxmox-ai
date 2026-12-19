@@ -10,6 +10,7 @@ from test_profile_contract import REPO_ROOT, ROLE_ROOT, _RENDER_CONTEXT, _defaul
 
 
 PLUGIN_NAMES = ["youtrack-tools", "youtrack-bulk"]
+INSTALLED_PLUGIN_NAMES = [*PLUGIN_NAMES, "clerk-envelope-guard"]
 
 
 def _plugin_homes(profile_select: list[str], enabled: bool) -> list[str]:
@@ -23,11 +24,22 @@ def _plugin_homes(profile_select: list[str], enabled: bool) -> list[str]:
     return ast.literal_eval(rendered.strip())
 
 
-def _open_names(key: str, homes: list[str], enabled: bool) -> list[str]:
+def _guard_plugin_homes(profile_select: list[str]) -> list[str]:
+    expression = _defaults()["hermes_agent_youtrack_clerk_guard_plugin_homes"]
+    rendered = _jinja_env().from_string(str(expression)).render(
+        hermes_agent_hermes_home="/var/lib/hermes",
+        hermes_agent_profiles=_profiles(),
+        hermes_agent_profile_select=profile_select,
+    )
+    return ast.literal_eval(rendered.strip())
+
+
+def _open_names(key: str, homes: list[str], enabled: bool, guard_homes: list[str]) -> list[str]:
     expression = _defaults()[key]
     rendered = _jinja_env().from_string(str(expression)).render(
         hermes_agent_homeassistant_enabled=False,
         hermes_agent_youtrack_clerk_plugin_homes=homes,
+        hermes_agent_youtrack_clerk_guard_plugin_homes=guard_homes,
         hermes_youtrack_clerk_plugins_enabled=enabled,
     )
     return ast.literal_eval(rendered.strip())
@@ -75,34 +87,54 @@ def test_first_party_plugins_install_only_into_selected_youtrack_clerk_home() ->
     homes_off = _plugin_homes([], enabled=False)
     homes = _plugin_homes([], enabled=True)
     selected_elsewhere = _plugin_homes(["github-maint"], enabled=True)
+    guard_homes = _guard_plugin_homes([])
+    guard_selected_elsewhere = _guard_plugin_homes(["github-maint"])
 
     assert homes_off == []
     assert homes == ["/var/lib/hermes/profiles/youtrack-clerk"]
     assert selected_elsewhere == []
-    assert [plugin["name"] for plugin in defaults["hermes_agent_plugins_youtrack_clerk"]] == PLUGIN_NAMES
-    assert [plugin["src"].rsplit("/", 1)[-1] for plugin in defaults["hermes_agent_plugins_youtrack_clerk"]] == PLUGIN_NAMES
+    assert guard_homes == ["/var/lib/hermes/profiles/youtrack-clerk"]
+    assert guard_selected_elsewhere == []
+    tool_plugins = defaults["hermes_agent_plugins_youtrack_clerk"]
+    assert [plugin["name"] for plugin in tool_plugins] == PLUGIN_NAMES
+    assert [plugin["src"].rsplit("/", 1)[-1] for plugin in tool_plugins] == PLUGIN_NAMES
     assert all(plugin["requirements"] == [] for plugin in defaults["hermes_agent_plugins_youtrack_clerk"])
+    assert defaults["hermes_agent_plugins_youtrack_clerk_guard"] == [
+        {
+            "name": "clerk-envelope-guard",
+            "src": "{{ hermes_agent_bundle_guest_dir }}/plugins/clerk-envelope-guard",
+            "requirements": [],
+        }
+    ]
     shared_names = {plugin["name"] for plugin in defaults["hermes_agent_plugins_core"]}
     shared_names.update(plugin["name"] for plugin in defaults["hermes_agent_plugins_langfuse"])
-    assert not set(PLUGIN_NAMES) & shared_names
+    assert not set(INSTALLED_PLUGIN_NAMES) & shared_names
 
     install_tasks = yaml.safe_load((ROLE_ROOT / "tasks/install_plugins.yml").read_text())
     task = next(task for task in install_tasks if "YouTrack plugins" in task["name"])
     assert task["vars"]["hermes_runtime_plugins"] == "{{ hermes_agent_plugins_youtrack_clerk }}"
     assert task["vars"]["hermes_runtime_plugin_homes"] == "{{ hermes_agent_youtrack_clerk_plugin_homes }}"
     assert task["when"] == "hermes_agent_youtrack_clerk_plugin_homes | length > 0"
+    guard_task = next(task for task in install_tasks if "clerk-envelope-guard" in task["name"])
+    assert guard_task["ansible.builtin.import_role"] == task["ansible.builtin.import_role"]
+    assert guard_task["vars"]["hermes_runtime_plugins"] == "{{ hermes_agent_plugins_youtrack_clerk_guard }}"
+    assert guard_task["vars"]["hermes_runtime_plugin_homes"] == "{{ hermes_agent_youtrack_clerk_guard_plugin_homes }}"
+    assert guard_task["when"] == "hermes_agent_youtrack_clerk_guard_plugin_homes | length > 0"
 
 
 def test_only_youtrack_clerk_config_enables_and_lifts_the_two_plugin_toolsets() -> None:
     homes_off = _plugin_homes([], enabled=False)
-    plugins_off = _open_names("hermes_agent_profile_plugins_open", homes_off, enabled=False)
-    toolsets_off = _open_names("hermes_agent_profile_toolsets_open", homes_off, enabled=False)
+    guard_homes = _guard_plugin_homes([])
+    plugins_off = _open_names("hermes_agent_profile_plugins_open", homes_off, enabled=False, guard_homes=guard_homes)
+    toolsets_off = _open_names("hermes_agent_profile_toolsets_open", homes_off, enabled=False, guard_homes=guard_homes)
     homes = _plugin_homes([], enabled=True)
-    plugin_open = _open_names("hermes_agent_profile_plugins_open", homes, enabled=True)
-    toolset_open = _open_names("hermes_agent_profile_toolsets_open", homes, enabled=True)
+    plugin_open = _open_names("hermes_agent_profile_plugins_open", homes, enabled=True, guard_homes=guard_homes)
+    toolset_open = _open_names("hermes_agent_profile_toolsets_open", homes, enabled=True, guard_homes=guard_homes)
     youtrack = next(profile for profile in _profiles() if profile["name"] == "youtrack-clerk")
     vikunja = next(profile for profile in _profiles() if profile["name"] == "vikunja-clerk")
 
+    assert plugins_off == ["clerk-envelope-guard"]
+    assert toolsets_off == []
     config_off = _render_config(
         youtrack,
         "hindsight",
@@ -110,7 +142,7 @@ def test_only_youtrack_clerk_config_enables_and_lifts_the_two_plugin_toolsets() 
         hermes_agent_profile_plugins_open=plugins_off,
         hermes_agent_profile_toolsets_open=toolsets_off,
     )
-    assert "plugins" not in config_off
+    assert config_off["plugins"] == {"enabled": ["clerk-envelope-guard"]}
     assert config_off["platform_toolsets"] == {"api_server": ["todo"], "cli": ["todo"]}
 
     config = _render_config(
@@ -120,7 +152,7 @@ def test_only_youtrack_clerk_config_enables_and_lifts_the_two_plugin_toolsets() 
         hermes_agent_profile_plugins_open=plugin_open,
         hermes_agent_profile_toolsets_open=toolset_open,
     )
-    assert config["plugins"] == {"enabled": PLUGIN_NAMES}
+    assert config["plugins"] == {"enabled": INSTALLED_PLUGIN_NAMES}
     assert config["platform_toolsets"] == {
         "api_server": ["todo", *PLUGIN_NAMES],
         "cli": ["todo", *PLUGIN_NAMES],
