@@ -54,26 +54,30 @@ def test_managed_cron_surface_reaches_every_rendered_hermes_profile():
     managed = defaults["hermes_agent_managed_config"]
     surface_template = managed["platforms"]["slack"]["extra"]["cron_continuable_surface"]
     surface = NativeEnvironment().from_string(surface_template).render(**defaults)
-    overlay = {"platforms": {"slack": {"extra": {"cron_continuable_surface": surface}}}}
+    overlay = {
+        "platforms": {"slack": {"extra": {"cron_continuable_surface": surface}}},
+        "platform_hints": managed["platform_hints"],
+    }
 
     assert defaults["hermes_agent_slack_cron_continuable_surface"] == "in_channel"
     assert surface == "in_channel"
+    assert overlay["platform_hints"]["slack"]["append"] == "{{ hermes_agent_slack_output_rules }}"
 
     _, default_config = _render("config.yaml.j2", {})
     effective_default = combine(default_config, overlay, recursive=True)
-    assert (
-        effective_default["platforms"]["slack"]["extra"]["cron_continuable_surface"]
-        == "in_channel"
-    )
-
+    configs = [("default", effective_default)]
     for profile in defaults["hermes_agent_profiles"]:
+        name = profile["name"]
         _, profile_config = _render(
             "config-profile.yaml.j2", {}, hermes_agent_profile=profile
         )
-        effective_profile = combine(profile_config, overlay, recursive=True)
-        assert effective_profile["platforms"]["slack"]["extra"]["cron_continuable_surface"] == (
-            "in_channel"
-        ), profile["name"]
+        configs.append((name, combine(profile_config, overlay, recursive=True)))
+
+    for name, effective in configs:
+        assert effective["platforms"]["slack"]["extra"]["cron_continuable_surface"] == "in_channel", name
+        assert effective["platform_hints"]["slack"]["append"] == (
+            "{{ hermes_agent_slack_output_rules }}"
+        ), name
 
 
 def test_slack_output_rules_come_checksummed_from_the_v1_prompt_pack():
