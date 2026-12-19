@@ -8,6 +8,7 @@ from _role_files import role_tasks
 
 
 COMPOSITION = "hermes_agent_soul_composition"
+DEFAULT_CONTENT = "hermes_agent_soul_default_content"
 
 
 def test_every_soul_writer_uses_the_shared_composition() -> None:
@@ -19,7 +20,9 @@ def test_every_soul_writer_uses_the_shared_composition() -> None:
     assert len(writers) >= 2
     assert renders and all(COMPOSITION in task["ansible.builtin.set_fact"]["_hermes_agent_soul_render"] for task in renders)
     assert all(
-        COMPOSITION in yaml.safe_dump(task) or "_hermes_agent_soul_render" in yaml.safe_dump(task)
+        DEFAULT_CONTENT in yaml.safe_dump(task)
+        if task.get("name", "").startswith("Deploy the Hermes SOUL.md")
+        else COMPOSITION in yaml.safe_dump(task) or "_hermes_agent_soul_render" in yaml.safe_dump(task)
         for task in writers
     )
 
