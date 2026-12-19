@@ -1,15 +1,11 @@
 ---
 hermes_agent_slack_hermes_all_channel: "{{ hermes_agent_slack_home_channel }}"
 
-# Conversations live in threads: reply_in_thread=true answers each message in
-# its own thread, and a reply there continues that session. The cron surface
-# must match: cron_continuable_surface=thread opens a thread under each cron
-# post, so every run stays its own top-level message and replies in its thread
-# continue it. in_channel requires reply_in_thread=false (Hermes warns and falls
-# back to thread otherwise), so the two change together.
-# Rendered into config.yaml's platforms.slack block only when Slack is configured.
+# Ordinary Slack replies remain threaded. Scheduled output uses the separate
+# managed platforms.slack.extra.cron_continuable_surface setting, inherited by
+# every profile, to post at the channel level.
 hermes_agent_slack_reply_in_thread: true
-hermes_agent_slack_cron_continuable_surface: thread
+hermes_agent_slack_cron_continuable_surface: in_channel
 
 # Gateway online, restarted and shutting-down notices go to the home channel,
 # which carries only delivered content; converges restart the gateway on purpose.
