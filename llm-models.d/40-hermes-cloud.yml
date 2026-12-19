@@ -232,20 +232,20 @@ _llm_registry_hermes_cloud:
     hermes_chain: false
     review_private_only: true
 
-  # Not ZDR: benchmarks, and public-content work through the sandbox key only.
+  # Not ZDR: public-content coding work through the sandbox key only.
   # Never in the Hermes chain, the D1 ladder or a ZDR group.
-  - client_model_id: qwen4-max-preview
-    upstream_model_id: qwen4-max-preview
-    litellm_model_name: openai/qwen4-max-preview
+  # The Token Plan allows three agents across these entries; LiteLLM has no aggregate concurrency cap.
+  - client_model_id: qwencloud-fast
+    upstream_model_id: qwen3.8-flash
+    litellm_model_name: openai/qwen3.8-flash
     provider: openai
     tier: hermes-cloud
-    route_group: qwen4-max-preview
+    route_group: qwencloud-fast
     route_rank: 10
     price_class: subscription
     subscription: true
     enabled: true
     rpm: 9
-    benchmark_only: true
     tags: ['sandbox-only']
     zero_data_retention: false
     hermes_chain: false
@@ -255,9 +255,61 @@ _llm_registry_hermes_cloud:
     api_base_field: QWEN_URL_OPENAI
     catalog_limit_overrides: [context_window, max_output_tokens]
     context_window: 1000000
-    max_output_tokens: 393216
+    max_output_tokens: 65536
     model_info:
       plan_credit_unit: plan_credits
       plan_credit_multiplier: 0.2
       plan_credit_multiplier_off_peak: 0.08
       plan_off_peak_window_utc: "14:00-24:00"
+
+  - client_model_id: qwencloud-balanced
+    upstream_model_id: qwen3.8-max
+    litellm_model_name: openai/qwen3.8-max
+    provider: openai
+    tier: hermes-cloud
+    route_group: qwencloud-balanced
+    route_rank: 10
+    price_class: subscription
+    subscription: true
+    enabled: true
+    rpm: 9
+    tags: ['sandbox-only']
+    zero_data_retention: false
+    hermes_chain: false
+    mode: chat
+    credential_env: QWEN_API_TOKEN
+    key_field: QWEN_API_TOKEN
+    api_base_field: QWEN_URL_OPENAI
+    catalog_limit_overrides: [context_window, max_output_tokens]
+    context_window: 1000000
+    max_output_tokens: 65536
+    model_info:
+      plan_credit_unit: plan_credits
+      plan_credit_multiplier: 0.2
+      plan_credit_multiplier_off_peak: 0.08
+      plan_off_peak_window_utc: "14:00-24:00"
+
+  - client_model_id: qwencloud-max
+    upstream_model_id: qwen4-max
+    litellm_model_name: openai/qwen4-max
+    provider: openai
+    tier: hermes-cloud
+    route_group: qwencloud-max
+    route_rank: 10
+    price_class: subscription
+    subscription: true
+    enabled: true
+    rpm: 9
+    tags: ['sandbox-only']
+    zero_data_retention: false
+    hermes_chain: false
+    mode: chat
+    credential_env: QWEN_API_TOKEN
+    key_field: QWEN_API_TOKEN
+    api_base_field: QWEN_URL_OPENAI
+    catalog_limit_overrides: [context_window, max_output_tokens]
+    context_window: 1000000
+    max_output_tokens: 131072
+    model_info:
+      plan_credit_unit: plan_credits
+      plan_credit_multiplier: 0.2
