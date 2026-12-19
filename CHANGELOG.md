@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.154.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.153.0...v2.154.0) (2026-12-19)
+
+
+### Features
+
+* **llm_router:** add per-account YouTrack write tiers for the clerk and eval accounts ([#3607](https://github.com/dryvist/ansible-proxmox-ai/issues/3607)) ([123ced4](https://github.com/dryvist/ansible-proxmox-ai/commit/123ced4377d8f8d49e2e4a7e975f20e94769d596))
+
 ## [2.153.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.152.1...v2.153.0) (2026-12-19)
 
 
