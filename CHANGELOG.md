@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.150.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.6...v2.150.0) (2026-12-19)
+
+
+### Features
+
+* **llm_router:** Qwen Cloud purpose aliases for sandbox coding ([#3549](https://github.com/dryvist/ansible-proxmox-ai/issues/3549)) ([582a256](https://github.com/dryvist/ansible-proxmox-ai/commit/582a256b53a128d34e83aaee5dbc0e5a3f7feba3))
+
 ## [2.149.6](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.5...v2.149.6) (2026-12-19)
 
 
