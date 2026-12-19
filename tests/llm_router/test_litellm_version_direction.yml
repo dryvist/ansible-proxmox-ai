@@ -15,16 +15,16 @@
   gather_facts: false
   vars:
     _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
-    llm_router_pip_packages: ["litellm[proxy]==1.112.2", "prisma==0.11.0"]
+    llm_router_pip_packages: ["litellm[proxy]==1.114.1", "prisma==0.11.0"]
     _tasks: "{{ lookup('ansible.builtin.file', _role_dir ~ '/tasks/install-runtime.yml') | from_yaml }}"
     _names: "{{ _tasks | map(attribute='name') | list }}"
     _read: Read the LiteLLM version this router is running before the schema push
     _restart: Restart onto the pinned LiteLLM when the running process is another version
     _push: "{{ _tasks | selectattr('name', 'equalto', 'Sync the proxy schema into the database') | first }}"
     _cases:
-      - {running: "1.112.3", downgrade: true, differs: true}
+      - {running: "1.114.2", downgrade: true, differs: true}
       - {running: "1.106.8", downgrade: false, differs: true}
-      - {running: "1.112.2", downgrade: false, differs: false}
+      - {running: "1.114.1", downgrade: false, differs: false}
       - {running: null, downgrade: false, differs: false}
   tasks:
     - name: Load the version-direction defaults
@@ -36,7 +36,7 @@
         that:
           - (llm_router_litellm_downgrade | bool) == item.downgrade
           - (llm_router_litellm_version_differs | bool) == item.differs
-          - llm_router_pinned_litellm_version == '1.112.2'
+          - llm_router_pinned_litellm_version == '1.114.1'
         fail_msg: >-
           running {{ item.running }}: {{ llm_router_litellm_downgrade }}
           / {{ llm_router_litellm_version_differs }}
