@@ -108,6 +108,9 @@ openbao_secrets_domain_groups: >-
   {%- for agent_name in openbao_secrets_extra_path_identities | default([]) -%}
     {%- set _ = by_domain.update({agent_name: ['hermes_agent_group']}) -%}
   {%- endfor -%}
+  {%- for tier_id in ['youtrack-clerk-write', 'youtrack-eval-write'] -%}
+    {%- set _ = by_domain.update({'app-agent-' ~ tier_id: ['llm_router_group']}) -%}
+  {%- endfor -%}
   {#- The wall reader's static domain is read only by the ClickHouse guest's play. -#}
   {%- set _ = by_domain.update({'clickhouse-wall': ['clickhouse_group']}) -%}
   {{ by_domain }}
