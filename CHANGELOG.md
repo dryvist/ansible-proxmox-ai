@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.150.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.150.0...v2.150.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hermes_agent:** pin nix-hermes v0.36.2 ([#3585](https://github.com/dryvist/ansible-proxmox-ai/issues/3585)) ([d774769](https://github.com/dryvist/ansible-proxmox-ai/commit/d77476972492d3ddd0c1cb3ab078eeb6fcd6f49f))
+* **llm_router:** read the Home Assistant router key through the secret-path grammar ([#3577](https://github.com/dryvist/ansible-proxmox-ai/issues/3577)) ([432673e](https://github.com/dryvist/ansible-proxmox-ai/commit/432673e905855141716d9e7a910d4b16e339bcdf))
+
 ## [2.150.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.6...v2.150.0) (2026-12-19)
 
 
