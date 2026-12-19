@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.150.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.150.1...v2.150.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* **llm-router:** turn on Home Assistant's router key read ([#3584](https://github.com/dryvist/ansible-proxmox-ai/issues/3584)) ([bb70d89](https://github.com/dryvist/ansible-proxmox-ai/commit/bb70d896175da3186d154821cab793d5e507f372))
+
 ## [2.150.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.150.0...v2.150.1) (2026-12-19)
 
 
