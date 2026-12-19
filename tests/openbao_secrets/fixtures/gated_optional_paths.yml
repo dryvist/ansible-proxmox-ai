@@ -28,6 +28,10 @@ _gated_optional_paths:
   # Read only behind hermes_agent_homeassistant_token_bao_enabled. The Hermes Home Assistant
   # token renders only while hermes_agent_homeassistant_enabled holds (token and URL set).
   "ai/public/homeassistant": hermes_agent homeassistant presence gate
+  # Read only behind llm_router_youtrack_{clerk,eval}_write_tier_enabled; a tier row with no
+  # token renders enabled: false, so no server or env line renders (81-app-agents.yml).
+  "youtrack/youtrack-clerk/rw": llm_router youtrack-clerk-write tier switch gate
+  "youtrack/youtrack-eval/rw": llm_router youtrack-eval-write tier switch gate
   # Donna's Slack integration stays disabled until its own vendor token path is seeded.
   "slack/donna/rw": Hermes Donna Slack token presence gate
   "slack/jarvis/rw": Hermes Jarvis Slack token presence gate
@@ -56,6 +60,8 @@ _gated_optional_paths:
   "apps/opencode": llm_router virtual-key empty-value gate
   "apps/raycast": llm_router virtual-key empty-value gate
   "apps/codex": llm_router virtual-key empty-value gate
+  # Local-cli also stays out of the apps fetch until its converge read is granted.
+  "apps/local-cli": llm_router virtual-key empty-value and apps-read gate
   "apps/cursor": llm_router virtual-key empty-value gate
   "apps/claude-code": llm_router virtual-key empty-value gate
   "apps/litellm-local": llm_router virtual-key empty-value gate

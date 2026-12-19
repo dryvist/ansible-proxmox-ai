@@ -14,7 +14,7 @@
 # reorder these includes to group work by tool; group by phase, as here.
 #
 # Every include below carries a STATIC tag list naming its component
-# (hermes_runtime_install, hermes_patches, hermes_profiles_env,
+# (hermes_runtime_install, hermes_patches, hermes_config, hermes_profiles_env,
 # hermes_content_scripts, hermes_crons, hermes_units_gateways,
 # hermes_agent_logging, hermes_delivery_probe; opt-in: hermes_cron_doctor,
 # hermes_soul_drill). Tags are never rendered from
@@ -138,7 +138,9 @@
 
 - name: Assert brain-wiring contracts before converging
   ansible.builtin.import_tasks: assert_wiring.yml
-  tags: hermes_runtime_install
+  tags:
+    - hermes_runtime_install
+    - hermes_config
 
 - name: Load the v1 prompt catalog for cron and content consumers
   ansible.builtin.import_tasks: prompt_catalog.yml
@@ -222,6 +224,7 @@
 - name: Build the shared Hermes content bundle
   ansible.builtin.import_tasks: bundle_build.yml
   tags:
+    - hermes_config
     - hermes_profiles_env
     - hermes_units_gateways
 
@@ -232,7 +235,9 @@
 
 - name: Deploy secrets, config.yaml, persona content, and Hindsight provider config
   ansible.builtin.import_tasks: config_and_content.yml
-  tags: hermes_profiles_env
+  tags:
+    - hermes_profiles_env
+    - hermes_config
 
 - name: Harden guest SSH and remove drifted or superseded seeded crons
   ansible.builtin.import_tasks: ssh_and_cron_drift.yml

@@ -30,8 +30,8 @@ ROOT = Path(__file__).resolve().parents[2]
     (['llm_router', 'hermes_profiles_env'], [], True),
     (['all'], ['all'], False), (['all'], ['tagged'], False),
     (['all'], ['hermes_crons'], True),
-    (['all'], ['hermes_runtime_install', 'hermes_content_scripts', 'hermes_profiles_env',
-               'hermes_patches', 'hermes_crons', 'hermes_units_gateways',
+    (['all'], ['hermes_runtime_install', 'hermes_content_scripts', 'hermes_config',
+               'hermes_profiles_env', 'hermes_patches', 'hermes_crons', 'hermes_units_gateways',
                'hermes_agent_logging', 'hermes_delivery_probe'], False),
 ])
 def test_pepper_secret_domain_is_selected_only_for_its_runtime(identities, run_tags, skip_tags, selected):

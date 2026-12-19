@@ -84,7 +84,8 @@ For focused, single-guest runs, use one entry tag at a time:
 | --- | --- |
 | `hermes_runtime_install` | Hermes prerequisites, runtime install, browser support, dashboard build |
 | `hermes_patches` | Hermes source patches and their readback assertions (inventory and retirement status in [patches.md](patches.md)) |
-| `hermes_profiles_env` | Config, skills, profiles, plugin and GitHub identity |
+| `hermes_config` | Secrets, config, persona content and Hindsight provider config |
+| `hermes_profiles_env` | Everything in `hermes_config`, plus skills, profiles, plugin and GitHub identity |
 | `hermes_crons` | SSH/cron drift, prechecks, cron reconciliation |
 | `hermes_content_scripts` | Prompt catalog, curriculum and deployed scripts |
 | `hermes_units_gateways` | Gateway, dashboard, companion units, watchdogs, relay and final verification |

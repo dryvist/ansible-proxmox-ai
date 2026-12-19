@@ -1,5 +1,65 @@
 # Changelog
 
+## [2.154.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.154.1...v2.154.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hermes_agent:** one cron output guard for every profile, with one-line failure notices ([#3619](https://github.com/dryvist/ansible-proxmox-ai/issues/3619)) ([706c2a5](https://github.com/dryvist/ansible-proxmox-ai/commit/706c2a5b734cddb399e2b133a9d08a0f36b94310))
+
+## [2.154.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.154.0...v2.154.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hermes_agent:** reload the browser-harness daemon when its protocol is outdated ([#3616](https://github.com/dryvist/ansible-proxmox-ai/issues/3616)) ([bffaf43](https://github.com/dryvist/ansible-proxmox-ai/commit/bffaf43f441d05468d28d8f9490e36616ee8831b))
+
+## [2.154.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.153.0...v2.154.0) (2026-12-19)
+
+
+### Features
+
+* **llm_router:** add per-account YouTrack write tiers for the clerk and eval accounts ([#3607](https://github.com/dryvist/ansible-proxmox-ai/issues/3607)) ([123ced4](https://github.com/dryvist/ansible-proxmox-ai/commit/123ced4377d8f8d49e2e4a7e975f20e94769d596))
+
+## [2.153.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.152.1...v2.153.0) (2026-12-19)
+
+
+### Features
+
+* **llm_router:** grant a locked Hermes profile key its declared model ([#3609](https://github.com/dryvist/ansible-proxmox-ai/issues/3609)) ([7e75b26](https://github.com/dryvist/ansible-proxmox-ai/commit/7e75b261e14990d4c3602a07f5d5feaa22a19643))
+
+
+### Bug Fixes
+
+* **openbao-secrets:** gate the local-cli app read until its grant is applied ([#3606](https://github.com/dryvist/ansible-proxmox-ai/issues/3606)) ([3012277](https://github.com/dryvist/ansible-proxmox-ai/commit/30122778c3d094757474481d0a72e4f168db0aa8))
+
+## [2.152.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.152.0...v2.152.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hermes_agent:** pin nix-hermes v0.36.4 ([#3608](https://github.com/dryvist/ansible-proxmox-ai/issues/3608)) ([e9d5f40](https://github.com/dryvist/ansible-proxmox-ai/commit/e9d5f40cdbcebfad8ead1bb97847751de46fd890))
+* **llm_router:** drop live consumer-class tags a key no longer declares ([#3594](https://github.com/dryvist/ansible-proxmox-ai/issues/3594)) ([57bc04d](https://github.com/dryvist/ansible-proxmox-ai/commit/57bc04d9df74cc136b69be4cf8473000e1716cb8))
+
+## [2.152.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.151.0...v2.152.0) (2026-12-19)
+
+
+### Features
+
+* **llm_router:** add the local-only local-cli key ([#3582](https://github.com/dryvist/ansible-proxmox-ai/issues/3582)) ([79e7d88](https://github.com/dryvist/ansible-proxmox-ai/commit/79e7d88fb9d62590b284167d38df69e1a2f9836d))
+
+
+### Bug Fixes
+
+* **hermes_agent:** pin nix-hermes v0.36.3 ([#3600](https://github.com/dryvist/ansible-proxmox-ai/issues/3600)) ([4e5bec0](https://github.com/dryvist/ansible-proxmox-ai/commit/4e5bec02a3247dd2b0b5c6ab255cd346666107f8))
+
+## [2.151.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.150.4...v2.151.0) (2026-12-19)
+
+
+### Features
+
+* **hermes_agent:** optional read-only Notion MCP client ([#3597](https://github.com/dryvist/ansible-proxmox-ai/issues/3597)) ([bdae391](https://github.com/dryvist/ansible-proxmox-ai/commit/bdae3913c7c6c3167d142a53df42e88afa8c17da))
+
 ## [2.150.4](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.150.3...v2.150.4) (2026-12-19)
 
 

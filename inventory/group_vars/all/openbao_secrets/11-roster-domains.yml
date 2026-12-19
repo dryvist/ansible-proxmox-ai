@@ -33,9 +33,9 @@ openbao_secrets_agent_extra_paths:
 # Match the Hermes runtime play and task tags before its always-tagged prerequisites run.
 openbao_secrets_agent_runtime_selected: >-
   {%- set play_tags = ['hermes_agent', 'agent', 'ai', 'llm'] -%}
-  {%- set task_tags = ['hermes_runtime_install', 'hermes_content_scripts', 'hermes_profiles_env',
-        'hermes_patches', 'hermes_crons', 'hermes_units_gateways', 'hermes_agent_logging',
-        'hermes_delivery_probe'] -%}
+  {%- set task_tags = ['hermes_runtime_install', 'hermes_content_scripts', 'hermes_config',
+        'hermes_profiles_env', 'hermes_patches', 'hermes_crons', 'hermes_units_gateways',
+        'hermes_agent_logging', 'hermes_delivery_probe'] -%}
   {#- never-tagged entry points: they run only when a launch names them, never under all -#}
   {%- set never_tags = ['hermes_cron_doctor', 'hermes_soul_drill'] -%}
   {%- set run_tags = ansible_run_tags | default(['all']) -%}
@@ -49,6 +49,7 @@ openbao_secrets_agent_runtime_selected: >-
 # any other tag or host keeps every domain. tags_required, which the *-tags templates
 # always pass to their refusal play, selects no secret read and is ignored.
 openbao_secrets_hermes_tag_domains:
+  hermes_config: [apps, local-llm]
   hermes_crons: [local-llm]
   hermes_profiles_env: [apps, local-llm]
 
@@ -143,6 +144,16 @@ openbao_secrets_domains: >-
         {%- endfor -%}
       {%- endif -%}
     {%- endif -%}
+    {#- A roster entry's secret_paths lists extra leaves its own policy grants. -#}
+    {%- set roster_agent = (ai_agents | default({})).get(domain.name) -%}
+    {%- if roster_agent is mapping and domain.name in selected_identities
+          and openbao_secrets_agent_runtime_selected | bool -%}
+      {%- for secret_path in roster_agent.secret_paths | default([]) -%}
+        {%- if secret_path not in paths -%}
+          {%- set _ = paths.append(secret_path) -%}
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endif -%}
     {%- set legacy_domain = domain.copy() -%}
     {%- set _ = legacy_domain.update({'paths': paths}) -%}
     {%- set _ = domains.append(legacy_domain) -%}
@@ -164,6 +175,13 @@ openbao_secrets_domains: >-
       {%- if not has_app_path -%}
         {%- set paths = ['apps/' ~ agent_name] + paths -%}
       {%- endif -%}
+      {%- if agent_name in selected_identities and openbao_secrets_agent_runtime_selected | bool -%}
+        {%- for secret_path in agent.secret_paths | default([]) -%}
+          {%- if secret_path not in paths -%}
+            {%- set _ = paths.append(secret_path) -%}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endif -%}
       {%- if agent_name in selected_identities and openbao_secrets_agent_runtime_selected | bool
             and agent_name not in domains | map(attribute='name') | list -%}
         {%- set _ = domains.append({'name': agent_name, 'paths': paths, 'required': true}) -%}
@@ -178,6 +196,13 @@ openbao_secrets_domains: >-
     {%- for slug in agent.owns | default([]) -%}
       {%- set _ = paths.append('ai/mcp/' ~ slug) -%}
     {%- endfor -%}
+    {%- if agent_name in selected_identities and openbao_secrets_agent_runtime_selected | bool -%}
+      {%- for secret_path in agent.secret_paths | default([]) -%}
+        {%- if secret_path not in paths -%}
+          {%- set _ = paths.append(secret_path) -%}
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endif -%}
     {#- A container-less agent that owns nothing has no consumer of its own domain: the router
         reads apps/<agent> via llm-router-agent-keys and the gateway reads apps/<agent>-gw via
         agentgateway-agent-keys, so it gets no required AppRole login of its own. -#}
