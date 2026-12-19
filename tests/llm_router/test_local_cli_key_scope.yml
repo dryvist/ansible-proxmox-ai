@@ -4,22 +4,10 @@
   gather_facts: false
   vars_files:
     - policy_fixture.yml
+    - ladder_keys_fixture.yml
     - ../../inventory/group_vars/all/02-gpu-accelerator.yml
   vars:
     _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
-    tofu_data:
-      constants:
-        service_ports:
-          llm_router_api: 4000
-          llm_fast_api: 10434
-          ollama_api: 11434
-          otel_traces_http: 4318
-          redis_default: 6379
-    llm_router_subdomain: pve.example.test
-    llm_large_serving_host: llm-large
-    llm_router_master_key: sk-test-master
-    llm_router_llm_large_bearer: test-bearer-token
-    ai_router_request_timeout_seconds: 2400
     hermes_brain_model: "{{ llm_router_primary_model }}"
     hindsight_retain_model: "{{ llm_router_small_model }}"
     bao_apps_secrets:
@@ -35,23 +23,63 @@
         name: llm_router
         tasks_from: registry.yml
 
+    - name: Materialize local-cli projections with the fixture secret
+      ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
+
+    - name: Confirm exactly one local-cli key is materialized
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _local_cli_keys | length == 1
+        fail_msg: "local-cli key count={{ _local_cli_keys | length }}"
+      vars:
+        _local_cli_keys: "{{ llm_router_virtual_keys | selectattr('alias', 'equalto', 'local-cli') | list }}"
+
     - name: The local-cli key holds the local coding models and no cloud group
       ansible.builtin.assert:
         quiet: true
         that:
           - _key.allowed_classes == ['local']
-          - ([llm_router_small_model, llm_router_primary_model, llm_router_large_model]
-             | difference(_key.models)) | length == 0
-          - _key.models | length > 0
-          - _key.models | intersect(_cloud_groups) | length == 0
+          - (_key.models | sort) == (_expected_local_tier_models | sort)
+          - _key_classified_entries | length > 0
+          - _key_model_classes | difference(['local']) | length == 0
+          - _unmapped_models | difference(_expected_local_tier_models) | length == 0
           - _key.models | intersect(llm_router_sandbox_only_model_ids) | length == 0
           - _key.models_authoritative | bool
           - "'&local' in _key.tags"
           - "'&zdr' in _key.tags"
+          - "'!free' in _key.tags"
+          - "'!retains' in _key.tags"
           - _key.router_settings.enable_tag_filtering | bool
-        fail_msg: "local-cli key={{ _key }} cloud groups={{ _cloud_groups }}"
+        fail_msg: >-
+          local-cli models={{ _key.models }}, model classes={{ _key_model_classes }},
+          expected local tiers={{ _expected_local_tier_models }}
       vars:
         _key: "{{ llm_router_virtual_keys | selectattr('alias', 'equalto', 'local-cli') | first }}"
-        _cloud_groups: >-
+        _expected_local_tier_models: >-
+          {{ [llm_router_small_model, llm_router_primary_model, llm_router_large_model]
+             | unique | list }}
+        # The D1 map lists fallback rungs; locally served entry tiers can be absent from it.
+        # Permit only such missing names from the exact expected local-tier set above.
+        _key_classified_entries: >-
           {{ llm_router_d1_group_class_by_name | dict2items
-             | rejectattr('value', 'equalto', 'local') | map(attribute='key') | list }}
+             | selectattr('key', 'in', _key.models) | list }}
+        _key_model_classes: >-
+          {{ _key_classified_entries | map(attribute='value') | list }}
+        _unmapped_models: >-
+          {{ _key.models | difference(_key_classified_entries | map(attribute='key') | list) }}
+
+    # Task vars override the fixture secret only while refreshing the cached projection.
+    - name: Re-materialize projections without the local-cli OpenBao secret
+      ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
+      vars:
+        bao_apps_secrets: {}
+
+    - name: Omit local-cli key when its OpenBao secret is absent
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _local_cli_keys | length == 0
+        fail_msg: "local-cli remains materialized without its OpenBao secret"
+      vars:
+        _local_cli_keys: "{{ llm_router_virtual_keys | selectattr('alias', 'equalto', 'local-cli') | list }}"
