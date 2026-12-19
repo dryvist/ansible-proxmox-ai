@@ -1,6 +1,7 @@
 ---
 # Guards the virtual-key seeding below against an empty hermes_agent_profiles
-# resolving on this host.
+# resolving on this host, and against a local-only profile key granting a model
+# outside the local tier.
 - name: Assert the Hermes profile list actually resolved (not silently empty)
   ansible.builtin.assert:
     quiet: true
@@ -12,3 +13,24 @@
     success_msg: >-
       hermes_agent_profiles resolved with
       {{ hermes_agent_profiles | default([]) | length }} named profile(s).
+
+- name: Assert every local-only Hermes profile that declares a model names a local-tier model
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - _non_local_profile_models | length == 0
+    fail_msg: >-
+      Local-only Hermes profiles declare a model outside the local tier:
+      {{ _non_local_profile_models | join(', ') }}. A local-only profile key may
+      grant only a local-tier model.
+  vars:
+    _resolve: "{{ llm_router_model_group_aliases | default({}, true) }}"
+    _non_local_profile_models: >-
+      {%- set ns = namespace(bad=[]) -%}
+      {%- for p in hermes_agent_profiles | default([])
+            if (p.name == 'eval' or p.locked | default(false)) and p.model is defined -%}
+      {%- if _resolve.get(p.model, p.model) not in _llm_router_local_tier_group_names | default([]) -%}
+      {%- set ns.bad = ns.bad + [p.name ~ '=' ~ p.model] -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {{ ns.bad }}

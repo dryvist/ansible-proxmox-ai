@@ -1,7 +1,8 @@
 ---
 # Pins the Hermes profile keys: each has the daily cap, can call the local cron
 # model, its cron chain stays on local rungs, direct cron jobs render the inventory
-# model, and zammad-ops reaches exactly the primary, large and local review models.
+# model, zammad-ops reaches exactly the primary, large and local review models, and a
+# locked profile's key grants its declared model or, without one, the local review alias.
 #
 # Run from the repository root:
 #   ansible-playbook tests/llm_router/test_hermes_profile_key_models.yml -i localhost, -c local
@@ -36,6 +37,7 @@
       hermes_zammad_ops_llm_router_key: sk-fixture-hermes-zammad-ops
       hermes_orchestrator_llm_router_key: sk-fixture-hermes-orchestrator
       hermes_eval_llm_router_key: sk-fixture-hermes-eval
+      hermes_youtrack_clerk_llm_router_key: sk-fixture-hermes-youtrack-clerk
       hermes_private_llm_router_key: sk-fixture-hermes-private
       donna_llm_router_key: sk-fixture-donna
       jarvis_llm_router_key: sk-fixture-jarvis
@@ -53,6 +55,8 @@
     hermes_goal_judge_model: judge
     # Gates the zammad-ops profile in the loader; inventory/group_vars/all/00-core.yml sets it true.
     llm_router_hermes_zammad_ops_key_enabled: true
+    # Gates the locked youtrack-clerk profile the model-grant assertions read.
+    llm_router_hermes_youtrack_clerk_key_enabled: true
   tasks:
     - name: Load the inventory-selected Hermes cron model
       ansible.builtin.include_vars:
@@ -192,3 +196,42 @@
         _vikunja_pm: >-
           {{ _llm_router_hermes_profile_keys
              | selectattr('alias', 'equalto', 'hermes-vikunja-pm') | first }}
+
+    - name: Assert locked profiles without a declared model keep the local review alias
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _youtrack_clerk.models == [llm_router_review_aliases.local]
+          - _eval.models == [llm_router_review_aliases.local]
+        fail_msg: "youtrack-clerk={{ _youtrack_clerk.models }} eval={{ _eval.models }}"
+      vars:
+        _youtrack_clerk: >-
+          {{ _llm_router_hermes_profile_keys
+             | selectattr('alias', 'equalto', 'hermes-youtrack-clerk') | first }}
+        _eval: >-
+          {{ _llm_router_hermes_profile_keys
+             | selectattr('alias', 'equalto', 'hermes-eval') | first }}
+
+    - name: Declare a model on the locked youtrack-clerk profile
+      ansible.builtin.set_fact:
+        hermes_agent_profiles: >-
+          {%- set out = [] -%}
+          {%- for p in hermes_agent_profiles -%}
+          {%- set _ = out.append(p | combine({'model': 'medium'}) if p.name == 'youtrack-clerk' else p) -%}
+          {%- endfor -%}
+          {{ out }}
+
+    - name: Refresh cached router projections after the declared model [hermes-profile-key-models-2]
+      ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
+
+    - name: Assert a locked profile's key grants exactly its declared model
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _youtrack_clerk.models == ['medium']
+          - _youtrack_clerk.allowed_classes == ['local']
+        fail_msg: "youtrack-clerk={{ _youtrack_clerk.models }}"
+      vars:
+        _youtrack_clerk: >-
+          {{ _llm_router_hermes_profile_keys
+             | selectattr('alias', 'equalto', 'hermes-youtrack-clerk') | first }}
