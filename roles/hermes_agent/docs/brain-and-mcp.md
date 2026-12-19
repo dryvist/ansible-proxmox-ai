@@ -25,18 +25,12 @@ env fallback; the entry is omitted until the key is set.
 | `hermes_agent_context7_mcp_enabled` | `true` | Register the Context7 MCP server |
 | `hermes_agent_context7_api_key` | `""` | Context7 API key (bao/env) |
 
-## Notion MCP
+## Read-only Notion
 
-Any agent identity with a `NOTION_TOKEN` field receives the official Notion
-stdio MCP server. Its tool allowlist exposes search and read-only retrieval and
-query operations. The integration token is read-only in Notion and can access
-only pages shared with it; Hermes resolves the token from `.env` when the
-server connects.
-
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `hermes_agent_notion_mcp_enabled` | `NOTION_TOKEN` present | Register the Notion MCP server |
-| `hermes_agent_notion_mcp_version` | pinned | Version of `@notionhq/notion-mcp-server` |
+An agent whose own OpenBao view contains `NOTION_<ENV_PREFIX>_RO_API_TOKEN`
+gets the pinned Notion MCP server with an explicit read-only tool allowlist.
+The role passes the token from `.env` as `NOTION_TOKEN`; without the field, the
+server is omitted.
 
 ## Docs RAG search
 

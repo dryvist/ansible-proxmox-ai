@@ -133,6 +133,13 @@ openbao_secrets_domains: >-
         {%- set _ = paths.append(path) -%}
       {%- endif -%}
     {%- endfor -%}
+    {%- if domain.name in selected_identities and openbao_secrets_agent_runtime_selected | bool -%}
+      {%- set notion_path = {'zone': 'ext-saas', 'service': 'notion', 'instance': domain.name,
+                             'access': 'ro', 'optional': true} -%}
+      {%- if notion_path not in paths -%}
+        {%- set _ = paths.append(notion_path) -%}
+      {%- endif -%}
+    {%- endif -%}
     {%- set extra_paths = extra_paths_by_agent.get(domain.name) -%}
     {%- if extra_paths -%}
       {%- if domain.name in selected_identities and openbao_secrets_agent_runtime_selected | bool -%}
@@ -161,6 +168,10 @@ openbao_secrets_domains: >-
       {%- set has_app_path = extra_paths | select('mapping') | selectattr('path', 'defined')
             | selectattr('path', 'equalto', 'apps/' ~ agent_name) | list | length > 0 -%}
       {%- set paths = extra_paths | list -%}
+      {%- if agent_name in selected_identities and openbao_secrets_agent_runtime_selected | bool -%}
+        {%- set _ = paths.append({'zone': 'ext-saas', 'service': 'notion', 'instance': agent_name,
+                                  'access': 'ro', 'optional': true}) -%}
+      {%- endif -%}
       {%- if not has_app_path -%}
         {%- set paths = ['apps/' ~ agent_name] + paths -%}
       {%- endif -%}
@@ -174,6 +185,10 @@ openbao_secrets_domains: >-
     {%- set paths = ([{'path': 'ai/' ~ agent_name, 'optional': true}] if agent.container | default(none) else [])
                     + ['apps/' ~ agent_name] -%}
     {%- set _ = paths.append({'path': 'apps/' ~ agent_name ~ '-gw', 'optional': true}) -%}
+    {%- if agent_name in selected_identities and openbao_secrets_agent_runtime_selected | bool -%}
+      {%- set _ = paths.append({'zone': 'ext-saas', 'service': 'notion', 'instance': agent_name,
+                                'access': 'ro', 'optional': true}) -%}
+    {%- endif -%}
     {%- set _ = router_paths.append('apps/' ~ agent_name) -%}
     {%- for slug in agent.owns | default([]) -%}
       {%- set _ = paths.append('ai/mcp/' ~ slug) -%}
@@ -192,6 +207,10 @@ openbao_secrets_domains: >-
     {%- set has_app_path = extra_paths | select('mapping') | selectattr('path', 'defined')
           | selectattr('path', 'equalto', 'apps/' ~ agent_name) | list | length > 0 -%}
     {%- set paths = extra_paths | list -%}
+    {%- if agent_name in selected_identities and openbao_secrets_agent_runtime_selected | bool -%}
+      {%- set _ = paths.append({'zone': 'ext-saas', 'service': 'notion', 'instance': agent_name,
+                                'access': 'ro', 'optional': true}) -%}
+    {%- endif -%}
     {%- if not has_app_path -%}
       {%- set paths = ['apps/' ~ agent_name] + paths -%}
     {%- endif -%}
