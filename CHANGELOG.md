@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.149.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.1...v2.149.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hermes_agent:** end the default SOUL with the agent's roster name ([#3562](https://github.com/dryvist/ansible-proxmox-ai/issues/3562)) ([3bfced0](https://github.com/dryvist/ansible-proxmox-ai/commit/3bfced042067f96e502bc1212f41e87ef459b075))
+
 ## [2.149.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.0...v2.149.1) (2026-12-19)
 
 
