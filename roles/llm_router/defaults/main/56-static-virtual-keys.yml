@@ -279,39 +279,3 @@ _llm_router_static_virtual_keys_core:
     models_authoritative: true
     router_settings_ref: oss
     sensitivity_tag: '&sensitivity:public'
-  - alias: raycast
-    value: "{{ bao_apps_secrets.raycast_llm_router_key | default('', true) }}"
-    models: "{{ _llm_router_key_scope_all }}"
-    daily_budget: "{{ _llm_router_key_daily_budget }}"
-  - alias: cursor
-    value: "{{ bao_apps_secrets.cursor_llm_router_key | default('', true) }}"
-    models: "{{ _llm_router_key_scope_all }}"
-    daily_budget: "{{ _llm_router_key_daily_budget }}"
-  # Local proxy for the three local chat capabilities.
-  - alias: litellm-local
-    value: "{{ bao_apps_secrets.litellm_local_llm_router_key | default('', true) }}"
-    allowed_classes: [local]
-    models: "{{ [llm_router_small_model, llm_router_primary_model, llm_router_large_model]
-                 + llm_router_optional_capability_models + llm_router_studio_model_names }}"
-    models_authoritative: true
-    tags: ['&zdr', '!free', '!retains', '&local']
-    router_settings:
-      enable_tag_filtering: true
-  # Router-to-router relay key for non-holder nodes forwarding the subscription
-  # rung to the ChatGPT holder node. Static infrastructure key (no trust_caller).
-  - alias: litellm-local-chatgpt-relay
-    value: "{{ bao_apps_secrets.litellm_local_chatgpt_relay_llm_router_key | default('', true) }}"
-    allowed_classes: [sub]
-    # Only the subscription groups this router renders; the deny sentinel when
-    # it renders none, because LiteLLM reads an empty scope as every model.
-    models: >-
-      {{ (llm_router_hermes_cloud_models_credentialed
-          | selectattr('provider', 'defined')
-          | selectattr('provider', 'equalto', 'chatgpt')
-          | rejectattr('review_private_only', 'defined')
-          | selectattr('route_group', 'defined')
-          | map(attribute='route_group') | unique | list)
-         or ['no-default-models'] }}
-    models_authoritative: true
-    sensitivity_tag: '&sensitivity:public'
-    daily_budget: "{{ _llm_router_key_daily_budget }}"
