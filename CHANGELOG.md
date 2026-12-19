@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.151.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.150.4...v2.151.0) (2026-12-19)
+
+
+### Features
+
+* **hermes_agent:** optional read-only Notion MCP client ([#3597](https://github.com/dryvist/ansible-proxmox-ai/issues/3597)) ([bdae391](https://github.com/dryvist/ansible-proxmox-ai/commit/bdae3913c7c6c3167d142a53df42e88afa8c17da))
+
 ## [2.150.4](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.150.3...v2.150.4) (2026-12-19)
 
 

@@ -25,6 +25,18 @@ env fallback; the entry is omitted until the key is set.
 | `hermes_agent_context7_mcp_enabled` | `true` | Register the Context7 MCP server |
 | `hermes_agent_context7_api_key` | `""` | Context7 API key (bao/env) |
 
+## Notion MCP
+
+The agent's own view receives `NOTION_<ENV_PREFIX>_RO_API_TOKEN` from its
+roster `secret_paths` leaf. The role passes that value to the server as
+`NOTION_TOKEN`; the integration is read-only and can access only pages shared
+with it.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `hermes_agent_notion_mcp_enabled` | `NOTION_TOKEN` present | Register the Notion MCP server |
+| `hermes_agent_notion_mcp_version` | pinned | Version of `@notionhq/notion-mcp-server` |
+
 ## Docs RAG search
 
 Registers the shared agentgateway `/docs` route (`mcp_servers.docs`) — a
