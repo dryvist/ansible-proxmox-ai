@@ -38,8 +38,10 @@ llm_router_hermes_cloud_subscription_groups: >-
        | selectattr('price_class', 'equalto', 'subscription')
        | rejectattr('review_private_only', 'defined') -%}
   {%- set group = m.fallback_group | default(m.route_group) -%}
+  {#- Sandbox-only entries are reached only by the sandbox key, never as a shared rung. -#}
   {%- if not (m.benchmark_only | default(false) | bool)
         and m.client_model_id not in (llm_router_benchmark_only_model_names | default([]))
+        and m.client_model_id not in llm_router_sandbox_only_model_ids
         and group not in (llm_router_benchmark_only_model_names | default([]))
         and group not in ns.groups -%}
   {%- set ns.groups = ns.groups + [group] -%}
