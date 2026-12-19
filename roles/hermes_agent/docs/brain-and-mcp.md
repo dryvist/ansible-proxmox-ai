@@ -31,7 +31,8 @@ Any agent identity with a `NOTION_TOKEN` field receives the official Notion
 stdio MCP server. Its tool allowlist exposes search and read-only retrieval and
 query operations. The integration token is read-only in Notion and can access
 only pages shared with it; Hermes resolves the token from `.env` when the
-server connects.
+server connects. The agent's roster entry lists its Notion leaf under
+`secret_paths`, so only an agent granted that leaf reads it.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
