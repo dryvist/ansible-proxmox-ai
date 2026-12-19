@@ -1,5 +1,77 @@
 # Changelog
 
+## [2.149.4](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.3...v2.149.4) (2026-12-19)
+
+
+### Bug Fixes
+
+* **llm_router:** give the per-member completion a budget that returns text ([#3568](https://github.com/dryvist/ansible-proxmox-ai/issues/3568)) ([f8c13af](https://github.com/dryvist/ansible-proxmox-ai/commit/f8c13af1058f5eff08564a4491c920670645a41d))
+
+## [2.149.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.2...v2.149.3) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hermes_agent:** read the Splunk channel from the identity domain view ([#3565](https://github.com/dryvist/ansible-proxmox-ai/issues/3565)) ([6c0851f](https://github.com/dryvist/ansible-proxmox-ai/commit/6c0851fb16e60190522a52bdda04c83b067f86af))
+
+## [2.149.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.1...v2.149.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hermes_agent:** end the default SOUL with the agent's roster name ([#3562](https://github.com/dryvist/ansible-proxmox-ai/issues/3562)) ([3bfced0](https://github.com/dryvist/ansible-proxmox-ai/commit/3bfced042067f96e502bc1212f41e87ef459b075))
+
+## [2.149.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.0...v2.149.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hermes_agent:** send only the final answer from the API server ([#3557](https://github.com/dryvist/ansible-proxmox-ai/issues/3557)) ([8a8ae3f](https://github.com/dryvist/ansible-proxmox-ai/commit/8a8ae3ff6faff9ad448947089570189087835e5e))
+* **hermes_agent:** send the owner gateway header in the Splunk MCP probe ([#3556](https://github.com/dryvist/ansible-proxmox-ai/issues/3556)) ([f432054](https://github.com/dryvist/ansible-proxmox-ai/commit/f4320543c0c60fd3ff5065aa3e5bb6785e8917a3))
+
+## [2.149.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.148.0...v2.149.0) (2026-12-19)
+
+
+### Features
+
+* **hermes:** install clerk-envelope-guard for youtrack-clerk ([#3551](https://github.com/dryvist/ansible-proxmox-ai/issues/3551)) ([03f8803](https://github.com/dryvist/ansible-proxmox-ai/commit/03f8803aa0483f16ce715a2e7b3256c4a65d9fbd))
+* **llm_router:** verify each member's readiness, database and one completion ([#3555](https://github.com/dryvist/ansible-proxmox-ai/issues/3555)) ([ed4f321](https://github.com/dryvist/ansible-proxmox-ai/commit/ed4f32111e0ce134e652f0e90ea192c31307e727))
+
+## [2.148.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.147.0...v2.148.0) (2026-12-19)
+
+
+### Features
+
+* **hermes_agent:** enable the YouTrack clerk plugins ([#3534](https://github.com/dryvist/ansible-proxmox-ai/issues/3534)) ([616d7a3](https://github.com/dryvist/ansible-proxmox-ai/commit/616d7a3b419d35fb531c58c649074b1e7163c421))
+* **hermes_agent:** load YouTrack plugins for youtrack-clerk ([#3525](https://github.com/dryvist/ansible-proxmox-ai/issues/3525)) ([f504028](https://github.com/dryvist/ansible-proxmox-ai/commit/f50402899c54482789c5a9ff462e51faadac47bc))
+* **hermes_agent:** per-profile context-file cap for youtrack-clerk ([#3524](https://github.com/dryvist/ansible-proxmox-ai/issues/3524)) ([0e51480](https://github.com/dryvist/ansible-proxmox-ai/commit/0e51480100b374b32e2ea1252758e2ca4465f40d))
+* **hermes_agent:** raise A2A max ping-pong turns to 25 ([#3542](https://github.com/dryvist/ansible-proxmox-ai/issues/3542)) ([fa03e7b](https://github.com/dryvist/ansible-proxmox-ai/commit/fa03e7ba1c65d50a299dd20656df51c9e44378e8))
+* **hermes_agent:** treat allowed Slack users' user-token posts as human messages ([#3541](https://github.com/dryvist/ansible-proxmox-ai/issues/3541)) ([2a637aa](https://github.com/dryvist/ansible-proxmox-ai/commit/2a637aabc9b0f35cdf52f21c4ae4a49527aaf360))
+* **hermes:** enable youtrack-clerk bulk and closure plugins ([#3550](https://github.com/dryvist/ansible-proxmox-ai/issues/3550)) ([d7cf1e9](https://github.com/dryvist/ansible-proxmox-ai/commit/d7cf1e9aec59e8928081d6039fdebbb827181e27))
+
+
+### Bug Fixes
+
+* **fabric_watchdog:** run as the guest's own Hermes user ([#3538](https://github.com/dryvist/ansible-proxmox-ai/issues/3538)) ([2718f89](https://github.com/dryvist/ansible-proxmox-ai/commit/2718f894f6a8f1e32af9ec162eb033931c006e86))
+* **hermes_agent:** advertise the gateway route as the A2A card url ([#3523](https://github.com/dryvist/ansible-proxmox-ai/issues/3523)) ([347d7d1](https://github.com/dryvist/ansible-proxmox-ai/commit/347d7d1969750a69d5de7bb348957c0510b3a845))
+* **hermes_agent:** drop broken tools and quiet the credential canary ([#3543](https://github.com/dryvist/ansible-proxmox-ai/issues/3543)) ([6a97b42](https://github.com/dryvist/ansible-proxmox-ai/commit/6a97b42a6ca59f032d30467cfe0e6058e7e96e27))
+* **hermes_agent:** keep Splunk work on the identity that owns Splunk ([#3527](https://github.com/dryvist/ansible-proxmox-ai/issues/3527)) ([a6788cd](https://github.com/dryvist/ansible-proxmox-ai/commit/a6788cd2b23ec159dd62f408b42618014fa6bc45))
+* **hermes_agent:** keep the YouTrack clerk plugins off until their reads are granted ([#3536](https://github.com/dryvist/ansible-proxmox-ai/issues/3536)) ([fad2404](https://github.com/dryvist/ansible-proxmox-ai/commit/fad2404a606b956d294bf3a3b52f18119841c6e2))
+* **hermes_agent:** owned MCP fields read from the owner's own view ([#3547](https://github.com/dryvist/ansible-proxmox-ai/issues/3547)) ([c2f43cd](https://github.com/dryvist/ansible-proxmox-ai/commit/c2f43cd5b361dc78405320b7bab174aa22f61a54))
+* **hermes_agent:** place voice-learn on the style owner ([#3529](https://github.com/dryvist/ansible-proxmox-ai/issues/3529)) ([1f34cd2](https://github.com/dryvist/ansible-proxmox-ai/commit/1f34cd28621858ac74f461b527967bc28b5cee75))
+* **hermes_agent:** post scheduled job output top-level in its channel ([#3546](https://github.com/dryvist/ansible-proxmox-ai/issues/3546)) ([37732e3](https://github.com/dryvist/ansible-proxmox-ai/commit/37732e3e827d5e714c9e185f733233378a134abf))
+* **hermes_agent:** read a shared-view identity's router key from its own view ([#3526](https://github.com/dryvist/ansible-proxmox-ai/issues/3526)) ([7e61213](https://github.com/dryvist/ansible-proxmox-ai/commit/7e612131d8a95081070213264d2f6af2f5d1ef2b))
+* **hermes_agent:** repeat a cron failure alert at most once a day ([#3544](https://github.com/dryvist/ansible-proxmox-ai/issues/3544)) ([65196f6](https://github.com/dryvist/ansible-proxmox-ai/commit/65196f6099268a6102fd8793211dcd0ed6bc4df5))
+* **hermes_agent:** run the gateway through the proxy on every proxy-only guest ([#3539](https://github.com/dryvist/ansible-proxmox-ai/issues/3539)) ([a1466d1](https://github.com/dryvist/ansible-proxmox-ai/commit/a1466d13f692a1d5d3c6b2feda0fa673e2fad0a7))
+* **hermes_agent:** treat a Hermes guest without the direct-egress tag as proxy-only ([#3540](https://github.com/dryvist/ansible-proxmox-ai/issues/3540)) ([dafb097](https://github.com/dryvist/ansible-proxmox-ai/commit/dafb0973c2278617800476fb8af27bc9b3905aa2))
+* **hermes:** check and create the memory bank through the direct tenant API ([#3531](https://github.com/dryvist/ansible-proxmox-ai/issues/3531)) ([0faa09e](https://github.com/dryvist/ansible-proxmox-ai/commit/0faa09e471e6af46e72234ffe9d833d66f8a341a))
+* **hermes:** place each operating profile on the identity that owns its system ([#3533](https://github.com/dryvist/ansible-proxmox-ai/issues/3533)) ([2593a2d](https://github.com/dryvist/ansible-proxmox-ai/commit/2593a2da0cd5716a11b51997da69d26fd9258397))
+* **hermes:** require the Kanban orchestrator profile only on the default job identities ([#3535](https://github.com/dryvist/ansible-proxmox-ai/issues/3535)) ([3a815ff](https://github.com/dryvist/ansible-proxmox-ai/commit/3a815ff547163fe39015ffdc577a8d7256e69f5c))
+* **hermes:** treat a profile bank equal to the agent bank as the agent bank ([#3532](https://github.com/dryvist/ansible-proxmox-ai/issues/3532)) ([2748f54](https://github.com/dryvist/ansible-proxmox-ai/commit/2748f54542ffa34bd260d4df346434e1364b91d6))
+* **llm_router:** drop OpenCode Go ids the provider no longer lists ([#3545](https://github.com/dryvist/ansible-proxmox-ai/issues/3545)) ([911492a](https://github.com/dryvist/ansible-proxmox-ai/commit/911492a9a63d31a414a86177285c6567f4bc6404))
+* **llm_router:** pin litellm 1.114.1 ([#3548](https://github.com/dryvist/ansible-proxmox-ai/issues/3548)) ([87eae83](https://github.com/dryvist/ansible-proxmox-ai/commit/87eae83f2ce86898f6e6808cdf773f59f7049a75))
+* **squid:** let non-isolated Hermes guests on the proxy reach Slack and the gate page ([#3537](https://github.com/dryvist/ansible-proxmox-ai/issues/3537)) ([8c224c6](https://github.com/dryvist/ansible-proxmox-ai/commit/8c224c6007db8c3a74108a69aad2d0be7184365f))
+
 ## [2.147.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.146.1...v2.147.0) (2026-12-14)
 
 

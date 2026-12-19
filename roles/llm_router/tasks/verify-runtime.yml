@@ -96,6 +96,68 @@
         | select('match', '^litellm.proxy.==')
         | first | split('==') | last }}
 
+# Per-member proof that this router is healthy end to end: readiness with its
+# database connected (asserted), and one tiny completion on the default role
+# (reported only, so a busy model backend never stops a rollout). The bodies
+# stay out of the log; only the status fields below are printed.
+- name: Read this router's readiness and database status
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ llm_router_api_port }}{{ llm_router_readiness_path }}"
+    headers:
+      Authorization: "Bearer {{ llm_router_master_key }}"
+    status_code: 200
+    timeout: "{{ llm_router_seed_request_timeout }}"
+  register: llm_router_member_readiness
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  no_log: true
+
+- name: Call one completion on the default role through this router
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ llm_router_api_port }}/v1/chat/completions"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ llm_router_master_key }}"
+    body_format: json
+    body:
+      model: default
+      max_tokens: "{{ llm_router_member_completion_tokens }}"
+      messages:
+        - role: user
+          content: Reply with the single word ok.
+    status_code: 200
+    timeout: "{{ llm_router_seed_request_timeout }}"
+  register: llm_router_member_completion
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  no_log: true
+
+- name: Report this router's readiness, database and completion
+  ansible.builtin.debug:
+    msg:
+      readiness_status: "{{ llm_router_member_readiness.json.status | default('absent') }}"
+      database: "{{ llm_router_member_readiness.json.db | default('absent') }}"
+      completion_http: "{{ llm_router_member_completion.status | default('absent') }}"
+      completion_returned_text: >-
+        {{ (llm_router_member_completion.json.choices[0].message.content
+        | default('', true) | string | trim | length) > 0 }}
+      completion_finish_reason: >-
+        {{ llm_router_member_completion.json.choices[0].finish_reason | default('absent') }}
+
+- name: Assert this router is ready with its database connected
+  ansible.builtin.assert:
+    that:
+      - llm_router_member_readiness.status | default(0) == 200
+      - llm_router_member_readiness.json.status | default('') == 'healthy'
+      - llm_router_member_readiness.json.db | default('') == 'connected'
+    fail_msg: >-
+      This router's readiness is
+      {{ llm_router_member_readiness.json.status | default('absent') }} with database
+      {{ llm_router_member_readiness.json.db | default('absent') }}.
+    quiet: true
+
 - name: Read this router's model info rows
   ansible.builtin.uri:
     url: "http://127.0.0.1:{{ llm_router_api_port }}/model/info"

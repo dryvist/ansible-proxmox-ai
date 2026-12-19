@@ -76,6 +76,16 @@ def test_the_gate_skips_when_the_integration_is_off_unrendered_or_unseeded() -> 
         assert "hermes_agent_splunk_mcp_token | length > 0" in block
 
 
+def test_the_probe_sends_the_owner_gateway_key_like_the_agent_config() -> None:
+    """The agent's Splunk MCP client sends X-Agent-Key when the agent owns the
+    splunk slug (config.yaml.j2). The converge probe dials the same route, so it
+    sends the same header under the same condition, or an owner's probe 401s."""
+    probe = MAIN_TASKS[MAIN_TASKS.find(PROBE):MAIN_TASKS.find(GATE)]
+    assert "X-Agent-Key" in probe
+    assert "hermes_agent_gateway_key" in probe
+    assert "'splunk' in (hermes_agent_owned_mcp_slugs" in probe
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):
