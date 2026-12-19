@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.154.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.154.0...v2.154.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hermes_agent:** reload the browser-harness daemon when its protocol is outdated ([#3616](https://github.com/dryvist/ansible-proxmox-ai/issues/3616)) ([bffaf43](https://github.com/dryvist/ansible-proxmox-ai/commit/bffaf43f441d05468d28d8f9490e36616ee8831b))
+
 ## [2.154.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.153.0...v2.154.0) (2026-12-19)
 
 
