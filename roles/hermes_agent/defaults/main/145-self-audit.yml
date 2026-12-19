@@ -31,7 +31,9 @@ hermes_agent_direct_cron_jobs_self_audit:
     prompt_file: "{{ hermes_agent_operator_waits_cron_prompt_file }}"
     skill: ""
     append_generic_footer: false
-    enabled_toolsets: [memory, session_search, mcp-vikunja]
+    enabled_toolsets: >-
+      {{ ['memory', 'session_search']
+         + (['mcp-vikunja'] if hermes_agent_vikunja_mcp_available | bool else []) }}
     deliver: "slack:{{ hermes_agent_slack_status_channel }}"
     enabled: "{{ hermes_agent_self_audit_cron_enabled }}"
   - name: simplify
@@ -39,6 +41,8 @@ hermes_agent_direct_cron_jobs_self_audit:
     prompt_file: "{{ hermes_agent_nightly_simplify_cron_prompt_file }}"
     skill: ""
     append_generic_footer: false
-    enabled_toolsets: [memory, skills, file, todo, mcp-vikunja]
+    enabled_toolsets: >-
+      {{ ['memory', 'skills', 'file', 'todo']
+         + (['mcp-vikunja'] if hermes_agent_vikunja_mcp_available | bool else []) }}
     deliver: "slack:{{ hermes_agent_slack_status_channel }}"
     enabled: "{{ hermes_agent_self_audit_cron_enabled }}"

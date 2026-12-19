@@ -121,6 +121,12 @@ _RENDER_CONTEXT.update(
     _managed_learning_render_context(str(_RENDER_CONTEXT["hermes_agent_memory_provider"]))
 )
 
+_RENDER_CONTEXT["hermes_agent_vikunja_mcp_available"] = yaml.safe_load(
+    _jinja_env()
+    .from_string(str(_defaults()["hermes_agent_vikunja_mcp_available"]))
+    .render(**_RENDER_CONTEXT)
+)
+
 
 def _group_vars_all() -> dict[str, Any]:
     """all.yml plus the tofu_data it derives ai_llm_concurrency from.
