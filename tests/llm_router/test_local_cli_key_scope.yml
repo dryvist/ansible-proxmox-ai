@@ -1,0 +1,113 @@
+---
+- name: Verify the local-cli key reaches local tiers only
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - policy_fixture.yml
+    - ladder_keys_fixture.yml
+    - ../../inventory/group_vars/all/02-gpu-accelerator.yml
+  vars:
+    _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
+    llm_router_local_cli_key_enabled: true
+    hermes_brain_model: "{{ llm_router_primary_model }}"
+    hindsight_retain_model: "{{ llm_router_small_model }}"
+    bao_local_llm_secrets: {}
+  tasks:
+    # The shared fixture file sets bao_apps_secrets and outranks play vars; set_fact outranks both.
+    - name: Add the local-cli secret to the fixture app secrets
+      ansible.builtin.set_fact:
+        bao_apps_secrets: "{{ bao_apps_secrets | combine({'local_cli_llm_router_key': 'sk-fixture-local-cli'}) }}"
+
+    - name: Load defaults and the model registry
+      ansible.builtin.include_vars:
+        dir: "{{ _role_dir }}/defaults/main"
+
+    - name: Load registry projections
+      ansible.builtin.include_role:
+        name: llm_router
+        tasks_from: registry.yml
+
+    - name: Disable the local-cli app read fixture
+      ansible.builtin.set_fact:
+        llm_router_local_cli_key_enabled: false
+
+    - name: Materialize projections while the local-cli grant is disabled
+      ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
+
+    - name: Omit the local-cli key while its apps read grant is disabled
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _local_cli_keys | length == 0
+        fail_msg: "local-cli remains materialized while its apps read grant is disabled"
+      vars:
+        _local_cli_keys: "{{ llm_router_virtual_keys | selectattr('alias', 'equalto', 'local-cli') | list }}"
+
+    - name: Enable the local-cli app read fixture
+      ansible.builtin.set_fact:
+        llm_router_local_cli_key_enabled: true
+
+    - name: Materialize local-cli projections with the fixture secret
+      ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
+
+    - name: Confirm exactly one local-cli key is materialized
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _local_cli_keys | length == 1
+        fail_msg: "local-cli key count={{ _local_cli_keys | length }}"
+      vars:
+        _local_cli_keys: "{{ llm_router_virtual_keys | selectattr('alias', 'equalto', 'local-cli') | list }}"
+
+    - name: The local-cli key holds the local coding models and no cloud group
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _key.allowed_classes == ['local']
+          - (_key.models | sort) == (_expected_local_tier_models | sort)
+          - _key_capability_entries | length > 0
+          - _key_model_classes | difference(['local']) | length == 0
+          - _unmapped_models | difference(_expected_local_tier_models) | length == 0
+          - _key.models | intersect(llm_router_sandbox_only_model_ids) | length == 0
+          - _key.models_authoritative | bool
+          - "'&local' in _key.tags"
+          - "'&zdr' in _key.tags"
+          - "'!free' in _key.tags"
+          - "'!retains' in _key.tags"
+          - _key.router_settings.enable_tag_filtering | bool
+        fail_msg: >-
+          local-cli models={{ _key.models }}, model classes={{ _key_model_classes }},
+          expected local tiers={{ _expected_local_tier_models }}
+      vars:
+        _key: "{{ llm_router_virtual_keys | selectattr('alias', 'equalto', 'local-cli') | first }}"
+        _expected_local_tier_models: >-
+          {{ [llm_router_small_model, llm_router_primary_model, llm_router_large_model]
+             | unique | list }}
+        # Classify the key's groups from the enabled registry entries that serve them.
+        _key_capability_entries: >-
+          {{ llm_router_registry_enabled | selectattr('route_group', 'defined')
+             | selectattr('route_group', 'in', _key.models) | list }}
+        _key_model_classes: >-
+          {{ _key_capability_entries | map(attribute='client_model_id')
+             | map('extract', llm_router_deployment_class_by_model) | unique | list }}
+        _unmapped_models: >-
+          {{ _key.models | difference(_key_capability_entries
+             | map(attribute='route_group') | unique | list) }}
+
+    - name: Remove the local-cli secret from the fixture app secrets
+      ansible.builtin.set_fact:
+        bao_apps_secrets: >-
+          {{ bao_apps_secrets | dict2items
+             | rejectattr('key', 'equalto', 'local_cli_llm_router_key') | items2dict }}
+
+    - name: Re-materialize projections without the local-cli OpenBao secret
+      ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
+
+    - name: Omit local-cli key when its OpenBao secret is absent
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _local_cli_keys | length == 0
+        fail_msg: "local-cli remains materialized without its OpenBao secret"
+      vars:
+        _local_cli_keys: "{{ llm_router_virtual_keys | selectattr('alias', 'equalto', 'local-cli') | list }}"
