@@ -44,7 +44,7 @@
         that:
           - _key.allowed_classes == ['local']
           - (_key.models | sort) == (_expected_local_tier_models | sort)
-          - _key_classified_entries | length > 0
+          - _key_capability_entries | length > 0
           - _key_model_classes | difference(['local']) | length == 0
           - _unmapped_models | difference(_expected_local_tier_models) | length == 0
           - _key.models | intersect(llm_router_sandbox_only_model_ids) | length == 0
@@ -62,9 +62,9 @@
         _expected_local_tier_models: >-
           {{ [llm_router_small_model, llm_router_primary_model, llm_router_large_model]
              | unique | list }}
-        # D1 classifies fallback rungs; direct capabilities are classified from their served registry entries.
+        # Classify the key's groups from the enabled registry entries that serve them.
         _key_capability_entries: >-
-          {{ llm_router_capability_members
+          {{ llm_router_registry_enabled | selectattr('route_group', 'defined')
              | selectattr('route_group', 'in', _key.models) | list }}
         _key_model_classes: >-
           {{ _key_capability_entries | map(attribute='client_model_id')
