@@ -87,7 +87,7 @@ starts cleanly regardless.
 | --- | --- | --- |
 | `hermes_agent_splunk_mcp_enabled` | `true` | Register the Splunk MCP server |
 | `hermes_agent_splunk_mcp_url` | `mcp.<sub>/splunk` | Agentgateway route (non-secret) |
-| `hermes_agent_splunk_mcp_token` | `""` | Bearer token (bao/env) |
+| `hermes_agent_splunk_mcp_token` | `""` | Owner reads own OpenBao view |
 
 ## Splunk monitoring (self-directed 24/7 analyst)
 
@@ -146,10 +146,11 @@ memory tool — no new state infrastructure.
 
 **Fresh posts, not one thread.** Each cron run is an isolated session, so its Slack
 output is delivered **flat/top-level** (a new message each time) rather than threaded
-under a single ever-growing root. This is set in `config.yaml`'s `platforms.slack`
-block via `reply_in_thread: false` + `cron_continuable_surface: in_channel`
-(`hermes_agent_slack_reply_in_thread` / `hermes_agent_slack_cron_continuable_surface`),
-rendered only when Slack is configured.
+under a single ever-growing root. The shared managed scope pins
+`platforms.slack.extra.cron_continuable_surface: in_channel` through
+`hermes_agent_slack_cron_continuable_surface` for the default gateway and every
+profile. Ordinary Slack replies remain controlled separately by
+`hermes_agent_slack_reply_in_thread`.
 
 | Card | Slot cadence | Posture |
 | --- | --- | --- |

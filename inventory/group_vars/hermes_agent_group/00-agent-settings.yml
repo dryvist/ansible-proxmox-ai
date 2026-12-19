@@ -53,11 +53,14 @@ hermes_agent_homeassistant_url: >-
 # An agent sets this true in its own host or roster vars to take the isolated posture.
 hermes_agent_isolated: false
 
-# Shared MCP client fields (secret/ai/mcp/*, Context7). An own_view_mcp or isolated agent reads
-# them through its own view; every other identity keeps the local-llm read.
+# Shared MCP client fields (secret/ai/mcp/*, Context7). own_view_mcp and isolated agents use
+# their own view. Other owners merge their own view over local-llm; agents without owned MCP
+# slugs use local-llm.
 hermes_agent_mcp_bao: >-
   {{ hermes_agent_bao if hermes_agent_capabilities.own_view_mcp | default(false) | bool or hermes_agent_isolated | bool
-     else bao_local_llm_secrets }}
+     else (bao_local_llm_secrets | combine(hermes_agent_bao)
+           if hermes_agent_owned_mcp_slugs | default([]) | length > 0
+           else bao_local_llm_secrets) }}
 
 # Isolated identities and own_view_slack agents read their Slack fields from their own views: the
 # field name derived from the path (dryvist.homelab.secret_path), then the shared name.

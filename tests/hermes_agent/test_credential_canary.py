@@ -157,6 +157,38 @@ def test_canary_names_a_missing_profile_route(tmp_path: Path) -> None:
     assert "homelab-admin.profile_routes" in report["detail"]
 
 
+def test_canary_posts_only_on_failure_or_result_change_and_logs_every_run(tmp_path: Path) -> None:
+    first_success = _run_canary(tmp_path)
+    assert first_success.returncode == 0
+    assert json.loads(first_success.stdout)["ok"] is True
+
+    repeated_success = _run_canary(tmp_path)
+    assert repeated_success.returncode == 0
+    assert repeated_success.stdout == ""
+
+    failure = _run_canary(tmp_path, omit_field="ZAMMAD_API_TOKEN")
+    assert failure.returncode == 2
+    assert json.loads(failure.stdout)["ok"] is False
+
+    repeated_failure = _run_canary(tmp_path, omit_field="ZAMMAD_API_TOKEN")
+    assert repeated_failure.returncode == 2
+    assert json.loads(repeated_failure.stdout)["ok"] is False
+
+    recovered = _run_canary(tmp_path)
+    assert recovered.returncode == 0
+    assert json.loads(recovered.stdout)["ok"] is True
+
+    quiet_success = _run_canary(tmp_path)
+    assert quiet_success.returncode == 0
+    assert quiet_success.stdout == ""
+
+    log_path = tmp_path / "state" / "credential-canary.log"
+    entries = [json.loads(line) for line in log_path.read_text().splitlines()]
+    assert len(entries) == 6
+    assert [entry["ok"] for entry in entries] == [True, True, False, False, True, True]
+    assert all(value not in log_path.read_text() for value in FIELD_VALUES.values())
+
+
 def test_direct_cron_can_create_no_agent_script_jobs_without_changing_agentic_jobs() -> None:
     expression = direct_plan_var(ROLE, "hermes_agent_direct_argv")
 
