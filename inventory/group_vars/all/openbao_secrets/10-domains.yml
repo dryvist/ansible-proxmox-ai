@@ -93,7 +93,10 @@ _openbao_secrets_static_domains_fleet:
              and (openbao_secrets_active_groups | default([])
                   | intersect(['next_ai_drawio_group', 'llm_router_group']) | length > 0) }}
       - {path: apps/n8n, optional: true}
-      - path: apps/homeassistant
+      # Home Assistant's router key uses the secret-path grammar.
+      - service: llm-router
+        instance: homeassistant
+        access: ro
         optional: true
         enabled: "{{ llm_router_homeassistant_key_enabled | default(false) | bool }}"
       - {path: apps/zammad, optional: true}
