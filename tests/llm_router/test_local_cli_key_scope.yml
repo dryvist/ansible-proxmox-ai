@@ -62,15 +62,16 @@
         _expected_local_tier_models: >-
           {{ [llm_router_small_model, llm_router_primary_model, llm_router_large_model]
              | unique | list }}
-        # The D1 map lists fallback rungs; locally served entry tiers can be absent from it.
-        # Permit only such missing names from the exact expected local-tier set above.
-        _key_classified_entries: >-
-          {{ llm_router_d1_group_class_by_name | dict2items
-             | selectattr('key', 'in', _key.models) | list }}
+        # D1 classifies fallback rungs; direct capabilities are classified from their served registry entries.
+        _key_capability_entries: >-
+          {{ llm_router_capability_members
+             | selectattr('route_group', 'in', _key.models) | list }}
         _key_model_classes: >-
-          {{ _key_classified_entries | map(attribute='value') | list }}
+          {{ _key_capability_entries | map(attribute='client_model_id')
+             | map('extract', llm_router_deployment_class_by_model) | unique | list }}
         _unmapped_models: >-
-          {{ _key.models | difference(_key_classified_entries | map(attribute='key') | list) }}
+          {{ _key.models | difference(_key_capability_entries
+             | map(attribute='route_group') | unique | list) }}
 
     - name: Remove the local-cli secret from the fixture app secrets
       ansible.builtin.set_fact:
