@@ -1,5 +1,28 @@
 # Changelog
 
+## [2.150.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.150.2...v2.150.3) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hermes_agent:** let a profile replace the A2A platform hint ([#3583](https://github.com/dryvist/ansible-proxmox-ai/issues/3583)) ([2c69bc9](https://github.com/dryvist/ansible-proxmox-ai/commit/2c69bc96cc9420fd0b3d8be6d22b52f6102c8958))
+* **hermes_agent:** name platform_hints in the locked-profile failure message ([#3591](https://github.com/dryvist/ansible-proxmox-ai/issues/3591)) ([fefc57a](https://github.com/dryvist/ansible-proxmox-ai/commit/fefc57a926a1936c7e19887c7687d376cbacb9d0))
+
+## [2.150.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.150.1...v2.150.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* **llm-router:** turn on Home Assistant's router key read ([#3584](https://github.com/dryvist/ansible-proxmox-ai/issues/3584)) ([bb70d89](https://github.com/dryvist/ansible-proxmox-ai/commit/bb70d896175da3186d154821cab793d5e507f372))
+
+## [2.150.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.150.0...v2.150.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **hermes_agent:** pin nix-hermes v0.36.2 ([#3585](https://github.com/dryvist/ansible-proxmox-ai/issues/3585)) ([d774769](https://github.com/dryvist/ansible-proxmox-ai/commit/d77476972492d3ddd0c1cb3ab078eeb6fcd6f49f))
+* **llm_router:** read the Home Assistant router key through the secret-path grammar ([#3577](https://github.com/dryvist/ansible-proxmox-ai/issues/3577)) ([432673e](https://github.com/dryvist/ansible-proxmox-ai/commit/432673e905855141716d9e7a910d4b16e339bcdf))
+
 ## [2.150.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.149.6...v2.150.0) (2026-12-19)
 
 
