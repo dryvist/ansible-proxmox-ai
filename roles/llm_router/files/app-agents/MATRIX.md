@@ -93,6 +93,58 @@ Generated from `llm_router_app_agent_tiers`; a test fails when this file drifts.
   - search_articles
   - get_article
 
+## youtrack-clerk-write
+
+- App: youtrack
+- Tier: write
+- MCP server: youtrack_clerk_write
+- OpenBao token field: YOUTRACK_YOUTRACK_CLERK_RW_API_TOKEN
+- Transport: HTTP
+- Allowed tools:
+  - search_issues
+  - get_issue
+  - create_issue
+  - update_issue
+  - get_issue_comments
+  - add_issue_comment
+  - get_issue_fields_schema
+  - find_projects
+  - get_project
+  - find_user
+  - link_issues
+  - manage_issue_tags
+  - log_work
+  - get_saved_issue_searches
+  - get_current_user
+  - search_articles
+  - get_article
+
+## youtrack-eval-write
+
+- App: youtrack
+- Tier: write
+- MCP server: youtrack_eval_write
+- OpenBao token field: YOUTRACK_YOUTRACK_EVAL_RW_API_TOKEN
+- Transport: HTTP
+- Allowed tools:
+  - search_issues
+  - get_issue
+  - create_issue
+  - update_issue
+  - get_issue_comments
+  - add_issue_comment
+  - get_issue_fields_schema
+  - find_projects
+  - get_project
+  - find_user
+  - link_issues
+  - manage_issue_tags
+  - log_work
+  - get_saved_issue_searches
+  - get_current_user
+  - search_articles
+  - get_article
+
 ## semaphore-write
 
 - App: semaphore
