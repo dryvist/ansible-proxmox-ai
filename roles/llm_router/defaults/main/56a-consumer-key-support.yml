@@ -203,9 +203,12 @@ _llm_router_hermes_profile_keys: >-
             + [llm_router_review_aliases.local]) | unique | list}), recursive=true) -%}
   {%- endif -%}
   {%- if _name in _llm_router_hermes_local_only_profiles -%}
+  {%- set _profile_config = (hermes_agent_profiles | default([])
+        | selectattr('name', 'equalto', _name) | list | first) | default({}) -%}
   {%- set _profile = _profile | combine({
         'allowed_classes': ['local'],
-        'models': [llm_router_review_aliases.local],
+        'models': [_profile_config.model
+          | default(llm_router_review_aliases.local, true)],
         'object_permission': ({'mcp_servers': (_locked_profile.mcp
           | difference([llm_router_mcp_crawl4ai_server_id]) | unique | list)}
           if _locked_profile else llm_router_mcp_default_object_permission),
