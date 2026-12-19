@@ -1,15 +1,6 @@
 ---
 # Repository-owned domain and path data for dryvist.homelab.openbao_secrets.
-# Domains allowed to resolve empty instead of failing the play. The contract
-# default is an empty list; each entry below is a TODO to DELETE as soon as
-# that domain's AppRole + policy land (see the per-domain notes further down),
-# not a permanent exemption.
-# A single PATH may also be declared optional, independently of its domain, by
-# giving its mapping form `optional: true` (see ai-runner's vendor keys below).
-# A 404 on such a path is skipped with a visible warning naming the path; a 403
-# — which means the credential is wrong, not the secret absent — and every other
-# error still fail. Only the mapping path form supports the flag; a bare string
-# path is always required. `mount` defaults to openbao_secrets_kv_mount.
+# Field rules (optional, enabled, mount): docs/OPENBAO_SECRET_DOMAINS.md.
 _openbao_secrets_static_optional_domains:
   - ai-public   # AppRole/policy on secret/data/ai/public/* not provisioned yet
   - ai-runner   # CIDR-bound runner AppRole not provisioned yet
@@ -122,7 +113,10 @@ _openbao_secrets_static_domains_fleet:
       - {path: apps/litellm-local-workstation, optional: true}
       - {path: apps/litellm-local-fusion, optional: true}
       - {path: apps/litellm-local-chatgpt-relay, optional: true}
-      - {path: apps/local-cli, optional: true}
+      # Off until the apps policy grants the local-cli converge read.
+      - path: apps/local-cli
+        optional: true
+        enabled: "{{ llm_router_local_cli_key_enabled | default(false) | bool }}"
       # One per Hermes operating profile, including the implicit `default`
       # profile — path names match _llm_router_hermes_profile_keys' alias
       # field exactly ('hermes-' ~ profile name, same file).

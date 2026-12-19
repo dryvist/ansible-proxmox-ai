@@ -87,6 +87,8 @@
           - "'apps/donna' in _fetched"
           - not llm_router_jarvis_key_enabled
           - "'apps/jarvis' not in _fetched"
+          - not llm_router_local_cli_key_enabled
+          - "'apps/local-cli' not in _fetched"
           - _ungranted | intersect(_fetched) | length == 0
           - _ungranted | difference(_declared) | length == 0
           - "'apps/agy' in _fetched"
@@ -105,6 +107,7 @@
         that:
           - _ungranted | difference(_fetched) | length == 0
           - "'apps/jarvis' in _fetched"
+          - "'apps/local-cli' in _fetched"
         fail_msg: "fetched={{ _fetched }}"
       vars:
         llm_router_agent_key_enabled: {pepper: true}
@@ -112,6 +115,7 @@
         llm_router_judge_key_enabled: true
         llm_router_hermes_tracker_reporter_key_enabled: true
         llm_router_jarvis_key_enabled: true
+        llm_router_local_cli_key_enabled: true
         _fetched: >-
           {{ (_apps | select('mapping') | rejectattr('enabled', 'defined') | list
               + _apps | selectattr('enabled', 'defined') | selectattr('enabled') | list)
