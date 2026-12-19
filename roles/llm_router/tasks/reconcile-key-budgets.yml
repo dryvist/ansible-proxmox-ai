@@ -1,11 +1,11 @@
 ---
 # Reconciles key budgets only in the explicit `rebuild` mode. In `initial`
-# mode, key flags are UI-owned after the first mint; drift-check.yml reports
-# any difference against the Git baseline without writing to the live key.
+# mode, other key flags are UI-owned after the first mint; the YouTrack clerk
+# RPM limit remains Git-owned and is resynced on later converges.
 #
-# Sends ONLY max_budget/budget_duration, never `models` or `key_alias` — an
-# operator may have hand-edited any key field in the Admin UI, and normal
-# converges must not overwrite that edit.
+# Budget resyncs send ONLY max_budget/budget_duration, never `models` or
+# `key_alias` — an operator may have hand-edited other key fields in the Admin
+# UI, and normal converges must not overwrite those edits.
 #
 # /key/update takes the actual key VALUE in its `key` field (LiteLLM hashes it
 # server-side to find the row), the same shape /key/generate takes — so this
@@ -72,18 +72,22 @@
       {{ dict(_named | map(attribute='key_alias') | zip(_named)) }}
   no_log: true
 
-# In rebuild mode, resync rpm_limit too; initial mode leaves any live value
-# untouched and lets drift-check.yml report a mismatch.
-- name: Compute the rate-limited keys to reconcile in rebuild mode
+# Resync every declared rpm_limit in rebuild mode. In initial mode, keep the
+# YouTrack clerk profile's explicitly managed limit in sync while leaving other
+# live values untouched for drift-check.yml to report.
+- name: Compute the rate-limited keys to reconcile
   ansible.builtin.set_fact:
     _llm_router_rate_limited_keys: >-
-      {{ (llm_router_virtual_keys
+      {%- set _keys = (llm_router_virtual_keys
           | rejectattr('value', 'equalto', '')
-          | selectattr('rpm_limit', 'defined') | list)
-         if llm_router_seed_mode == 'rebuild' else [] }}
+          | selectattr('rpm_limit', 'defined') | list) -%}
+      {{ _keys if llm_router_seed_mode == 'rebuild'
+         else (_keys | selectattr('alias', 'in',
+           _llm_router_hermes_profile_rpm_overrides.keys()
+           | map('regex_replace', '^', 'hermes-') | list) | list) }}
   no_log: true
 
-- name: Resync rpm_limit on rate-limited keys in rebuild mode
+- name: Resync rpm_limit on rate-limited keys
   ansible.builtin.uri:
     url: "http://127.0.0.1:{{ llm_router_api_port }}/key/update"
     method: POST

@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.147.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.146.1...v2.147.0) (2026-12-14)
+
+
+### Features
+
+* **hermes_agent:** pick the content bundle from the owned system ([#3516](https://github.com/dryvist/ansible-proxmox-ai/issues/3516)) ([b8ce2f8](https://github.com/dryvist/ansible-proxmox-ai/commit/b8ce2f837f90d5332a176d6dbaec26603afa9826))
+
+
+### Bug Fixes
+
+* **llm_router:** match GPU deployment parallelism to the model server's slots ([#3517](https://github.com/dryvist/ansible-proxmox-ai/issues/3517)) ([c3e4da0](https://github.com/dryvist/ansible-proxmox-ai/commit/c3e4da058f17e245ba8c30f2896296da533c02fb))
+* tune YouTrack clerk request limits and memory behavior ([#3514](https://github.com/dryvist/ansible-proxmox-ai/issues/3514)) ([2d6de57](https://github.com/dryvist/ansible-proxmox-ai/commit/2d6de5794044e19855d6b72ea629dff481419317))
+
 ## [2.146.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.146.0...v2.146.1) (2026-12-14)
 
 

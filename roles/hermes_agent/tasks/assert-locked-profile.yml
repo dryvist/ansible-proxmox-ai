@@ -11,8 +11,9 @@
       - >-
         item | dict2items | map(attribute='key')
         | difference(['name', 'description', 'mcp', 'locked', 'feature_gate',
-        'soul_standalone_file', 'memory_bank_id', 'role_facts', 'thinking', 'a2a'])
+        'soul_standalone_file', 'memory_bank_id', 'memory_enabled', 'role_facts', 'thinking', 'a2a'])
         | length == 0
+      - item.memory_enabled is not defined or item.memory_enabled is boolean
       - item.thinking is not defined or item.thinking is boolean
       - item.a2a is not defined or item.a2a is mapping
       - >-
@@ -35,8 +36,9 @@
         | selectattr('assignee', 'equalto', item.name) | list | length == 0
     fail_msg: >-
       Locked profile {{ item.name }} accepts only name, description, mcp, locked, feature_gate,
-      soul_standalone_file, memory_bank_id, optional non-empty string role_facts, and optional
-      boolean thinking, and optional mapping a2a; remove other fields or correct their type.
+      soul_standalone_file, memory_bank_id, optional boolean memory_enabled, optional non-empty
+      string role_facts, optional boolean thinking, and optional mapping a2a; remove other fields
+      or correct their type.
   when: item.locked | default(false) | bool
 
 - name: Assert locked profile memory bank is private and unique
