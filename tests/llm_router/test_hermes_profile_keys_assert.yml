@@ -1,6 +1,7 @@
 ---
-# Proves the Hermes profile-list guard stays quiet on a real profile list
-# and fails loud, by name, when it resolves empty.
+# Proves the Hermes profile-list guard stays quiet on a real profile list,
+# fails loud, by name, when it resolves empty, and refuses a local-only profile
+# that declares a model outside the local tier.
 #
 # Run (from the REPO ROOT):
 #   ansible-playbook tests/llm_router/test_hermes_profile_keys_assert.yml -i localhost, -c local
@@ -48,6 +49,46 @@
             success_msg: "An empty/undefined hermes_agent_profiles is fatal, and says so."
           vars:
             _hermes_profile_failure_text: "{{ ansible_failed_result.msg | default('(none)') }}"
+
+- name: The guard passes a locked profile that declares a local-tier model
+  hosts: localhost
+  gather_facts: false
+  vars:
+    _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
+    _llm_router_local_tier_group_names: [fixture-local-a, fixture-local-b]
+    llm_router_model_group_aliases: {fixture-local-alias: fixture-local-b}
+    hermes_agent_profiles:
+      - {name: youtrack-clerk, locked: true, model: fixture-local-a}
+      - {name: youtrack-clerk-eval-b, locked: true, model: fixture-local-alias}
+      - {name: splunk-admin, model: fixture-remote}
+  tasks:
+    - name: Run the guard against local-tier declared models
+      ansible.builtin.import_tasks: "{{ _role_dir }}/tasks/assert-hermes-profile-keys.yml"
+
+- name: The guard refuses a locked profile that declares a non-local model
+  hosts: localhost
+  gather_facts: false
+  vars:
+    _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
+    _llm_router_local_tier_group_names: [fixture-local-a, fixture-local-b]
+    hermes_agent_profiles:
+      - {name: youtrack-clerk, locked: true, model: fixture-remote}
+  tasks:
+    - name: Prove a non-local declared model fails the guard
+      block:
+        - name: Import the guard with a non-local declared model
+          ansible.builtin.import_tasks: "{{ _role_dir }}/tasks/assert-hermes-profile-keys.yml"
+
+        - name: Fail because the guard admitted a non-local model
+          ansible.builtin.fail:
+            msg: assert-hermes-profile-keys.yml PASSED with a non-local locked profile model.
+      rescue:
+        - name: Confirm the guard named the profile and its model
+          ansible.builtin.assert:
+            quiet: true
+            that:
+              - "'youtrack-clerk=fixture-remote' in ansible_failed_result.msg | default('')"
+            fail_msg: "Wrong failure: {{ ansible_failed_result.msg | default('(none)') }}"
 
 - name: The loader hands a router host the profile names without resolving role-only variables
   hosts: localhost
