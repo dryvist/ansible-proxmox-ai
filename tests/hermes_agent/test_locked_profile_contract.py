@@ -24,7 +24,7 @@ ENABLED_LOCKED_PROFILES = {"vikunja-clerk", "youtrack-clerk", "zammad-clerk"}
 LOCKED_PROFILE_KEYS = {
     "name", "description", "mcp", "locked", "feature_gate", "soul_standalone_file"
 }
-YOU_TRACK_PLUGIN_KEYS = {"plugins", "enable_toolsets", "toolsets"}
+YOU_TRACK_PLUGIN_KEYS = {"plugins", "enable_toolsets", "toolsets", "platform_hints"}
 A2A_SERVED_CLERKS = {"youtrack-clerk"}
 
 

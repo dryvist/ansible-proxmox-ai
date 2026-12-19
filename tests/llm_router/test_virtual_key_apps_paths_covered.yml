@@ -37,8 +37,9 @@
     _homeassistant_path: >-
       {{ (_openbao_secrets_static_domains_fleet | selectattr('name', 'equalto', 'apps')
           | first).paths | select('mapping')
-         | selectattr('path', 'defined')
-         | selectattr('path', 'equalto', 'apps/homeassistant') | first }}
+         | selectattr('service', 'defined')
+         | selectattr('service', 'equalto', 'llm-router')
+         | selectattr('instance', 'equalto', 'homeassistant') | first }}
     _jarvis_path: >-
       {{ (_openbao_secrets_static_domains_fleet | selectattr('name', 'equalto', 'apps')
           | first).paths | select('mapping')
@@ -94,22 +95,22 @@
         name: llm_router
         tasks_from: registry.yml
 
-    - name: Home Assistant app reads default to disabled
+    - name: Home Assistant app reads are on in the inventory
       ansible.builtin.assert:
         quiet: true
         that:
-          - not (_homeassistant_path.enabled | bool)
+          - _homeassistant_path.enabled | bool
           - _homeassistant_path.optional | bool
 
-    - name: Enable the Home Assistant app read fixture
+    - name: Disable the Home Assistant app read fixture
       ansible.builtin.set_fact:
-        llm_router_homeassistant_key_enabled: true
+        llm_router_homeassistant_key_enabled: false
 
     - name: Home Assistant app reads follow the explicit enable flag
       ansible.builtin.assert:
         quiet: true
         that:
-          - _homeassistant_path.enabled | bool
+          - not (_homeassistant_path.enabled | bool)
 
     - name: Jarvis app reads default to disabled until its apps grant exists
       ansible.builtin.assert:
@@ -179,7 +180,6 @@
         - apps/lane-walk-probe
         - apps/open-llm
         - apps/grafana-llm
-        - apps/homeassistant
       loop_control:
         label: "{{ item }}"
 
