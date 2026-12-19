@@ -1,0 +1,67 @@
+---
+- name: Verify the local-cli key reaches local tiers only
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - policy_fixture.yml
+    - ../../inventory/group_vars/all/02-gpu-accelerator.yml
+  vars:
+    _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
+    tofu_data:
+      constants:
+        service_ports:
+          llm_router_api: 4000
+          llm_fast_api: 10434
+          ollama_api: 11434
+          otel_traces_http: 4318
+          redis_default: 6379
+    llm_router_subdomain: pve.example.test
+    llm_large_serving_host: llm-large
+    llm_router_master_key: sk-test-master
+    llm_router_llm_large_bearer: test-bearer-token
+    ai_router_request_timeout_seconds: 2400
+    hermes_brain_model: "{{ llm_router_primary_model }}"
+    hindsight_retain_model: "{{ llm_router_small_model }}"
+    bao_apps_secrets:
+      local_cli_llm_router_key: sk-fixture-local-cli
+    bao_local_llm_secrets: {}
+  tasks:
+    - name: Load defaults and the model registry
+      ansible.builtin.include_vars:
+        dir: "{{ _role_dir }}/defaults/main"
+
+    - name: Load registry projections
+      ansible.builtin.include_role:
+        name: llm_router
+        tasks_from: registry.yml
+
+    - name: The local-cli key holds the local coding models and no cloud group
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _key.allowed_classes == ['local']
+          - ([llm_router_small_model, llm_router_primary_model, llm_router_large_model]
+             | difference(_key.models)) | length == 0
+          - _key.models | length > 0
+          - _key.models | intersect(_cloud_groups) | length == 0
+          - _key.models | intersect(llm_router_sandbox_only_model_ids) | length == 0
+          - _key.models_authoritative | bool
+          - "'&local' in _key.tags"
+          - "'&zdr' in _key.tags"
+          - _key.router_settings.enable_tag_filtering | bool
+        fail_msg: "local-cli key={{ _key }} cloud groups={{ _cloud_groups }}"
+      vars:
+        _key: "{{ llm_router_virtual_keys | selectattr('alias', 'equalto', 'local-cli') | first }}"
+        _cloud_groups: >-
+          {{ llm_router_d1_group_class_by_name | dict2items
+             | rejectattr('value', 'equalto', 'local') | map(attribute='key') | list }}
+
+    - name: The local-cli key is absent until its secret exists
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - >-
+            llm_router_virtual_keys | selectattr('alias', 'equalto', 'local-cli') | list | length == 0
+        fail_msg: "An unprovisioned local-cli key must not be created."
+      vars:
+        bao_apps_secrets: {}
