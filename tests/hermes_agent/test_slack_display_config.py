@@ -26,7 +26,12 @@ def test_managed_config_defaults_pin_slack_display_and_cron_delivery():
                     "busy_ack_detail": False,
                     "streaming": False,
                     "show_reasoning": False,
-                }
+                },
+                "api_server": {
+                    "tool_progress": "off",
+                    "interim_assistant_messages": False,
+                    "show_reasoning": False,
+                },
             }
         },
         "platforms": {
