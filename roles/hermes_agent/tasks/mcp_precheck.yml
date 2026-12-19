@@ -45,9 +45,17 @@
   ansible.builtin.uri:
     url: "{{ hermes_agent_splunk_mcp_url }}"
     method: POST
-    headers:
-      Authorization: "Bearer {{ hermes_agent_splunk_mcp_token }}"
-      Accept: application/json, text/event-stream
+    headers: >-
+      {{
+        {
+          'Authorization': 'Bearer ' ~ hermes_agent_splunk_mcp_token,
+          'Accept': 'application/json, text/event-stream'
+        } | combine(
+          {'X-Agent-Key': hermes_agent_gateway_key}
+          if 'splunk' in (hermes_agent_owned_mcp_slugs | default([]))
+          else {}
+        )
+      }}
     body_format: json
     body:
       jsonrpc: "2.0"
