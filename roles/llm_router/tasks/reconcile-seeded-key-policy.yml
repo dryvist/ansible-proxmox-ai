@@ -94,6 +94,10 @@
               | default(llm_router_mcp_default_object_permission) -%}
       {%- set _live_tags = _live_metadata.get('tags', []) | default([], true) | list -%}
       {%- set _sensitivity_tag = _k.sensitivity_tag | default('&sensitivity:sensitive') -%}
+      {#- Consumer-class tags follow the declared key: a live one the key no longer declares is dropped. -#}
+      {%- set _class_tag = '^[&!](' ~ (_llm_router_consumer_classes_all | join('|')) ~ ')$' -%}
+      {%- set _live_tags = (_live_tags | reject('match', _class_tag) | list)
+            + (_live_tags | select('match', _class_tag) | select('in', _k.tags | default([])) | list) -%}
       {%- set _zdr_tags = ['&zdr'] if _sensitivity_tag != '&sensitivity:public'
             else (_k.tags | default([]) | select('match', '^([&!])?zdr$') | list) -%}
       {%- set _desired_tags = ((_live_tags | reject('match', '^([&!])?(sensitivity:|zdr$)') | list)
