@@ -108,11 +108,18 @@
         that:
           - "'&zdr' in _qwen_none_sandbox_key.tags"
           - _qwen_none_sandbox_key.allowed_classes == ['local', 'paid-zdr']
+          - _qwen_non_zdr_sandbox_ids | length > 0
           - >-
             _qwen_none_sandbox_key.models
-            | intersect(llm_router_sandbox_only_model_ids) | length == 0
+            | intersect(_qwen_non_zdr_sandbox_ids) | length == 0
         fail_msg: >-
           The default tier must keep the sandbox key clamped; key={{ _qwen_none_sandbox_key }}.
+      vars:
+        _qwen_non_zdr_sandbox_ids: >-
+          {{ llm_router_registry_enabled
+             | selectattr('client_model_id', 'in', llm_router_sandbox_only_model_ids)
+             | rejectattr('zero_data_retention', 'equalto', true)
+             | map(attribute='client_model_id') | list }}
 
     - name: Every other rendered key keeps the same model and tag scope
       ansible.builtin.assert:
