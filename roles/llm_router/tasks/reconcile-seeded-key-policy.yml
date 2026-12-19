@@ -94,6 +94,18 @@
               | default(llm_router_mcp_default_object_permission) -%}
       {%- set _live_tags = _live_metadata.get('tags', []) | default([], true) | list -%}
       {%- set _sensitivity_tag = _k.sensitivity_tag | default('&sensitivity:sensitive') -%}
+      {%- set _authoritative_class_tags_changed = false -%}
+      {#- A tags_authoritative key keeps only the consumer-class tags it declares;
+          any other key keeps live ones an operator added. -#}
+      {%- if _k.tags_authoritative | default(false) | bool -%}
+      {%- set _class_tag = '^[&!](' ~ (_llm_router_consumer_classes_all | join('|')) ~ ')$' -%}
+      {#- The original class tags remain the comparison input so initial mode notices stale declarations. -#}
+      {%- set _live_class_tags = _live_tags | select('match', _class_tag) | list -%}
+      {%- set _declared_class_tags = _k.tags | default([]) | select('match', _class_tag) | list -%}
+      {%- set _authoritative_class_tags_changed = (_live_class_tags | sort) != (_declared_class_tags | sort) -%}
+      {%- set _live_tags = (_live_tags | reject('match', _class_tag) | list)
+            + (_k.tags | default([]) | select('match', _class_tag) | list) -%}
+      {%- endif -%}
       {%- set _zdr_tags = ['&zdr'] if _sensitivity_tag != '&sensitivity:public'
             else (_k.tags | default([]) | select('match', '^([&!])?zdr$') | list) -%}
       {%- set _desired_tags = ((_live_tags | reject('match', '^([&!])?(sensitivity:|zdr$)') | list)
@@ -150,7 +162,8 @@
       {%- set _aliases_changed = _live_aliases != _k.aliases -%}
       {%- endif -%}
       {%- set _rebuild_fields_changed = (_models_changed or _routes_changed or _metadata_changed) -%}
-      {%- if _permission_changed or _trace_changed or _sensitivity_changed or _passthrough_changed or _team_changed
+      {%- if _permission_changed or _trace_changed or _sensitivity_changed or _authoritative_class_tags_changed
+            or _passthrough_changed or _team_changed
             or _aliases_changed
             or (_authoritative and _models_changed)
             or _router_settings_changed
@@ -165,7 +178,7 @@
       {%- if _router_settings_changed -%}
       {%- set _body = _body | combine({'router_settings': _router_settings_target}) -%}
       {%- endif -%}
-      {%- if _trace_changed or _sensitivity_changed or _passthrough_changed -%}
+      {%- if _trace_changed or _sensitivity_changed or _authoritative_class_tags_changed or _passthrough_changed -%}
       {%- set _initial_metadata_target = _trace_target
             | combine({'tags': _desired_tags}, _passthrough_target, recursive=true) -%}
       {%- set _initial_live_metadata = _live_metadata | combine(_initial_metadata_target, recursive=true) -%}
