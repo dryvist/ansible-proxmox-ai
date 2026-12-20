@@ -1,0 +1,359 @@
+---
+- name: Load the published infrastructure inventory
+  ansible.builtin.import_playbook: ../inventory/load_tofu.yml
+
+- name: Run nightly agent evaluations
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  vars_files:
+    - ../inventory/group_vars/all/openbao_secrets/00-seed-vars.yml
+    - ../roles/hermes_agent/defaults/main/95-a2a.yml
+  vars:
+    agent_evals_prompts_version: v1.200.0
+    agent_evals_marker_dir: "{{ lookup('ansible.builtin.env', 'HOME') }}/.cache/agent-evals-nightly"
+    _agent_evals_prompts_repo: https://github.com/jpe-ai-agents/ai-llm-prompts.git
+    _agent_evals_secret_parts:
+      youtrack:
+        zone: int
+        service: youtrack
+        instance: youtrack-eval
+        access: rw
+        kind: API_TOKEN
+      agentgateway:
+        zone: int
+        service: agentgateway
+        instance: agent-evals
+        access: rw
+        kind: API_KEY
+      splunk:
+        zone: int
+        service: splunk
+        instance: hec-agent-evals
+        access: rw
+        kind: TOKEN
+    _agent_evals_secret_mounts:
+      youtrack: "{{ _agent_evals_secret_parts.youtrack | dryvist.homelab.secret_path(form='mount') }}"
+      agentgateway: "{{ _agent_evals_secret_parts.agentgateway | dryvist.homelab.secret_path(form='mount') }}"
+      splunk: "{{ _agent_evals_secret_parts.splunk | dryvist.homelab.secret_path(form='mount') }}"
+    _agent_evals_secret_paths:
+      youtrack: "{{ _agent_evals_secret_parts.youtrack | dryvist.homelab.secret_path(form='path') }}"
+      agentgateway: "{{ _agent_evals_secret_parts.agentgateway | dryvist.homelab.secret_path(form='path') }}"
+      splunk: "{{ _agent_evals_secret_parts.splunk | dryvist.homelab.secret_path(form='path') }}"
+    _agent_evals_secret_fields:
+      youtrack: "{{ _agent_evals_secret_parts.youtrack | dryvist.homelab.secret_path(form='field') }}"
+      agentgateway: "{{ _agent_evals_secret_parts.agentgateway | dryvist.homelab.secret_path(form='field') }}"
+      splunk: "{{ _agent_evals_secret_parts.splunk | dryvist.homelab.secret_path(form='field') }}"
+    _agent_evals_youtrack_config_parts:
+      config: true
+      service: youtrack
+      instance: main
+      setting: URL
+    _agent_evals_youtrack_config_mount: >-
+      {{ _agent_evals_youtrack_config_parts | dryvist.homelab.secret_path(form='mount') }}
+    _agent_evals_youtrack_config_path: >-
+      {{ _agent_evals_youtrack_config_parts | dryvist.homelab.secret_path(form='path') }}
+    _agent_evals_youtrack_config_field: >-
+      {{ _agent_evals_youtrack_config_parts | dryvist.homelab.secret_path(form='field') }}
+    _agent_evals_a2a_base_url: >-
+      {{ hermes_agent_a2a_public_url | regex_replace('/a2a/hermes/?$', '') }}
+    _agent_evals_proxmox_subdomain: >-
+      {{ lookup('ansible.builtin.env', 'PROXMOX_SUBDOMAIN') | default('', true) }}
+    _agent_evals_splunk_hec_url: >-
+      http://syslog.{{ _agent_evals_proxmox_subdomain }}:{{
+      hostvars['localhost']['tofu_data']['constants']['service_ports']['splunk_hec']
+      | default(8088) }}/services/collector/event
+    _agent_evals_fixture_env:
+      youtrack-clerk:
+        CLERK_PROJECT: EVAL
+        CLERK_ISSUE: EVAL-49
+        CLERK_ISSUE_SUMMARY: clerk acceptance shared fixture
+        CLERK_ARTICLE: clerk acceptance knowledge fixture
+        CLERK_ASSIGNEE: admin
+        CLERK_EVIDENCE_URL: https://github.com/jpe-ansible/ansible-youtrack/pull/54
+  tasks:
+    - name: Capture the UTC campaign clock
+      ansible.builtin.set_fact:
+        _agent_evals_weekday_utc: "{{ now(utc=true, fmt='%w') }}"
+        _agent_evals_night_utc: "{{ now(utc=true, fmt='%Y-%m-%d') }}"
+        _agent_evals_start_epoch: "{{ ansible_date_time.epoch | int }}"
+
+    - name: Check whether the nightly marker exists
+      ansible.builtin.stat:
+        path: "{{ agent_evals_marker_dir }}/{{ _agent_evals_night_utc }}"
+      register: _agent_evals_marker_stat
+
+    - name: Report that this night already ran
+      ansible.builtin.debug:
+        msg: "Night {{ _agent_evals_night_utc }} already ran; ending play."
+      when: _agent_evals_marker_stat.stat.exists
+
+    - name: End the play when this night already ran
+      ansible.builtin.meta: end_play
+      when: _agent_evals_marker_stat.stat.exists
+
+    - name: Run the agent evaluation campaign
+      block:
+        - name: Create a temporary workspace for the prompt checkout
+          ansible.builtin.tempfile:
+            state: directory
+            prefix: agent-evals-nightly-
+          register: _agent_evals_workspace
+
+        - name: Check out the pinned agent evaluation prompts
+          ansible.builtin.git:
+            repo: "{{ _agent_evals_prompts_repo }}"
+            dest: "{{ _agent_evals_workspace.path }}/ai-llm-prompts"
+            version: "{{ agent_evals_prompts_version }}"
+            update: false
+
+        - name: Find agent definitions in the pinned prompt checkout
+          ansible.builtin.find:
+            paths: "{{ _agent_evals_workspace.path }}/ai-llm-prompts/agents"
+            patterns: "*.yaml"
+            file_type: file
+            recurse: false
+          register: _agent_evals_agent_files
+
+        - name: Read agent definitions from the pinned prompt checkout
+          ansible.builtin.slurp:
+            src: "{{ item.path }}"
+          loop: "{{ _agent_evals_agent_files.files | sort(attribute='path') }}"
+          register: _agent_evals_agent_sources
+
+        - name: Select agent definitions with eval blocks
+          ansible.builtin.set_fact:
+            _agent_evals_agents: >-
+              {%- set selected = [] -%}
+              {%- for source in _agent_evals_agent_sources.results -%}
+                {%- set definition = source.content | b64decode | from_yaml -%}
+                {%- if definition is mapping and definition.eval is mapping -%}
+                  {%- set _ = selected.append({
+                    'name': source.source | basename | splitext | first,
+                    'models': definition.eval.models | default([])
+                  }) %}
+                {%- endif -%}
+              {%- endfor -%}
+              {{ selected }}
+
+        - name: Require each eval block to declare models
+          ansible.builtin.assert:
+            that:
+              - item.models is sequence
+              - item.models is not string
+              - item.models | length > 0
+            fail_msg: Each eval block must declare a nonempty eval.models list.
+            quiet: true
+          loop: "{{ _agent_evals_agents }}"
+
+        - name: Build agent evaluation run specifications
+          ansible.builtin.set_fact:
+            _agent_evals_run_specs: >-
+              {%- set runs = [] -%}
+              {%- for agent in _agent_evals_agents -%}
+                {%- set _ = runs.append({
+                  'agent': agent.name,
+                  'mode': 'nightly',
+                  'models': agent.models
+                }) -%}
+                {%- if _agent_evals_weekday_utc == '0' -%}
+                  {%- set _ = runs.append({
+                    'agent': agent.name,
+                    'mode': 'weekly',
+                    'model': agent.models[0]
+                  }) -%}
+                {%- endif -%}
+              {%- endfor -%}
+              {{ runs }}
+
+        - name: Build expected agent evaluation events
+          ansible.builtin.set_fact:
+            _agent_evals_expected_events: >-
+              {%- set events = [] -%}
+              {%- for run in _agent_evals_run_specs -%}
+                {%- set models = run.models if run.mode == 'nightly' else [run.model] -%}
+                {%- set deadline_hours = 3 if run.mode == 'nightly' else 16 -%}
+                {%- for model in models -%}
+                  {%- set _ = events.append({
+                    'agent': run.agent,
+                    'model': model,
+                    'mode': run.mode,
+                    'night': _agent_evals_night_utc,
+                    'deadline_epoch': (_agent_evals_start_epoch | int) + (deadline_hours * 3600)
+                  }) -%}
+                {%- endfor -%}
+              {%- endfor -%}
+              {{ events }}
+
+        - name: Build the expected event payloads for Splunk HEC
+          ansible.builtin.set_fact:
+            _agent_evals_hec_payloads: >-
+              {{ (_agent_evals_hec_payloads | default([])) + [{
+                'event': item,
+                'sourcetype': 'agent_eval:expected',
+                'index': 'agent_evals'
+              }] }}
+          loop: "{{ _agent_evals_expected_events }}"
+
+        - name: Read the Splunk HEC token
+          community.hashi_vault.vault_kv2_get:
+            url: "{{ lookup('ansible.builtin.env', 'BAO_ADDR') | default('', true) }}"
+            auth_method: token
+            token: "{{ openbao_secrets_converge_writer_token }}"
+            engine_mount_point: "{{ _agent_evals_secret_mounts.splunk }}"
+            path: "{{ _agent_evals_secret_paths.splunk }}"
+            validate_certs: true
+          register: _agent_evals_splunk_secret
+          check_mode: false
+          changed_when: false
+          delegate_to: localhost
+          connection: local
+          become: false
+          vars:
+            ansible_become: false
+          no_log: true
+
+        - name: Store the Splunk HEC token for the event request
+          ansible.builtin.set_fact:
+            _agent_evals_splunk_token: >-
+              {{ _agent_evals_splunk_secret.data.data[_agent_evals_secret_fields.splunk] }}
+          no_log: true
+
+        - name: Read the YouTrack base URL configuration
+          community.hashi_vault.vault_kv2_get:
+            url: "{{ lookup('ansible.builtin.env', 'BAO_ADDR') | default('', true) }}"
+            auth_method: token
+            token: "{{ openbao_secrets_converge_writer_token }}"
+            engine_mount_point: "{{ _agent_evals_youtrack_config_mount }}"
+            path: "{{ _agent_evals_youtrack_config_path }}"
+            validate_certs: true
+          register: _agent_evals_youtrack_config
+          check_mode: false
+          changed_when: false
+          delegate_to: localhost
+          connection: local
+          become: false
+          vars:
+            ansible_become: false
+          no_log: true
+
+        - name: Store the YouTrack REST base URL
+          ansible.builtin.set_fact:
+            _agent_evals_youtrack_seed_url: >-
+              {{ _agent_evals_youtrack_config.data.data[_agent_evals_youtrack_config_field]
+                 | string | regex_replace('/+$', '') | regex_replace('/mcp$', '') }}
+          no_log: true
+
+        - name: Require a configured Cribl HEC endpoint
+          ansible.builtin.assert:
+            that:
+              - _agent_evals_proxmox_subdomain | length > 0
+              - _agent_evals_splunk_hec_url | length > 0
+            fail_msg: >-
+              PROXMOX_SUBDOMAIN must be set in the environment to build the Cribl HEC URL.
+            quiet: true
+
+        - name: Post expected agent evaluation events
+          ansible.builtin.uri:
+            url: "{{ _agent_evals_splunk_hec_url }}"
+            method: POST
+            headers:
+              Authorization: "Splunk {{ _agent_evals_splunk_token }}"
+              Content-Type: application/json
+            body: "{{ _agent_evals_hec_payloads | map('to_json') | join('\n') }}"
+            body_format: raw
+            status_code: [200]
+          when: _agent_evals_expected_events | length > 0
+          no_log: true
+
+        - name: Ensure the nightly marker directory exists
+          ansible.builtin.file:
+            path: "{{ agent_evals_marker_dir }}"
+            state: directory
+            mode: "0700"
+
+        - name: Write the nightly marker
+          ansible.builtin.file:
+            path: "{{ agent_evals_marker_dir }}/{{ _agent_evals_night_utc }}"
+            state: touch
+            mode: "0600"
+
+        - name: Read the agent evaluation runtime tokens
+          community.hashi_vault.vault_kv2_get:
+            url: "{{ lookup('ansible.builtin.env', 'BAO_ADDR') | default('', true) }}"
+            auth_method: token
+            token: "{{ openbao_secrets_converge_writer_token }}"
+            engine_mount_point: "{{ _agent_evals_secret_mounts[item] }}"
+            path: "{{ _agent_evals_secret_paths[item] }}"
+            validate_certs: true
+          loop:
+            - youtrack
+            - agentgateway
+          register: _agent_evals_runtime_secret_reads
+          check_mode: false
+          changed_when: false
+          delegate_to: localhost
+          connection: local
+          become: false
+          vars:
+            ansible_become: false
+          no_log: true
+
+        - name: Store the agent evaluation runtime tokens
+          ansible.builtin.set_fact:
+            _agent_evals_runtime_tokens: >-
+              {%- set tokens = {} -%}
+              {%- for result in _agent_evals_runtime_secret_reads.results -%}
+                {%- set field = _agent_evals_secret_fields[result.item] -%}
+                {%- set _ = tokens.update({result.item: result.data.data[field]}) -%}
+              {%- endfor -%}
+              {{ tokens }}
+          no_log: true
+
+        - name: Run nightly and weekly agent evaluation matrices
+          ansible.builtin.command:
+            argv: >-
+              {{ ['nix', 'develop', '-c', 'make', 'agent-eval-matrix',
+                  'AGENT=' ~ item.agent, 'MODE=' ~ item.mode]
+                 + (['RUNS=10', 'AGENT_EVAL_MODELS=' ~ item.model]
+                    if item.mode == 'weekly' else []) }}
+            chdir: "{{ _agent_evals_workspace.path }}/ai-llm-prompts"
+          environment: >-
+            {{ {
+              'YOUTRACK_SEED_URL': _agent_evals_youtrack_seed_url,
+              'YOUTRACK_SEED_TOKEN': _agent_evals_runtime_tokens.youtrack,
+              'AGENT_EVAL_A2A_BASE_URL': _agent_evals_a2a_base_url,
+              'ASK_AGENT_A2A_AUTHORIZATION': 'Bearer ' ~ _agent_evals_runtime_tokens.agentgateway,
+              'SPLUNK_HEC_URL': _agent_evals_splunk_hec_url,
+              'SPLUNK_HEC_TOKEN': _agent_evals_splunk_token,
+              'AGENT_EVAL_NIGHT': _agent_evals_night_utc,
+              'AGENT_EVAL_SPLUNK_INDEX': 'agent_evals'
+            } | combine(_agent_evals_fixture_env.get(item.agent, {})) }}
+          loop: "{{ _agent_evals_run_specs }}"
+          register: _agent_evals_run_results
+          changed_when: true
+          failed_when: false
+          no_log: true
+
+        - name: Identify failed agent evaluation matrices
+          ansible.builtin.set_fact:
+            _agent_evals_failed_runs: >-
+              {%- set failures = [] -%}
+              {%- for result in _agent_evals_run_results.results -%}
+                {%- if (result.rc | default(0) | int != 0) or (result.failed | default(false) | bool) -%}
+                  {%- set _ = failures.append(result.item.agent ~ ' (' ~ result.item.mode ~ ')') -%}
+                {%- endif -%}
+              {%- endfor -%}
+              {{ failures }}
+
+        - name: Fail when an agent evaluation matrix failed
+          ansible.builtin.fail:
+            msg: "Agent evaluation matrix failures: {{ _agent_evals_failed_runs | join(', ') }}"
+          when: _agent_evals_failed_runs | length > 0
+
+      always:
+        - name: Remove the temporary prompt workspace
+          ansible.builtin.file:
+            path: "{{ _agent_evals_workspace.path }}"
+            state: absent
+          when: _agent_evals_workspace is defined and _agent_evals_workspace.path is defined
