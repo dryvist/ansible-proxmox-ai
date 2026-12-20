@@ -145,9 +145,10 @@ def test_clerk_is_declared_once_behind_its_own_switch() -> None:
     }
     assert profile["a2a"] == {
         "name": "YouTrack clerk",
-        "advertised_toolsets": "{{ ['youtrack_write'] + (['youtrack-tools', 'youtrack-bulk'] if hermes_youtrack_clerk_plugins_enabled | default(false) | bool else []) }}",
+        "advertised_toolsets": "{{ ['youtrack_clerk_write'] + (['youtrack-tools', 'youtrack-bulk'] if hermes_youtrack_clerk_plugins_enabled | default(false) | bool else []) }}",
     }
-    assert profile["mcp"] == ["youtrack_write"]
+    assert profile["mcp"] == ["youtrack_clerk_write"]
+    assert "youtrack_write" not in profile["mcp"]
     assert profile["locked"] is True
     assert profile["feature_gate"] == "llm_router_hermes_youtrack_clerk_key_enabled"
     assert _group_vars_all()[profile["feature_gate"]] is True
@@ -210,18 +211,18 @@ def test_locked_profile_renders_local_single_server_lockdown() -> None:
         "enabled": ["youtrack-tools", "youtrack-bulk", "clerk-envelope-guard"]
     }
     assert not {"a2a_agents", "web", "browser"} & set(config)
-    assert set(config["mcp_servers"]) == {"youtrack_write"}
-    assert config["mcp_servers"]["youtrack_write"] == {
+    assert set(config["mcp_servers"]) == {"youtrack_clerk_write"}
+    assert config["mcp_servers"]["youtrack_clerk_write"] == {
         "timeout": 180,
         "lazy": True,
         "connect_timeout": 20,
         "url": "https://llm.example.com/mcp",
         "headers": {
             "Authorization": "Bearer ${HERMES_AGENT_MODEL_API_KEY}",
-            "x-mcp-servers": "youtrack_write",
+            "x-mcp-servers": "youtrack_clerk_write",
         },
     }
-    assert "allowed_tools" not in config["mcp_servers"]["youtrack_write"]
+    assert "allowed_tools" not in config["mcp_servers"]["youtrack_clerk_write"]
 
 
 def test_other_tracker_clerks_keep_external_memory_enabled_by_default() -> None:
