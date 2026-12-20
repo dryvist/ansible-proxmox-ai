@@ -23,7 +23,7 @@ def test_version_assert_pins_the_verified_hermes_api() -> None:
 
     assert "ansible.builtin.assert" in version_assert
     assert version_assert["ansible.builtin.assert"]["that"] == [
-        'hermes_agent_version == "0.23.5"'
+        'hermes_agent_version == "0.23.6"'
     ]
     fail_msg = version_assert["ansible.builtin.assert"]["fail_msg"].lower()
     assert "logout" in fail_msg
