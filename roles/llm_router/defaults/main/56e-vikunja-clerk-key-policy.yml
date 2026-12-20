@@ -77,7 +77,9 @@ llm_router_vikunja_clerk_key_policy: >-
         'workstation-semaphore-converge':
           _llm_router_vikunja_clerk_roles.workstation | combine({
             'models': (_llm_router_vikunja_clerk_roles.workstation.models
-                       + ['agent-semaphore-converge']) | unique | list})}),
+                       + (['agent-semaphore-converge']
+                          if llm_router_hermes_semaphore_converge_key_enabled | default(false) | bool
+                          else [])) | unique | list})}),
       'key_roles': _llm_router_vikunja_clerk_key_roles,
       'public_roles': _llm_router_vikunja_clerk_public_roles,
       'untrusted_roles': _llm_router_vikunja_clerk_untrusted_roles,

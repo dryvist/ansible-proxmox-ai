@@ -18,10 +18,11 @@ CALLING_ROLES = ["workstation", "hermes", "pepper", "openhands", "untrusted", "j
 AGENTS = ["clerk", "triage", "nightly", "windows"]
 
 
-def _policy() -> dict:
+def _policy(semaphore_agent: bool = True) -> dict:
     value = ROUTER["llm_router_vikunja_clerk_key_policy"]
     if isinstance(value, str):
-        value = yaml.safe_load(render(value, dict(ROUTER), lenient=True))
+        context = {**ROUTER, "llm_router_hermes_semaphore_converge_key_enabled": semaphore_agent}
+        value = yaml.safe_load(render(value, context, lenient=True))
     return value
 
 
@@ -56,6 +57,12 @@ def test_workstation_semaphore_role_derives_all_workstation_grants_and_adds_sema
 
     assert semaphore["aliases"] == workstation["aliases"]
     assert set(semaphore["models"]) == set(workstation["models"]) | {"agent-semaphore-converge"}
+
+
+def test_semaphore_role_omits_the_agent_while_its_key_is_switched_off() -> None:
+    roles = _policy(semaphore_agent=False)["roles"]
+
+    assert set(roles["workstation-semaphore-converge"]["models"]) == set(roles["workstation"]["models"])
 
 
 def test_youtrack_clerk_is_granted_to_workstation_and_donna_only() -> None:
