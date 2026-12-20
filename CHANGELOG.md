@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.165.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.165.2...v2.165.3) (2026-12-20)
+
+
+### Bug Fixes
+
+* **hermes_agent:** install the Notion MCP server at its pin instead of fetching it at start ([#3688](https://github.com/dryvist/ansible-proxmox-ai/issues/3688)) ([f72a017](https://github.com/dryvist/ansible-proxmox-ai/commit/f72a017acafcd0d95e4e7bbfb91d09b385b0a1ea))
+
 ## [2.165.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.165.1...v2.165.2) (2026-12-20)
 
 
