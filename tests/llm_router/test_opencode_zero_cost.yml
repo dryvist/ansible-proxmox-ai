@@ -1,0 +1,130 @@
+---
+- name: Verify OpenCode subscription deployment accounting costs
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - ../../inventory/group_vars/all/02-gpu-accelerator.yml
+  vars:
+    _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
+    tofu_data:
+      constants:
+        service_ports:
+          llm_router_api: 4000
+          llm_fast_api: 10434
+          ollama_api: 11434
+          otel_traces_http: 4318
+          redis_default: 6379
+    bao_local_llm_secrets: {}
+    _credentialed_render_extra_secrets:
+      OPENCODE_API_KEY: test-opencode-subscription-key
+    ai_default_model: "{{ llm_router_primary_model }}"
+    llm_large_serving_host: llm-large
+    llm_router_subdomain: pve.example.test
+    llm_router_master_key: sk-test-master
+    llm_router_llm_large_bearer: test-bearer-token
+    ai_orchestration_otel_endpoint: http://otel.example.test:4318
+    ai_router_request_timeout_seconds: 2400
+    ai_stream_read_timeout_seconds: 1800
+    ai_router_retry_after_seconds: 2
+    ai_ingress_response_header_timeout_seconds: 120
+    hermes_brain_model: medium
+    hindsight_retain_model: "{{ llm_router_small_model }}"
+    hermes_goal_judge_model: judge
+  tasks:
+    - name: Load the offline credentialed-render inputs
+      ansible.builtin.import_tasks: tasks/credentialed_render_setup.yml
+
+    - name: Capture the registered OpenCode entries
+      ansible.builtin.set_fact:
+        _opencode_registered_entries: "{{ llm_router_opencode_models | list }}"
+
+    - name: Add accounting rates to one entry for the render fixture
+      ansible.builtin.set_fact:
+        _opencode_cost_fixture: >-
+          {{ (_opencode_registered_entries | first)
+             | combine({
+                 'input_cost_per_token': 0.000001,
+                 'output_cost_per_token': 0.000002
+               }) }}
+        _opencode_default_entries: >-
+          {{ _opencode_registered_entries
+             | rejectattr('client_model_id', 'equalto',
+                 (_opencode_registered_entries | first).client_model_id)
+             | list }}
+
+    - name: Render the cost fixture alongside the remaining OpenCode entries
+      ansible.builtin.set_fact:
+        llm_router_opencode_models: >-
+          {{ [_opencode_cost_fixture] + _opencode_default_entries }}
+
+    - name: Render the config with the cost fixture
+      ansible.builtin.set_fact:
+        _config: >-
+          {{ lookup('template', _role_dir ~ '/templates/config.yaml.j2') | from_yaml }}
+
+    - name: Assert the fixture and registered OpenCode deployments render once
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _opencode_registered_entries | length > 1
+          - _opencode_deployments | length == _opencode_registered_entries | length
+          - _opencode_cost_deployments | length == 1
+          - _opencode_default_deployments | length == _opencode_default_entries | length
+        fail_msg: "Each registered OpenCode entry and the cost fixture must render once."
+      vars:
+        _opencode_route_names: >-
+          {%- set ns = namespace(names=[]) -%}
+          {%- for m in llm_router_opencode_models -%}
+          {%- set ns.names = ns.names + [m.route_group | default(m.client_model_id)] -%}
+          {%- endfor -%}
+          {{ ns.names | unique | list }}
+        _opencode_default_route_names: >-
+          {%- set ns = namespace(names=[]) -%}
+          {%- for m in _opencode_default_entries -%}
+          {%- set ns.names = ns.names + [m.route_group | default(m.client_model_id)] -%}
+          {%- endfor -%}
+          {{ ns.names | unique | list }}
+        _opencode_fixture_model: >-
+          {{ _opencode_cost_fixture.litellm_model_name
+             | default(_opencode_cost_fixture.provider ~ '/' ~ _opencode_cost_fixture.upstream_model_id) }}
+        _opencode_deployments: >-
+          {{ _config.model_list
+             | selectattr('model_name', 'in', _opencode_route_names) | list }}
+        _opencode_cost_deployments: >-
+          {{ _opencode_deployments
+             | selectattr('litellm_params.model', 'equalto', _opencode_fixture_model) | list }}
+        _opencode_default_deployments: >-
+          {{ _config.model_list
+             | selectattr('model_name', 'in', _opencode_default_route_names)
+             | rejectattr('litellm_params.model', 'equalto', _opencode_fixture_model)
+             | list }}
+
+    - name: Assert OpenCode deployments without declared rates render zero cost
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - item.litellm_params.input_cost_per_token | default(none) == 0
+          - item.litellm_params.output_cost_per_token | default(none) == 0
+        fail_msg: "OpenCode deployments without a declared rate must render zero cost."
+      loop: "{{ _opencode_default_deployments }}"
+      loop_control:
+        label: "{{ item.model_name }}"
+
+    - name: Assert a declared OpenCode accounting rate is preserved
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - >-
+            (_opencode_cost_deployments | first).litellm_params.input_cost_per_token | float
+            == _opencode_cost_fixture.input_cost_per_token | float
+          - >-
+            (_opencode_cost_deployments | first).litellm_params.output_cost_per_token | float
+            == _opencode_cost_fixture.output_cost_per_token | float
+        fail_msg: "OpenCode entries must preserve explicitly declared accounting rates."
+      vars:
+        _opencode_fixture_model: >-
+          {{ _opencode_cost_fixture.litellm_model_name
+             | default(_opencode_cost_fixture.provider ~ '/' ~ _opencode_cost_fixture.upstream_model_id) }}
+        _opencode_cost_deployments: >-
+          {{ _config.model_list
+             | selectattr('litellm_params.model', 'equalto', _opencode_fixture_model) | list }}
