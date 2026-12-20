@@ -19,6 +19,7 @@ TRACKER_PROFILE_NAMES = frozenset(
         "vikunja-pm",
         "zammad-ops",
         "youtrack-clerk",
+        "youtrack-clerk-eval-medium",
         "vikunja-clerk",
         "zammad-clerk",
         "vikunja-clerk-workstation",
