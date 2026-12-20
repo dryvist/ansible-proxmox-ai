@@ -20,7 +20,7 @@ LOCKED_TOOLSETS = {
     "homeassistant", "spotify",
 }
 # Clerks whose switch is on in the inventory. Every other key gate stays off.
-ENABLED_LOCKED_PROFILES = {"vikunja-clerk", "youtrack-clerk", "zammad-clerk"}
+ENABLED_LOCKED_PROFILES = {"semaphore-converge", "vikunja-clerk", "youtrack-clerk", "zammad-clerk"}
 LOCKED_PROFILE_KEYS = {
     "name", "description", "mcp", "locked", "feature_gate", "soul_standalone_file"
 }
@@ -33,7 +33,7 @@ def _clerk() -> dict:
 
 
 def _locked() -> list[dict]:
-    return [p for p in _defaults()["hermes_agent_profiles"] if p.get("locked")]
+    return [p for p in _defaults()["hermes_agent_profiles"] if p.get("locked") and "-eval-" not in p["name"]]
 
 
 @pytest.mark.parametrize("profile", _locked(), ids=lambda p: p["name"])

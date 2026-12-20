@@ -7,6 +7,7 @@
     hermes_agent_slack_profile_channels: {}
     hermes_agent_kanban_orchestrator_profile: orchestrator
     hermes_agent_memory_bank_id: agent-main
+    hermes_agent_vikunja_memory_bank_id: agent-main-vikunja
     hermes_agent_profile_webhook_routes: []
     hermes_agent_direct_cron_jobs: []
     hermes_agent_profiles:
@@ -21,6 +22,15 @@
       soul_standalone_file: youtrack-clerk.soul.md
       memory_bank_id: youtrack-clerk-bank
       memory_enabled: false
+    _locked_profile_with_model:
+      name: youtrack-clerk-eval-medium
+      description: Eval shadow
+      model: medium
+      mcp: [youtrack_eval_write]
+      locked: true
+      feature_gate: llm_router_hermes_youtrack_clerk_eval_medium_key_enabled
+      soul_standalone_file: youtrack-clerk.soul.md
+      memory_enabled: false
     _locked_profile_without_memory:
       name: semaphore-converge
       description: Narrow converge profile
@@ -33,6 +43,11 @@
       ansible.builtin.include_tasks: "{{ _role_dir }}/tasks/assert-locked-profile.yml"
       vars:
         item: "{{ _locked_profile }}"
+
+    - name: Accept a locked profile that declares its model
+      ansible.builtin.include_tasks: "{{ _role_dir }}/tasks/assert-locked-profile.yml"
+      vars:
+        item: "{{ _locked_profile_with_model }}"
 
     - name: Accept a locked profile without a memory bank
       ansible.builtin.include_tasks: "{{ _role_dir }}/tasks/assert-locked-profile.yml"
@@ -89,7 +104,8 @@
         - name: Run the locked-profile guard with a loosening field
           ansible.builtin.include_tasks: "{{ _role_dir }}/tasks/assert-locked-profile.yml"
           vars:
-            item: "{{ _locked_profile | combine({'toolsets': {'api_server': ['terminal']}}) }}"
+            # youtrack-clerk may declare toolsets, so the override is tried on another locked profile.
+            item: "{{ _locked_profile_without_memory | combine({'toolsets': {'api_server': ['terminal']}}) }}"
 
         - name: Fail if the guard admitted a toolset override
           ansible.builtin.fail:

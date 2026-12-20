@@ -1,5 +1,63 @@
 # Changelog
 
+## [2.161.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.160.3...v2.161.0) (2026-12-20)
+
+
+### Features
+
+* **agentgateway:** read the agent-evals caller key from its own int leaf ([#3663](https://github.com/dryvist/ansible-proxmox-ai/issues/3663)) ([0af4ee8](https://github.com/dryvist/ansible-proxmox-ai/commit/0af4ee8924d849789e9819b51c4ac9ccdbd5f4b2))
+
+## [2.160.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.160.2...v2.160.3) (2026-12-20)
+
+
+### Bug Fixes
+
+* **hermes_agent:** Notion MCP egress and Node.js runtime ([#3659](https://github.com/dryvist/ansible-proxmox-ai/issues/3659)) ([09a96f8](https://github.com/dryvist/ansible-proxmox-ai/commit/09a96f85eec53d1ff913de5c1b3c6393e50e4fdf))
+
+## [2.160.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.160.1...v2.160.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* **hermes_agent:** resolve the Hermes venv when the install component is skipped ([#3572](https://github.com/dryvist/ansible-proxmox-ai/issues/3572)) ([7e17757](https://github.com/dryvist/ansible-proxmox-ai/commit/7e177579d6ead8da94951dcf92a8caf5f185f864))
+* **llm_router:** read the router service and config through the role in the rolling restart ([#3656](https://github.com/dryvist/ansible-proxmox-ai/issues/3656)) ([6a022dd](https://github.com/dryvist/ansible-proxmox-ai/commit/6a022dd71638ada6849d2a7887dd7ca545f8fda5))
+
+## [2.160.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.160.0...v2.160.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **llm_router:** assert local-only Hermes keys against their profile's model ([#3653](https://github.com/dryvist/ansible-proxmox-ai/issues/3653)) ([e3c48c5](https://github.com/dryvist/ansible-proxmox-ai/commit/e3c48c5cc15123f99c2b61cfb7b6abd06de72f67))
+
+## [2.160.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.159.0...v2.160.0) (2026-12-20)
+
+
+### Features
+
+* **llm_router:** publish the semaphore-converge agent to the Claude Code key ([#3645](https://github.com/dryvist/ansible-proxmox-ai/issues/3645)) ([fe29ced](https://github.com/dryvist/ansible-proxmox-ai/commit/fe29cedf7492d63eb0c77d8f07afc56da7b7b311))
+
+## [2.159.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.158.0...v2.159.0) (2026-12-20)
+
+
+### Features
+
+* **hermes-agent:** turn on the YouTrack clerk eval shadow with a single-model router key ([#3648](https://github.com/dryvist/ansible-proxmox-ai/issues/3648)) ([fd1ddef](https://github.com/dryvist/ansible-proxmox-ai/commit/fd1ddefc738a50325f198814bca24128372228e7))
+
+## [2.158.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.157.1...v2.158.0) (2026-12-20)
+
+
+### Features
+
+* **hermes-agent:** add a YouTrack clerk eval shadow on the medium model ([#3642](https://github.com/dryvist/ansible-proxmox-ai/issues/3642)) ([109d60b](https://github.com/dryvist/ansible-proxmox-ai/commit/109d60ba62abb44303a084236353f30d2a62ad5f))
+
+## [2.157.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.157.0...v2.157.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **hermes_agent:** recheck the Nous identity purge for Hermes 0.23.6 ([#3643](https://github.com/dryvist/ansible-proxmox-ai/issues/3643)) ([41482dc](https://github.com/dryvist/ansible-proxmox-ai/commit/41482dc749657bcc0688ab86301c6c24709fc79b))
+* **llm_router:** restart a member whose running unit predates its rendered config ([#3640](https://github.com/dryvist/ansible-proxmox-ai/issues/3640)) ([f21eedc](https://github.com/dryvist/ansible-proxmox-ai/commit/f21eedcf7eebd773567bc2270cfbdd1f8bfccfc9))
+
 ## [2.157.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.156.2...v2.157.0) (2026-12-20)
 
 

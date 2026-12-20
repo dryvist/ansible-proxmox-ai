@@ -4,6 +4,11 @@
 # so a no-op converge still verifies the live pool.
 - name: Restart pending members and verify every member
   block:
+    - name: Mark the member pending when its running unit predates its rendered config
+      ansible.builtin.include_role:
+        name: llm_router
+        tasks_from: mark-restart-pending.yml
+
     - name: Restart litellm
       ansible.builtin.include_role:
         name: llm_router

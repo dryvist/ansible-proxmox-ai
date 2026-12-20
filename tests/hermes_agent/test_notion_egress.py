@@ -1,0 +1,47 @@
+"""Notion egress follows the declared read-only leaf, and the Notion MCP server has its Node.js runtime."""
+
+from pathlib import Path
+
+import yaml
+from jinja2.nativetypes import NativeEnvironment
+
+ROOT = Path(__file__).resolve().parents[2]
+ROLE = ROOT / "roles" / "hermes_agent"
+
+
+def test_notion_api_hostname_is_projected_only_for_identities_with_a_notion_leaf():
+    defaults = yaml.safe_load((ROLE / "defaults/main/167-isolated-egress.yml").read_text())
+    task = next(
+        entry for entry in yaml.safe_load((ROLE / "tasks/egress_domains.yml").read_text())
+        if entry.get("name", "").startswith("Validate and project the Notion hostname")
+    )
+    environment = NativeEnvironment()
+    environment.filters["bool"] = bool
+
+    def host_keys(secret_paths):
+        context = {
+            "hermes_agent_egress_inventory": {
+                "ai_agents": {"fixture-agent": {"secret_paths": secret_paths}},
+            },
+            "hermes_agent_identity": "fixture-agent",
+        }
+        declared = environment.from_string(
+            task["vars"]["_hermes_agent_notion_declared"]
+        ).render(**context)
+        return environment.from_string(task["loop"]).render(
+            _hermes_agent_notion_declared=declared,
+        )
+
+    assert defaults["hermes_agent_notion_api_host"] == "api.notion.com"
+    assert host_keys([]) == []
+    assert host_keys([{"service": "firecrawl", "access": "ro"}]) == []
+    assert host_keys([{"service": "notion", "access": "ro"}]) == ["hermes_agent_notion_api_host"]
+    assert task["ansible.builtin.include_tasks"] == "egress_host.yml"
+
+
+def test_node_runtime_is_installed_when_the_notion_mcp_server_is_enabled():
+    install = next(
+        entry for entry in yaml.safe_load((ROLE / "tasks/script_deploys.yml").read_text())
+        if entry.get("ansible.builtin.apt", {}).get("name") == ["nodejs", "npm"]
+    )
+    assert "hermes_agent_notion_mcp_enabled | bool" in install["when"]
