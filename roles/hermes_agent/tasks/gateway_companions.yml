@@ -1,0 +1,21 @@
+---
+- name: Deploy and start (or stop) the public-review gateway
+  ansible.builtin.import_tasks: public_gateway.yml
+  tags: hermes_units_gateways
+
+- name: Deploy the co-located third-party web UIs
+  ansible.builtin.import_tasks: companion_uis.yml
+  tags: hermes_units_gateways
+
+- name: Deploy the brain-health watchdog
+  ansible.builtin.import_tasks: brain_watchdog.yml
+  tags: hermes_units_gateways
+
+- name: Deploy the optional brain runtime sync
+  ansible.builtin.import_tasks: brain_sync.yml
+  tags: hermes_units_gateways
+
+- name: Clean up the retired event relay
+  ansible.builtin.import_tasks: event_relay_cleanup.yml
+  when: hermes_agent_event_relay_cleanup | bool
+  tags: hermes_units_gateways

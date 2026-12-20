@@ -28,7 +28,7 @@ def test_relay_cleanup_is_default_enabled_and_gated():
     expression = Environment().compile_expression("hermes_event_relay_cleanup | default(true)")
     assert expression() is True
     assert expression(hermes_event_relay_cleanup=False) is False
-    tasks = yaml.safe_load((ROLE / "tasks/main.yml").read_text())
+    tasks = yaml.safe_load((ROLE / "tasks/gateway_companions.yml").read_text())
     cleanup = next(task for task in tasks if task.get("ansible.builtin.import_tasks") == "event_relay_cleanup.yml")
     assert cleanup["when"] == "hermes_agent_event_relay_cleanup | bool"
 

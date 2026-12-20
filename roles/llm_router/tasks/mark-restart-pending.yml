@@ -1,0 +1,41 @@
+---
+# Marks active routers pending when their rendered config is newer.
+- name: Read LiteLLM service state before checking its rendered config
+  ansible.builtin.systemd_service:
+    name: "{{ llm_router_service }}"
+  register: llm_router_rolling_service
+
+- name: Read rendered router config timestamp
+  ansible.builtin.stat:
+    path: "{{ llm_router_config_file }}"
+  register: llm_router_rolling_config
+
+- name: Format rendered router config timestamp in the member timezone
+  ansible.builtin.command:
+    argv:
+      - date
+      - "--date=@{{ llm_router_rolling_config.stat.mtime }}"
+      - "+%Y-%m-%d %H:%M:%S.%6N"
+  register: llm_router_rolling_config_mtime
+  changed_when: false
+  check_mode: false
+  when: llm_router_rolling_config.stat.exists
+
+# A failed earlier member can leave this rendered config newer than the running unit.
+- name: Mark active routers with newer config pending
+  ansible.builtin.set_fact:
+    llm_router_restart_pending: >-
+      {{ (llm_router_restart_pending | default(false) | bool)
+         or (
+           (llm_router_rolling_service.status.ActiveState | default('')) == 'active'
+           and (llm_router_rolling_config.stat.exists | default(false))
+           and (llm_router_rolling_service.status.ActiveEnterTimestamp | default('', true) | length > 0)
+           and (
+             (llm_router_rolling_service.status.ActiveEnterTimestamp
+              | regex_replace(' [^ ]+$', '')
+              | to_datetime('%a %Y-%m-%d %H:%M:%S'))
+             <
+             (llm_router_rolling_config_mtime.stdout
+              | to_datetime('%Y-%m-%d %H:%M:%S.%f'))
+           )
+         ) }}
