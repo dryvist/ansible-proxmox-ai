@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.165.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.165.0...v2.165.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **openbao-secrets:** gate the agent-evals gateway key read until its grant is applied ([#3680](https://github.com/dryvist/ansible-proxmox-ai/issues/3680)) ([b24cabc](https://github.com/dryvist/ansible-proxmox-ai/commit/b24cabc2858ad5387dcc42300d63d02a2b80e936))
+
 ## [2.165.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.164.1...v2.165.0) (2026-12-20)
 
 
