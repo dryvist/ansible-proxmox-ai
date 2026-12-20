@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.161.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.160.3...v2.161.0) (2026-12-20)
+
+
+### Features
+
+* **agentgateway:** read the agent-evals caller key from its own int leaf ([#3663](https://github.com/dryvist/ansible-proxmox-ai/issues/3663)) ([0af4ee8](https://github.com/dryvist/ansible-proxmox-ai/commit/0af4ee8924d849789e9819b51c4ac9ccdbd5f4b2))
+
 ## [2.160.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.160.2...v2.160.3) (2026-12-20)
 
 
