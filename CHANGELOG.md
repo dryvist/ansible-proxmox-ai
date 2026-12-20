@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.162.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.161.0...v2.162.0) (2026-12-20)
+
+
+### Features
+
+* **agent-evals:** add the nightly agent eval playbook ([#3662](https://github.com/dryvist/ansible-proxmox-ai/issues/3662)) ([1073cf0](https://github.com/dryvist/ansible-proxmox-ai/commit/1073cf01f7797edeb0d9a6b0afcaed03049cb215))
+
 ## [2.161.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.160.3...v2.161.0) (2026-12-20)
 
 
