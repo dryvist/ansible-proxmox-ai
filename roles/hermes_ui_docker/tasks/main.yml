@@ -89,11 +89,6 @@
   no_log: true
   notify: Restart hermes-ui
 
-- name: Remove the retired Paperclip fleet board container
-  community.docker.docker_container:
-    name: paperclip
-    state: absent
-
 - name: Remove the retired Paperclip build context
   ansible.builtin.file:
     path: "{{ hermes_ui_docker_data_dir }}/paperclip"
@@ -111,6 +106,8 @@
     project_src: "{{ hermes_ui_docker_data_dir }}"
     state: present
     build: always
+    # Removes services dropped from the compose file, such as the retired fleet board.
+    remove_orphans: true
   register: hermes_ui_docker_compose_result
   changed_when: >-
     (hermes_ui_docker_compose_result.actions | default([]))
