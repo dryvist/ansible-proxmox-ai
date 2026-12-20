@@ -23,11 +23,14 @@ general_settings:
       auth: true
 {% endif %}
 {% if llm_router_zcode_usage_api_key | default('') | trim | length > 0 %}
-    - path: {{ llm_router_zcode_usage_path | to_json }}
-      target: {{ llm_router_zcode_usage_url | to_json }}
+{% for endpoint in llm_router_zcode_usage_endpoints %}
+    - path: {{ endpoint.path | to_json }}
+      target: {{ endpoint.target | to_json }}
       headers:
-        Authorization: Bearer os.environ/LLM_ZCODE_USAGE_API_KEY
+        Authorization: os.environ/LLM_ZCODE_USAGE_API_KEY
       auth: true
+      methods: [GET]
+{% endfor %}
 {% endif %}
 {% endif %}
   # Rationale: defaults/main/37-fallback-entry-points.yml. Unconditional —
