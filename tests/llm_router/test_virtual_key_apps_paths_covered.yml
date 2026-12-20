@@ -17,6 +17,7 @@
   gather_facts: false
   vars_files:
     - policy_fixture.yml
+    - ../../inventory/group_vars/all/00-core.yml
     - ../../inventory/group_vars/all/02-gpu-accelerator.yml
   vars:
     _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
@@ -134,11 +135,11 @@
         that:
           - _jarvis_path.enabled | bool
 
-    - name: Local-cli app reads default to disabled until its apps grant exists
+    - name: Local-cli app reads are enabled by default
       ansible.builtin.assert:
         quiet: true
         that:
-          - not (_local_cli_path.enabled | bool)
+          - _local_cli_path.enabled | bool
           - _local_cli_path.optional | bool
 
     - name: Enable the local-cli app read fixture
