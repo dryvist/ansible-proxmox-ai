@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.165.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.164.1...v2.165.0) (2026-12-20)
+
+
+### Features
+
+* **hermes_agent:** give the YouTrack clerk its own YouTrack identity ([#3673](https://github.com/dryvist/ansible-proxmox-ai/issues/3673)) ([552bee2](https://github.com/dryvist/ansible-proxmox-ai/commit/552bee2d1e03c976ed55c2999e320c4fbb3aec77))
+
+
+### Bug Fixes
+
+* **hermes_agent:** pin nix-hermes v0.37.1 ([#3677](https://github.com/dryvist/ansible-proxmox-ai/issues/3677)) ([8bcc5aa](https://github.com/dryvist/ansible-proxmox-ai/commit/8bcc5aa6f7668debc8d3909e80b7eb3899dd6ef3))
+
 ## [2.164.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.164.0...v2.164.1) (2026-12-20)
 
 
