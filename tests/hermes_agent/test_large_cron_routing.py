@@ -1,4 +1,4 @@
-"""Only the six reasoning-heavy direct crons select the large role."""
+"""Only the five reasoning-heavy direct crons select the large role."""
 
 from __future__ import annotations
 
@@ -10,15 +10,16 @@ from test_context_limits import ROLE_ROOT
 EXPECTED_LARGE_CRONS = {
     "homelab-ai-fabric-status",
     "assistant-nightly-research",
-    "zammad-review",
     "splunk-health",
     "blocked-parent-triage-digest",
     "assistant-evening-wrap",
 }
+LOCAL_REVIEW_MODEL = "review-local-fixture"
 
 
 def test_only_selected_direct_crons_render_the_large_role() -> None:
     defaults = role_defaults(ROLE_ROOT)
+    defaults["llm_router_review_aliases"] = {"local": LOCAL_REVIEW_MODEL}
     model_expression = direct_plan_var(ROLE_ROOT, "hermes_agent_direct_model")
     env = Environment()
     env.filters["bool"] = bool
@@ -40,3 +41,4 @@ def test_only_selected_direct_crons_render_the_large_role() -> None:
     large_crons = [name for name, model in rendered_models if model == "large"]
     assert len(large_crons) == len(EXPECTED_LARGE_CRONS)
     assert set(large_crons) == EXPECTED_LARGE_CRONS
+    assert dict(rendered_models)["zammad-review"] == LOCAL_REVIEW_MODEL
