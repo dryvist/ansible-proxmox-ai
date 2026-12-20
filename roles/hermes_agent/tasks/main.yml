@@ -177,6 +177,11 @@
 
 - name: Resolve Hermes venv
   ansible.builtin.import_tasks: resolve_venv.yml
+  tags:
+    - hermes_patches
+    - hermes_profiles_env
+    - hermes_crons
+    - hermes_delivery_probe
 
 - name: Build and verify the Hermes dashboard bundle
   ansible.builtin.import_tasks: dashboard_build.yml
@@ -308,25 +313,8 @@
   tags: hermes_crons
   when: hermes_agent_kanban_unblock | length > 0
 
-- name: Deploy and start (or stop) the public-review gateway
-  ansible.builtin.import_tasks: public_gateway.yml
-  tags: hermes_units_gateways
-
-- name: Deploy the co-located third-party web UIs
-  ansible.builtin.import_tasks: companion_uis.yml
-  tags: hermes_units_gateways
-
-- name: Deploy the brain-health watchdog
-  ansible.builtin.import_tasks: brain_watchdog.yml
-  tags: hermes_units_gateways
-
-- name: Deploy the optional brain runtime sync
-  ansible.builtin.import_tasks: brain_sync.yml
-  tags: hermes_units_gateways
-
-- name: Clean up the retired event relay
-  ansible.builtin.import_tasks: event_relay_cleanup.yml
-  when: hermes_agent_event_relay_cleanup | bool
+- name: Deploy Hermes gateway companion services
+  ansible.builtin.import_tasks: gateway_companions.yml
   tags: hermes_units_gateways
 
 - name: Ship the Hermes logs to the dedicated rsyslog route
