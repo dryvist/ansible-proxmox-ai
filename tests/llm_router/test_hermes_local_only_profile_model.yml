@@ -1,0 +1,75 @@
+---
+# A local-only Hermes key holds exactly its profile's model when the profile sets one,
+# and the local review alias when it does not; a small-entry-point model also holds the small fallback route.
+#
+# Run from the repository root:
+#   ansible-playbook tests/llm_router/test_hermes_local_only_profile_model.yml -i localhost, -c local
+- name: Verify local-only Hermes keys follow their profile's model
+  hosts: localhost
+  gather_facts: false
+  vars:
+    _assert_file: "{{ playbook_dir }}/../../roles/llm_router/tasks/assert-hermes-profile-key-brain-model.yml"
+    llm_router_review_aliases: {local: fixture-review}
+    _llm_router_hermes_local_only_profiles: [fixture-clerk, fixture-clerk-eval-medium, fixture-eval-small]
+    hermes_agent_profiles:
+      - {name: fixture-clerk}
+      - {name: fixture-clerk-eval-medium, model: fixture-medium}
+      - {name: fixture-eval-small, model: fixture-small}
+    llm_router_d1_group_class_by_name: {fixture-medium: local, fixture-small: local}
+    _llm_router_private_zdr_model_scope: []
+    _llm_router_directly_callable_ladder_names: []
+    llm_router_hermes_default_fallback_chain: []
+    _llm_router_agent_excluded_groups: []
+    llm_router_small_capability_name: fixture-small
+    llm_router_model_group_aliases: {}
+    llm_router_rendered_capability_names: [fixture-small]
+    llm_router_studio_small_fallback_route: fixture-fallback
+    llm_router_acceptance_candidates_enabled: false
+  tasks:
+    - name: Pass a no-model profile on the review alias and a model profile on its model
+      ansible.builtin.include_tasks: "{{ _assert_file }}"
+      vars:
+        _llm_router_virtual_keys_without_values:
+          - {alias: hermes-fixture-clerk, allowed_classes: [local], models: [fixture-review]}
+          - {alias: hermes-fixture-clerk-eval-medium, allowed_classes: [local], models: [fixture-medium]}
+          - {alias: hermes-fixture-eval-small, allowed_classes: [local], models: [fixture-small, fixture-fallback]}
+
+    - name: Fail each profile when its key holds the other's scope
+      block:
+        - name: Run the assertion on swapped scopes
+          ansible.builtin.include_tasks: "{{ _assert_file }}"
+          vars:
+            _llm_router_virtual_keys_without_values: "{{ [item] }}"
+          loop:
+            - {alias: hermes-fixture-clerk, allowed_classes: [local], models: [fixture-medium]}
+          loop_control:
+            label: "{{ item.alias }}"
+        - name: Record that the no-model profile accepted the model scope
+          ansible.builtin.set_fact:
+            _no_model_refused: false
+      rescue:
+        - name: Record that the no-model profile was refused
+          ansible.builtin.set_fact:
+            _no_model_refused: true
+
+    - name: Fail a model profile whose key holds the review alias
+      block:
+        - name: Run the assertion on a model profile scoped to the review alias
+          ansible.builtin.include_tasks: "{{ _assert_file }}"
+          vars:
+            _llm_router_virtual_keys_without_values:
+              - {alias: hermes-fixture-clerk-eval-medium, allowed_classes: [local], models: [fixture-review]}
+        - name: Record that the model profile accepted the review alias
+          ansible.builtin.set_fact:
+            _model_refused: false
+      rescue:
+        - name: Record that the model profile was refused
+          ansible.builtin.set_fact:
+            _model_refused: true
+
+    - name: Confirm both refusals happened
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _no_model_refused
+          - _model_refused
