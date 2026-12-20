@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.165.4](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.165.3...v2.165.4) (2026-12-20)
+
+
+### Bug Fixes
+
+* **hermes_agent:** pass the guest proxy to the Notion MCP server ([#3692](https://github.com/dryvist/ansible-proxmox-ai/issues/3692)) ([1ac99fa](https://github.com/dryvist/ansible-proxmox-ai/commit/1ac99faca897da52ac3d01a4641d58a3ae3f898b))
+
 ## [2.165.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.165.2...v2.165.3) (2026-12-20)
 
 
