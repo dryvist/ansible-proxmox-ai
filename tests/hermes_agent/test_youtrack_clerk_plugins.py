@@ -206,7 +206,7 @@ def test_gateway_hides_clerk_plugin_toolsets_when_the_switch_is_off() -> None:
     config = yaml.safe_load(rendered)
 
     assert config["gateway"]["platforms"]["a2a"]["extra"]["agents"]["youtrack-clerk"]["advertised_toolsets"] == [
-        "youtrack_write"
+        "youtrack_clerk_write"
     ]
 
 

@@ -1,10 +1,10 @@
 ---
-- name: Add the Hermes inventory hosts with their resolved identity host vars
-  # add_lxc_host_inventory.yml supplies each Hermes host's identity in the real converge.
+- name: Add Hermes inventory hosts with resolved identity vars
+  # The production inventory task supplies each Hermes identity.
   hosts: localhost
   gather_facts: false
   tasks:
-    - name: Add the Hermes host with its identity
+    - name: Add Hermes host identity
       ansible.builtin.add_host:
         name: hermes-agent
         hermes_agent_identity: hermes
@@ -15,9 +15,9 @@
   vars:
     _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
     _app_agent_read_allowlist_ids: [64]
-    # The shape load_hermes_profiles.yml publishes for an enabled locked profile.
+    # Shape published for enabled locked profiles.
     hermes_agent_profiles:
-      - {name: youtrack-clerk, locked: true, mcp: [youtrack_write]}
+      - {name: youtrack-clerk, locked: true, mcp: [youtrack_clerk_write]}
       - name: vikunja-clerk
         locked: true
         mcp: [vikunja_clerk]
@@ -32,6 +32,7 @@
       vikunja-read: {router_key_class: standard}
       vikunja-write: {router_key_class: standard, trust_tier: trusted}
       zammad-write: {router_key_class: standard, trust_tier: trusted}
+      youtrack-write: {router_key_class: standard, trust_tier: trusted}
     _tofu_fixture:
       constants:
         service_ports:
@@ -55,16 +56,18 @@
         ZAMMAD_CLERK_TOKEN: fixture-zammad-clerk-token
       app-agent-youtrack-write:
         YOUTRACK_AGENT_WRITE_TOKEN: fixture-youtrack-write-token
+      app-agent-youtrack-clerk-write:
+        YOUTRACK_YOUTRACK_CLERK_RW_API_TOKEN: fixture-youtrack-clerk-token
       app-agent-semaphore-write:
         SEMAPHORE_AGENT_WRITE_TOKEN: fixture-semaphore-write-token
   tasks:
-    - name: Add the fixture guest selected by the production inventory tag
+    - name: Add fixture guest by inventory tag
       ansible.builtin.add_host:
         name: next-ai-drawio-fixture
         groups: next_ai_drawio_group
         container_ip: 192.0.2.55
 
-    - name: Set isolated OpenBao fixtures for the server and app keys
+    - name: Set fixture secrets
       ansible.builtin.set_fact:
         tofu_data: "{{ _tofu_fixture }}"
         llm_router_mcp_next_ai_drawio_port_ready: true
@@ -83,21 +86,21 @@
           SLACK_BOT_TOKEN: test-slack-token
       no_log: true
 
-    - name: Load the router defaults
+    - name: Load router defaults
       ansible.builtin.include_vars:
         dir: "{{ _role_dir }}/defaults/main"
 
-    - name: Reuse the pinned Vikunja MCP package version
+    - name: Load Vikunja MCP pin
       ansible.builtin.import_tasks: "{{ _role_dir }}/tasks/load-app-agent-package-pin.yml"
 
-    - name: Render the locked profile deployment
+    - name: Render clerk deployment
       ansible.builtin.set_fact:
         _clerk_deployments: >-
           {{ lookup('ansible.builtin.template', _role_dir ~ '/templates/model-list-hermes-agents.yaml.j2')
              | from_yaml }}
       no_log: true
 
-    - name: Publish the clerk through its multiplexed profile route
+    - name: Publish multiplexed clerk route
       ansible.builtin.assert:
         quiet: true
         that:
@@ -116,7 +119,7 @@
           {{ _clerk_deployments | selectattr('model_name', 'equalto', 'agent-youtrack-clerk') | first }}
       no_log: true
 
-    - name: Render only the MCP server block from the production template
+    - name: Render MCP server block
       ansible.builtin.set_fact:
         _mcp_servers: >-
           {{ lookup('ansible.builtin.template', _role_dir ~ '/templates/mcp-servers.yaml.j2')
@@ -131,21 +134,21 @@
         _matrix_file: "{{ lookup('ansible.builtin.file', _role_dir ~ '/files/app-agents/MATRIX.md') }}"
       no_log: true
 
-    - name: Simulate an unavailable Draw.io listener
+    - name: Simulate unavailable Draw.io
       ansible.builtin.set_fact:
         llm_router_mcp_next_ai_drawio_port_ready: false
 
-    - name: Render MCP servers with the optional Draw.io server disabled
+    - name: Render MCP servers without Draw.io
       ansible.builtin.set_fact:
         _mcp_servers_disabled: >-
           {{ lookup('ansible.builtin.template', _role_dir ~ '/templates/mcp-servers.yaml.j2')
              | from_yaml }}
 
-    - name: Restore Draw.io listener readiness for the remaining assertions
+    - name: Restore Draw.io readiness
       ansible.builtin.set_fact:
         llm_router_mcp_next_ai_drawio_port_ready: true
 
-    - name: Keep credentials in the OpenBao projection and root-only unit environment
+    - name: Keep credentials in OpenBao and root-only env
       ansible.builtin.assert:
         quiet: true
         that:
@@ -158,53 +161,66 @@
           - "'LLM_ROUTER_NEXT_AI_DRAWIO_MCP_API_KEY=' not in _environment_template"
           - "'LITELLM_ENABLE_MCP_STDIO=true' in _environment_template"
           - "'LITELLM_ENABLE_MCP_STDIO' not in _config_template"
-          - "'test-zammad-token' not in (_mcp_servers | to_json)"
-          - "'test-slack-token' not in (_mcp_servers | to_json)"
-          - "'fixture-next-ai-drawio-key' not in (_mcp_servers | to_json)"
-          - "'fixture-youtrack-write-token' not in (_mcp_servers | to_json)"
-          - "('youtrack.' ~ llm_router_subdomain) not in (_mcp_servers | to_json)"
+          - "'test-zammad-token' not in _servers_json"
+          - "'test-slack-token' not in _servers_json"
+          - "'fixture-next-ai-drawio-key' not in _servers_json"
+          - "'fixture-youtrack-write-token' not in _servers_json"
+          - "('youtrack.' ~ llm_router_subdomain) not in _servers_json"
           - "'drawio' not in (_mcp_servers_disabled.mcp_servers | to_json)"
         fail_msg: The MCP credentials or stdio switch escaped their process environment boundary.
+      vars:
+        _servers_json: "{{ _mcp_servers | to_json }}"
       no_log: true
 
-    - name: Restrict server tools and package versions at the proxy boundary
+    - name: Restrict tools and pins at proxy
       ansible.builtin.assert:
         quiet: true
         that:
-          - _mcp_servers.mcp_servers.zammad.transport == 'stdio'
-          - _mcp_servers.mcp_servers.zammad.command == (llm_router_venv ~ '/bin/uvx')
-          - _mcp_servers.mcp_servers.zammad.args[0] == '--with'
-          - _mcp_servers.mcp_servers.zammad.server_id == llm_router_mcp_zammad_server_id
-          - _mcp_servers.mcp_servers.zammad.allow_all_keys == false
-          - _mcp_servers.mcp_servers.zammad.allowed_tools == ['zammad_search_tickets', 'zammad_get_ticket']
-          - _mcp_servers.mcp_servers.zammad.env.ZAMMAD_URL == 'os.environ/LLM_ROUTER_ZAMMAD_URL'
-          - _mcp_servers.mcp_servers.zammad.env.ZAMMAD_HTTP_TOKEN == 'os.environ/LLM_ROUTER_ZAMMAD_HTTP_TOKEN'
-          - "'v1.1.0' in _mcp_servers.mcp_servers.zammad.args | join(' ')"
-          - "'mcp<2' in _mcp_servers.mcp_servers.zammad.args"
-          - _mcp_servers.mcp_servers.slack.transport == 'stdio'
-          - _mcp_servers.mcp_servers.slack.server_id == llm_router_mcp_slack_server_id
-          - _mcp_servers.mcp_servers.slack.allow_all_keys == false
+          - _servers.zammad.transport == 'stdio'
+          - _servers.zammad.command == (llm_router_venv ~ '/bin/uvx')
+          - _servers.zammad.args[0] == '--with'
+          - _servers.zammad.server_id == llm_router_mcp_zammad_server_id
+          - _servers.zammad.allow_all_keys == false
+          - _servers.zammad.allowed_tools == ['zammad_search_tickets', 'zammad_get_ticket']
+          - _servers.zammad.env.ZAMMAD_URL == 'os.environ/LLM_ROUTER_ZAMMAD_URL'
+          - _servers.zammad.env.ZAMMAD_HTTP_TOKEN == 'os.environ/LLM_ROUTER_ZAMMAD_HTTP_TOKEN'
+          - "'v1.1.0' in _servers.zammad.args | join(' ')"
+          - "'mcp<2' in _servers.zammad.args"
+          - _servers.slack.transport == 'stdio'
+          - _servers.slack.server_id == llm_router_mcp_slack_server_id
+          - _servers.slack.allow_all_keys == false
           - >-
-            _mcp_servers.mcp_servers.slack.allowed_tools
+            _servers.slack.allowed_tools
             == ['slack_list_channels', 'slack_get_channel_history', 'slack_get_thread_replies']
-          - _mcp_servers.mcp_servers.slack.env.SLACK_BOT_TOKEN == 'os.environ/LLM_ROUTER_SLACK_BOT_TOKEN'
-          - _mcp_servers.mcp_servers.slack.env.SLACK_TEAM_ID == 'os.environ/LLM_ROUTER_SLACK_TEAM_ID'
-          - _mcp_servers.mcp_servers.slack.args == ['--yes', '@modelcontextprotocol/server-slack@2025.4.25']
-          - _mcp_servers.mcp_servers.drawio.transport == 'http'
-          - _mcp_servers.mcp_servers.drawio.server_id == 'drawio'
-          - _mcp_servers.mcp_servers.drawio.url == 'http://192.0.2.55:3071/mcp'
-          - _mcp_servers.mcp_servers.drawio.auth_type == 'none'
-          - _mcp_servers.mcp_servers.drawio.auth_value is not defined
-          - _mcp_servers.mcp_servers.drawio.static_headers is not defined
-          - _mcp_servers.mcp_servers.drawio.allow_all_keys == false
+          - _servers.slack.env.SLACK_BOT_TOKEN == 'os.environ/LLM_ROUTER_SLACK_BOT_TOKEN'
+          - _servers.slack.env.SLACK_TEAM_ID == 'os.environ/LLM_ROUTER_SLACK_TEAM_ID'
+          - _servers.slack.args == ['--yes', '@modelcontextprotocol/server-slack@2025.4.25']
+          - _servers.drawio.transport == 'http'
+          - _servers.drawio.server_id == 'drawio'
+          - _servers.drawio.url == 'http://192.0.2.55:3071/mcp'
+          - _servers.drawio.auth_type == 'none'
+          - _servers.drawio.auth_value is not defined
+          - _servers.drawio.static_headers is not defined
+          - _servers.drawio.allow_all_keys == false
           - >-
-            _mcp_servers.mcp_servers.drawio.allowed_tools
+            _servers.drawio.allowed_tools
             == ['start_session', 'create_new_diagram', 'edit_diagram', 'get_diagram',
                 'get_drawing_guide', 'get_shape_library']
-          - "'stdio' != _mcp_servers.mcp_servers.drawio.transport"
-          - _mcp_servers.mcp_servers.youtrack_write.transport == 'http'
-          - _mcp_servers.mcp_servers.youtrack_write.allowed_tools | select('search', 'delete') | list | length == 0
+          - "'stdio' != _servers.drawio.transport"
+          - _servers.youtrack_write.transport == 'http'
+          - _write_tools | select('search', 'delete') | list | length == 0
+          - _servers.youtrack_clerk_write.transport == 'http'
+          - >-
+            _clerk_tools == _write_tools
+          - "'manage_issue_tags' in _clerk_tools"
+          - "'link_issues' in _clerk_tools"
+          - "'log_work' in _clerk_tools"
+          - "'update_issue' in _clerk_tools"
         fail_msg: MCP server config did not match the pinned, read-only contract.
+      vars:
+        _servers: "{{ _mcp_servers.mcp_servers }}"
+        _write_tools: "{{ _servers.youtrack_write.allowed_tools }}"
+        _clerk_tools: "{{ _servers.youtrack_clerk_write.allowed_tools }}"
 
     - name: Assert app servers match the matrix
       ansible.builtin.import_tasks: assert_app_servers_match_matrix.yml
@@ -212,7 +228,7 @@
     - name: Match each enabled app server to its tier row
       ansible.builtin.import_tasks: assert_app_server_tier_rows.yml
 
-    - name: Keep the env file root-only and scope-check Slack credentials without logging them
+    - name: Keep env root-only and check Slack scopes
       ansible.builtin.assert:
         quiet: true
         that:
@@ -235,49 +251,49 @@
         _scope_task: >-
           {{ _resolve_tasks | selectattr('name', 'equalto', 'Require a successful Slack identity response') | first }}
 
-    - name: Verify the post-restart MCP tools/list probes fail closed without logging responses
+    - name: Verify post-restart tools/list probes fail closed
       ansible.builtin.assert:
         quiet: true
         that:
-          - _zammad_check['ansible.builtin.uri'].get('method', 'GET') == 'GET'
-          - "'/mcp-rest/tools/list?server_id=' in _zammad_check['ansible.builtin.uri'].url"
-          - "'llm_router_mcp_zammad_server_id' in _zammad_check['ansible.builtin.uri'].url"
-          - _zammad_check.no_log == true
-          - "'llm_router_mcp_zammad_allowed_tools' in (_zammad_check.until | to_json)"
-          - "'json.tools' in (_zammad_check.until | to_json)"
-          - _slack_check['ansible.builtin.uri'].get('method', 'GET') == 'GET'
-          - "'/mcp-rest/tools/list?server_id=' in _slack_check['ansible.builtin.uri'].url"
-          - "'llm_router_mcp_slack_server_id' in _slack_check['ansible.builtin.uri'].url"
-          - _slack_check.no_log == true
-          - "'llm_router_mcp_slack_allowed_tools' in (_slack_check.until | to_json)"
-          - "'json.tools' in (_slack_check.until | to_json)"
-          - _drawio_check['ansible.builtin.uri'].get('method', 'GET') == 'GET'
-          - "'/mcp-rest/tools/list?server_id=' in _drawio_check['ansible.builtin.uri'].url"
-          - "'llm_router_mcp_next_ai_drawio_server_id' in _drawio_check['ansible.builtin.uri'].url"
-          - _drawio_check.no_log == true
-          - "'llm_router_mcp_next_ai_drawio_allowed_tools' in (_drawio_check.until | to_json)"
-          - "'llm_router_next_ai_drawio_router_key' in (_required_key_task | to_json)"
-          - _required_key_task.no_log == true
-          - "'wait_for' in (_port_probe_task | to_json)"
-          - "'llm_router_mcp_next_ai_drawio_activation_enabled' in (_port_probe_task.when | to_json)"
-          - "'llm_router_mcp_next_ai_drawio_port_ready' in (_port_ready_task | to_json)"
+          - _z['ansible.builtin.uri'].get('method', 'GET') == 'GET'
+          - "'/mcp-rest/tools/list?server_id=' in _z['ansible.builtin.uri'].url"
+          - "'llm_router_mcp_zammad_server_id' in _z['ansible.builtin.uri'].url"
+          - _z.no_log == true
+          - "'llm_router_mcp_zammad_allowed_tools' in (_z.until | to_json)"
+          - "'json.tools' in (_z.until | to_json)"
+          - _s['ansible.builtin.uri'].get('method', 'GET') == 'GET'
+          - "'/mcp-rest/tools/list?server_id=' in _s['ansible.builtin.uri'].url"
+          - "'llm_router_mcp_slack_server_id' in _s['ansible.builtin.uri'].url"
+          - _s.no_log == true
+          - "'llm_router_mcp_slack_allowed_tools' in (_s.until | to_json)"
+          - "'json.tools' in (_s.until | to_json)"
+          - _d['ansible.builtin.uri'].get('method', 'GET') == 'GET'
+          - "'/mcp-rest/tools/list?server_id=' in _d['ansible.builtin.uri'].url"
+          - "'llm_router_mcp_next_ai_drawio_server_id' in _d['ansible.builtin.uri'].url"
+          - _d.no_log == true
+          - "'llm_router_mcp_next_ai_drawio_allowed_tools' in (_d.until | to_json)"
+          - "'llm_router_next_ai_drawio_router_key' in (_k | to_json)"
+          - _k.no_log == true
+          - "'wait_for' in (_p | to_json)"
+          - "'llm_router_mcp_next_ai_drawio_activation_enabled' in (_p.when | to_json)"
+          - "'llm_router_mcp_next_ai_drawio_port_ready' in (_r | to_json)"
         fail_msg: The restart-time MCP tools/list check stopped enforcing the exact read-only tool contract.
       vars:
-        _zammad_check: >-
+        _z: >-
           {{ _verify_tasks | selectattr('name', 'equalto',
              'Verify the Zammad MCP server exposes exactly its configured tools') | first }}
-        _slack_check: >-
+        _s: >-
           {{ _verify_tasks | selectattr('name', 'equalto',
              'Verify the Slack MCP server exposes exactly its configured tools') | first }}
-        _drawio_check: >-
+        _d: >-
           {{ _verify_tasks | selectattr('name', 'equalto',
              'Verify the Next AI Draw.io MCP server exposes exactly its configured tools') | first }}
-        _required_key_task: >-
+        _k: >-
           {{ _main_tasks | selectattr('name', 'equalto',
              'Require the Draw.io router key before the app guest is served') | first }}
-        _port_probe_task: >-
+        _p: >-
           {{ _main_tasks | selectattr('name', 'equalto',
              'Probe the Draw.io MCP listener from the router network path') | first }}
-        _port_ready_task: >-
+        _r: >-
           {{ _main_tasks | selectattr('name', 'equalto',
              'Record Draw.io MCP listener readiness for registration') | first }}

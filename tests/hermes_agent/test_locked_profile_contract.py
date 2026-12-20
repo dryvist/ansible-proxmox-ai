@@ -19,13 +19,20 @@ LOCKED_TOOLSETS = {
     "delegation", "cronjob", "discord", "discord_admin", "yuanbao", "computer_use",
     "homeassistant", "spotify",
 }
-# Clerks whose switch is on in the inventory. Every other key gate stays off.
+# Inventory-enabled clerks; other key gates stay off.
 ENABLED_LOCKED_PROFILES = {"semaphore-converge", "vikunja-clerk", "youtrack-clerk", "zammad-clerk"}
 LOCKED_PROFILE_KEYS = {
     "name", "description", "mcp", "locked", "feature_gate", "soul_standalone_file"
 }
 YOU_TRACK_PLUGIN_KEYS = {"plugins", "enable_toolsets", "toolsets", "platform_hints"}
+YOU_TRACK_PLUGINS = ["youtrack-tools", "youtrack-bulk", "clerk-envelope-guard"]
+YOU_TRACK_TOOLSETS = ["youtrack-tools", "youtrack-bulk"]
 A2A_SERVED_CLERKS = {"youtrack-clerk"}
+TRACKER_CLERK_BANKS = {
+    "vikunja-clerk": "agent-main-vikunja",
+    "youtrack-clerk": "agent-main-youtrack-clerk",
+    "zammad-clerk": "agent-main-zammad-clerk",
+}
 
 
 def _clerk() -> dict:
@@ -43,7 +50,7 @@ def test_every_locked_profile_is_minimal_and_feature_gated(profile: dict) -> Non
     slack_variant = name.startswith("slack-clerk-")
     slack_nightly = name == "slack-nightly"
     variant = vikunja_variant or slack_variant
-    # test_vikunja_agent_profiles.py pins which variants hold a bank.
+    # The Vikunja profile test pins banked variants.
     banked = name.endswith("-clerk") or (variant and "memory_bank_id" in profile)
     assert set(profile) == (
         LOCKED_PROFILE_KEYS
@@ -137,17 +144,18 @@ def test_converge_agent_previews_and_never_checks_or_retries() -> None:
 def test_clerk_is_declared_once_behind_its_own_switch() -> None:
     profile = _clerk()
     assert set(profile) == LOCKED_PROFILE_KEYS | YOU_TRACK_PLUGIN_KEYS | {"memory_bank_id", "memory_enabled", "thinking", "a2a"}
-    assert profile["plugins"] == ["youtrack-tools", "youtrack-bulk", "clerk-envelope-guard"]
-    assert profile["enable_toolsets"] == ["youtrack-tools", "youtrack-bulk"]
+    assert profile["plugins"] == YOU_TRACK_PLUGINS
+    assert profile["enable_toolsets"] == YOU_TRACK_TOOLSETS
     assert profile["toolsets"] == {
-        "api_server": ["todo", "youtrack-tools", "youtrack-bulk"],
-        "cli": ["todo", "youtrack-tools", "youtrack-bulk"],
+        "api_server": ["todo", *YOU_TRACK_TOOLSETS],
+        "cli": ["todo", *YOU_TRACK_TOOLSETS],
     }
     assert profile["a2a"] == {
         "name": "YouTrack clerk",
-        "advertised_toolsets": "{{ ['youtrack_write'] + (['youtrack-tools', 'youtrack-bulk'] if hermes_youtrack_clerk_plugins_enabled | default(false) | bool else []) }}",
+        "advertised_toolsets": "{{ ['youtrack_clerk_write'] + (['youtrack-tools', 'youtrack-bulk'] if hermes_youtrack_clerk_plugins_enabled | default(false) | bool else []) }}",
     }
-    assert profile["mcp"] == ["youtrack_write"]
+    assert profile["mcp"] == ["youtrack_clerk_write"]
+    assert "youtrack_write" not in profile["mcp"]
     assert profile["locked"] is True
     assert profile["feature_gate"] == "llm_router_hermes_youtrack_clerk_key_enabled"
     assert _group_vars_all()[profile["feature_gate"]] is True
@@ -156,12 +164,8 @@ def test_clerk_is_declared_once_behind_its_own_switch() -> None:
 
 def test_tracker_clerks_have_distinct_memory_banks_and_semaphore_has_none() -> None:
     profiles = _defaults()["hermes_agent_profiles"]
-    clerks = {
-        profile["name"]: profile
-        for profile in profiles
-        if profile["name"] in {"vikunja-clerk", "youtrack-clerk", "zammad-clerk"}
-    }
-    assert set(clerks) == {"vikunja-clerk", "youtrack-clerk", "zammad-clerk"}
+    clerks = {profile["name"]: profile for profile in profiles if profile["name"] in TRACKER_CLERK_BANKS}
+    assert set(clerks) == TRACKER_CLERK_BANKS.keys()
 
     environment = Environment()
     vikunja_bank = environment.from_string(_defaults()["hermes_agent_vikunja_memory_bank_id"]).render(
@@ -173,11 +177,7 @@ def test_tracker_clerks_have_distinct_memory_banks_and_semaphore_has_none() -> N
         )
         for name, profile in clerks.items()
     }
-    assert banks == {
-        "vikunja-clerk": "agent-main-vikunja",
-        "youtrack-clerk": "agent-main-youtrack-clerk",
-        "zammad-clerk": "agent-main-zammad-clerk",
-    }
+    assert banks == TRACKER_CLERK_BANKS
     assert len(set(banks.values())) == 3
 
     semaphore = next(p for p in profiles if p["name"] == "semaphore-converge")
@@ -201,27 +201,25 @@ def test_locked_profile_renders_local_single_server_lockdown() -> None:
         "provider": "builtin", "memory_enabled": False, "user_profile_enabled": False
     }
     assert config["platform_toolsets"] == {
-        "api_server": ["todo", "youtrack-tools", "youtrack-bulk"],
-        "cli": ["todo", "youtrack-tools", "youtrack-bulk"],
+        "api_server": ["todo", *YOU_TRACK_TOOLSETS],
+        "cli": ["todo", *YOU_TRACK_TOOLSETS],
     }
     assert LOCKED_TOOLSETS <= set(config["agent"]["disabled_toolsets"])
     assert config["tools"]["tool_search"]["enabled"] == "off"
-    assert config["plugins"] == {
-        "enabled": ["youtrack-tools", "youtrack-bulk", "clerk-envelope-guard"]
-    }
+    assert config["plugins"] == {"enabled": YOU_TRACK_PLUGINS}
     assert not {"a2a_agents", "web", "browser"} & set(config)
-    assert set(config["mcp_servers"]) == {"youtrack_write"}
-    assert config["mcp_servers"]["youtrack_write"] == {
+    assert set(config["mcp_servers"]) == {"youtrack_clerk_write"}
+    assert config["mcp_servers"]["youtrack_clerk_write"] == {
         "timeout": 180,
         "lazy": True,
         "connect_timeout": 20,
         "url": "https://llm.example.com/mcp",
         "headers": {
             "Authorization": "Bearer ${HERMES_AGENT_MODEL_API_KEY}",
-            "x-mcp-servers": "youtrack_write",
+            "x-mcp-servers": "youtrack_clerk_write",
         },
     }
-    assert "allowed_tools" not in config["mcp_servers"]["youtrack_write"]
+    assert "allowed_tools" not in config["mcp_servers"]["youtrack_clerk_write"]
 
 
 def test_other_tracker_clerks_keep_external_memory_enabled_by_default() -> None:
@@ -311,12 +309,7 @@ def _render_locked_config(profile: dict, context_limits: dict | None = None) -> 
         "hermes_agent_crawl4ai_mcp_enabled": False,
         "hermes_agent_router_zammad_mcp_enabled": True,
         "hermes_agent_langfuse_enabled": False,
-        "hermes_agent_profile_plugins_open": (
-            ["youtrack-tools", "youtrack-bulk", "clerk-envelope-guard"]
-            if profile["name"] == "youtrack-clerk" else []
-        ),
-        "hermes_agent_profile_toolsets_open": (
-            ["youtrack-tools", "youtrack-bulk"] if profile["name"] == "youtrack-clerk" else []
-        ),
+        "hermes_agent_profile_plugins_open": YOU_TRACK_PLUGINS if profile["name"] == "youtrack-clerk" else [],
+        "hermes_agent_profile_toolsets_open": YOU_TRACK_TOOLSETS if profile["name"] == "youtrack-clerk" else [],
     }
     return _jinja_env().get_template("config-profile.yaml.j2").render(**context)
