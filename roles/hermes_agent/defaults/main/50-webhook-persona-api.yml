@@ -33,11 +33,12 @@ hermes_agent_dashboard_public_url: "https://{{ hostname }}.{{ lookup('env', 'PRO
 hermes_agent_dashboard_oidc_issuer: "https://authelia.{{ lookup('env', 'PROXMOX_SUBDOMAIN') }}"
 hermes_agent_dashboard_oidc_client_id: "{{ hostname }}-dashboard"
 
-# Gateway Webapp and mobile connector share this per-agent switch.
+# Gateway Webapp and mobile connector share this per-agent switch. The published
+# map is keyed by container key, which is also the inventory hostname.
 hermes_agent_webapp_enabled: >-
   {{ hostvars['localhost']['tofu_data']
      .get('hermes_agents', {})
-     .get(hermes_agent_id, {})
+     .get(inventory_hostname, {})
      .get('webapp_enabled', false) | bool }}
 hermes_agent_webapp_port: >-
   {{ hostvars['localhost']['tofu_data']['constants']['service_ports']['hermes_webapp']
