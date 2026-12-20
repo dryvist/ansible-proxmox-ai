@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.164.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.163.0...v2.164.0) (2026-12-20)
+
+
+### Features
+
+* **agent-evals:** run the weekly pass 4 times and pin prompts v1.201.1 ([#3674](https://github.com/dryvist/ansible-proxmox-ai/issues/3674)) ([93c1584](https://github.com/dryvist/ansible-proxmox-ai/commit/93c1584fa9029d8bba60a2924d93a7387be2a0ed))
+
 ## [2.163.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.162.0...v2.163.0) (2026-12-20)
 
 
