@@ -45,10 +45,11 @@ Required on every entry:
                     become two same-name deployments (GPU + CPU standby);
                     cpu-moe and cpu-9b each become two same-name deployments
                       against the CPU pool instances (warm + scaled).
-                    `opencode` is a subscription tier: it advertises no
-                    per-token price (see input_cost_per_token below) and its
-                    deployment order comes from a role default, never a
-                    registry field.
+                    `opencode` is a subscription tier: deployments render
+                    zero per-token costs unless the entry declares a rate,
+                    which prevents LiteLLM's built-in model prices from
+                    accounting flat-rate usage. Deployment order comes from a
+                    role default, never a registry field.
   catalog_profile   Optional name of a backend profile on the resolved
                     catalog entry. Selects backend-specific numeric limits;
                     the profile name is identity metadata, never a local copy
@@ -163,7 +164,9 @@ Optional:
                       not be typed into the registry. Route preference uses
                       `route_rank`; price class uses `price_class`. Missing or
                       zero upstream rates are omitted rather than rendered as
-                      zero.
+                      zero. OpenCode subscription deployments render explicit
+                      zeros when the entry has no rate and preserve declared
+                      values.
   credential_env      One provider-level environment variable:
                       `OPENROUTER_API_KEY`, `GEMINI_API_KEY`,
                       `DASHSCOPE_API_KEY`, `OPENCODE_API_KEY`, or another

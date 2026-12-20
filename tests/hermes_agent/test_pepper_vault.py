@@ -33,8 +33,11 @@ def test_vault_rendering(identity, isolated, url, enabled):
         return
     server = servers['vault']
     assert server['command'] == '/usr/bin/npx'
-    assert server['args'] == ['-y', '@modelcontextprotocol/server-filesystem@2.4.1',
-                              '--read-only', '--confine-roots', path]
+    filesystem_version = role_defaults(ROLE)['hermes_agent_pepper_filesystem_mcp_version']
+    assert server['args'] == [
+        '-y', f'@modelcontextprotocol/server-filesystem@{filesystem_version}',
+        '--read-only', '--confine-roots', path,
+    ]
     assert server['tools'] == {'include': TOOLS}
     assert server['resources'] is False
     assert server['prompts'] is False
