@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.165.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.165.1...v2.165.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* **squid:** admit the Notion API host only for guests that declare a Notion leaf ([#3685](https://github.com/dryvist/ansible-proxmox-ai/issues/3685)) ([a1b0741](https://github.com/dryvist/ansible-proxmox-ai/commit/a1b07417e6c9c1fe2137e3af2b82bba0000fbbca))
+
 ## [2.165.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.165.0...v2.165.1) (2026-12-20)
 
 
