@@ -16,6 +16,10 @@
             'claude_ocg_router_key': 'fixture-claude-ocg'}) }}
       no_log: true
 
+    - name: Model a router database so the declared key budgets arm
+      ansible.builtin.set_fact:
+        llm_router_db_host: fixture-router-db
+
     - name: Prepare role-backed rendered contract
       ansible.builtin.import_tasks: tasks/prepare_ladder_keys.yml
 
@@ -111,10 +115,11 @@
                 else []) }}
         _target_budget_mismatches: >-
           {%- set ns = namespace(rows=[]) -%}
-          {%- for _alias, _budget in {'claude-llm': 10.0, 'sandbox-agent': 2.0}.items() -%}
+          {%- for _alias in ['claude-llm', 'sandbox-agent'] -%}
           {%- set _key = _llm_router_declared_virtual_keys
                 | selectattr('alias', 'equalto', _alias) | first -%}
-          {%- if _key.daily_budget | float != _budget -%}
+          {%- if _key.daily_budget | float != _llm_router_agent_key_daily_budget | float
+                or _key.daily_budget | float <= 0 -%}
           {%- set ns.rows = ns.rows + [_alias] -%}
           {%- endif -%}
           {%- endfor -%}
