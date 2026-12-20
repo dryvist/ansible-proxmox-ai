@@ -2,7 +2,7 @@
 
 ## `patches_freeform_object.yml` — free-form object tool parameters stay fillable
 
-- Upstream files: `tools/schema_sanitizer.py`, `tools/mcp_tool_schema.py`
+- Upstream files: `tools/schema_sanitizer.py`, `tools/mcp/schema.py`
 - Decision: KEEP — temporary; remove once the pinned release carries the fix
 - Reason: the pinned release adds an empty `properties: {}` to free-form object
   parameters, which schema-enforcing lanes read as "no fields" and answer with
