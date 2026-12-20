@@ -60,6 +60,9 @@ _llm_router_hermes_profile_keys: >-
           {'models': (_llm_router_local_agent_groups
             + [llm_router_review_aliases.local]) | unique | list}), recursive=true) -%}
   {%- endif -%}
+  {%- if _name in (_llm_router_hermes_profile_local_only_key_names | default([])) -%}
+  {%- set _profile = _profile | combine(_llm_router_local_overlay, recursive=true) -%}
+  {%- endif -%}
   {%- if _name in _llm_router_hermes_local_only_profiles -%}
   {%- set _profile_config = (hermes_agent_profiles | default([])
         | selectattr('name', 'equalto', _name) | list | first) | default({}) -%}

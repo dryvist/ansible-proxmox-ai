@@ -16,7 +16,7 @@
     - ../../inventory/group_vars/all/openbao_secrets/10-operator-domains.yml
     - ../../inventory/group_vars/all/openbao_secrets/11-roster-domains.yml
   vars:
-    _ungranted: [apps/recorder, apps/judge, apps/hermes-tracker-reporter]
+    _ungranted: [apps/recorder, apps/judge]
     _apps_path: "{{ playbook_dir }}/../../inventory/group_vars/all/openbao_secrets/11-roster-domains.yml"
     _apps: "{{ _apps_resolved }}"
     _drawio_path: "{{ _apps | select('mapping') | selectattr('path', 'equalto', 'apps/next-ai-drawio') | first }}"
@@ -76,7 +76,10 @@
         that:
           - not llm_router_recorder_key_enabled
           - not llm_router_judge_key_enabled
-          - not llm_router_hermes_tracker_reporter_key_enabled
+          - llm_router_hermes_tracker_reporter_key_enabled
+          - "'apps/hermes-tracker-reporter' in _fetched"
+          - llm_router_hermes_zammad_ops_key_enabled
+          - "'apps/hermes-zammad-ops' in _fetched"
           - llm_router_hermes_vikunja_pm_key_enabled
           - "'apps/hermes-vikunja-pm' in _fetched"
           - llm_router_hermes_orchestrator_key_enabled

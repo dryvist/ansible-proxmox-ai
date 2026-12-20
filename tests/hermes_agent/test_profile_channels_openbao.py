@@ -9,6 +9,11 @@ from _role_files import role_defaults
 ROLE_ROOT = Path(__file__).resolve().parents[2] / "roles" / "hermes_agent"
 BAO = {"splunk-admin": "C0EXAMPLEA", "homelab-admin": "C0EXAMPLEB"}
 ENV = {"splunk-admin": "C0EXAMPLEC"}
+TRACKER_DEFAULTS = {
+    "vikunja-pm": "C0CHMK2442C",
+    "zammad-ops": "C0CGSKU1VGS",
+    "tracker-reporter": ["C0CHMK2442C", "C0CGSKU1VGS"],
+}
 
 
 def _channels(bao=None, env=None, roster=None):
@@ -23,21 +28,23 @@ def _channels(bao=None, env=None, roster=None):
 
 
 def test_openbao_map_is_used_when_the_roster_has_none():
-    assert _channels(bao={"SLACK_PROFILE_CHANNELS": json.dumps(BAO)}) == str(BAO)
+    assert _channels(bao={"SLACK_PROFILE_CHANNELS": json.dumps(BAO)}) == str({**TRACKER_DEFAULTS, **BAO})
 
 
 def test_openbao_map_wins_over_the_run_environment():
     env = {"SLACK_HERMES_PROFILE_CHANNELS": json.dumps(ENV)}
-    assert _channels(bao={"SLACK_PROFILE_CHANNELS": json.dumps(BAO)}, env=env) == str(BAO)
+    assert _channels(bao={"SLACK_PROFILE_CHANNELS": json.dumps(BAO)}, env=env) == str({**TRACKER_DEFAULTS, **BAO})
 
 
 def test_environment_still_applies_without_an_openbao_value():
     env = {"SLACK_HERMES_PROFILE_CHANNELS": json.dumps(ENV)}
-    assert _channels(bao={}, env=env) == str(ENV)
-    assert _channels(env=env) == str(ENV)
+    assert _channels(bao={}, env=env) == str({**TRACKER_DEFAULTS, **ENV})
+    assert _channels(env=env) == str({**TRACKER_DEFAULTS, **ENV})
 
 
-def test_roster_wins_and_empty_sources_give_no_routes():
+def test_roster_wins_and_empty_sources_keep_tracker_defaults():
     roster = {"hermes": {"slack": {"profile_channels": ENV}}}
-    assert _channels(bao={"SLACK_PROFILE_CHANNELS": json.dumps(BAO)}, roster=roster) == str(ENV)
-    assert _channels() == "{}"
+    assert _channels(bao={"SLACK_PROFILE_CHANNELS": json.dumps(BAO)}, roster=roster) == str(
+        {**TRACKER_DEFAULTS, **ENV}
+    )
+    assert _channels() == str(TRACKER_DEFAULTS)
