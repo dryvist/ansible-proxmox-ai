@@ -1,30 +1,15 @@
 ---
 # NousResearch Hermes Agent — native install + headless gateway daemon. Idempotent.
+# Hermes runs as a dedicated non-root user. Ansible owns platform setup; Hermes
+# owns app updates. Install only a pinned version behind a `creates` guard.
 #
-# The agent runs arbitrary terminal + web tools, so it runs as a NON-root dedicated
-# user; the LXC is the blast-radius boundary. Ansible owns the PLATFORM (user,
-# install, config, systemd); the Hermes daemon owns its own app lifecycle
-# (`hermes update`) — install once behind a `creates` guard; never pin a moving 'latest'.
+# Task order is a safety contract: assert before install, patch before verify,
+# deploy config before consumers, and verify the completed gateway last. Keep
+# the phase order instead of grouping work by tool.
 #
-# The phases below are ORDER-DEPENDENT and the order is the deploy's safety
-# property, not a style choice: contracts are asserted before anything installs,
-# patches are applied before their assertions verify them, config/content land
-# before the units that consume them start, and the verification gate runs LAST
-# so a converge that reaches it has actually left a working gateway. Do not
-# reorder these includes to group work by tool; group by phase, as here.
-#
-# Every include below carries a STATIC tag list naming its component
-# (hermes_runtime_install, hermes_patches, hermes_config, hermes_profiles_env,
-# hermes_content_scripts, hermes_crons, hermes_units_gateways,
-# hermes_agent_logging, hermes_delivery_probe; opt-in: hermes_cron_doctor,
-# hermes_soul_drill). Tags are never rendered from
-# a variable: ansible
-# resolves static-import tags before role defaults exist, so a rendered tag
-# cannot gate the import and the component tag would silently run the whole
-# role. `tags: always` appears only where a task truly guards every component;
-# each such site says why in its comment. tests/hermes_agent/
-# test_component_tag_narrowing.py fails the build when a component tag pulls
-# in another component's work again.
+# Use static component tags: Ansible resolves tags before role defaults exist,
+# so rendered tags could run unrelated work. `always` is only for documented
+# cross-component guards; tests enforce component-tag scope.
 
 - name: Assert direct-cron telemetry identifiers are safe and unique
   ansible.builtin.assert:
@@ -190,15 +175,8 @@
       changed: "{{ not hermes_agent_existing_binary.stat.exists or hermes_runtime_checkout is changed }}"
   tags: hermes_runtime_install
 
-# Every component below that names the Hermes venv needs this path, and a run scoped away from hermes_runtime_install
-# never publishes it. The task skips once the install component has published it.
-- name: Resolve the Hermes virtualenv for runs that skip the install component
+- name: Resolve Hermes venv
   ansible.builtin.import_tasks: resolve_venv.yml
-  tags:
-    - hermes_patches
-    - hermes_profiles_env
-    - hermes_crons
-    - hermes_delivery_probe
 
 - name: Build and verify the Hermes dashboard bundle
   ansible.builtin.import_tasks: dashboard_build.yml
