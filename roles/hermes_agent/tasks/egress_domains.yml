@@ -56,12 +56,12 @@
   ansible.builtin.include_tasks: egress_host.yml
 
 # The proxy play cannot resolve the guest's secret-derived MCP flag, so the
-# identity's declared Notion leaf marks the configured integration.
+# identity's declared Notion leaf in the shared roster marks the configured integration.
 - name: Validate and project the Notion hostname for identities with a declared Notion leaf
   vars:
     _hermes_agent_notion_declared: >-
-      {{ ((hermes_agent_egress_inventory | default({})).get('ai_agents', {})
-          .get(hermes_agent_identity, {}).get('secret_paths', [])
+      {{ (((ai_agents | default({})).get(hermes_agent_id) | default({}, true))
+          .get('secret_paths') | default([], true)
           | select('mapping') | selectattr('service', 'defined')
           | selectattr('service', 'equalto', 'notion') | list | length) > 0 }}
     _hermes_agent_egress_host: >-

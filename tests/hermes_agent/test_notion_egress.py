@@ -18,12 +18,10 @@ def test_notion_api_hostname_is_projected_only_for_identities_with_a_notion_leaf
     environment = NativeEnvironment()
     environment.filters["bool"] = bool
 
-    def host_keys(secret_paths):
+    def host_keys(secret_paths, identity="fixture-agent"):
         context = {
-            "hermes_agent_egress_inventory": {
-                "ai_agents": {"fixture-agent": {"secret_paths": secret_paths}},
-            },
-            "hermes_agent_identity": "fixture-agent",
+            "ai_agents": {"fixture-agent": {"secret_paths": secret_paths}},
+            "hermes_agent_id": identity,
         }
         declared = environment.from_string(
             task["vars"]["_hermes_agent_notion_declared"]
@@ -34,6 +32,8 @@ def test_notion_api_hostname_is_projected_only_for_identities_with_a_notion_leaf
 
     assert defaults["hermes_agent_notion_api_host"] == "api.notion.com"
     assert host_keys([]) == []
+    assert host_keys(None) == []
+    assert host_keys([{"service": "notion", "access": "ro"}], identity="hermes") == []
     assert host_keys([{"service": "firecrawl", "access": "ro"}]) == []
     assert host_keys([{"service": "notion", "access": "ro"}]) == ["hermes_agent_notion_api_host"]
     assert task["ansible.builtin.include_tasks"] == "egress_host.yml"
