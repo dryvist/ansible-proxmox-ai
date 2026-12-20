@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.166.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.165.4...v2.166.0) (2026-12-20)
+
+
+### Features
+
+* **llm_router:** pass through all three Z.ai plan usage endpoints ([#3693](https://github.com/dryvist/ansible-proxmox-ai/issues/3693)) ([c4ba83f](https://github.com/dryvist/ansible-proxmox-ai/commit/c4ba83ffa40a4aaaa955ee8af1bbb2dab2490fd9))
+
 ## [2.165.4](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.165.3...v2.165.4) (2026-12-20)
 
 
