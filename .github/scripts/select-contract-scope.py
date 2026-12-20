@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 if __name__ == "__main__" and sys.argv[1:] == ["--report"]:
     event, ref, base, result = (environ.get(key, "") for key in (
         "EVENT_NAME", "GITHUB_REF", "BASE_REF", "SELECT_RESULT"))
-    full = (event == "push" and ref == "refs/heads/main"
+    full = (event == "push" and ref in {"refs/heads/main", "refs/heads/develop"}
             or event == "pull_request" and base == "main")
     scope = "full" if full else "failed-unmapped" if result != "success" else "focused"
     with Path(environ["GITHUB_STEP_SUMMARY"]).open("a") as summary:
@@ -36,7 +36,6 @@ from contract_scope_tables import (
     ROLE_TESTS,
     TEST_SCOPES,
 )
-from router_reach import router_path_entries
 from router_shards import (
     RouterShard,
     load_router_contracts,
@@ -94,8 +93,7 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
     run_inventory = False
     run_selector_checks = False
     route_full = False
-    # Paths that select every pytest and Ansible test but only the router
-    # contracts that read them
+    # General and unknown paths require every contract, including router shards.
     full_paths: list[str] = []
     matrix = llm_router_matrix()
     matrix_by_test = {test: entry for entry in matrix for test in entry}
@@ -161,7 +159,9 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
                     warn_unmapped(path)
                     route_full = True
             elif path.startswith("tests/llm_router/") and path.endswith(".py"):
-                role_scope("llm_router")
+                # Audited Python-only modules still run the full registry pytest.
+                # Fixtures, helpers and removals take the broad owner path above.
+                role_scope("llm_router", include_router_contracts=path not in PYTEST_PATH_TARGETS)
             elif Path(path).suffix == ".py" and Path(path).is_file():
                 pytest_targets.add(path)
             elif Path(path).suffix in {".yml", ".yaml"} and Path(path).is_file():
@@ -271,11 +271,8 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
             warn_unmapped(path)
             full_paths.append(path)
 
-    if route_full:
+    if route_full or full_paths:
         return full_selection()
-    if full_paths:
-        reached = {" ".join(entry) for entry in router_path_entries(full_paths, matrix)} | router_tests
-        return full_selection([entry for entry in matrix if " ".join(entry) in reached])
     return {
         "pytest_targets": sorted(pytest_targets),
         "ansible_tests": sorted(ansible_tests),

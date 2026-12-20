@@ -31,6 +31,8 @@ ANSIBLE_TESTS = {
 RETIRED_TESTS = {"tests/langfuse_docker/test_code_eval_dispatcher.yml"}
 
 PYTEST_PATH_TARGETS = {
+    # This pytest module reads the callback; no Ansible contract reads the module.
+    "tests/llm_router/test_request_metrics.py": "tests/llm_router/test_request_metrics.py",
     "roles/dify_docker/templates/docker-compose.yml.j2": "tests/agent_concurrency/test_runner_compose_caps.py",
     "roles/langflow_docker/defaults/main.yml": "tests/agent_concurrency/test_runner_compose_caps.py",
     "roles/langflow_docker/templates/docker-compose.yml.j2": "tests/agent_concurrency/test_runner_compose_caps.py",
