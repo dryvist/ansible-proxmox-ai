@@ -83,11 +83,16 @@ openbao_secrets_hermes_scoped_domains: >-
 # apps/<caller>-gw; the override below declares callers using another mount.
 # The gateway role still asserts roster keys before it deploys; agent roles can
 # keep their direct path until a key is seeded.
+# The agent-evals gateway key read stays off until the agentgateway-agent-keys
+# policy grants int agentgateway/agent-evals/rw.
+agentgateway_agent_evals_key_enabled: false
 openbao_secrets_gateway_key_path_overrides:
   agent-evals:
     mount: int
     path: agentgateway/agent-evals/rw
     optional: true
+    # Off until the agentgateway-agent-keys policy grants this int read.
+    enabled: "{{ agentgateway_agent_evals_key_enabled | default(false) | bool }}"
 openbao_secrets_optional_domains: >-
   {%- set optional_domains = _openbao_secrets_static_optional_domains.copy() -%}
   {%- if ai_agents | default({}) -%}
