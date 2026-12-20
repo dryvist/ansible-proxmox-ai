@@ -322,3 +322,20 @@ def test_notion_mcp_server_is_installed_at_its_pin_before_launch() -> None:
     assert install["when"] == "hermes_agent_notion_mcp_enabled | bool"
     assert install["environment"] == "{{ hermes_agent_guest_environment }}"
     assert defaults["hermes_agent_notion_mcp_command"] == "/usr/local/bin/notion-mcp-server"
+
+
+def test_notion_mcp_server_gets_the_guest_proxy_on_a_proxy_only_guest() -> None:
+    env = _jinja_env()
+    context = _config_context("example-agent")
+    proxy = {"HTTPS_PROXY": "http://proxy.example.test:3128", "NO_PROXY": "localhost"}
+    context.update(
+        hermes_agent_notion_mcp_enabled=True,
+        hermes_agent_notion_mcp_version="2.6.2",
+        hermes_agent_notion_mcp_command="/usr/local/bin/notion-mcp-server",
+        hermes_agent_notion_mcp_tools=["API-post-search"],
+        hermes_agent_proxy_only=True,
+        hermes_agent_proxy_environment=proxy,
+    )
+
+    server = _mcp_servers(env.get_template("config.yaml.j2").render(**context))["notion"]
+    assert server["env"] == {"NOTION_TOKEN": "${NOTION_TOKEN}", **proxy}
