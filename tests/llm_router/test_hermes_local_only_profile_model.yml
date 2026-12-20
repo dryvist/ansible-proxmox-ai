@@ -1,6 +1,6 @@
 ---
 # A local-only Hermes key holds exactly its profile's model when the profile sets one,
-# and the local review alias when it does not.
+# and the local review alias when it does not; a small-entry-point model also holds the small fallback route.
 #
 # Run from the repository root:
 #   ansible-playbook tests/llm_router/test_hermes_local_only_profile_model.yml -i localhost, -c local
@@ -10,19 +10,20 @@
   vars:
     _assert_file: "{{ playbook_dir }}/../../roles/llm_router/tasks/assert-hermes-profile-key-brain-model.yml"
     llm_router_review_aliases: {local: fixture-review}
-    _llm_router_hermes_local_only_profiles: [fixture-clerk, fixture-clerk-eval-medium]
+    _llm_router_hermes_local_only_profiles: [fixture-clerk, fixture-clerk-eval-medium, fixture-eval-small]
     hermes_agent_profiles:
       - {name: fixture-clerk}
       - {name: fixture-clerk-eval-medium, model: fixture-medium}
-    llm_router_d1_group_class_by_name: {fixture-medium: local}
+      - {name: fixture-eval-small, model: fixture-small}
+    llm_router_d1_group_class_by_name: {fixture-medium: local, fixture-small: local}
     _llm_router_private_zdr_model_scope: []
     _llm_router_directly_callable_ladder_names: []
     llm_router_hermes_default_fallback_chain: []
     _llm_router_agent_excluded_groups: []
     llm_router_small_capability_name: fixture-small
     llm_router_model_group_aliases: {}
-    llm_router_rendered_capability_names: []
-    llm_router_studio_small_fallback_route: ""
+    llm_router_rendered_capability_names: [fixture-small]
+    llm_router_studio_small_fallback_route: fixture-fallback
     llm_router_acceptance_candidates_enabled: false
   tasks:
     - name: Pass a no-model profile on the review alias and a model profile on its model
@@ -31,6 +32,7 @@
         _llm_router_virtual_keys_without_values:
           - {alias: hermes-fixture-clerk, allowed_classes: [local], models: [fixture-review]}
           - {alias: hermes-fixture-clerk-eval-medium, allowed_classes: [local], models: [fixture-medium]}
+          - {alias: hermes-fixture-eval-small, allowed_classes: [local], models: [fixture-small, fixture-fallback]}
 
     - name: Fail each profile when its key holds the other's scope
       block:
