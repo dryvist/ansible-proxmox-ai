@@ -112,21 +112,16 @@ def test_inventory_and_playbook_edits_route_to_full_suite(path: str) -> None:
     full = json.loads(run_selector("--full").stdout)
     assert selection["pytest_targets"] == ["tests/"]
     assert selection["ansible_tests"] == full["ansible_tests"]
-    # Router contracts run only where they read the path; requirements.yml feeds every one
-    assert set(router_paths(selection["llm_router_playbooks"])) <= set(router_paths(full["llm_router_playbooks"]))
-    if path == "requirements.yml":
-        assert selection["llm_router_playbooks"] == full["llm_router_playbooks"]
-    else:
-        assert len(router_paths(selection["llm_router_playbooks"])) < len(router_paths(full["llm_router_playbooks"]))
+    assert selection == full
 
 
-def test_inventory_edit_selects_the_router_contracts_that_load_it() -> None:
+def test_general_inventory_edit_selects_every_router_contract() -> None:
     result = run_selector("inventory/group_vars/llm_router_group.yml")
 
     assert result.returncode == 0, result.stderr
     selected = router_paths(json.loads(result.stdout)["llm_router_playbooks"])
     assert "tests/llm_router/test_alert_webhook.yml" in selected
-    assert "tests/llm_router/test_service_restart_policy.yml" not in selected
+    assert set(selected) == set(router_paths(json.loads(run_selector("--full").stdout)["llm_router_playbooks"]))
 
 
 @pytest.mark.parametrize("path", [
