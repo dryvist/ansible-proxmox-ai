@@ -196,7 +196,7 @@ jobs:
           PUSH_BEFORE: ${{ github.event.before }}
           PUSH_HEAD: ${{ github.sha }}
         run: |
-          if [[ "$EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
+          if [[ "$EVENT_NAME" == push && ( "$GITHUB_REF" == refs/heads/main || "$GITHUB_REF" == refs/heads/develop ) ]]; then
             echo 'full_suite=true' >> "$GITHUB_OUTPUT"
             python .github/scripts/select-contract-scope.py --full --output "$GITHUB_OUTPUT"
             exit 0
@@ -237,8 +237,8 @@ jobs:
     if: github.event_name == 'pull_request'
     uses: ./.github/workflows/_hermes-upstream-compat.yml
 
-  # Pushes to main and promotion PRs run full contract validation; pull requests
-  # and pushes to develop run the focused selection.
+  # Default/production branch pushes and promotion PRs run full contract validation;
+  # pull requests into develop run the focused selection.
   data-contract:
     name: Data Contract
     needs: contract-scope

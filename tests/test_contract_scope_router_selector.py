@@ -180,6 +180,34 @@ def test_changed_router_pytest_selects_router_contract_job(path: str) -> None:
     assert selection["llm_router_playbooks"]
 
 
+def test_audited_python_only_router_test_keeps_registry_without_ansible_shards() -> None:
+    path = "tests/llm_router/test_request_metrics.py"
+    result = run_selector(path)
+
+    assert result.returncode == 0, result.stderr
+    selection = json.loads(result.stdout)
+    assert path in selection["pytest_targets"]
+    assert {"tests/hermes_agent/", "tests/llm_gpu_engine_roles/"} <= set(selection["pytest_targets"])
+    assert selection["llm_router_playbooks"] == []
+    workflow = yaml.safe_load((SELECTOR.parents[1] / "workflows/_data-contract.yml").read_text())
+    registry = workflow["jobs"]["llm-router-contract"]["with"]["run_registry"]
+    # The existing registry job consumes the selected path even without a shard.
+    assert "contains(inputs.pytest_targets, '\"tests/llm_router/')" in registry
+    assert '\"tests/llm_router/' in json.dumps(selection["pytest_targets"])
+
+
+@pytest.mark.parametrize("other", [
+    "unexpected-input.cfg", "ansible.cfg", "playbooks/site.yml",
+    "roles/llm_router/tasks/main.yml", "tests/llm_router/tasks/credentialed_render_setup.yml",
+])
+def test_python_only_router_mapping_does_not_narrow_mixed_full_inputs(other: str) -> None:
+    result = run_selector("tests/llm_router/test_request_metrics.py", other)
+    full = json.loads(run_selector("--full").stdout)
+
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["llm_router_playbooks"] == full["llm_router_playbooks"]
+
+
 def test_renovate_config_selects_the_router_contract_and_its_readers() -> None:
     result = run_selector("renovate.json")
 
@@ -291,7 +319,7 @@ def test_campaign_change_with_a_router_role_edit_keeps_the_matrix() -> None:
     assert selection["llm_router_playbooks"] == full["llm_router_playbooks"]
 
 
-def test_campaign_file_a_router_test_reads_selects_that_router_test() -> None:
+def test_general_campaign_file_selects_every_router_contract() -> None:
     result = run_selector("playbooks/tasks/llm-model-campaign-endpoint-policy.yml")
 
     assert result.returncode == 0, result.stderr
@@ -300,4 +328,4 @@ def test_campaign_file_a_router_test_reads_selects_that_router_test() -> None:
     assert selection["pytest_targets"] == ["tests/"]
     selected = router_paths(selection["llm_router_playbooks"])
     assert "tests/llm_router/test_paired_model_campaign.yml" in selected
-    assert len(selected) < len(router_paths(full["llm_router_playbooks"]))
+    assert selection == full
