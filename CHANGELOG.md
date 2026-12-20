@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.157.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.157.0...v2.157.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **hermes_agent:** recheck the Nous identity purge for Hermes 0.23.6 ([#3643](https://github.com/dryvist/ansible-proxmox-ai/issues/3643)) ([41482dc](https://github.com/dryvist/ansible-proxmox-ai/commit/41482dc749657bcc0688ab86301c6c24709fc79b))
+* **llm_router:** restart a member whose running unit predates its rendered config ([#3640](https://github.com/dryvist/ansible-proxmox-ai/issues/3640)) ([f21eedc](https://github.com/dryvist/ansible-proxmox-ai/commit/f21eedcf7eebd773567bc2270cfbdd1f8bfccfc9))
+
 ## [2.157.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.156.2...v2.157.0) (2026-12-20)
 
 
