@@ -31,14 +31,20 @@ ai_callers: >-
   {{ callers }}
 agentgateway_docker_a2a_allowed_tier: trusted
 # A registry caller with gateway_key: false holds no gateway key, so it gets no A2A route or Hindsight bank.
+# agent-evals' key uses the field declared on its int-zone leaf instead of the
+# legacy field derived from its caller id.
+ai_agent_gateway_key_field_overrides:
+  agent-evals: AGENTGATEWAY_AGENT_EVALS_RW_API_KEY
 ai_agent_gateway_key_fields: >-
   {%- set fields = {} -%}
+  {%- set field_overrides = ai_agent_gateway_key_field_overrides | default({}) -%}
   {%- for name in ai_callers -%}
     {%- set _gateway_key = (agent_callers_registry | default({})).get(name, {}).get('gateway_key', true) -%}
     {%- if _gateway_key is not boolean -%}
       {{ undef('agent_callers_registry.' ~ name ~ '.gateway_key must be a boolean') }}
     {%- elif _gateway_key is not sameas false -%}
-      {%- set _ = fields.update({name: (name | replace('-', '_')) ~ '_agentgateway_key'}) -%}
+      {%- set field = field_overrides.get(name, (name | replace('-', '_')) ~ '_agentgateway_key') -%}
+      {%- set _ = fields.update({name: field}) -%}
     {%- endif -%}
   {%- endfor -%}
   {{ fields }}
