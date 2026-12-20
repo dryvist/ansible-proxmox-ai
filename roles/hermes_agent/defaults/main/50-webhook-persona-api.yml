@@ -33,6 +33,19 @@ hermes_agent_dashboard_public_url: "https://{{ hostname }}.{{ lookup('env', 'PRO
 hermes_agent_dashboard_oidc_issuer: "https://authelia.{{ lookup('env', 'PROXMOX_SUBDOMAIN') }}"
 hermes_agent_dashboard_oidc_client_id: "{{ hostname }}-dashboard"
 
+# Gateway Webapp and mobile connector share this per-agent switch. The published
+# map is keyed by container key, which is also the inventory hostname.
+hermes_agent_webapp_enabled: >-
+  {{ hostvars['localhost']['tofu_data']
+     .get('hermes_agents', {})
+     .get(inventory_hostname, {})
+     .get('webapp_enabled', false) | bool }}
+hermes_agent_webapp_port: >-
+  {{ hostvars['localhost']['tofu_data']['constants']['service_ports']['hermes_webapp']
+     | mandatory('tofu_data.constants.service_ports.hermes_webapp missing — regenerate tofu_inventory.json') }}
+hermes_agent_webapp_trusted_proxies: >-
+  {{ hostvars['localhost']['tofu_data']['ingress_hosts'] | mandatory('tofu_data.ingress_hosts missing') }}
+
 # --- Persona: the shared behavioral base (SOUL.md) ----------------------------
 # Copy the composed SOUL.md out of the pinned nix-hermes bundle
 # (hermes_agent_bundle_flake_ref above) over the upstream-default persona.

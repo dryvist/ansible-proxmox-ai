@@ -1,0 +1,40 @@
+---
+- name: Fetch the pinned Node runtime for local MCP clients (checksum-verified)
+  ansible.builtin.get_url:
+    url: >-
+      https://nodejs.org/dist/{{ hermes_agent_node_version
+      }}/node-{{ hermes_agent_node_version }}-linux-x64.tar.xz
+    dest: /tmp/node-{{ hermes_agent_node_version }}.tar.xz
+    checksum: "sha256:https://nodejs.org/dist/{{ hermes_agent_node_version }}/SHASUMS256.txt"
+    mode: "0644"
+
+- name: Create the Node prefix
+  ansible.builtin.file:
+    path: "{{ hermes_agent_node_prefix }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Check mode does not run the tasks above, so on a first install or a
+# version bump the prefix does not exist yet and neither does the runtime
+# it would hold. bin/node is the unpack's own `creates:` guard, so statting
+# it tells check mode "already unpacked" from "this run would unpack": with
+# it absent in check mode, the unpack and the tasks below that consume the
+# unpacked or fetched artifacts are skipped instead of failing on files
+# only a real run materializes. A real run keeps the gate open regardless.
+- name: Check for the pinned Node runtime binary
+  ansible.builtin.stat:
+    path: "{{ hermes_agent_node_prefix }}/bin/node"
+  register: hermes_agent_node_stat
+
+# Version-scoped prefix plus creates: a bump installs the new runtime, a
+# re-run does nothing. Never `state: latest` on a runtime the app pins.
+- name: Unpack the Node runtime
+  ansible.builtin.unarchive:
+    src: /tmp/node-{{ hermes_agent_node_version }}.tar.xz
+    dest: "{{ hermes_agent_node_prefix }}"
+    remote_src: true
+    extra_opts: ["--strip-components=1"]
+    creates: "{{ hermes_agent_node_prefix }}/bin/node"
+  when: not ansible_check_mode or hermes_agent_node_stat.stat.exists

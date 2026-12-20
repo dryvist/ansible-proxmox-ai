@@ -69,6 +69,7 @@ def _render(template: str, limits: dict[str, Any], **overrides: Any) -> tuple[st
         "hermes_agent_slack_app_token": "",
         "hermes_agent_a2a_peers": [],
         "hermes_agent_webhook_enabled": False,
+        "hermes_agent_webapp_enabled": False,
         "hermes_agent_webhook_secret": "",
         "hermes_agent_github_route_private_enabled": False,
         "hermes_agent_firecrawl_enabled": False,

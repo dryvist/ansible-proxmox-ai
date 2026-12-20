@@ -39,7 +39,7 @@ def _mcp_fragment(profile: dict, manifest_entry: dict, **overrides: object) -> d
         "hermes_agent_vikunja_mcp_command": "/usr/bin/npx",
         "hermes_agent_vikunja_mcp_package": "@democratize-technology/vikunja-mcp",
         "hermes_agent_vikunja_mcp_version": "0.2.0",
-        "hermes_agent_studio_node_prefix": "/opt/node",
+        "hermes_agent_node_prefix": "/opt/node",
         "hermes_agent_crawl4ai_mcp_enabled": False,
         "hermes_agent_router_zammad_mcp_enabled": False,
         "hermes_agent_nautobot_mcp_enabled": False,
