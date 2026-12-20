@@ -302,21 +302,6 @@ env -u DOPPLER_PROJECT -u DOPPLER_CONFIG -u DOPPLER_ENVIRONMENT doppler run -- \
   ./scripts/run-ansible.sh playbooks/site.yml --limit llm_router_group --tags llm_router,ai
 ```
 
-## Z.ai plan usage pass-through
-
-When `llm_router_zcode_usage_api_key` is set, the router exposes these
-authenticated GET routes and sends that key raw in the upstream `Authorization`
-header:
-
-| Router route | Z.ai endpoint |
-| --- | --- |
-| `/v1/usage/zcode/quota-limit` | `https://api.z.ai/api/monitor/usage/quota/limit` |
-| `/v1/usage/zcode/model-usage` | `https://api.z.ai/api/monitor/usage/model-usage` |
-| `/v1/usage/zcode/tool-usage` | `https://api.z.ai/api/monitor/usage/tool-usage` |
-
-Call the model and tool usage routes with `startTime` and `endTime` query
-parameters in `yyyy-MM-dd HH:mm:ss` format.
-
 ## Not yet live-validated
 
 Verify on the first converge: (a) `litellm[proxy]` + the `otel` / `prometheus`
