@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.163.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.162.0...v2.163.0) (2026-12-20)
+
+
+### Features
+
+* **agent-evals:** run the weekly campaign as its own mode ([#3669](https://github.com/dryvist/ansible-proxmox-ai/issues/3669)) ([35c05cf](https://github.com/dryvist/ansible-proxmox-ai/commit/35c05cf96a63f2ca237b896d3360b2478cd975a1))
+
+
+### Bug Fixes
+
+* **hermes_agent:** read the Notion leaf from the shared roster for egress ([#3664](https://github.com/dryvist/ansible-proxmox-ai/issues/3664)) ([90a9a0f](https://github.com/dryvist/ansible-proxmox-ai/commit/90a9a0f552e3eeb59bbcdea908eac6d89aab0b92))
+
 ## [2.162.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.161.0...v2.162.0) (2026-12-20)
 
 
