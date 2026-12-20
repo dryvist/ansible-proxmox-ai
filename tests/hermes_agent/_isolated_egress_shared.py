@@ -109,6 +109,7 @@ def _verify_isolated_proxy_policy(tmp_path, endpoint_store, youtrack, valid, tag
             for domain in egress['hermes_agent_runtime_egress_hosts']
         )
     )
+    assert {'.slack.com'} <= set(egress['hermes_agent_runtime_egress_hosts'])
     bootstrap = defaults['squid_egress_profiles']['hermes_bootstrap']
     assert bootstrap['group'] == 'hermes_agent_group'
     assert bootstrap['domains'] == (
