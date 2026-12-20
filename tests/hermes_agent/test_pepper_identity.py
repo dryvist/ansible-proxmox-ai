@@ -224,11 +224,11 @@ def test_pepper_memory_keeps_its_bank_name_without_accepting_shared_credentials(
 
 
 def test_pepper_intake_requests_only_bounded_metadata():
-    prompt = role_defaults(ROLE)['hermes_agent_pepper_intake_prompt']
+    prompt = ' '.join(role_defaults(ROLE)['hermes_agent_pepper_intake_prompt'].split())
     assert 'page size of 10' in prompt
-    assert 'only issue keys, State and Priority' in prompt
-    assert 'never request summaries, descriptions,\ncomments or any other issue text' in prompt
-    assert 'at most 10 new Kanban cards' in prompt
+    assert 'only issue keys, State, Priority and the issue updated timestamp' in prompt
+    assert 'never request summaries, descriptions, comments or any other issue text' in prompt
+    assert 'at most 10 issues per run' in prompt
     assert '<issue-key>' in prompt
     assert 'longest unchecked' not in prompt
     source = (ROLE / 'defaults/main/40-assistant-identity-prompts.yml').read_text()

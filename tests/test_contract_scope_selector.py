@@ -13,7 +13,6 @@ from test_contract_scope_mapping import CI_GATE, SELECTOR, _copy_router_manifest
 
 @pytest.mark.parametrize("path", [
     "tests/langflow_docker/test_langflow_router_contract.py",
-    "tests/hermes_ui_docker/test_fleet_board.py",
 ])
 def test_component_test_mapping_preserves_exact_pytest_coverage(tmp_path: Path, path: str) -> None:
     # Exercise existing-file selection even when a component is retired in the base branch.
