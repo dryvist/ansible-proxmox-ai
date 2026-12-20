@@ -106,3 +106,23 @@
       {{ hermes_agent_dashboard_auth_journal.stdout | default('<journal unreadable>') }}
     success_msg: "Dashboard redirects unauthenticated requests to auth login."
   when: not ansible_check_mode
+
+- name: Gate — the gateway Webapp advertises native authentication
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ hermes_agent_webapp_port }}/api/status"
+    method: GET
+    status_code: 200
+    return_content: true
+    use_proxy: false
+  register: hermes_agent_webapp_status
+  until:
+    - hermes_agent_webapp_status.status | default(0) == 200
+    - (hermes_agent_webapp_status.json | default({})).get('auth_required', false) | bool
+    - >-
+      'self-hosted' in (hermes_agent_webapp_status.json | default({})).get('auth_providers', [])
+  retries: 5
+  delay: 2
+  changed_when: false
+  when:
+    - hermes_agent_webapp_enabled | bool
+    - not ansible_check_mode

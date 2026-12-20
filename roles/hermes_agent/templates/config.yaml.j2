@@ -101,14 +101,21 @@ display:
 # Traefik. The shared Authelia session makes this transparent after forwardAuth.
 dashboard:
   public_url: '{{ hermes_agent_dashboard_public_url }}'
-  oauth:
+{% if hermes_agent_webapp_enabled | default(false) | bool %}  trusted_proxies: {{ hermes_agent_webapp_trusted_proxies | to_json }}
+{% endif %}  oauth:
     provider: self-hosted
     self_hosted:
       issuer: '{{ hermes_agent_dashboard_oidc_issuer }}'
       client_id: '{{ hermes_agent_dashboard_oidc_client_id }}'
-      scopes: 'openid profile email'
+      scopes: 'openid profile email{{ ' offline_access' if hermes_agent_webapp_enabled | default(false) | bool else '' }}'
 
-# Keep Hermes' own secret redaction + scanning on.
+{% if hermes_agent_webapp_enabled | default(false) | bool %}webapp:
+  enabled: true
+  host: 0.0.0.0
+  port: {{ hermes_agent_webapp_port }}
+  public_url: '{{ hermes_agent_dashboard_public_url }}'
+
+{% endif %}# Keep Hermes' own secret redaction + scanning on.
 security:
   redact_secrets: true
   tirith_enabled: true

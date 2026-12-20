@@ -1,0 +1,49 @@
+---
+- name: Manage the gateway mobile connector
+  become: true
+  become_user: "{{ hermes_agent_user }}"
+  environment: >-
+    {{ hermes_agent_guest_environment | combine({'HOME': hermes_agent_home, 'HERMES_HOME': hermes_agent_hermes_home}) }}
+  block:
+    - name: List Hermes plugins before managing the mobile connector
+      ansible.builtin.command:
+        argv: ["{{ hermes_agent_bin }}", plugins, list, --json]
+      register: hermes_agent_mobile_plugins
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Install the mobile connector when absent
+      ansible.builtin.command:
+        argv:
+          - "{{ hermes_agent_bin }}"
+          - plugins
+          - install
+          - hermes-mobile-app-connector
+          - --yes-deps
+          - --no-enable
+      when:
+        - not ansible_check_mode
+        - >-
+          hermes_agent_mobile_plugins.stdout | from_json
+          | selectattr('name', 'equalto', 'hermes-mobile-app-connector')
+          | list | length == 0
+      changed_when: true
+      notify: Restart hermes-gateway
+
+    - name: Enable the mobile connector when inactive
+      ansible.builtin.command:
+        argv:
+          - "{{ hermes_agent_bin }}"
+          - plugins
+          - enable
+          - hermes-mobile-app-connector
+          - --no-allow-tool-override
+      when:
+        - not ansible_check_mode
+        - >-
+          hermes_agent_mobile_plugins.stdout | from_json
+          | selectattr('name', 'equalto', 'hermes-mobile-app-connector')
+          | selectattr('status', 'equalto', 'enabled')
+          | list | length == 0
+      changed_when: true
+      notify: Restart hermes-gateway
