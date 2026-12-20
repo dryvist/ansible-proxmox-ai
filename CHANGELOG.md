@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.166.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.166.1...v2.166.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* **ci:** cover known contract-only test directories ([#3699](https://github.com/dryvist/ansible-proxmox-ai/issues/3699)) ([e61d417](https://github.com/dryvist/ansible-proxmox-ai/commit/e61d417cd7b4509dc969936449ad1c413b52577c))
+
 ## [2.166.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.166.0...v2.166.1) (2026-12-20)
 
 
