@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.160.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.160.0...v2.160.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **llm_router:** assert local-only Hermes keys against their profile's model ([#3653](https://github.com/dryvist/ansible-proxmox-ai/issues/3653)) ([e3c48c5](https://github.com/dryvist/ansible-proxmox-ai/commit/e3c48c5cc15123f99c2b61cfb7b6abd06de72f67))
+
 ## [2.160.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.159.0...v2.160.0) (2026-12-20)
 
 
