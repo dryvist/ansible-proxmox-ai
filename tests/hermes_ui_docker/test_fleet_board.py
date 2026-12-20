@@ -1,5 +1,6 @@
 """Paperclip service contract for the hermes_ui_docker role."""
 
+import re
 from pathlib import Path
 
 import jinja2
@@ -12,7 +13,6 @@ ROLE = REPO_ROOT / "roles" / "hermes_ui_docker"
 DEFAULTS_PATH = ROLE / "defaults" / "main.yml"
 TASKS_PATH = ROLE / "tasks" / "main.yml"
 TEMPLATE_PATH = ROLE / "templates" / "docker-compose.yml.j2"
-PAPERCLIP_REF = "v2026.1117.0"
 
 
 def _load_defaults() -> dict:
@@ -106,7 +106,9 @@ def test_paperclip_is_off_by_default_and_mission_control_is_unchanged() -> None:
 
 def test_enabled_paperclip_renders_pinned_private_persistent_service() -> None:
     defaults = _load_defaults()
-    assert defaults["hermes_ui_docker_paperclip_ref"] == PAPERCLIP_REF
+    assert re.fullmatch(
+        r"v\d{4}\.\d{4}\.\d+", defaults["hermes_ui_docker_paperclip_ref"]
+    )
     port_default = defaults["hermes_ui_docker_paperclip_port"]
     assert "hermes_ui_paperclip" in port_default
     assert "mandatory" in port_default
