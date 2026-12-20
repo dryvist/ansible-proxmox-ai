@@ -58,3 +58,21 @@ hermes_agent_isolated_hosts: >-
     {%- endif -%}
   {%- endfor -%}
   {{ hosts }}
+# Notion egress follows the roster leaf and stays off the shared bootstrap ACL.
+hermes_agent_notion_hosts: >-
+  {%- set hosts = [] -%}
+  {%- set agents = ai_agents | default({}) -%}
+  {%- for host in groups['hermes_agent_group'] | default([]) -%}
+    {%- set host_vars = hostvars[host] -%}
+    {%- set identity = host_vars.hermes_agent_id
+        | default(host_vars.hermes_agent_identity | default('hermes'), true) -%}
+    {%- if identity in agents and host not in hermes_agent_isolated_hosts -%}
+      {%- set notion_paths = agents[identity].get('secret_paths') | default([], true)
+          | select('mapping') | selectattr('service', 'defined')
+          | selectattr('service', 'equalto', 'notion') | list -%}
+      {%- if notion_paths -%}
+        {%- set _ = hosts.append(host) -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {{ hosts }}

@@ -87,7 +87,8 @@ def endpoint_store():
         server.server_close()
 
 def _verify_isolated_proxy_policy(tmp_path, endpoint_store, youtrack, valid, tags, limit,
-                                  prepared=False, rendered=True, expected_error=None, second=None):
+                                  prepared=False, rendered=True, expected_error=None, second=None,
+                                  notion=False):
     address, store = endpoint_store
     store['data'] = dict(
         YOUTRACK_MAIN_URL=youtrack,
@@ -99,14 +100,19 @@ def _verify_isolated_proxy_policy(tmp_path, endpoint_store, youtrack, valid, tag
     egress = yaml.safe_load((ROOT / 'inventory/group_vars/all/02-agent-egress.yml').read_text())
     defaults['hermes_agent_install_egress_hosts'] = install_hosts
     defaults['hermes_agent_runtime_egress_hosts'] = egress['hermes_agent_runtime_egress_hosts']
+    defaults['hermes_agent_notion_api_host'] = egress['hermes_agent_notion_api_host']
     assert '.slack.com' in egress['hermes_agent_runtime_egress_hosts']
     bootstrap = defaults['squid_egress_profiles']['hermes_bootstrap']
     assert bootstrap['group'] == 'hermes_agent_group'
     assert bootstrap['domains'] == (
         '{{ hermes_agent_install_egress_hosts + hermes_agent_runtime_egress_hosts'
         ' + [squid_npm_registry_domain] }}')
-    defaults['hermes_agent_isolated_hosts'] = yaml.safe_load(
-        (ROOT / 'inventory/group_vars/all/01-agent-roster.yml').read_text())['hermes_agent_isolated_hosts']
+    roster = yaml.safe_load((ROOT / 'inventory/group_vars/all/01-agent-roster.yml').read_text())
+    defaults['hermes_agent_isolated_hosts'] = roster['hermes_agent_isolated_hosts']
+    defaults['hermes_agent_notion_hosts'] = roster['hermes_agent_notion_hosts']
+    defaults['ai_agents'] = ({'example-notion': {
+        'secret_paths': [{'service': 'notion', 'access': 'ro'}],
+    }} if notion else {})
     endpoints = dict(
         # No agent facts, secrets or client hostname inventory are available.
         hermes_agent_bao="{{ undef('The proxy cannot use the agent play secret view') }}",
@@ -135,6 +141,8 @@ def _verify_isolated_proxy_policy(tmp_path, endpoint_store, youtrack, valid, tag
                                     container_mac='00:00:5e:00:53:01', ansible_connection='local', **endpoints),
             'fixture-ordinary': dict(hermes_agent_identity='hermes',
                                      container_mac='00:00:5e:00:53:02'),
+            **({'fixture-notion': dict(hermes_agent_id='example-notion',
+                                       container_mac='00:00:5e:00:53:04')} if notion else {}),
             **({'fixture-isolated': dict(hermes_agent_identity='example-isolated', hermes_agent_isolated=True,
                                          container_mac='00:00:5e:00:53:03', ansible_connection='local',
                                          **endpoints)} if second else {})}),
@@ -156,47 +164,64 @@ def _verify_isolated_proxy_policy(tmp_path, endpoint_store, youtrack, valid, tag
     tasks = [fetch, dict(name='Resolve the production squid inputs', **{'ansible.builtin.include_role': dict(
         name='squid', tasks_from='isolated_egress')},
         **{k: v for k, v in resolver.items() if k in ('loop', 'loop_control', 'when')})]
-    tasks += [
-        dict(name='Render the production proxy templates', **{'ansible.builtin.set_fact': dict(
-            _squid="{{ lookup('template', '" + str(ROOT / 'roles/squid/templates/squid.conf.j2') + "') }}",
-            _manager="{{ lookup('template', '" + str(ROOT / 'roles/agent_guest/templates/proxy/systemd-proxy.conf.j2')
-                     + "') }}",
-            _npm="{{ lookup('template', '" + str(ROOT / 'roles/agent_guest/templates/proxy/npmrc.j2') + "') }}")}),
-        dict(name='Check the identity boundary and shared environment', **{'ansible.builtin.assert': {'that': [
-            "'acl isolated_fixture_tracker_clients arp 00:00:5e:00:53:01' in _squid",
-            "'00:00:5e:00:53:02' not in _squid.split('acl isolated_fixture_tracker_clients arp ')[1].splitlines()[0]",
-            "'00:00:5e:00:53:02' in _squid.split('acl ai_proxied_clients arp ')[1].splitlines()[0]",
-            "_squid.index('http_access deny isolated_fixture_tracker_clients')"
-            " < _squid.index('http_access allow ai_proxied_clients')",
-            "_squid.index('http_access deny isolated_fixture_tracker_clients')"
-            " < _squid.index('http_access allow hermes_bootstrap_clients')",
-            "'http_access allow hermes_bootstrap_clients hermes_bootstrap_domains' in _squid",
-            "_bootstrap_domains | sort == _expected_bootstrap_domains | sort",
-            "'http_access deny all' in _squid",
-        ] + ([
+    policy_assertions = [
+        "'acl isolated_fixture_tracker_clients arp 00:00:5e:00:53:01' in _squid",
+        "'00:00:5e:00:53:02' not in _squid.split('acl isolated_fixture_tracker_clients arp ')[1].splitlines()[0]",
+        "'00:00:5e:00:53:02' in _squid.split('acl ai_proxied_clients arp ')[1].splitlines()[0]",
+        "_squid.index('http_access deny isolated_fixture_tracker_clients')"
+        " < _squid.index('http_access allow ai_proxied_clients')",
+        "_squid.index('http_access deny isolated_fixture_tracker_clients')"
+        " < _squid.index('http_access allow hermes_bootstrap_clients')",
+        "'http_access allow hermes_bootstrap_clients hermes_bootstrap_domains' in _squid",
+        "_bootstrap_domains | sort == _expected_bootstrap_domains | sort",
+        "'http_access deny all' in _squid",
+    ]
+    if second:
+        policy_assertions.extend([
             "'acl isolated_fixture_isolated_clients arp 00:00:5e:00:53:03' in _squid",
             "_squid.index('http_access deny isolated_fixture_isolated_clients')"
             " < _squid.index('http_access allow ai_proxied_clients')",
             "_squid.index('http_access deny isolated_fixture_isolated_clients')"
             " < _squid.index('http_access allow hermes_bootstrap_clients')",
             "_second_domains | sort == _expected_domains | sort",
-        ] if second else []) + [
-            "'fixture-password' not in _squid",
-            "'fixture-query' not in _squid",
-            "_tracker_domains | sort == _expected_domains | sort",
-            "'api.openai.com' not in _tracker_domains",
-            "'api.anthropic.com' not in _tracker_domains",
-            "agent_guest_proxy_env.no_proxy == agent_guest_loopback_no_proxy",
-            "agent_guest_proxy_env.NO_PROXY == agent_guest_loopback_no_proxy",
-            "agent_guest_proxy_env.https_proxy == agent_guest_proxy_url",
-            "agent_guest_proxy_url in _manager",
-            "agent_guest_loopback_no_proxy in _manager",
-            "('noproxy=' ~ agent_guest_loopback_no_proxy) in _npm",
-        ]}}, vars=dict(
+        ])
+    if notion:
+        policy_assertions.extend([
+            "_notion_clients == ['00:00:5e:00:53:04']",
+            "'00:00:5e:00:53:02' not in _notion_clients",
+            "'http_access allow hermes_notion_clients hermes_notion_domains' in _squid",
+            "'api.notion.com' in _notion_domains",
+            "'api.notion.com' not in _bootstrap_domains",
+        ])
+    policy_assertions.extend([
+        "'fixture-password' not in _squid",
+        "'fixture-query' not in _squid",
+        "_tracker_domains | sort == _expected_domains | sort",
+        "'api.openai.com' not in _tracker_domains",
+        "'api.anthropic.com' not in _tracker_domains",
+        "agent_guest_proxy_env.no_proxy == agent_guest_loopback_no_proxy",
+        "agent_guest_proxy_env.NO_PROXY == agent_guest_loopback_no_proxy",
+        "agent_guest_proxy_env.https_proxy == agent_guest_proxy_url",
+        "agent_guest_proxy_url in _manager",
+        "agent_guest_loopback_no_proxy in _manager",
+        "('noproxy=' ~ agent_guest_loopback_no_proxy) in _npm",
+    ])
+    tasks += [
+        dict(name='Render the production proxy templates', **{'ansible.builtin.set_fact': dict(
+            _squid="{{ lookup('template', '" + str(ROOT / 'roles/squid/templates/squid.conf.j2') + "') }}",
+            _manager="{{ lookup('template', '" + str(ROOT / 'roles/agent_guest/templates/proxy/systemd-proxy.conf.j2')
+                     + "') }}",
+            _npm="{{ lookup('template', '" + str(ROOT / 'roles/agent_guest/templates/proxy/npmrc.j2') + "') }}")}),
+        dict(name='Check the identity boundary and shared environment',
+             **{'ansible.builtin.assert': {'that': policy_assertions}}, vars=dict(
             _tracker_domains="{{ (_squid.split('acl isolated_fixture_tracker_domains dstdomain ')[1].split('\n')[0]).split() }}",
             _second_domains=("{{ (_squid.split('acl isolated_fixture_isolated_domains dstdomain ')[1].split('\n')[0])"
                              ".split() }}" if second else ''),
             _bootstrap_domains="{{ (_squid.split('acl hermes_bootstrap_domains dstdomain ')[1].splitlines()[0]).split() }}",
+            _notion_clients=("{{ (_squid.split('acl hermes_notion_clients arp ')[1].splitlines()[0]).split() }}"
+                             if notion else ''),
+            _notion_domains=("{{ (_squid.split('acl hermes_notion_domains dstdomain ')[1].splitlines()[0]).split() }}"
+                             if notion else ''),
             _expected_bootstrap_domains=[*install_hosts, *egress['hermes_agent_runtime_egress_hosts'],
                                          defaults['squid_npm_registry_domain']],
             _expected_domains=list(dict.fromkeys([
