@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.158.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.157.1...v2.158.0) (2026-12-20)
+
+
+### Features
+
+* **hermes-agent:** add a YouTrack clerk eval shadow on the medium model ([#3642](https://github.com/dryvist/ansible-proxmox-ai/issues/3642)) ([109d60b](https://github.com/dryvist/ansible-proxmox-ai/commit/109d60ba62abb44303a084236353f30d2a62ad5f))
+
 ## [2.157.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.157.0...v2.157.1) (2026-12-20)
 
 
