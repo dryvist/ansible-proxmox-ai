@@ -83,10 +83,8 @@
           - _rendered[item].litellm_settings.callbacks | reject('string') | list | length == 0
           - >-
             _rendered[item].litellm_settings.custom_prometheus_metadata_labels
-            == ['metadata.router_key_class', 'accelerator']
-          # Hermes job tags never become metric labels: one label per job would exceed the per-series
-          # label limit. They stay request tags.
-          - llm_router_hermes_job_tags | length > 0
+            == ['metadata.router_key_class', 'accelerator', 'metadata.hermes_job_tag']
+          - llm_router_hermes_job_tag_map | length > 0
           - >-
             _rendered[item].litellm_settings.custom_prometheus_tags
             | select('match', '^telemetry_job_') | list | length == 0
