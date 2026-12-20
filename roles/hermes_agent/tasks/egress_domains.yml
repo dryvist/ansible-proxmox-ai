@@ -54,3 +54,20 @@
     {{ (hermes_agent_egress_inventory | default({})).hermes_agent_isolated_install_egress_hosts
        | default(hermes_agent_isolated_install_egress_hosts | default([])) }}
   ansible.builtin.include_tasks: egress_host.yml
+
+# The proxy play cannot resolve the guest's secret-derived MCP flag, so the
+# identity's declared Notion leaf marks the configured integration.
+- name: Validate and project the Notion hostname for identities with a declared Notion leaf
+  vars:
+    _hermes_agent_notion_declared: >-
+      {{ ((hermes_agent_egress_inventory | default({})).get('ai_agents', {})
+          .get(hermes_agent_identity, {}).get('secret_paths', [])
+          | select('mapping') | selectattr('service', 'defined')
+          | selectattr('service', 'equalto', 'notion') | list | length) > 0 }}
+    _hermes_agent_egress_host: >-
+      {{ hermes_agent_egress_host_overrides[item]
+         if item in (hermes_agent_egress_host_overrides | default({}))
+         else (hermes_agent_egress_inventory | default({}))[item]
+              | default(lookup('ansible.builtin.vars', item)) }}
+  loop: "{{ ['hermes_agent_notion_api_host'] if _hermes_agent_notion_declared | bool else [] }}"
+  ansible.builtin.include_tasks: egress_host.yml
