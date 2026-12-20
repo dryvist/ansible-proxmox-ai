@@ -25,17 +25,18 @@ def test_resolver_asks_the_pm_resolver_only_when_the_install_did_not_publish_the
     assert "hermes_agent_resolved_venv.rc == 0" in publish["when"]
 
 
-def test_resolver_runs_in_each_venv_component_after_the_install_and_before_the_purge() -> None:
+def test_resolver_runs_in_each_venv_component_before_the_delivery_probe_ends_the_host() -> None:
     main = _tasks("main.yml")
     resolver_index = next(
         i for i, task in enumerate(main)
         if task.get("ansible.builtin.import_tasks") == "resolve_venv.yml"
     )
-    install_index = next(i for i, task in enumerate(main) if task.get("name") == "Install the pinned Hermes runtime")
-    purge_index = next(
-        i for i, task in enumerate(main)
-        if task.get("ansible.builtin.import_tasks") == "nous_identity_purge.yml"
+    probe_index = next(
+        i for i, task in enumerate(main) if task.get("name") == "Probe cron delivery routing and end the host"
     )
-    expected_tags = {"hermes_patches", "hermes_profiles_env", "hermes_crons", "hermes_delivery_probe"}
+    expected_tags = {
+        "hermes_patches", "hermes_profiles_env", "hermes_crons", "hermes_delivery_probe", "hermes_units_gateways",
+    }
+    assert set(main[resolver_index]["tags"]) == expected_tags
     assert all(set(task["tags"]) == expected_tags for task in _tasks("resolve_venv.yml"))
-    assert install_index < resolver_index < purge_index
+    assert resolver_index < probe_index
