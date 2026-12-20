@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.156.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.155.0...v2.156.0) (2026-12-20)
+
+
+### Features
+
+* **llm_router:** enable the local CLI router key ([#3628](https://github.com/dryvist/ansible-proxmox-ai/issues/3628)) ([57b7be0](https://github.com/dryvist/ansible-proxmox-ai/commit/57b7be07e837f2ae923bfe1c19d0719cd2159d5e))
+
 ## [2.155.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.154.2...v2.155.0) (2026-12-20)
 
 
