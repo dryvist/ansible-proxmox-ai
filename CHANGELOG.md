@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.166.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.166.0...v2.166.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **hermes_agent:** route zammad-review to the local review alias ([#3698](https://github.com/dryvist/ansible-proxmox-ai/issues/3698)) ([36dc4a1](https://github.com/dryvist/ansible-proxmox-ai/commit/36dc4a16835b4d9500fbbc2013f3e97b99c044ce))
+
 ## [2.166.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.165.4...v2.166.0) (2026-12-20)
 
 
