@@ -80,6 +80,21 @@ _hermes_agent_profiles_core:
       advertised_toolsets: >-
         {{ ['youtrack_write'] + (['youtrack-tools', 'youtrack-bulk']
         if hermes_youtrack_clerk_plugins_enabled | default(false) | bool else []) }}
+  # Eval shadow: the clerk's soul on another model, reaching only the EVAL and TEST
+  # projects through the youtrack_eval_write tier. It carries no plugins (they hold the
+  # clerk's own YouTrack token) and no memory. Its router key grants only its model.
+  - name: youtrack-clerk-eval-medium
+    description: YouTrack clerk eval shadow on the medium model (EVAL and TEST only)
+    thinking: false
+    model: medium
+    mcp: [youtrack_eval_write]
+    locked: true
+    feature_gate: llm_router_hermes_youtrack_clerk_eval_medium_key_enabled
+    soul_standalone_file: youtrack-clerk.soul.md
+    memory_enabled: false
+    a2a:
+      name: YouTrack clerk eval shadow (medium)
+      advertised_toolsets: [youtrack_eval_write]
   - name: vikunja-clerk
     description: Narrow tracker agent for Vikunja task requests
     thinking: false
