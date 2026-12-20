@@ -170,7 +170,12 @@ def test_agent_evals_int_leaf_preserves_legacy_gateway_caller_paths():
     }
     assert by_name["agentgateway-agent-keys"]["paths"] == [
         {"path": "apps/example-harness-gw", "optional": True},
-        {"mount": "int", "path": "agentgateway/agent-evals/rw", "optional": True},
+        {
+            "mount": "int",
+            "path": "agentgateway/agent-evals/rw",
+            "optional": True,
+            "enabled": "{{ agentgateway_agent_evals_key_enabled | default(false) | bool }}",
+        },
         {"path": "apps/a-x-gw", "optional": True},
         {"path": "apps/b-y-gw", "optional": True},
     ]
