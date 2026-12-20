@@ -34,6 +34,7 @@ def _gateway_key_fields(ai_agents, registry=None):
     return environment.from_string(vars_file["ai_agent_gateway_key_fields"]).render(
         ai_callers=callers,
         agent_callers_registry=registry or {},
+        ai_agent_gateway_key_field_overrides=vars_file["ai_agent_gateway_key_field_overrides"],
     )
 
 
@@ -50,6 +51,9 @@ def _render_domains(ai_agents, registry=None):
         ai_agents=ai_agents,
         ai_agent_owner=owners,
         ai_agent_gateway_key_fields=_gateway_key_fields(ai_agents, registry),
+        openbao_secrets_gateway_key_path_overrides=roster[
+            "openbao_secrets_gateway_key_path_overrides"
+        ],
     )
 
 
@@ -148,6 +152,28 @@ def test_registry_callers_get_a_gateway_leaf_but_no_domain_of_their_own():
     ]
     assert by_name["llm-router-agent-keys"]["paths"] == ["apps/a-x", "apps/b-y"]
     assert "example-harness" not in by_name
+
+
+def test_agent_evals_int_leaf_preserves_legacy_gateway_caller_paths():
+    registry = {
+        "example-harness": {"trust_tier": "trusted"},
+        "agent-evals": {"trust_tier": "trusted"},
+    }
+    domains = _render_domains(TWO_AGENT_ROSTER, registry)
+    by_name = {domain["name"]: domain for domain in domains}
+
+    assert _gateway_key_fields(TWO_AGENT_ROSTER, registry) == {
+        "example-harness": "example_harness_agentgateway_key",
+        "agent-evals": "AGENTGATEWAY_AGENT_EVALS_RW_API_KEY",
+        "a-x": "a_x_agentgateway_key",
+        "b-y": "b_y_agentgateway_key",
+    }
+    assert by_name["agentgateway-agent-keys"]["paths"] == [
+        {"path": "apps/example-harness-gw", "optional": True},
+        {"mount": "int", "path": "agentgateway/agent-evals/rw", "optional": True},
+        {"path": "apps/a-x-gw", "optional": True},
+        {"path": "apps/b-y-gw", "optional": True},
+    ]
 
 
 def test_registry_callers_alone_still_get_the_gateway_reader_domain():

@@ -25,6 +25,7 @@ from test_authz_render import (
     ENV,
     ROLE_DEFAULTS,
     TASKS,
+    _render,
     _render_callers,
     _render_key_fields,
     _render_map,
@@ -68,6 +69,73 @@ def test_registry_caller_gets_a_key_field_a_tier_and_a_bank() -> None:
         "example-harness-untrusted": "example-harness-untrusted-untrusted",
         "example-roster-agent": "example-roster-agent-untrusted",
     }
+
+
+def test_agent_evals_uses_its_declared_key_and_the_standard_trusted_a2a_allowlist() -> None:
+    registry = {**REGISTRY, "agent-evals": {"trust_tier": "trusted"}}
+    keys = {
+        **REGISTRY_KEYS,
+        **ROSTER_KEYS,
+        "AGENTGATEWAY_AGENT_EVALS_RW_API_KEY": "example-key-agent-evals",
+    }
+    key_fields = _render_key_fields(ROSTER, registry)
+    roster_keys = _render_map(
+        ROLE_DEFAULTS["agentgateway_docker_roster_keys"],
+        ai_agent_gateway_key_fields=key_fields,
+        openbao_secrets_by_domain={"agentgateway-agent-keys": keys},
+    )
+    a2a_targets = [
+        {"name": name, "path_prefix": f"/a2a/{name}/", "host": f"{name}.example.test:8000"}
+        for name in ("hermes", "langgraph")
+    ]
+    rendered = _render(
+        ROSTER,
+        keys=keys,
+        registry=registry,
+        extra={"agentgateway_docker_a2a_targets": a2a_targets},
+    )
+    a2a_routes = [route for route in _routes(rendered) if "a2a" in route.get("policies", {})]
+    hermes = next(
+        route for route in a2a_routes
+        if route["matches"][0]["path"].get("pathPrefix") == "/a2a/hermes/"
+    )
+    langgraph = next(
+        route for route in a2a_routes
+        if route["matches"][0]["path"].get("pathPrefix") == "/a2a/langgraph/"
+    )
+    baseline_rendered = _render(
+        ROSTER,
+        keys={**REGISTRY_KEYS, **ROSTER_KEYS},
+        registry=REGISTRY,
+        extra={"agentgateway_docker_a2a_targets": a2a_targets},
+    )
+    baseline_hermes = next(
+        route for route in _routes(baseline_rendered)
+        if route["matches"][0]["path"].get("pathPrefix") == "/a2a/hermes/"
+    )
+    legacy_key_records = [
+        entry for entry in hermes["policies"]["apiKey"]["keys"]
+        if entry["metadata"]["agent"] != "agent-evals"
+    ]
+
+    assert key_fields["agent-evals"] == "AGENTGATEWAY_AGENT_EVALS_RW_API_KEY"
+    assert roster_keys["agent-evals"] == "example-key-agent-evals"
+    assert legacy_key_records == baseline_hermes["policies"]["apiKey"]["keys"]
+    assert {
+        "key": "example-key-agent-evals",
+        "metadata": {"agent": "agent-evals", "tier": "trusted"},
+    } in hermes["policies"]["apiKey"]["keys"]
+    assert hermes["policies"]["authorization"]["rules"] == [
+        {"allow": 'apiKey.agent in ["example-harness-trusted", "agent-evals"]'}
+    ]
+    assert langgraph["policies"]["authorization"]["rules"] == [
+        {
+            "allow": (
+                'apiKey.agent in ["example-harness-trusted", "example-harness-untrusted", '
+                    '"agent-evals", "example-roster-agent"]'
+            )
+        }
+    ]
 
 
 def test_registry_without_gateway_key_attribute_keeps_the_existing_key_fields() -> None:

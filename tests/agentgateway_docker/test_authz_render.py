@@ -60,6 +60,9 @@ def _render_key_fields(roster: dict[str, Any], registry: dict[str, Any] | None =
         INVENTORY_VARS["ai_agent_gateway_key_fields"],
         ai_callers=_render_callers(roster, registry),
         agent_callers_registry=registry or {},
+        ai_agent_gateway_key_field_overrides=INVENTORY_VARS[
+            "ai_agent_gateway_key_field_overrides"
+        ],
     )
 
 
