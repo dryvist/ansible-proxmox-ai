@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.160.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.160.1...v2.160.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* **hermes_agent:** resolve the Hermes venv when the install component is skipped ([#3572](https://github.com/dryvist/ansible-proxmox-ai/issues/3572)) ([7e17757](https://github.com/dryvist/ansible-proxmox-ai/commit/7e177579d6ead8da94951dcf92a8caf5f185f864))
+* **llm_router:** read the router service and config through the role in the rolling restart ([#3656](https://github.com/dryvist/ansible-proxmox-ai/issues/3656)) ([6a022dd](https://github.com/dryvist/ansible-proxmox-ai/commit/6a022dd71638ada6849d2a7887dd7ca545f8fda5))
+
 ## [2.160.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.160.0...v2.160.1) (2026-12-20)
 
 
