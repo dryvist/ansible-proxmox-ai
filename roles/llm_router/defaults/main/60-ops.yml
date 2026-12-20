@@ -35,7 +35,15 @@ llm_router_laya_api_key: >-
 llm_router_zcode_usage_api_key: >-
   {{ (bao_local_llm_secrets | default({}, true)).get('ZAI_API_KEY', '') | default('', true) }}
 llm_router_zcode_usage_path: /v1/usage/zcode
-llm_router_zcode_usage_url: https://api.z.ai/api/monitor/usage/quota/limit
+# Z.ai plan-usage routes: authenticated GETs that send the key raw upstream (no Bearer prefix);
+# model-usage and tool-usage take startTime and endTime as yyyy-MM-dd HH:mm:ss.
+llm_router_zcode_usage_endpoints:
+  - path: "{{ llm_router_zcode_usage_path }}/quota-limit"
+    target: https://api.z.ai/api/monitor/usage/quota/limit
+  - path: "{{ llm_router_zcode_usage_path }}/model-usage"
+    target: https://api.z.ai/api/monitor/usage/model-usage
+  - path: "{{ llm_router_zcode_usage_path }}/tool-usage"
+    target: https://api.z.ai/api/monitor/usage/tool-usage
 # Upstream bearer for the agent-quota pass-through (route: 10-network.yml).
 # Secret store first, controller env as the fallback, like the classifier key.
 # Empty: the route and its env line render nothing.

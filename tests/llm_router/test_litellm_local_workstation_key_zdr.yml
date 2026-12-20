@@ -67,7 +67,7 @@
           {{ llm_router_d1_group_class_by_name | dict2items
              | rejectattr('value', 'equalto', 'local') | map(attribute='key') | list }}
 
-- name: Verify the scraper key gains only the plan-usage route when its upstream key is set
+- name: Verify the scraper key gains the plan-usage routes when its upstream key is set
   hosts: localhost
   gather_facts: false
   vars_files:
@@ -90,13 +90,18 @@
         name: llm_router
         tasks_from: registry.yml
 
-    - name: Only the scraper key gains a pass-through grant, for the usage route alone
+    - name: Only the scraper key gains pass-through grants for the usage routes
       ansible.builtin.assert:
         quiet: true
         that:
           - _granted | map(attribute='alias') | list == ['prometheus-scrape']
-          - _key.metadata.allowed_passthrough_routes == [llm_router_zcode_usage_path]
-          - _key.allowed_routes | sort == ['/metrics', '/metrics/', llm_router_zcode_usage_path] | sort
+          - >-
+            _key.metadata.allowed_passthrough_routes ==
+            (llm_router_zcode_usage_endpoints | map(attribute='path') | list)
+          - >-
+            _key.allowed_routes | sort ==
+            (['/metrics', '/metrics/'] +
+            (llm_router_zcode_usage_endpoints | map(attribute='path') | list)) | sort
           - _key.models == ['no-default-models']
         fail_msg: "scraper key={{ _key }} granted={{ _granted | map(attribute='alias') | list }}"
       vars:
