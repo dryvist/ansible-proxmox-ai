@@ -30,7 +30,7 @@ def test_clerk_and_eval_tiers_share_the_youtrack_write_tools() -> None:
         assert tier["allowed_tools"] == shared["allowed_tools"]
 
 
-def test_youtrack_int_leaves_are_individually_off() -> None:
+def test_youtrack_int_leaves_are_individually_on() -> None:
     core = _yaml("inventory/group_vars/all/04-youtrack-agent-tiers.yml")
     identities = _yaml("inventory/group_vars/all/openbao_secrets/10-domains-identities.yml")
     domains = {
@@ -49,7 +49,7 @@ def test_youtrack_int_leaves_are_individually_off() -> None:
     }
     for tier_id, (path, flag) in expected.items():
         domain_name = f"app-agent-{tier_id}"
-        assert core[flag] is False
+        assert core[flag] is True
         [leaf] = domains[domain_name]["paths"]
         assert leaf == {
             "mount": "int",
