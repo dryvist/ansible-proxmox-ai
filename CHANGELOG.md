@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.159.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.158.0...v2.159.0) (2026-12-20)
+
+
+### Features
+
+* **hermes-agent:** turn on the YouTrack clerk eval shadow with a single-model router key ([#3648](https://github.com/dryvist/ansible-proxmox-ai/issues/3648)) ([fd1ddef](https://github.com/dryvist/ansible-proxmox-ai/commit/fd1ddefc738a50325f198814bca24128372228e7))
+
 ## [2.158.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.157.1...v2.158.0) (2026-12-20)
 
 
