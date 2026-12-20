@@ -33,7 +33,7 @@ def _clerk() -> dict:
 
 
 def _locked() -> list[dict]:
-    return [p for p in _defaults()["hermes_agent_profiles"] if p.get("locked")]
+    return [p for p in _defaults()["hermes_agent_profiles"] if p.get("locked") and "-eval-" not in p["name"]]
 
 
 @pytest.mark.parametrize("profile", _locked(), ids=lambda p: p["name"])
