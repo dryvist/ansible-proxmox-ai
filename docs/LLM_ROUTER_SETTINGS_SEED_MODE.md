@@ -122,8 +122,9 @@ allowlist with the rendered registry-derived list and replaces its MCP
 permissions on every converge. A seed entry can set
 `models_authoritative: false` to preserve an intentional additive model
 extension. In `initial` mode, routes and attribution metadata remain
-UI-owned; `rebuild` reconciles those fields. The budget reconciler remains
-rebuild-gated and sends budget fields without `models`.
+UI-owned; `rebuild` reconciles those fields. The budget reconciler runs on
+every converge, skips a key whose live budget already matches, and sends
+budget fields without `models`.
 
 Role deployments (`tasks/seed-roles.yml`) carry the same `llm_router_seed_mode`
 gate directly, not just the same contract by convention: in `initial` mode a
