@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.160.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.160.2...v2.160.3) (2026-12-20)
+
+
+### Bug Fixes
+
+* **hermes_agent:** Notion MCP egress and Node.js runtime ([#3659](https://github.com/dryvist/ansible-proxmox-ai/issues/3659)) ([09a96f8](https://github.com/dryvist/ansible-proxmox-ai/commit/09a96f85eec53d1ff913de5c1b3c6393e50e4fdf))
+
 ## [2.160.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.160.1...v2.160.2) (2026-12-20)
 
 
