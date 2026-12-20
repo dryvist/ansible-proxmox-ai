@@ -6,10 +6,8 @@ so agent health is searchable apart from the shared `os` index. The agent's own
 `logs/agent.log`, `logs/errors.log`, `logs/gateway.log` and `a2a_audit.jsonl`
 each get their own file input, so every line carries a per-file source type
 `hermes:agent`, `hermes:errors`, `hermes:gateway`, `hermes:a2a_audit` — fixed
-source types, identical for every agent. The guest's identity rides separately
-in the `hermes_agent_identity` field the ruleset sets on every forwarded
-event, so every Hermes agent ships the same four files and the config names no
-agent.
+source types, identical for every agent, so every Hermes agent ships the same
+four files and the config names no agent.
 The Kanban, board, and profile log directories keep their own inputs. The
 rsyslog unit match also captures child processes whose `programname` is not
 `hermes`. Both sources forward to the `hermes_agent` AI ingest listener
@@ -41,8 +39,7 @@ index=hermes
 | table _time log_stream session model duration_seconds _raw
 ```
 
-The file side of that match is the per-file source type; the
-`hermes_agent_identity` field tells the agents apart on any guest.
+The file side of that match is the per-file source type.
 
 Both model call paths feed that search. The worker emits `model=` and
 `latency=` on every API call; a pinned-source patch (see
