@@ -9,24 +9,23 @@
 # Resolved like the home channel: the agent roster first, then the identity's
 # OpenBao domain (key SLACK_PROFILE_CHANNELS), then the run environment's
 # SLACK_<ID>_PROFILE_CHANNELS. The last two are JSON objects. Invalid JSON
-# fails the converge instead of silently dropping every route. The tracker
-# destinations are defaults for the primary Hermes identity; explicit roster,
-# OpenBao, and environment routes retain precedence.
+# fails the converge instead of silently dropping every route. Inventory
+# defaults are merged first, so explicit roster, OpenBao, and environment routes
+# retain precedence.
 hermes_agent_slack_profile_channels: >-
   {%- set _profile_channels =
         (ai_agents | default({})).get(hermes_agent_id, {}).get('slack', {}).get('profile_channels')
         | default((hermes_agent_bao | default({})).get('SLACK_PROFILE_CHANNELS')
                   | default(lookup('env', 'SLACK_' ~ hermes_agent_env_prefix ~ '_PROFILE_CHANNELS'), true)
                   | default('{}', true) | from_json, true) -%}
-  {{- dict((([('vikunja-pm', 'C0CHMK2442C'),
-              ('zammad-ops', 'C0CGSKU1VGS'),
-              ('tracker-reporter', ['C0CHMK2442C', 'C0CGSKU1VGS'])]
-             if hermes_agent_id == 'hermes' else [])
+  {%- set _inventory_profile_channels =
+        (hermes_agent_slack_profile_channels_by_agent | default({})).get(hermes_agent_id, {}) -%}
+  {{- dict((_inventory_profile_channels.items() | list)
            + (_profile_channels.items() | list)
            + ([('slack-nightly', hermes_agent_slack_status_channel)]
               if hermes_agent_slack_status_channel | default('', true) | length > 0
                  and llm_router_hermes_slack_clerk_key_enabled | default(false) is sameas true
-              else []))) -}}
+              else [])) -}}
 
 # Every report channel per profile, as a list. A map value is one channel id
 # or a list of them; the first is the profile's default report channel.

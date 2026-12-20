@@ -47,12 +47,15 @@
     _gated_off: >-
       {%- set off = [] -%}
       {%- for p in hermes_agent_profiles
-            if p.feature_gate is defined and not lookup('vars', p.feature_gate, default=false) | bool -%}
+            if p.feature_gate is defined and (
+                 not lookup('vars', p.feature_gate, default=false) | bool
+                 or not ((bao_apps_secrets | default({})).get(
+                   'hermes_' ~ (p.name | replace('-', '_')) ~ '_llm_router_key', '') is string
+                   and (bao_apps_secrets | default({})).get(
+                     'hermes_' ~ (p.name | replace('-', '_')) ~ '_llm_router_key', '') | length > 0)) -%}
       {%- set _ = off.append(p.name) -%}
       {%- endfor -%}
-      {{ ([] if llm_router_hermes_tracker_reporter_key_enabled | default(false) | bool else ['tracker-reporter'])
-         + ([] if llm_router_hermes_vikunja_pm_key_enabled | default(false) | bool else ['vikunja-pm'])
-         + off }}
+      {{ off }}
   # Profiles guard.
   tags: always
 

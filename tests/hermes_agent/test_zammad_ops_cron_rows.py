@@ -39,7 +39,7 @@ def _rows() -> dict[str, dict]:
 
 
 def _render(value: object, **overrides) -> str:
-    context = {**DEFAULTS, GATE: False, **overrides}
+    context = {**DEFAULTS, GATE: False, "bao_apps_secrets": {}, **overrides}
     return _JINJA_ENV.from_string(str(value)).render(**context).strip()
 
 
@@ -72,7 +72,14 @@ def test_rows_render_only_with_the_profile_key_and_a_profile_channel() -> None:
         assert row["enabled"] == "{{ hermes_agent_zammad_ops_cron_enabled }}", name
     assert _render(gate, **{GATE: False}, hermes_agent_slack_profile_deliver_targets={"zammad-ops": "slack:C"}) == "False"
     assert _render(gate, **{GATE: True}, hermes_agent_slack_profile_deliver_targets={}) == "False"
-    assert _render(gate, **{GATE: True}, hermes_agent_slack_profile_deliver_targets={"zammad-ops": "slack:C"}) == "True"
+    delivery = {"zammad-ops": "slack:C"}
+    assert _render(gate, **{GATE: True}, hermes_agent_slack_profile_deliver_targets=delivery) == "False"
+    assert _render(
+        gate,
+        **{GATE: True},
+        hermes_agent_slack_profile_deliver_targets=delivery,
+        bao_apps_secrets={"hermes_zammad_ops_llm_router_key": "profile-key"},
+    ) == "True"
 
 
 def test_schedules_avoid_quarter_hours_and_stay_four_minutes_apart() -> None:

@@ -11,6 +11,7 @@ from __future__ import annotations
 import ast
 import json
 import re
+from pathlib import Path
 
 import yaml
 from jinja2 import Environment
@@ -19,11 +20,10 @@ from _role_files import include_file, role_defaults
 from test_a2a_config import ROLE_ROOT, _gateway_fragment
 
 CHANNELS = {"splunk-admin": "C0EXAMPLE1", "homelab-admin": "C0EXAMPLE2"}
-TRACKER_DEFAULTS = {
-    "vikunja-pm": "C0CHMK2442C",
-    "zammad-ops": "C0CGSKU1VGS",
-    "tracker-reporter": ["C0CHMK2442C", "C0CGSKU1VGS"],
-}
+REPO_ROOT = Path(__file__).resolve().parents[2]
+TRACKER_DEFAULTS = yaml.safe_load(
+    (REPO_ROOT / "inventory/group_vars/all/01-agent-roster.yml").read_text()
+)["hermes_agent_slack_profile_channels_by_agent"]["hermes"]
 BASE = {
     "hermes_agent_api_server_key": "",
     "hermes_agent_a2a_inbound_enabled": False,
@@ -83,6 +83,7 @@ def _profile_channels(agent_id: str = "hermes", source: dict | None = None) -> d
     rendered = env.from_string(str(expr)).render(
         ai_agents={agent_id: {"slack": {"profile_channels": source}}} if source is not None else {},
         hermes_agent_id=agent_id,
+        hermes_agent_slack_profile_channels_by_agent={"hermes": TRACKER_DEFAULTS},
         hermes_agent_bao={},
         hermes_agent_env_prefix="HERMES",
         hermes_agent_slack_status_channel="",
@@ -106,6 +107,11 @@ def test_tracker_channel_defaults_are_identity_scoped_and_keep_source_precedence
     assert explicit["zammad-ops"] == "C0EXPLICIT"
     assert explicit["tracker-reporter"] == ["C0TASK", "C0INCIDENT"]
     assert "zammad-ops" not in _profile_channels(agent_id="pepper")
+    defaults_file = ROLE_ROOT / "defaults/main/152-profile-slack-routes.yml"
+    source = defaults_file.read_text()
+    assert "C0CHMK2442C" not in source
+    assert "C0CGSKU1VGS" not in source
+    assert "hermes_agent_id == 'hermes'" not in source
 
 
 def test_profile_deliver_targets_add_the_slack_prefix_from_the_route_map() -> None:
@@ -279,6 +285,7 @@ def _channels(
     return jenv.from_string(expr).render(
         ai_agents=ai_agents or {},
         hermes_agent_id="hermes",
+        hermes_agent_slack_profile_channels_by_agent={"hermes": TRACKER_DEFAULTS},
         hermes_agent_env_prefix="HERMES",
         hermes_agent_slack_status_channel=status_channel,
         llm_router_hermes_slack_clerk_key_enabled=clerk_key_enabled,

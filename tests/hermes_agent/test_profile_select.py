@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 from pathlib import Path
 import re
 from typing import Any
@@ -71,6 +72,39 @@ def test_profile_select_defaults_to_all_and_filters_one_profile() -> None:
     )
     assert _selected_profile_names(["youtrack-clerk"]) == ["youtrack-clerk"]
     assert _selected_profile_names([]) == [profile["name"] for profile in profiles]
+
+
+def test_feature_gated_profiles_wait_for_a_nonempty_router_key() -> None:
+    main = yaml.safe_load((TASKS_ROOT / "main.yml").read_text())
+    gate = next(
+        task
+        for task in main
+        if task.get("name") == "Keep key-gated profiles off until their router key is fetched"
+    )
+    expression = gate["vars"]["_gated_off"]
+    enabled = {
+        "llm_router_hermes_tracker_reporter_key_enabled": True,
+        "llm_router_hermes_zammad_ops_key_enabled": True,
+    }
+    env = Environment()
+    env.filters["bool"] = bool
+    env.globals["lookup"] = lambda _kind, name, default=False: enabled.get(name, default)
+    template = env.from_string(expression)
+    missing = ast.literal_eval(
+        template.render(hermes_agent_profiles=_defaults()["hermes_agent_profiles"], bao_apps_secrets={})
+    )
+    seeded = ast.literal_eval(
+        template.render(
+            hermes_agent_profiles=_defaults()["hermes_agent_profiles"],
+            bao_apps_secrets={
+                "hermes_tracker_reporter_llm_router_key": "tracker-key",
+                "hermes_zammad_ops_llm_router_key": "zammad-key",
+            },
+        )
+    )
+    assert {"tracker-reporter", "zammad-ops"}.issubset(missing)
+    assert "tracker-reporter" not in seeded
+    assert "zammad-ops" not in seeded
 
 
 def _render_default(name: str, **context: Any) -> Any:
