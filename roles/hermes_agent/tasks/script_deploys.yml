@@ -176,16 +176,15 @@
     group: "{{ hermes_agent_user }}"
     mode: "0750"
 
-# markdownlint-cli2 is the one tool the repo-crawl skill's detect.py needs on
-# PATH (check D6) that this guest does not otherwise install. Gated on the
-# cron flag itself, unlike the scripts above: unlike a harmless unreferenced
-# script, a Node.js + npm install is real guest footprint not worth paying for
-# on every hermes_agent guest when the feature is off.
-- name: Install Node.js and npm (markdownlint-cli2 runtime)
+# Node.js and npm run markdownlint-cli2, which the repo-crawl skill's detect.py
+# needs on PATH (check D6), and npx, which launches the Notion MCP server. Gated
+# on those features, unlike the scripts above: a Node.js + npm install is real
+# guest footprint not worth paying for on every hermes_agent guest.
+- name: Install Node.js and npm (markdownlint-cli2 and Notion MCP runtime)
   ansible.builtin.apt:
     name: [nodejs, npm]
     state: present
-  when: hermes_agent_repo_crawl_enabled | bool
+  when: hermes_agent_repo_crawl_enabled | bool or hermes_agent_notion_mcp_enabled | bool
 
 - name: Install markdownlint-cli2, pinned (repo-crawl detect.py check D6)
   community.general.npm:
