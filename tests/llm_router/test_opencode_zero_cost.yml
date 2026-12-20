@@ -62,15 +62,11 @@
         _config: >-
           {{ lookup('template', _role_dir ~ '/templates/config.yaml.j2') | from_yaml }}
 
-    - name: Assert the fixture and registered OpenCode deployments render once
-      ansible.builtin.assert:
-        quiet: true
-        that:
-          - _opencode_registered_entries | length > 1
-          - _opencode_deployments | length == _opencode_registered_entries | length
-          - _opencode_cost_deployments | length == 1
-          - _opencode_default_deployments | length == _opencode_default_entries | length
-        fail_msg: "Each registered OpenCode entry and the cost fixture must render once."
+    - name: Select the rendered OpenCode deployments
+      ansible.builtin.set_fact:
+        _opencode_deployments: "{{ _sel_deployments }}"
+        _opencode_cost_deployments: "{{ _sel_cost_deployments }}"
+        _opencode_default_deployments: "{{ _sel_default_deployments }}"
       vars:
         _opencode_route_names: >-
           {%- set ns = namespace(names=[]) -%}
@@ -87,17 +83,27 @@
         _opencode_fixture_model: >-
           {{ _opencode_cost_fixture.litellm_model_name
              | default(_opencode_cost_fixture.provider ~ '/' ~ _opencode_cost_fixture.upstream_model_id) }}
-        _opencode_deployments: >-
+        _sel_deployments: >-
           {{ _config.model_list
              | selectattr('model_name', 'in', _opencode_route_names) | list }}
-        _opencode_cost_deployments: >-
-          {{ _opencode_deployments
+        _sel_cost_deployments: >-
+          {{ _sel_deployments
              | selectattr('litellm_params.model', 'equalto', _opencode_fixture_model) | list }}
-        _opencode_default_deployments: >-
+        _sel_default_deployments: >-
           {{ _config.model_list
              | selectattr('model_name', 'in', _opencode_default_route_names)
              | rejectattr('litellm_params.model', 'equalto', _opencode_fixture_model)
              | list }}
+
+    - name: Assert the fixture and registered OpenCode deployments render once
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _opencode_registered_entries | length > 1
+          - _opencode_deployments | length == _opencode_registered_entries | length
+          - _opencode_cost_deployments | length == 1
+          - _opencode_default_deployments | length == _opencode_default_entries | length
+        fail_msg: "Each registered OpenCode entry and the cost fixture must render once."
 
     - name: Assert OpenCode deployments without declared rates render zero cost
       ansible.builtin.assert:
@@ -121,10 +127,3 @@
             (_opencode_cost_deployments | first).litellm_params.output_cost_per_token | float
             == _opencode_cost_fixture.output_cost_per_token | float
         fail_msg: "OpenCode entries must preserve explicitly declared accounting rates."
-      vars:
-        _opencode_fixture_model: >-
-          {{ _opencode_cost_fixture.litellm_model_name
-             | default(_opencode_cost_fixture.provider ~ '/' ~ _opencode_cost_fixture.upstream_model_id) }}
-        _opencode_cost_deployments: >-
-          {{ _config.model_list
-             | selectattr('litellm_params.model', 'equalto', _opencode_fixture_model) | list }}
