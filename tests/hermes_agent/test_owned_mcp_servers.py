@@ -126,6 +126,7 @@ def test_notion_mcp_is_presence_gated_and_read_only() -> None:
     context.update(
         hermes_agent_notion_mcp_enabled=True,
         hermes_agent_notion_mcp_version="2.6.2",
+        hermes_agent_notion_mcp_command="/usr/local/bin/notion-mcp-server",
         hermes_agent_notion_mcp_tools=[
             "API-post-search",
             "API-retrieve-a-page",
@@ -140,8 +141,8 @@ def test_notion_mcp_is_presence_gated_and_read_only() -> None:
 
     servers = _mcp_servers(env.get_template("config.yaml.j2").render(**context))
     server = servers["notion"]
-    assert server["command"] == "/usr/bin/npx"
-    assert server["args"] == ["-y", "@notionhq/notion-mcp-server@2.6.2"]
+    assert server["command"] == "/usr/local/bin/notion-mcp-server"
+    assert server["args"] == []
     assert server["env"] == {"NOTION_TOKEN": "${NOTION_TOKEN}"}
     assert server["tools"]["include"] == context["hermes_agent_notion_mcp_tools"]
     assert not any(
@@ -306,3 +307,18 @@ def test_empty_splunk_roster_keeps_legacy_splunk_render() -> None:
         )
         assert _env_values(env_rendered)["SPLUNK_MCP_URL"] == "https://mcp.example.com/splunk"
         assert _env_values(env_rendered)["SPLUNK_MCP_TOKEN"] == SPLUNK_FALLBACK
+
+
+def test_notion_mcp_server_is_installed_at_its_pin_before_launch() -> None:
+    tasks = yaml.safe_load((ROLE_ROOT / "tasks/script_deploys.yml").read_text())
+    install = next(task for task in tasks if task.get("name") == "Install the Notion MCP server, pinned")
+    defaults = yaml.safe_load((ROLE_ROOT / "defaults/main/169-notion.yml").read_text())
+
+    assert install["community.general.npm"] == {
+        "name": "@notionhq/notion-mcp-server",
+        "version": "{{ hermes_agent_notion_mcp_version }}",
+        "global": True,
+    }
+    assert install["when"] == "hermes_agent_notion_mcp_enabled | bool"
+    assert install["environment"] == "{{ hermes_agent_guest_environment }}"
+    assert defaults["hermes_agent_notion_mcp_command"] == "/usr/local/bin/notion-mcp-server"
