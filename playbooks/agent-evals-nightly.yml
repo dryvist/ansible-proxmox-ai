@@ -2,7 +2,7 @@
 - name: Load the published infrastructure inventory
   ansible.builtin.import_playbook: ../inventory/load_tofu.yml
 
-- name: Run nightly agent evaluations
+- name: Run agent evaluation campaign
   hosts: localhost
   connection: local
   gather_facts: true
@@ -10,6 +10,7 @@
     - ../inventory/group_vars/all/openbao_secrets/00-seed-vars.yml
     - ../roles/hermes_agent/defaults/main/95-a2a.yml
   vars:
+    agent_evals_mode: nightly
     agent_evals_prompts_version: v1.200.0
     agent_evals_marker_dir: "{{ lookup('ansible.builtin.env', 'HOME') }}/.cache/agent-evals-nightly"
     _agent_evals_prompts_repo: https://github.com/jpe-ai-agents/ai-llm-prompts.git
@@ -72,20 +73,26 @@
         CLERK_ASSIGNEE: admin
         CLERK_EVIDENCE_URL: https://github.com/jpe-ansible/ansible-youtrack/pull/54
   tasks:
+    - name: Validate the agent evaluation mode
+      ansible.builtin.assert:
+        that:
+          - agent_evals_mode in ['nightly', 'weekly']
+        fail_msg: agent_evals_mode must be nightly or weekly.
+        quiet: true
+
     - name: Capture the UTC campaign clock
       ansible.builtin.set_fact:
-        _agent_evals_weekday_utc: "{{ now(utc=true, fmt='%w') }}"
         _agent_evals_night_utc: "{{ now(utc=true, fmt='%Y-%m-%d') }}"
         _agent_evals_start_epoch: "{{ ansible_date_time.epoch | int }}"
 
     - name: Check whether the nightly marker exists
       ansible.builtin.stat:
-        path: "{{ agent_evals_marker_dir }}/{{ _agent_evals_night_utc }}"
+        path: "{{ agent_evals_marker_dir }}/{{ _agent_evals_night_utc }}-{{ agent_evals_mode }}"
       register: _agent_evals_marker_stat
 
     - name: Report that this night already ran
       ansible.builtin.debug:
-        msg: "Night {{ _agent_evals_night_utc }} already ran; ending play."
+        msg: "Campaign {{ _agent_evals_night_utc }}-{{ agent_evals_mode }} already ran; ending play."
       when: _agent_evals_marker_stat.stat.exists
 
     - name: End the play when this night already ran
@@ -151,12 +158,13 @@
             _agent_evals_run_specs: >-
               {%- set runs = [] -%}
               {%- for agent in _agent_evals_agents -%}
-                {%- set _ = runs.append({
-                  'agent': agent.name,
-                  'mode': 'nightly',
-                  'models': agent.models
-                }) -%}
-                {%- if _agent_evals_weekday_utc == '0' -%}
+                {%- if agent_evals_mode == 'nightly' -%}
+                  {%- set _ = runs.append({
+                    'agent': agent.name,
+                    'mode': 'nightly',
+                    'models': agent.models
+                  }) -%}
+                {%- else -%}
                   {%- set _ = runs.append({
                     'agent': agent.name,
                     'mode': 'weekly',
@@ -274,7 +282,7 @@
 
         - name: Write the nightly marker
           ansible.builtin.file:
-            path: "{{ agent_evals_marker_dir }}/{{ _agent_evals_night_utc }}"
+            path: "{{ agent_evals_marker_dir }}/{{ _agent_evals_night_utc }}-{{ agent_evals_mode }}"
             state: touch
             mode: "0600"
 

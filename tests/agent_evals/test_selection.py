@@ -79,7 +79,10 @@ def _agent_source(path: Path) -> dict[str, str]:
     }
 
 
-def test_agent_selection_weekly_model_and_expected_event_rows(tmp_path: Path) -> None:
+def test_agent_selection_mode_and_expected_event_rows(tmp_path: Path) -> None:
+    play = yaml.safe_load(PLAYBOOK.read_text(encoding="utf-8"))[-1]
+    assert play["vars"]["agent_evals_mode"] == "nightly"
+
     agent_dir = tmp_path / "agents"
     agent_dir.mkdir()
     evaluated = agent_dir / "fixture-eval.yaml"
@@ -102,25 +105,38 @@ def test_agent_selection_weekly_model_and_expected_event_rows(tmp_path: Path) ->
     sunday_runs = env.from_string(run_expression).render(
         _agent_evals_agents=selected,
         _agent_evals_weekday_utc="0",
+        agent_evals_mode="nightly",
     )
-    other_day_runs = env.from_string(run_expression).render(
+    wednesday_runs = env.from_string(run_expression).render(
         _agent_evals_agents=selected,
-        _agent_evals_weekday_utc="1",
+        _agent_evals_weekday_utc="3",
+        agent_evals_mode="weekly",
     )
 
     assert sunday_runs == [
-        {"agent": "fixture-eval", "mode": "nightly", "models": ["local/production", "local/secondary"]},
-        {"agent": "fixture-eval", "mode": "weekly", "model": "local/production"},
+        {
+            "agent": "fixture-eval",
+            "mode": "nightly",
+            "models": ["local/production", "local/secondary"],
+        }
     ]
-    assert other_day_runs == [
-        {"agent": "fixture-eval", "mode": "nightly", "models": ["local/production", "local/secondary"]}
+    assert wednesday_runs == [
+        {"agent": "fixture-eval", "mode": "weekly", "model": "local/production"}
     ]
+    assert all(run["mode"] == "nightly" for run in sunday_runs)
+    assert all(run["mode"] == "weekly" for run in wednesday_runs)
 
     expected_expression = _expression_for("_agent_evals_expected_events")
-    sunday_expected = env.from_string(expected_expression).render(
+    expected = env.from_string(expected_expression)
+    sunday_expected = expected.render(
         _agent_evals_run_specs=sunday_runs,
         _agent_evals_night_utc="2026-12-20",
         _agent_evals_start_epoch=1_000,
+    )
+    wednesday_expected = expected.render(
+        _agent_evals_run_specs=wednesday_runs,
+        _agent_evals_night_utc="2026-12-23",
+        _agent_evals_start_epoch=2_000,
     )
     assert sunday_expected == [
         {
@@ -137,23 +153,25 @@ def test_agent_selection_weekly_model_and_expected_event_rows(tmp_path: Path) ->
             "night": "2026-12-20",
             "deadline_epoch": 11_800,
         },
+    ]
+    assert wednesday_expected == [
         {
             "agent": "fixture-eval",
             "model": "local/production",
             "mode": "weekly",
-            "night": "2026-12-20",
-            "deadline_epoch": 58_600,
+            "night": "2026-12-23",
+            "deadline_epoch": 59_600,
         },
     ]
 
     payload_expression = _expression_for("_agent_evals_hec_payloads")
     hec_payloads: list[dict[str, Any]] = []
-    for expected_event in sunday_expected:
+    for expected_event in sunday_expected + wednesday_expected:
         hec_payloads = env.from_string(payload_expression).render(
             item=expected_event,
             _agent_evals_hec_payloads=hec_payloads,
         )
-    assert len(hec_payloads) == len(sunday_expected)
+    assert len(hec_payloads) == len(sunday_expected + wednesday_expected)
     assert all(payload["index"] == "agent_evals" for payload in hec_payloads)
 
 
@@ -169,7 +187,7 @@ def test_nightly_marker_is_written_after_hec_post_and_guards_duplicate_runs() ->
     )
     stat_task = tasks[stat_index]
     assert stat_task["ansible.builtin.stat"]["path"] == (
-        "{{ agent_evals_marker_dir }}/{{ _agent_evals_night_utc }}"
+        "{{ agent_evals_marker_dir }}/{{ _agent_evals_night_utc }}-{{ agent_evals_mode }}"
     )
 
     end_play = next(
@@ -178,6 +196,16 @@ def test_nightly_marker_is_written_after_hec_post_and_guards_duplicate_runs() ->
         if task.get("ansible.builtin.meta") == "end_play"
     )
     assert end_play["when"] == "_agent_evals_marker_stat.stat.exists"
+
+    mode_assert_index = next(
+        index
+        for index, task in enumerate(tasks)
+        if task.get("name") == "Validate the agent evaluation mode"
+    )
+    mode_assert = tasks[mode_assert_index]["ansible.builtin.assert"]
+    assert mode_assert["that"] == ["agent_evals_mode in ['nightly', 'weekly']"]
+    assert mode_assert_index == 0
+    assert mode_assert_index < stat_index
 
     campaign_index = next(
         index
@@ -206,6 +234,9 @@ def test_nightly_marker_is_written_after_hec_post_and_guards_duplicate_runs() ->
     )
     assert hec_post_index + 1 == marker_directory_index
     assert marker_directory_index + 1 == marker_file_index
+    assert campaign_tasks[marker_file_index]["ansible.builtin.file"]["path"] == (
+        "{{ agent_evals_marker_dir }}/{{ _agent_evals_night_utc }}-{{ agent_evals_mode }}"
+    )
     cleanup = next(
         task
         for task in campaign["always"]
@@ -259,3 +290,14 @@ def test_make_task_passes_the_utc_night_to_the_runner() -> None:
         if task.get("name") == "Run nightly and weekly agent evaluation matrices"
     )
     assert "'AGENT_EVAL_NIGHT': _agent_evals_night_utc" in task["environment"]
+
+    argv_expression = task["ansible.builtin.command"]["argv"]
+    weekly_argv = _template_environment().from_string(argv_expression).render(
+        item={"agent": "fixture-eval", "mode": "weekly", "model": "local/production"}
+    )
+    assert weekly_argv[-4:] == [
+        "AGENT=fixture-eval",
+        "MODE=weekly",
+        "RUNS=10",
+        "AGENT_EVAL_MODELS=local/production",
+    ]
