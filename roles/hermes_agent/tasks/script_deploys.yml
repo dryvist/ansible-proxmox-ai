@@ -177,7 +177,7 @@
     mode: "0750"
 
 # Node.js and npm run markdownlint-cli2, which the repo-crawl skill's detect.py
-# needs on PATH (check D6), and npx, which launches the Notion MCP server. Gated
+# needs on PATH (check D6), and the globally installed Notion MCP server. Gated
 # on those features, unlike the scripts above: a Node.js + npm install is real
 # guest footprint not worth paying for on every hermes_agent guest.
 - name: Install Node.js and npm (markdownlint-cli2 and Notion MCP runtime)
@@ -192,6 +192,14 @@
     version: "{{ hermes_agent_markdownlint_cli2_version }}"
     global: true
   when: hermes_agent_repo_crawl_enabled | bool
+
+- name: Install the Notion MCP server, pinned
+  community.general.npm:
+    name: "@notionhq/notion-mcp-server"
+    version: "{{ hermes_agent_notion_mcp_version }}"
+    global: true
+  environment: "{{ hermes_agent_guest_environment }}"
+  when: hermes_agent_notion_mcp_enabled | bool
 
 - name: Assert the public github gateway inputs
   ansible.builtin.assert:
