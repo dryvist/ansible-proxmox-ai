@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.155.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.154.2...v2.155.0) (2026-12-20)
+
+
+### Features
+
+* **llm-router:** enable the YouTrack clerk and eval reader tiers ([#3622](https://github.com/dryvist/ansible-proxmox-ai/issues/3622)) ([2f30099](https://github.com/dryvist/ansible-proxmox-ai/commit/2f300994c2c87f097dcb6bf83a273abcfbbb3cb7))
+
+
+### Bug Fixes
+
+* **langfuse:** cap object-store sockets at 4 reads and 4 writes ([#3624](https://github.com/dryvist/ansible-proxmox-ai/issues/3624)) ([11897be](https://github.com/dryvist/ansible-proxmox-ai/commit/11897be55971d2bce8a7abfc1736790bbe282b46))
+
 ## [2.154.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.154.1...v2.154.2) (2026-12-19)
 
 
