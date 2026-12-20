@@ -22,13 +22,41 @@ def _walk(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _expression_for(variable: str) -> str:
-    play = yaml.safe_load(PLAYBOOK.read_text(encoding="utf-8"))[0]
+    play = yaml.safe_load(PLAYBOOK.read_text(encoding="utf-8"))[-1]
     task = next(
         task
         for task in _walk(play["tasks"])
         if variable in task.get("ansible.builtin.set_fact", {})
     )
     return task["ansible.builtin.set_fact"][variable]
+
+
+def test_cribl_hec_url_uses_proxmox_subdomain_and_default_port() -> None:
+    play = yaml.safe_load(PLAYBOOK.read_text(encoding="utf-8"))[-1]
+
+    assert play["vars"]["_agent_evals_proxmox_subdomain"] == (
+        "{{ lookup('ansible.builtin.env', 'PROXMOX_SUBDOMAIN') | default('', true) }}"
+    )
+    assert play["vars"]["_agent_evals_splunk_hec_url"] == (
+        "http://syslog.{{ _agent_evals_proxmox_subdomain }}:"
+        "{{ hostvars['localhost']['tofu_data']['constants']['service_ports']['splunk_hec'] | default(8088) }}/services/collector/event"
+    )
+
+    source = PLAYBOOK.read_text(encoding="utf-8")
+    assert "lookup('ansible.builtin.env', 'SPLUNK_HEC_URL')" not in source
+    first = yaml.safe_load(source)[0]
+    assert first["ansible.builtin.import_playbook"] == "../inventory/load_tofu.yml"
+    endpoint_check = next(
+        task
+        for task in _walk(play["tasks"])
+        if task.get("name") == "Require a configured Cribl HEC endpoint"
+    )
+    assert "_agent_evals_proxmox_subdomain | length > 0" in endpoint_check[
+        "ansible.builtin.assert"
+    ]["that"]
+    assert "PROXMOX_SUBDOMAIN must be set" in endpoint_check["ansible.builtin.assert"][
+        "fail_msg"
+    ]
 
 
 def _template_environment() -> NativeEnvironment:
@@ -118,10 +146,20 @@ def test_agent_selection_weekly_model_and_expected_event_rows(tmp_path: Path) ->
         },
     ]
 
+    payload_expression = _expression_for("_agent_evals_hec_payloads")
+    hec_payloads: list[dict[str, Any]] = []
+    for expected_event in sunday_expected:
+        hec_payloads = env.from_string(payload_expression).render(
+            item=expected_event,
+            _agent_evals_hec_payloads=hec_payloads,
+        )
+    assert len(hec_payloads) == len(sunday_expected)
+    assert all(payload["index"] == "agent_evals" for payload in hec_payloads)
+
 
 # shortcut: the marker lives on the runner, so a runner restart the same night allows one repeat run; move it to a Splunk check if repeats matter.
 def test_nightly_marker_guards_duplicate_runs_before_hec_post() -> None:
-    play = yaml.safe_load(PLAYBOOK.read_text(encoding="utf-8"))[0]
+    play = yaml.safe_load(PLAYBOOK.read_text(encoding="utf-8"))[-1]
     tasks = _walk(play["tasks"])
 
     stat_index = next(

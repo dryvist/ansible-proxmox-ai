@@ -1,4 +1,7 @@
 ---
+- name: Load the published infrastructure inventory
+  ansible.builtin.import_playbook: ../inventory/load_tofu.yml
+
 - name: Run nightly agent evaluations
   hosts: localhost
   connection: local
@@ -54,7 +57,12 @@
       {{ _agent_evals_youtrack_config_parts | dryvist.homelab.secret_path(form='field') }}
     _agent_evals_a2a_base_url: >-
       {{ hermes_agent_a2a_public_url | regex_replace('/a2a/hermes/?$', '') }}
-    _agent_evals_splunk_hec_url: "{{ lookup('ansible.builtin.env', 'SPLUNK_HEC_URL') | default('', true) }}"
+    _agent_evals_proxmox_subdomain: >-
+      {{ lookup('ansible.builtin.env', 'PROXMOX_SUBDOMAIN') | default('', true) }}
+    _agent_evals_splunk_hec_url: >-
+      http://syslog.{{ _agent_evals_proxmox_subdomain }}:{{
+      hostvars['localhost']['tofu_data']['constants']['service_ports']['splunk_hec']
+      | default(8088) }}/services/collector/event
     _agent_evals_fixture_env:
       youtrack-clerk:
         CLERK_PROJECT: EVAL
@@ -236,11 +244,13 @@
                  | string | regex_replace('/+$', '') | regex_replace('/mcp$', '') }}
           no_log: true
 
-        - name: Require a configured Splunk HEC endpoint
+        - name: Require a configured Cribl HEC endpoint
           ansible.builtin.assert:
             that:
+              - _agent_evals_proxmox_subdomain | length > 0
               - _agent_evals_splunk_hec_url | length > 0
-            fail_msg: SPLUNK_HEC_URL must provide the existing HEC endpoint URL.
+            fail_msg: >-
+              PROXMOX_SUBDOMAIN must be set in the environment to build the Cribl HEC URL.
             quiet: true
 
         - name: Ensure the nightly marker directory exists
