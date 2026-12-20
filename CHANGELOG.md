@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.156.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.156.0...v2.156.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **llm_router:** carry the Hermes job label as metadata, not a routing tag ([#3631](https://github.com/dryvist/ansible-proxmox-ai/issues/3631)) ([79853a0](https://github.com/dryvist/ansible-proxmox-ai/commit/79853a053ffc41f079945d65dbc59db07421dd99))
+
 ## [2.156.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.155.0...v2.156.0) (2026-12-20)
 
 
