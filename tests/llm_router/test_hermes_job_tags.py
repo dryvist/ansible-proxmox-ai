@@ -1,4 +1,4 @@
-"""Hermes cron metadata becomes only bounded, authenticated request tags."""
+"""Hermes cron metadata becomes only bounded, authenticated metadata labels."""
 
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ def _apply(handler, key, data):
     )
 
 
-def test_allowed_job_name_adds_its_declared_tag_and_preserves_other_metadata(handler):
+def test_allowed_job_name_adds_its_declared_label_and_preserves_other_metadata(handler):
     request = {"metadata": {"hermes_job": "daily-summary", "runner": "cron", "tags": ["existing"]}}
 
     result = _apply(handler, _key("hermes-example"), request)
@@ -60,21 +60,49 @@ def test_allowed_job_name_adds_its_declared_tag_and_preserves_other_metadata(han
     assert result["metadata"] == {
         "hermes_job": "daily-summary",
         "runner": "cron",
-        "tags": ["existing", "telemetry_job_daily_summary"],
+        "tags": ["existing"],
+        "hermes_job_tag": "telemetry_job_daily_summary",
     }
     assert request["metadata"]["tags"] == ["existing"]
 
 
 def test_unknown_nonempty_job_name_uses_other_bucket(handler):
-    result = _apply(handler, _key("hermes-github-maint"), {"metadata": {"hermes_job": "unlisted-job"}})
+    request = {"metadata": {"hermes_job": "unlisted-job", "tags": ["&tier-0"]}}
+    original_tags = list(request["metadata"]["tags"])
+    result = _apply(handler, _key("hermes-github-maint"), request)
 
-    assert result["metadata"]["tags"] == ["telemetry_job_other"]
+    assert result["metadata"]["hermes_job_tag"] == "telemetry_job_other"
+    assert result["metadata"]["tags"] == original_tags
+    assert request["metadata"]["tags"] == original_tags
 
 
 def test_hermes_key_without_job_metadata_uses_aux_bucket(handler):
-    result = _apply(handler, _key("hermes-example"), {"model": "example-model"})
+    request = {"model": "example-model", "metadata": {"tags": ["existing"]}}
+    original_tags = list(request["metadata"]["tags"])
+    result = _apply(handler, _key("hermes-example"), request)
 
-    assert result["metadata"]["tags"] == ["telemetry_job_aux"]
+    assert result["metadata"]["hermes_job_tag"] == "telemetry_job_aux"
+    assert result["metadata"]["tags"] == original_tags
+    assert request["metadata"]["tags"] == original_tags
+
+
+def test_missing_tags_remain_missing(handler):
+    request = {"model": "example-model"}
+
+    result = _apply(handler, _key("hermes-example"), request)
+
+    assert result["metadata"]["hermes_job_tag"] == "telemetry_job_aux"
+    assert "tags" not in result["metadata"]
+    assert "metadata" not in request
+
+
+def test_zdr_routing_tag_is_preserved_exactly(handler):
+    request = {"metadata": {"tags": ["&zdr"]}}
+
+    result = _apply(handler, _key("hermes-example"), request)
+
+    assert result["metadata"]["hermes_job_tag"] == "telemetry_job_aux"
+    assert result["metadata"]["tags"] == ["&zdr"]
 
 
 def test_non_hermes_key_is_unchanged_even_with_job_metadata(handler):
@@ -96,6 +124,10 @@ def test_malformed_metadata_is_left_untouched(handler, metadata):
 
 
 def test_label_normalization_fixture_is_prometheus_safe(handler):
-    result = _apply(handler, _key("hermes-example"), {"metadata": {"hermes_job": "mixed.job/name"}})
+    request = {"metadata": {"hermes_job": "mixed.job/name", "tags": ["&sensitivity:sensitive"]}}
+    original_tags = list(request["metadata"]["tags"])
+    result = _apply(handler, _key("hermes-example"), request)
 
-    assert result["metadata"]["tags"] == ["telemetry_job_mixed_job_name"]
+    assert result["metadata"]["hermes_job_tag"] == "telemetry_job_mixed_job_name"
+    assert result["metadata"]["tags"] == original_tags
+    assert request["metadata"]["tags"] == original_tags

@@ -1,4 +1,4 @@
-"""Map authenticated Hermes request metadata to bounded Prometheus tags."""
+"""Map authenticated Hermes request metadata to a bounded metadata label."""
 
 import base64
 import json
@@ -34,7 +34,7 @@ _JOB_TAGS, _JOB_TAGS_CONFIGURED = _load_job_tags()
 
 
 def _apply_job_tag(user_api_key_dict, data):
-    """Return a copied request with one bounded tag, or the input unchanged."""
+    """Return a copied request with one bounded label, or the input unchanged."""
     try:
         if not isinstance(data, dict) or not _JOB_TAGS_CONFIGURED:
             return data
@@ -64,10 +64,7 @@ def _apply_job_tag(user_api_key_dict, data):
             tag = "telemetry_job_aux"
 
         updated_metadata = dict(metadata)
-        updated_tags = list(tags)
-        if tag not in updated_tags:
-            updated_tags.append(tag)
-        updated_metadata["tags"] = updated_tags
+        updated_metadata["hermes_job_tag"] = tag
         updated_data = dict(data)
         updated_data[metadata_key] = updated_metadata
         return updated_data
