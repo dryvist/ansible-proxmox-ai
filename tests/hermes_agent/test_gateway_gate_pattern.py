@@ -1,5 +1,4 @@
-"""The one-gateway gate's process pattern must match the real ExecStart line
-and reject a Studio-spawned child by its parent pid. Runs bare or under pytest."""
+"""The one-gateway gate matches ExecStart and rejects a child gateway process."""
 import subprocess
 from pathlib import Path
 
@@ -9,7 +8,7 @@ ROLE = Path(__file__).resolve().parents[2] / "roles" / "hermes_agent"
 PS = (
     "   1234       1 /usr/local/lib/hermes-agent/venv/bin/python /usr/local/lib/hermes-agent/hermes gateway run --replace\n"
     "   4121     347 /usr/local/lib/hermes-agent/venv/bin/python /usr/local/lib/hermes-agent/hermes gateway run --replace\n"
-    "   9999       1 /usr/bin/python3 /usr/local/bin/hermes-web-ui serve\n"
+    "   9999       1 /usr/bin/python3 /usr/local/bin/other-helper serve\n"
     "   5469       1 /srv/agent/.hermes/tools/python-3.14.9-linux-x64/bin/python3 -I -c import os, re, sys?"
     "sys.exit(main())? gateway run --replace\n"
     "   5485    5469 /srv/agent/.hermes/tools/python-3.14.9-linux-x64/bin/python3 /usr/local/lib/hermes-agent/tools/"

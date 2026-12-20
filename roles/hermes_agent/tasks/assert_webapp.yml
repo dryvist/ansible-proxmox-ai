@@ -1,0 +1,23 @@
+---
+- name: Require published Traefik proxy addresses for Hermes Webapp
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - hermes_agent_webapp_trusted_proxies is sequence
+      - hermes_agent_webapp_trusted_proxies is not string
+      - hermes_agent_webapp_trusted_proxies | length > 0
+    fail_msg: >-
+      Hermes Webapp requires one or more Traefik ingress addresses in
+      tofu_data.ingress_hosts before it can trust forwarded request headers.
+
+- name: Require each Webapp trusted proxy to be an IP address or subnet
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - item | ansible.utils.ipaddr
+    fail_msg: >-
+      Hermes Webapp trusted_proxies accepts IP addresses or subnets, but a
+      published Traefik ingress entry is not an IP network address.
+  loop: "{{ hermes_agent_webapp_trusted_proxies }}"
+  loop_control:
+    label: Traefik ingress entry
