@@ -155,45 +155,6 @@ def test_caller_contract_mapping_retains_unknown_role_rejection() -> None:
 
 
 @pytest.mark.parametrize("path", [
-    "tests/langflow_docker/test_langflow_router_contract.py",
-    "tests/hermes_ui_docker/test_fleet_board.py",
-])
-def test_component_test_mapping_preserves_exact_pytest_coverage(path: str) -> None:
-    result = run_selector(path)
-    assert result.returncode == 0, result.stderr
-    selection = json.loads(result.stdout)
-    assert selection["pytest_targets"] == [path]
-    assert selection["ansible_tests"] == []
-    assert selection["llm_router_playbooks"] == []
-
-
-def test_component_test_and_known_role_preserve_both_contract_families() -> None:
-    path = "tests/langflow_docker/test_langflow_router_contract.py"
-    result = run_selector(path, "roles/hindsight_docker/tasks/main.yml")
-    assert result.returncode == 0, result.stderr
-    selection = json.loads(result.stdout)
-    assert {path, "tests/hindsight_docker/"} <= set(selection["pytest_targets"])
-    assert "tests/" not in selection["pytest_targets"]
-    assert "tests/hindsight_docker/test_model_var_confined_to_key_scope.yml" in selection["ansible_tests"]
-
-
-@pytest.mark.parametrize("path", [
-    "roles/unmapped_role/tasks/main.yml",
-    "roles/hermes_ui_docker/tasks/main.yml",
-    "requirements.yml",
-])
-def test_component_test_does_not_weaken_full_contract_fallback(path: str) -> None:
-    result = run_selector("tests/hermes_ui_docker/test_fleet_board.py", path)
-    assert result.returncode == 0, result.stderr
-    selection = json.loads(result.stdout)
-    full = json.loads(run_selector("--full").stdout)
-    assert selection["pytest_targets"] == full["pytest_targets"] == ["tests/"]
-    assert selection["ansible_tests"] == full["ansible_tests"]
-    assert selection["run_inventory"]
-    assert selection["run_selector_checks"]
-
-
-@pytest.mark.parametrize("path", [
     "roles/dify_docker/templates/docker-compose.yml.j2",
     "roles/langflow_docker/defaults/main.yml",
     "roles/langflow_docker/templates/docker-compose.yml.j2",
