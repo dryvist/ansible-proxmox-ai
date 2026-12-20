@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.157.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.156.2...v2.157.0) (2026-12-20)
+
+
+### Features
+
+* **hermes-agent:** ship agent and A2A audit logs ([#3504](https://github.com/dryvist/ansible-proxmox-ai/issues/3504)) ([57a4136](https://github.com/dryvist/ansible-proxmox-ai/commit/57a4136a65491196957a1e6583ed5536c84f18e4))
+
+
+### Bug Fixes
+
+* **hermes:** give the YouTrack clerk plugins the REST base URL ([#3637](https://github.com/dryvist/ansible-proxmox-ai/issues/3637)) ([d158025](https://github.com/dryvist/ansible-proxmox-ai/commit/d15802503b32da71f7b165d3c6c86c56d97bf8a3))
+
 ## [2.156.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.156.1...v2.156.2) (2026-12-20)
 
 
