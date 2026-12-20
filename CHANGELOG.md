@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.164.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.164.0...v2.164.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **llm_router:** render zero token cost for OpenCode subscription routes ([#3670](https://github.com/dryvist/ansible-proxmox-ai/issues/3670)) ([f3d28b7](https://github.com/dryvist/ansible-proxmox-ai/commit/f3d28b7eb4a9f9c7914a0e3563be07b19d60ce0c))
+
 ## [2.164.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.163.0...v2.164.0) (2026-12-20)
 
 
