@@ -15,8 +15,12 @@ NAME_LIST_KEY = re.compile(r"fallback|alias|allowlist|allowed[_-]?models?", re.I
 REGISTRY_FILES = (
     "llm-models.d/35-opencode.yml",
     "llm-models.d/40-hermes-cloud.yml",
+    "llm-models.d/41-qwencloud-qwen.yml",
+    "llm-models.d/42-qwencloud-deepseek.yml",
+    "llm-models.d/43-qwencloud-glm.yml",
     "llm-models.d/50-openrouter.yml",
 )
+QWEN_CLOUD_GLM_REGISTRY = "llm-models.d/43-qwencloud-glm.yml"
 
 
 def _strings(value: object):
@@ -58,14 +62,18 @@ def test_hosted_glm_routes_and_router_name_lists_are_absent() -> None:
     offenders = []
     for relative in REGISTRY_FILES:
         path = REPO_ROOT / relative
-        if relative != "llm-models.d/40-hermes-cloud.yml" and HOSTED_GLM_NAME.search(
+        if relative != QWEN_CLOUD_GLM_REGISTRY and HOSTED_GLM_NAME.search(
             path.read_text(encoding="utf-8")
         ):
             offenders.append(f"{relative}: contains a hosted GLM route name")
 
     hermes_registry = yaml.safe_load((REPO_ROOT / REGISTRY_FILES[1]).read_text(encoding="utf-8"))
     hermes_entries = next(iter(hermes_registry.values()))
-    for entry in hermes_entries:
+    qwen_glm_registry = yaml.safe_load(
+        (REPO_ROOT / QWEN_CLOUD_GLM_REGISTRY).read_text(encoding="utf-8")
+    )
+    qwen_glm_entries = next(iter(qwen_glm_registry.values()))
+    for entry in qwen_glm_entries:
         # Qwen Cloud exposes GLM through its OpenAI-compatible subscription;
         # it is a Qwen Cloud entry rather than a direct Z.ai route.
         is_qwen_cloud = (
@@ -75,7 +83,7 @@ def test_hosted_glm_routes_and_router_name_lists_are_absent() -> None:
         )
         if not is_qwen_cloud and any(HOSTED_GLM_NAME.search(name) for name in _strings(entry)):
             offenders.append(
-                f"llm-models.d/40-hermes-cloud.yml: {entry.get('client_model_id', '<unknown>')}"
+                f"{QWEN_CLOUD_GLM_REGISTRY}: {entry.get('client_model_id', '<unknown>')}"
             )
 
     for source_root in (REPO_ROOT / "roles/llm_router", REPO_ROOT / "inventory"):

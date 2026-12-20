@@ -17,6 +17,9 @@ TASK_FILE = REPO_ROOT / "roles/llm_router/tasks/price-map-rates.yml"
 FIXTURE_FILE = REPO_ROOT / "tests/llm_router/fixtures/model_prices_needed_rows.json"
 REGISTRY_FILES = (
     REPO_ROOT / "llm-models.d/40-hermes-cloud.yml",
+    REPO_ROOT / "llm-models.d/41-qwencloud-qwen.yml",
+    REPO_ROOT / "llm-models.d/42-qwencloud-deepseek.yml",
+    REPO_ROOT / "llm-models.d/43-qwencloud-glm.yml",
     REPO_ROOT / "llm-models.d/50-openrouter.yml",
 )
 
