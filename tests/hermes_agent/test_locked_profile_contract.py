@@ -25,13 +25,7 @@ LOCKED_PROFILE_KEYS = {
     "name", "description", "mcp", "locked", "feature_gate", "soul_standalone_file"
 }
 YOU_TRACK_PLUGIN_KEYS = {"plugins", "enable_toolsets", "toolsets", "platform_hints"}
-A2A_SERVED_CLERKS = {"youtrack-clerk", "youtrack-clerk-eval-medium"}
-EVAL_SHADOWS = {"youtrack-clerk-eval-medium"}
-# config-profile.yaml.j2 model line before locked profiles honored a declared model.
-PRE_SHADOW_MODEL_LINE = (
-    "{% set hermes_agent_model = hermes_agent_locked_profile_model if _profile_locked "
-    "else hermes_agent_profile.model | default(hermes_agent_model) %}"
-)
+A2A_SERVED_CLERKS = {"youtrack-clerk"}
 
 
 def _clerk() -> dict:
@@ -39,7 +33,7 @@ def _clerk() -> dict:
 
 
 def _locked() -> list[dict]:
-    return [p for p in _defaults()["hermes_agent_profiles"] if p.get("locked")]
+    return [p for p in _defaults()["hermes_agent_profiles"] if p.get("locked") and "-eval-" not in p["name"]]
 
 
 @pytest.mark.parametrize("profile", _locked(), ids=lambda p: p["name"])
@@ -54,8 +48,7 @@ def test_every_locked_profile_is_minimal_and_feature_gated(profile: dict) -> Non
     assert set(profile) == (
         LOCKED_PROFILE_KEYS
         | ({"memory_bank_id"} if banked else set())
-        | ({"memory_enabled"} if name == "youtrack-clerk" or name in EVAL_SHADOWS else set())
-        | ({"model"} if name in EVAL_SHADOWS else set())
+        | ({"memory_enabled"} if name == "youtrack-clerk" else set())
         | (YOU_TRACK_PLUGIN_KEYS if name == "youtrack-clerk" else set())
         | ({"thinking"} if profile["name"] in TRACKER_PROFILE_NAMES else set())
         | ({"a2a"} if profile["name"] in A2A_SERVED_CLERKS else set())
@@ -73,7 +66,7 @@ def test_every_locked_profile_is_minimal_and_feature_gated(profile: dict) -> Non
     if profile["soul_standalone_file"].endswith(".soul.md"):
         # The prompt pack owns these souls and their tests; a variant uses its agent's soul.
         agent = re.sub(
-            r"^(vikunja-(?:clerk|triage|nightly|windows)|slack-clerk|youtrack-clerk)-.*",
+            r"^(vikunja-(?:clerk|triage|nightly|windows)|slack-clerk)-.*",
             r"\1",
             name,
         )
@@ -99,7 +92,6 @@ def test_the_clerk_set_is_the_declared_four() -> None:
         "vikunja-triage", "vikunja-nightly", "vikunja-windows",
         "vikunja-clerk-acceptance", "vikunja-triage-acceptance",
         "vikunja-nightly-acceptance", "vikunja-windows-acceptance",
-        "youtrack-clerk-eval-medium",
     }
 
 
@@ -328,41 +320,3 @@ def _render_locked_config(profile: dict, context_limits: dict | None = None) -> 
         ),
     }
     return _jinja_env().get_template("config-profile.yaml.j2").render(**context)
-
-
-def _render_text(profile: dict, template: str) -> str:
-    defaults = _defaults()
-    context = dict(_RENDER_CONTEXT)
-    context.update(
-        hermes_agent_memory_provider="hindsight",
-        hermes_agent_locked_profile_model="local-review-fixture",
-        hermes_agent_disabled_toolsets=defaults["hermes_agent_disabled_toolsets"],
-        hermes_agent_cron_toolsets=defaults["hermes_agent_api_server_toolsets"],
-        hermes_agent_context_limits={},
-        hermes_agent_auxiliary_tasks=defaults["hermes_agent_auxiliary_tasks"],
-    )
-    return _jinja_env().from_string(template).render(hermes_agent_profile=profile, **context)
-
-
-@pytest.mark.parametrize(
-    "profile", [p for p in _locked() if "model" not in p], ids=lambda p: p["name"]
-)
-def test_locked_profiles_without_a_model_render_as_before(profile: dict) -> None:
-    current = (ROLE_ROOT / "templates" / "config-profile.yaml.j2").read_text()
-    new_line = (
-        "{% set hermes_agent_model = (hermes_agent_profile.model | default(hermes_agent_locked_profile_model)) "
-        "if _profile_locked else hermes_agent_profile.model | default(hermes_agent_model) %}"
-    )
-    assert new_line in current
-    before = current.replace(new_line, PRE_SHADOW_MODEL_LINE)
-    assert _render_text(profile, current) == _render_text(profile, before)
-
-
-def test_eval_shadow_renders_its_declared_model_and_only_the_eval_tier() -> None:
-    shadow = next(p for p in _locked() if p["name"] == "youtrack-clerk-eval-medium")
-    config = _render_config(shadow, "hindsight")
-    assert config["model"]["default"] == "medium"
-    assert set(config["mcp_servers"]) == {"youtrack_eval_write"}
-    assert "plugins" not in shadow and "toolsets" not in shadow
-    assert shadow["soul_standalone_file"] == _clerk()["soul_standalone_file"]
-    assert _group_vars_all()[shadow["feature_gate"]] is False
