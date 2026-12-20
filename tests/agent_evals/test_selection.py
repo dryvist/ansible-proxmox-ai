@@ -158,9 +158,9 @@ def test_agent_selection_weekly_model_and_expected_event_rows(tmp_path: Path) ->
 
 
 # shortcut: the marker lives on the runner, so a runner restart the same night allows one repeat run; move it to a Splunk check if repeats matter.
-def test_nightly_marker_guards_duplicate_runs_before_hec_post() -> None:
+def test_nightly_marker_is_written_after_hec_post_and_guards_duplicate_runs() -> None:
     play = yaml.safe_load(PLAYBOOK.read_text(encoding="utf-8"))[-1]
-    tasks = _walk(play["tasks"])
+    tasks = play["tasks"]
 
     stat_index = next(
         index
@@ -179,15 +179,83 @@ def test_nightly_marker_guards_duplicate_runs_before_hec_post() -> None:
     )
     assert end_play["when"] == "_agent_evals_marker_stat.stat.exists"
 
-    marker_write_index = next(
+    campaign_index = next(
         index
         for index, task in enumerate(tasks)
-        if task.get("name") == "Write the nightly marker"
+        if task.get("name") == "Run the agent evaluation campaign"
     )
+    assert stat_index < campaign_index
+    assert tasks.index(end_play) < campaign_index
+
+    campaign = tasks[campaign_index]
+    campaign_tasks = campaign["block"]
     hec_post_index = next(
         index
-        for index, task in enumerate(tasks)
+        for index, task in enumerate(campaign_tasks)
         if task.get("name") == "Post expected agent evaluation events"
     )
-    assert stat_index < hec_post_index
-    assert marker_write_index < hec_post_index
+    marker_directory_index = next(
+        index
+        for index, task in enumerate(campaign_tasks)
+        if task.get("name") == "Ensure the nightly marker directory exists"
+    )
+    marker_file_index = next(
+        index
+        for index, task in enumerate(campaign_tasks)
+        if task.get("name") == "Write the nightly marker"
+    )
+    assert hec_post_index + 1 == marker_directory_index
+    assert marker_directory_index + 1 == marker_file_index
+    cleanup = next(
+        task
+        for task in campaign["always"]
+        if task.get("name") == "Remove the temporary prompt workspace"
+    )
+    assert cleanup in campaign["always"]
+
+
+def test_secret_and_external_tasks_hide_results() -> None:
+    play = yaml.safe_load(PLAYBOOK.read_text(encoding="utf-8"))[-1]
+    tasks = _walk(play["tasks"])
+
+    for task in tasks:
+        action = next(
+            (module for module in (
+                "community.hashi_vault.vault_kv2_get",
+                "ansible.builtin.set_fact",
+                "ansible.builtin.uri",
+                "ansible.builtin.command",
+            ) if module in task),
+            None,
+        )
+        if action == "community.hashi_vault.vault_kv2_get":
+            must_hide = True
+        elif action == "ansible.builtin.set_fact":
+            expression = yaml.safe_dump(task[action])
+            must_hide = any(
+                secret_source in expression
+                for secret_source in (
+                    "_agent_evals_splunk_secret",
+                    "_agent_evals_youtrack_config",
+                    "_agent_evals_runtime_secret_reads",
+                )
+            )
+        elif action == "ansible.builtin.uri":
+            must_hide = task[action].get("method") == "POST" and "_agent_evals_splunk_hec_url" in yaml.safe_dump(task[action])
+        elif action == "ansible.builtin.command":
+            must_hide = "agent-eval-matrix" in yaml.safe_dump(task[action])
+        else:
+            must_hide = False
+
+        if must_hide:
+            assert task.get("no_log") is True, task.get("name")
+
+
+def test_make_task_passes_the_utc_night_to_the_runner() -> None:
+    play = yaml.safe_load(PLAYBOOK.read_text(encoding="utf-8"))[-1]
+    task = next(
+        task
+        for task in _walk(play["tasks"])
+        if task.get("name") == "Run nightly and weekly agent evaluation matrices"
+    )
+    assert "'AGENT_EVAL_NIGHT': _agent_evals_night_utc" in task["environment"]

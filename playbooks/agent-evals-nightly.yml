@@ -253,18 +253,6 @@
               PROXMOX_SUBDOMAIN must be set in the environment to build the Cribl HEC URL.
             quiet: true
 
-        - name: Ensure the nightly marker directory exists
-          ansible.builtin.file:
-            path: "{{ agent_evals_marker_dir }}"
-            state: directory
-            mode: "0700"
-
-        - name: Write the nightly marker
-          ansible.builtin.file:
-            path: "{{ agent_evals_marker_dir }}/{{ _agent_evals_night_utc }}"
-            state: touch
-            mode: "0600"
-
         - name: Post expected agent evaluation events
           ansible.builtin.uri:
             url: "{{ _agent_evals_splunk_hec_url }}"
@@ -277,6 +265,18 @@
             status_code: [200]
           when: _agent_evals_expected_events | length > 0
           no_log: true
+
+        - name: Ensure the nightly marker directory exists
+          ansible.builtin.file:
+            path: "{{ agent_evals_marker_dir }}"
+            state: directory
+            mode: "0700"
+
+        - name: Write the nightly marker
+          ansible.builtin.file:
+            path: "{{ agent_evals_marker_dir }}/{{ _agent_evals_night_utc }}"
+            state: touch
+            mode: "0600"
 
         - name: Read the agent evaluation runtime tokens
           community.hashi_vault.vault_kv2_get:
@@ -326,6 +326,7 @@
               'ASK_AGENT_A2A_AUTHORIZATION': 'Bearer ' ~ _agent_evals_runtime_tokens.agentgateway,
               'SPLUNK_HEC_URL': _agent_evals_splunk_hec_url,
               'SPLUNK_HEC_TOKEN': _agent_evals_splunk_token,
+              'AGENT_EVAL_NIGHT': _agent_evals_night_utc,
               'AGENT_EVAL_SPLUNK_INDEX': 'agent_evals'
             } | combine(_agent_evals_fixture_env.get(item.agent, {})) }}
           loop: "{{ _agent_evals_run_specs }}"
