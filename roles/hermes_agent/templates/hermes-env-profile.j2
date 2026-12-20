@@ -53,10 +53,13 @@ SLACK_BOT_TOKEN={{ hermes_agent_bao[
     {'zone': 'ext-slack', 'service': 'youtrack-clerk', 'instance': 'main', 'access': 'rw', 'kind': 'BOT_TOKEN'}
     | dryvist.homelab.secret_path(form='field')
   ] | mandatory('SLACK_BOT_TOKEN missing from the youtrack-clerk OpenBao leaf; seed it before enabling hermes_youtrack_clerk_plugins_enabled.') }}
-YOUTRACK_URL={{ hermes_agent_bao[
+{# The URL setting holds the MCP endpoint; the clerk plugins call the REST API at its base. #}
+{% set _youtrack_url = hermes_agent_bao[
     openbao_secrets_youtrack_url_path | combine({'setting': 'URL'})
     | dryvist.homelab.secret_path(form='field')
-  ] | mandatory('YOUTRACK_URL missing from the YouTrack URL leaf; seed it before enabling hermes_youtrack_clerk_plugins_enabled.') }}
+  ] | mandatory('YOUTRACK_URL missing from the YouTrack URL leaf; seed it before enabling hermes_youtrack_clerk_plugins_enabled.') %}
+{% set _youtrack_url_base = _youtrack_url.rstrip('/') %}
+YOUTRACK_URL={{ _youtrack_url_base[:-4] if _youtrack_url_base.endswith('/mcp') else _youtrack_url_base }}
 YOUTRACK_TOKEN={{ hermes_agent_bao[
     {'zone': 'int', 'service': 'youtrack', 'instance': 'youtrack-clerk', 'access': 'rw', 'kind': 'API_TOKEN'}
     | dryvist.homelab.secret_path(form='field')

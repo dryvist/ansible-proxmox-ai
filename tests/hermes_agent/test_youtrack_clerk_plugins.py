@@ -286,3 +286,24 @@ def test_clerk_env_reads_only_its_seeded_leaves_and_stays_blank_elsewhere() -> N
             "YOUTRACK_APPROVER_USER",
         )
     )
+
+
+def test_clerk_plugins_get_the_rest_base_url_without_the_mcp_suffix() -> None:
+    url_field = _secret_field({**_youtrack_url_path(), "setting": "URL"})
+    leaves = {
+        _secret_field(
+            {"zone": "int", "service": "youtrack", "instance": "youtrack-clerk", "access": "rw", "kind": "API_TOKEN"}
+        ): "leaf-api-token",
+        _secret_field(
+            {"zone": "ext-slack", "service": "youtrack-clerk", "instance": "main", "access": "rw", "kind": "BOT_TOKEN"}
+        ): "leaf-bot-token",
+        "SLACK_YOUTRACK_CLERK_HOME_CHANNEL": "C_APPROVALS",
+    }
+    for stored in (
+        "https://youtrack.example.test/mcp",
+        "https://youtrack.example.test/mcp/",
+        "https://youtrack.example.test",
+        "https://youtrack.example.test/",
+    ):
+        env = _render_clerk_env(True, {**leaves, url_field: stored})
+        assert env["YOUTRACK_URL"] == "https://youtrack.example.test", stored
