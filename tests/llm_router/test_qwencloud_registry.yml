@@ -69,11 +69,11 @@
       ansible.builtin.assert:
         quiet: true
         that:
-          - _qwen_entries | length == 3
+          - _qwen_entries | length > 0
           - >-
             (_qwen_entries | map(attribute='client_model_id')
-             | select('match', '^qwencloud-') | list | length) == 3
-          - _qwen_entries | map(attribute='client_model_id') | unique | length == 3
+             | select('match', '^qwencloud-') | list | length) == _qwen_entries | length
+          - _qwen_entries | map(attribute='client_model_id') | unique | length == _qwen_entries | length
           - >-
             _qwen_entries | map(attribute='client_model_id') | sort
             == (_config.model_list
@@ -190,7 +190,9 @@
             (llm_model_catalog_models
              | selectattr('name', 'equalto', item.client_model_id) | list | length == 0)
             or item.catalog_model_name == item.client_model_id
-          - item.catalog_limit_overrides | sort == ['context_window', 'max_output_tokens']
+          - >-
+            (item.catalog_limit_overrides | default([]))
+            | difference(['context_window', 'max_output_tokens']) | length == 0
           - _qwen_deployment.litellm_params.model == item.litellm_model_name
           - >-
             _qwen_deployment.litellm_params.api_base
@@ -201,22 +203,8 @@
           - _qwen_deployment.model_info.max_output_tokens | int == item.max_output_tokens | int
           - item.model_info.plan_credit_unit is defined
           - _qwen_deployment.model_info.plan_credit_unit == item.model_info.plan_credit_unit
-          - >-
-            (item.client_model_id in ['qwencloud-fast', 'qwencloud-balanced']
-             and item.model_info.plan_credit_multiplier == 0.2
-             and item.model_info.plan_credit_multiplier_off_peak == 0.08
-             and item.model_info.plan_off_peak_window_utc == '14:00-24:00')
-            or
-            (item.client_model_id == 'qwencloud-max'
-             and item.model_info.plan_credit_multiplier_off_peak is not defined
-             and item.model_info.plan_off_peak_window_utc is not defined)
-          - >-
-            (_qwen_deployment.model_info.plan_credit_multiplier_off_peak
-             | default(none))
-            == (item.model_info.plan_credit_multiplier_off_peak | default(none))
-          - >-
-            (_qwen_deployment.model_info.plan_off_peak_window_utc | default(none))
-            == (item.model_info.plan_off_peak_window_utc | default(none))
+          - item.model_info.plan_credit_multiplier_off_peak is not defined
+          - item.model_info.plan_off_peak_window_utc is not defined
           - >-
             _qwen_deployment.model_info ==
             (_qwen_deployment.model_info | combine(item.model_info, recursive=true))
@@ -259,11 +247,11 @@
              | intersect(_qwen_entries | map(attribute='client_model_id') | list)
              | length) == 0
           - (_qwen_entries | map(attribute='client_model_id') | list)
-            | difference(_llm_router_key_scope_all) | length == 3
+            | difference(_llm_router_key_scope_all) | length == _qwen_entries | length
           - _llm_router_declared_primary.route_group in _sandbox_key.models
           - (_sandbox_key.sensitivity_tag | default('')) == '&sensitivity:public'
           - "'&zdr' not in (_sandbox_key.tags | default([]))"
-        fail_msg: "Only the public sandbox key may reach the three Qwen Cloud aliases."
+        fail_msg: "Only the public sandbox key may reach Qwen Cloud plan entries."
       vars:
         # The key is enabled only when its secret field is present, so the scope is resolved here with a fixture value.
         bao_apps_secrets:

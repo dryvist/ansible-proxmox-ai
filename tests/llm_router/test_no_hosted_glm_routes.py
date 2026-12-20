@@ -1,4 +1,4 @@
-"""Hosted Z.ai GLM names cannot enter router routes or model-name lists."""
+"""Direct Z.ai GLM names cannot enter router routes or model-name lists."""
 
 from __future__ import annotations
 
@@ -58,8 +58,25 @@ def test_hosted_glm_routes_and_router_name_lists_are_absent() -> None:
     offenders = []
     for relative in REGISTRY_FILES:
         path = REPO_ROOT / relative
-        if HOSTED_GLM_NAME.search(path.read_text(encoding="utf-8")):
+        if relative != "llm-models.d/40-hermes-cloud.yml" and HOSTED_GLM_NAME.search(
+            path.read_text(encoding="utf-8")
+        ):
             offenders.append(f"{relative}: contains a hosted GLM route name")
+
+    hermes_registry = yaml.safe_load((REPO_ROOT / REGISTRY_FILES[1]).read_text(encoding="utf-8"))
+    hermes_entries = next(iter(hermes_registry.values()))
+    for entry in hermes_entries:
+        # Qwen Cloud exposes GLM through its OpenAI-compatible subscription;
+        # it is a Qwen Cloud entry rather than a direct Z.ai route.
+        is_qwen_cloud = (
+            entry.get("client_model_id", "").startswith("qwencloud-")
+            and entry.get("provider") == "openai"
+            and entry.get("credential_env") == "QWEN_API_TOKEN"
+        )
+        if not is_qwen_cloud and any(HOSTED_GLM_NAME.search(name) for name in _strings(entry)):
+            offenders.append(
+                f"llm-models.d/40-hermes-cloud.yml: {entry.get('client_model_id', '<unknown>')}"
+            )
 
     for source_root in (REPO_ROOT / "roles/llm_router", REPO_ROOT / "inventory"):
         for path in sorted((*source_root.rglob("*.yml"), *source_root.rglob("*.yaml"))):
@@ -70,8 +87,6 @@ def test_hosted_glm_routes_and_router_name_lists_are_absent() -> None:
                     for name in _name_list_offenders(document)
                 )
 
-    hermes_registry = yaml.safe_load((REPO_ROOT / REGISTRY_FILES[1]).read_text(encoding="utf-8"))
-    hermes_entries = next(iter(hermes_registry.values()))
     kimi = next(
         entry
         for entry in hermes_entries
