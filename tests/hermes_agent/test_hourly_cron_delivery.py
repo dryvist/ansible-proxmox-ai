@@ -47,7 +47,7 @@ def test_hourly_jobs_use_local_output_for_success_and_failure() -> None:
         assert "channel_when_healthy" not in job, name
 
 
-def test_fabric_status_keeps_its_slack_outcome_split() -> None:
+def test_fabric_status_delivers_to_work_channel_without_outcome_split() -> None:
     job = _jobs_by_name()["homelab-ai-fabric-status"]
     assert job["deliver"] == "slack:{{ hermes_agent_slack_hermes_all_channel }}"
-    assert job["channel_when_healthy"] == "slack:{{ hermes_agent_slack_noise_channel }}"
+    assert "channel_when_healthy" not in job
