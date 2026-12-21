@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.168.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.0...v2.168.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **hermes:** validate Slack egress hostnames ([#3713](https://github.com/dryvist/ansible-proxmox-ai/issues/3713)) ([3176b8e](https://github.com/dryvist/ansible-proxmox-ai/commit/3176b8ea1113ce0b15e94c90faf19346aed0a59a))
+
 ## [2.168.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.167.0...v2.168.0) (2026-12-21)
 
 
