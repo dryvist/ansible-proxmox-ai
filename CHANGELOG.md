@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.168.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.1...v2.168.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ci:** prove router contract reach before skipping checks ([#3723](https://github.com/dryvist/ansible-proxmox-ai/issues/3723)) ([21d599c](https://github.com/dryvist/ansible-proxmox-ai/commit/21d599c7f0e34cfba1944f3df17cda72da2af6c8))
+
+
+### Performance
+
+* **ci:** run the full suite once per promotion ([#3726](https://github.com/dryvist/ansible-proxmox-ai/issues/3726)) ([f1bddd5](https://github.com/dryvist/ansible-proxmox-ai/commit/f1bddd5373d212fd9b487b64dac423412d4d6d9c))
+
 ## [2.168.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.0...v2.168.1) (2026-12-21)
 
 
