@@ -40,11 +40,10 @@ def router_paths(shards: list[dict[str, str]]) -> list[str]:
     return [path for shard in shards for path in shard["playbooks"].split()]
 
 
-def test_full_suite_covers_main_pushes_and_promotion_prs() -> None:
+def test_full_suite_covers_default_production_pushes_and_promotion_prs() -> None:
     workflow = CI_GATE.read_text()
 
-    assert 'EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main' in workflow
-    assert 'EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/develop' not in workflow
+    assert '"$GITHUB_REF" == refs/heads/main || "$GITHUB_REF" == refs/heads/develop' in workflow
     assert 'BASE_SHA="$PUSH_BEFORE"' in workflow
     assert 'HEAD_SHA="$PUSH_HEAD"' in workflow
     jobs = yaml.safe_load(workflow)["jobs"]
@@ -70,10 +69,11 @@ def test_full_suite_covers_main_pushes_and_promotion_prs() -> None:
     ("pull_request", "refs/pull/1/merge", "main", True),
     ("pull_request", "refs/pull/1/merge", "develop", False),
     ("push", "refs/heads/main", "", True),
-    ("push", "refs/heads/develop", "", False),
+    ("push", "refs/heads/develop", "", True),
 ])
+@pytest.mark.parametrize("changed_path", ["tests/test_contract_scope_selector.py", "README.md"])
 def test_actual_scope_step_dispatches_full_or_focused(
-    tmp_path: Path, event: str, ref: str, base: str, expected_full: bool,
+    tmp_path: Path, event: str, ref: str, base: str, expected_full: bool, changed_path: str,
 ) -> None:
     step = next(step for step in yaml.safe_load(CI_GATE.read_text())["jobs"]["contract-scope"]["steps"]
                 if step.get("id") == "select")
@@ -82,7 +82,7 @@ def test_actual_scope_step_dispatches_full_or_focused(
     mock_bin = tmp_path / "bin"
     mock_bin.mkdir()
     git = mock_bin / "git"
-    git.write_text("#!/bin/sh\nprintf '%s\\n' tests/test_contract_scope_selector.py\n")
+    git.write_text(f"#!/bin/sh\nprintf '%s\\n' {changed_path}\n")
     git.chmod(0o755)
     output = tmp_path / "output"
     env = dict(os.environ, EVENT_NAME=event, GITHUB_REF=ref, BASE_REF=base,
@@ -94,10 +94,11 @@ def test_actual_scope_step_dispatches_full_or_focused(
     selected = dict(line.split("=", 1) for line in output.read_text().splitlines())
     assert selected["full_suite"] == str(expected_full).lower()
     targets = json.loads(selected["pytest_targets"])
-    assert targets == (["tests/"] if expected_full else ["tests/test_contract_scope_selector.py"])
+    assert targets == (["tests/"] if expected_full else [] if changed_path == "README.md" else [changed_path])
     shards = json.loads(selected["llm_router_playbooks"])
     assert len(shards) <= 16
-    assert bool(shards) is expected_full
+    docs_promotion = event == "pull_request" and base == "main" and changed_path == "README.md"
+    assert bool(shards) is (expected_full and not docs_promotion)
     assert all(set(shard) == {"name", "playbooks"} for shard in shards)
 
 

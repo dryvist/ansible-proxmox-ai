@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.168.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.167.0...v2.168.0) (2026-12-21)
+
+
+### Features
+
+* **hermes_agent:** silent-by-default cron delivery and twice-daily digests ([#3716](https://github.com/dryvist/ansible-proxmox-ai/issues/3716)) ([44987ff](https://github.com/dryvist/ansible-proxmox-ai/commit/44987ff46d4f07945ce4477fa7410e6e2a916ebf))
+* **squid:** allow the Nous Portal sign-in host for every Hermes guest ([#3715](https://github.com/dryvist/ansible-proxmox-ai/issues/3715)) ([483afa0](https://github.com/dryvist/ansible-proxmox-ai/commit/483afa079b6f80d51c99ed77e7b9ea1d39cf75e5))
+
+
+### Bug Fixes
+
+* **agent-evals:** run the campaign play without privilege escalation ([#3718](https://github.com/dryvist/ansible-proxmox-ai/issues/3718)) ([b93a57d](https://github.com/dryvist/ansible-proxmox-ai/commit/b93a57dc4f9245bec654090436ab0f300ce6ac82))
+* **ci:** enforce complete fallback scope and focus audited router tests ([#3710](https://github.com/dryvist/ansible-proxmox-ai/issues/3710)) ([18b6f59](https://github.com/dryvist/ansible-proxmox-ai/commit/18b6f5925f13d33e012cabbab4b749935d274b72))
+* **hermes_agent:** read the Webapp switch by inventory hostname ([#3709](https://github.com/dryvist/ansible-proxmox-ai/issues/3709)) ([1b1774a](https://github.com/dryvist/ansible-proxmox-ai/commit/1b1774a6d26a1d99338994d522dd8976d2f5009c))
+* **hermes_agent:** remove the retired companion UI units ([#3717](https://github.com/dryvist/ansible-proxmox-ai/issues/3717)) ([6da7927](https://github.com/dryvist/ansible-proxmox-ai/commit/6da7927f2d28e371fdd5abc8761b1c589ad9678c))
+* **llm-router:** name the agent key budgets and resync key budgets every converge ([#3711](https://github.com/dryvist/ansible-proxmox-ai/issues/3711)) ([495cdc5](https://github.com/dryvist/ansible-proxmox-ai/commit/495cdc5850cb3390d3be3c695faffe0acbd8a725))
+* **llm-router:** raise sandbox Qwen budget ([#3705](https://github.com/dryvist/ansible-proxmox-ai/issues/3705)) ([54096a2](https://github.com/dryvist/ansible-proxmox-ai/commit/54096a280e153decea22b3b63a925b0c17ecb52a))
+* **test:** bring the scope selector hotfix back to develop ([#3720](https://github.com/dryvist/ansible-proxmox-ai/issues/3720)) ([b24e1f9](https://github.com/dryvist/ansible-proxmox-ai/commit/b24e1f996cfdaf45a0207b272d84111b4b001d4c))
+
 ## [2.167.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.166.2...v2.167.0) (2026-12-20)
 
 

@@ -145,9 +145,7 @@ def test_fabric_status_gets_kanban_at_the_job_scope_and_keeps_its_delivery() -> 
     assert status_toolsets == cron_toolsets + ["kanban"]
     assert "hermes_home" not in status_job  # The report stays on the existing default profile.
     assert status_job["deliver"] == "slack:{{ hermes_agent_slack_hermes_all_channel }}"
-    assert status_job["channel_when_healthy"] == (
-        "slack:{{ hermes_agent_slack_noise_channel }}"
-    )
+    assert "channel_when_healthy" not in status_job
 
     blocked_job = next(
         job for job in defaults["hermes_agent_direct_cron_jobs"]

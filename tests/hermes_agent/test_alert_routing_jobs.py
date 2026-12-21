@@ -98,30 +98,27 @@ def test_the_fabric_status_job_deliver_is_the_home_work_channel() -> None:
     assert _direct_deliver("hermes_agent_daily_status_cron_name", ctx) == "slack:C_HOME"
 
 
-def test_the_fabric_status_job_carries_the_outcome_split() -> None:
+def test_the_fabric_status_job_uses_silent_by_default_delivery() -> None:
     job = _direct_job("hermes_agent_daily_status_cron_name")
-    assert "channel_when_healthy" in job
-    assert job["channel_when_healthy"] == "slack:{{ hermes_agent_slack_noise_channel }}"
+    assert "channel_when_healthy" not in job
+    assert not job.get("report_every_run", False)
     ctx = _resolve(CONFIGURED)
     assert _direct_deliver("hermes_agent_daily_status_cron_name", ctx) == "slack:C_HOME"
-    assert ctx["hermes_agent_slack_noise_channel"] == ctx["hermes_agent_slack_hermes_all_channel"]
-    others = [j for j in DEFAULTS["hermes_agent_direct_cron_jobs"]
-              if j is not job and "channel_when_healthy" in j]
-    # splunk-health stays silent when healthy in its own channel.
-    assert [j["name"] for j in others] == ["{{ hermes_agent_splunk_health_cron_name }}"]
-    assert all(j["channel_when_healthy"] == j["deliver"] for j in others)
+    splunk_health = _direct_job("hermes_agent_splunk_health_cron_name")
+    assert "channel_when_healthy" not in splunk_health
+    assert not splunk_health.get("report_every_run", False)
 
 
-def test_the_footer_task_picks_the_catalog_footer_by_outcome_split() -> None:
+def test_the_footer_task_picks_the_catalog_contract_and_delivery_footer() -> None:
     """The footer text lives in the prompt catalog, not in this role. Pins
-    that the append task loads the quiet-when-healthy catalog footer for a
-    job with channel_when_healthy and the plain one otherwise, and fills the
-    two envsubst variables those footers declare."""
+    that the append task loads the shared contract plus the report delivery
+    footer when report_every_run is true and the silent delivery footer
+    otherwise."""
     task = DIRECT_TASKS
-    assert "hermes-direct-cron-footer-quiet.md' if item.channel_when_healthy is defined" in task
-    assert "else 'hermes-direct-cron-footer.md'" in task
-    assert "replace('${DELIVER}', hermes_agent_direct_deliver)" in task
-    assert "replace('${CHANNEL_WHEN_HEALTHY}', item.channel_when_healthy | default(''))" in task
+    assert "hermes-direct-cron-contract.md" in task
+    assert "hermes-direct-cron-delivery-report.md" in task
+    assert "hermes-direct-cron-delivery-silent.md" in task
+    assert "item.report_every_run | default(false) | bool" in task
     assert not (ROLE / "templates" / "direct-cron-footer.md.j2").exists()
 
 

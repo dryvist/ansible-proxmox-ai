@@ -8,14 +8,19 @@ from pathlib import Path
 
 import pytest
 
-from test_contract_scope_mapping import CI_GATE, SELECTOR, run_selector
+from test_contract_scope_mapping import CI_GATE, SELECTOR, _copy_router_manifest, _run_in, run_selector
 
 
 @pytest.mark.parametrize("path", [
     "tests/langflow_docker/test_langflow_router_contract.py",
 ])
-def test_component_test_mapping_preserves_exact_pytest_coverage(path: str) -> None:
-    result = run_selector(path)
+def test_component_test_mapping_preserves_exact_pytest_coverage(tmp_path: Path, path: str) -> None:
+    # Exercise existing-file selection even when a component is retired in the base branch.
+    contract = tmp_path / path
+    contract.parent.mkdir(parents=True)
+    contract.write_text("")
+    _copy_router_manifest(tmp_path)
+    result = _run_in(tmp_path, path)
     assert result.returncode == 0, result.stderr
     selection = json.loads(result.stdout)
     assert selection["pytest_targets"] == [path]
@@ -95,13 +100,13 @@ def test_hermes_agent_change_set_selects_only_the_router_reader() -> None:
 
 
 @pytest.mark.parametrize("path", [
-    "roles/unmapped_role/tasks/main.yml", "roles/ollama/tasks/main.yml", "pyproject.toml",
+    "roles/unmapped_role/tasks/main.yml", "roles/ollama/tasks/main.yml", "pyproject.toml", "unexpected-input.cfg",
 ])
 def test_unmapped_paths_route_to_full_suite(path: str) -> None:
     result = run_selector(path)
 
     assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout)["pytest_targets"] == ["tests/"]
+    assert json.loads(result.stdout) == json.loads(run_selector("--full").stdout)
     assert f"::warning::unmapped path {path} selects the full suite" in result.stderr
 
 
@@ -157,8 +162,7 @@ def test_unmapped_yaml_contract_routes_to_full_suite(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
     assert "Unmapped" not in result.stderr
     selection, full = json.loads(result.stdout), json.loads(run_selector("--full").stdout)
-    assert {key: value for key, value in selection.items() if key != "llm_router_playbooks"} == {
-        key: value for key, value in full.items() if key != "llm_router_playbooks"}
+    assert selection == full
 
 
 def test_removed_test_file_selects_its_owner_scope() -> None:

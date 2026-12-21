@@ -1,0 +1,49 @@
+---
+# --- Twice-daily home-channel digest ----------------------------------------
+# Every Hermes guest posts one morning and one evening digest to its own Slack
+# home channel (the one scheduled exception to the main-channel rule).
+# Donna's assistant-daily-brief and assistant-evening-wrap are her digests.
+hermes_agent_digest_enabled: "{{ hermes_agent_id != 'donna' }}"
+hermes_agent_digest_hours: [7, 17]
+hermes_agent_digest_minutes: [37, 39, 41, 43, 47, 49, 51, 53, 57, 59]
+hermes_agent_digest_minute: >-
+  {%- set _hosts = (groups | default({})).get('hermes_agent_group', []) | sort -%}
+  {{ hermes_agent_digest_minutes[(_hosts.index(inventory_hostname) if inventory_hostname in _hosts else 0)
+     % (hermes_agent_digest_minutes | length)] }}
+hermes_agent_digest_sections_group: []
+hermes_agent_digest_sections_agent: []
+hermes_agent_digest_cron_enabled: >-
+  {{ hermes_agent_digest_enabled | bool
+     and hermes_agent_slack_home_channel | length > 0
+     and hermes_agent_slack_bot_token | length > 0
+     and hermes_agent_slack_app_token | length > 0 }}
+
+hermes_agent_direct_cron_jobs_digest:
+  - name: daily-digest-morning
+    schedule: "{{ '%s %s * * *' | format(hermes_agent_digest_minute | trim, hermes_agent_digest_hours[0]) }}"
+    prompt_file: hermes-daily-digest.md
+    append_generic_footer: false
+    enabled_toolsets: "{{ hermes_agent_cron_toolsets }}"
+    skill: ""
+    deliver: "slack:{{ hermes_agent_slack_home_channel }}"
+    home_channel_digest: true
+    enabled: "{{ hermes_agent_digest_cron_enabled }}"
+    prompt_tail: >-
+      {{ (['Window: morning']
+          + (hermes_agent_digest_sections_group | default([], true))
+          + (hermes_agent_digest_sections_agent | default([], true)))
+         | join('\n') }}
+  - name: daily-digest-evening
+    schedule: "{{ '%s %s * * *' | format(hermes_agent_digest_minute | trim, hermes_agent_digest_hours[1]) }}"
+    prompt_file: hermes-daily-digest.md
+    append_generic_footer: false
+    enabled_toolsets: "{{ hermes_agent_cron_toolsets }}"
+    skill: ""
+    deliver: "slack:{{ hermes_agent_slack_home_channel }}"
+    home_channel_digest: true
+    enabled: "{{ hermes_agent_digest_cron_enabled }}"
+    prompt_tail: >-
+      {{ (['Window: evening']
+          + (hermes_agent_digest_sections_group | default([], true))
+          + (hermes_agent_digest_sections_agent | default([], true)))
+         | join('\n') }}

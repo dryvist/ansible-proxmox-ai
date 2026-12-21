@@ -11,11 +11,10 @@ hermes_agent_direct_cron_jobs_core:
     model: large
     skill: ""
     enabled_toolsets: "{{ hermes_agent_cron_toolsets + ['kanban'] }}"
-    # Findings go to the agent's work channel. The healthy destination is the
-    # same, so the quiet footer returns a bare [SILENT] rather than sending a
-    # heartbeat. Scheduler failures use native --failure-deliver separately.
+    # Findings go to the agent's work channel; silent-by-default delivery
+    # suppresses routine all-clear posts. Scheduler failures use native
+    # --failure-deliver separately.
     deliver: "slack:{{ hermes_agent_slack_hermes_all_channel }}"
-    channel_when_healthy: "slack:{{ hermes_agent_slack_noise_channel }}"
     enabled: >-
       {{ hermes_agent_slack_bot_token | length > 0
          and hermes_agent_slack_app_token | length > 0
@@ -127,6 +126,7 @@ hermes_agent_direct_cron_jobs_core:
     skill: dryvist/github-issues
     deliver: "slack:{{ hermes_agent_slack_hermes_all_channel }}"
     terse_when_healthy: true
+    report_every_run: true
     enabled: >-
       {{ hermes_agent_github_identity_enabled | bool
          and hermes_agent_slack_bot_token | length > 0
@@ -244,6 +244,7 @@ hermes_agent_direct_cron_jobs: >-
      + hermes_agent_direct_cron_jobs_pr_shepherd
      + hermes_agent_direct_cron_jobs_llm_stats
      + hermes_agent_direct_cron_jobs_self_audit
+     + hermes_agent_direct_cron_jobs_digest
      + hermes_agent_direct_cron_jobs_tracker_report
      + hermes_agent_direct_cron_jobs_voice_learn
      + hermes_agent_direct_cron_jobs_ai_news_hourly
