@@ -145,10 +145,13 @@
 - name: Remove the retired per-phase rotation before rendering the config
   ansible.builtin.import_tasks: retire-rotation.yml
 
-- name: Remove the retired fast-subagent-lock callback
+- name: Remove the retired LiteLLM callbacks
   ansible.builtin.file:
-    path: "{{ llm_router_config_dir }}/fast_subagent_lock.py"
+    path: "{{ llm_router_config_dir }}/{{ item }}"
     state: absent
+  loop:
+    - fast_subagent_lock.py
+    - lane_header.py
   notify: Restart litellm
 
 # Runtime files, config, and service unit are deployed as one ordered tranche.
