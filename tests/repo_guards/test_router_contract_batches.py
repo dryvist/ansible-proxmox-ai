@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import runpy
 from pathlib import Path
 import subprocess
@@ -12,6 +13,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = yaml.safe_load((ROOT / ".github/workflows/_llm-router-contract.yml").read_text())
+DEPS_ACTION = yaml.safe_load((ROOT / ".github/actions/router-deps/action.yml").read_text())
+GALAXY_REFS_ACTION = yaml.safe_load((ROOT / ".github/actions/galaxy-git-refs/action.yml").read_text())
 JOB = WORKFLOW["jobs"]["llm-router-contract"]
 DEPENDENCIES = WORKFLOW["jobs"]["router-contract-dependencies"]
 SELECTOR = runpy.run_path(str(ROOT / ".github/scripts/select-contract-scope.py"))
@@ -77,6 +80,40 @@ def test_matrix_paths_are_nonempty_unique_existing_playbooks():
     assert ".github/router-contracts.yml" in registry_check["run"]
     assert "registry['contracts']" in registry_check["run"]
     assert "This commented playbook list" not in (ROOT / ".github/workflows/_llm-router-contract.yml").read_text()
+
+
+def test_dependency_cache_tracks_runtime_inputs_and_resolved_galaxy_refs():
+    steps = DEPS_ACTION["runs"]["steps"]
+    setup = next(step for step in steps if step.get("id") == "setup-python")
+    key = next(step for step in steps if step.get("id") == "key")
+    cache = next(step for step in steps if step.get("id") == "router-deps-cache")
+    miss_installs = [step for step in steps
+                     if step.get("if") == "steps.router-deps-cache.outputs.cache-hit != 'true'"]
+    refs = GALAXY_REFS_ACTION["runs"]["steps"][0]
+    requirements = yaml.safe_load((ROOT / "requirements.yml").read_text())
+    moving_git_refs = [entry for entry in requirements["collections"]
+                       if entry.get("type") == "git" and not re.fullmatch(r"[0-9a-f]{40}", entry["version"])]
+
+    assert re.fullmatch(r"actions/setup-python@[0-9a-f]{40}", setup["uses"])
+    assert setup["with"]["cache-dependency-path"] == ".github/requirements-ci.txt"
+    assert key["env"]["HASH"] == "${{ hashFiles('.github/requirements-ci.txt', 'requirements.yml') }}"
+    assert key["env"]["REFS"] == "${{ steps.git-refs.outputs.refs }}"
+    assert "$RUNNER_OS-$PY-$HASH-$REFS" in key["run"]
+    assert cache["uses"] == "actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9"
+    assert ".venv" in cache["with"]["path"]
+    assert "~/.ansible/collections" in cache["with"]["path"]
+    assert "~/.ansible/roles" in cache["with"]["path"]
+    assert len(miss_installs) == 2
+    assert 'git ls-remote --exit-code "$url" "$ref"' in refs["run"]
+    assert "substr($1, 1, 12)" in refs["run"]
+    assert moving_git_refs
+    assert any(step.get("uses") == "./.github/actions/galaxy-git-refs" for step in steps)
+
+    lock_check = next(step for step in DEPENDENCIES["steps"]
+                      if step.get("name") == "Router lock resolves for the router Python")
+    assert "--require-hashes" in lock_check["run"]
+    assert "--python-version 3.13" in lock_check["run"]
+    assert "-r roles/llm_router/files/requirements.txt" in lock_check["run"]
 
 
 @pytest.mark.parametrize("batch", BATCHES, ids=lambda batch: batch["name"])

@@ -300,10 +300,20 @@ def test_otel_mapping_is_inert_while_the_test_file_is_absent(tmp_path: Path) -> 
     assert OTEL_TEST not in json.loads(result.stdout)["pytest_targets"]
 
 
-def test_ci_requirements_edit_selects_the_selector_checks() -> None:
+@pytest.mark.parametrize(("role_path", "consumer"), [
+    ("roles/agent_guest/tasks/main.yml", "tests/hermes_agent/test_isolated_egress.py"),
+    ("roles/dify_docker/tasks/main.yml", "tests/openbao_secrets/test_converge_writer_wiring.py"),
+    ("roles/llm_gpu_serving/tasks/main.yml", "tests/test_engine_prefix_cache.py"),
+])
+def test_role_changes_select_audited_cross_role_pytest_readers(role_path: str, consumer: str) -> None:
+    result = run_selector(role_path)
+
+    assert result.returncode == 0, result.stderr
+    assert consumer in json.loads(result.stdout)["pytest_targets"]
+
+
+def test_ci_requirements_edit_routes_to_full_contracts() -> None:
     result = run_selector(".github/requirements-ci.txt")
 
     assert result.returncode == 0, result.stderr
-    selection = json.loads(result.stdout)
-    assert selection["run_selector_checks"]
-    assert "tests/test_contract_scope_selector.py" in selection["pytest_targets"]
+    assert json.loads(result.stdout) == json.loads(run_selector("--full").stdout)

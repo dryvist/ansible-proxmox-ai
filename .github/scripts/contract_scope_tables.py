@@ -27,9 +27,6 @@ ANSIBLE_TESTS = {
 }
 
 
-# Removed tests have no contract
-RETIRED_TESTS = {"tests/langfuse_docker/test_code_eval_dispatcher.yml"}
-
 PYTEST_PATH_TARGETS = {
     # This pytest module reads the callback; no Ansible contract reads the module.
     "tests/llm_router/test_request_metrics.py": "tests/llm_router/test_request_metrics.py",
@@ -41,6 +38,46 @@ PYTEST_PATH_TARGETS = {
     ".github/workflows/fix-installer-sha.yml": "tests/repo_guards/test_installer_sha_workflow_race.py",
     ".github/workflows/_llm-router-contract.yml": "tests/repo_guards/test_router_contract_batches.py",
     ".github/router-contract-weights.yml": "tests/test_router_shard_weights.py",
+}
+
+# Cross-directory imports and root helpers found in the pytest source audit.
+# A changed helper selects its consumers, not the helper file itself.
+PYTEST_SHARED_PATH_TARGETS = {
+    "tests/_group_vars.py": {
+        "tests/agent_concurrency/test_runner_compose_caps.py",
+        "tests/agentgateway_docker/",
+        "tests/hermes_agent/",
+        "tests/hindsight_docker/",
+        "tests/llm_gpu_engine_roles/",
+        "tests/llm_gpu_serving/",
+        "tests/llm_router/",
+        "tests/specialist_eval/",
+        "tests/test_group_vars_loader.py",
+    },
+    "tests/config_walk_support.py": {
+        "tests/hermes_agent/test_remote_connectors_denied.py",
+        "tests/nvidia_gpu_guest/test_userspace.py",
+    },
+    "tests/test_contract_scope_mapping.py": {
+        "tests/test_contract_scope_selector.py",
+        "tests/test_router_reach.py",
+    },
+    "tests/test_router_shard_weights.py": {
+        "tests/test_router_reach.py",
+    },
+}
+
+# These files exercise the selector and its router workflow wiring. Their role
+# path literals are examples, not product-role inputs.
+ROLE_READER_POLICY_TESTS = {
+    "tests/test_ci_gate_dispatch.py",
+    "tests/test_ci_workflow_policy.py",
+    "tests/test_contract_scope_mapping.py",
+    "tests/test_contract_scope_router_selector.py",
+    "tests/test_contract_scope_selector.py",
+    "tests/test_router_reach.py",
+    "tests/test_router_shard_weights.py",
+    "tests/repo_guards/test_router_contract_batches.py",
 }
 
 
