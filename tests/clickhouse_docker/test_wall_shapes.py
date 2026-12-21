@@ -75,10 +75,15 @@ def test_chat_shape_reads_top_level_role_content_and_model():
 def test_both_views_read_each_table_through_the_same_message_rows():
     word_cloud = _statement(WORD_CLOUD)
     recent = _statement(RECENT)
+    window = "PREWHERE event_time > now() - INTERVAL 1 DAY "
 
     for table in WALL_TABLES:
         word_rows = _message_rows(_branch(word_cloud, table))
         recent_rows = _message_rows(_branch(recent, table))
+        # Only the ticker limits the rows it reads.
+        assert window in recent_rows
+        assert "PREWHERE" not in word_rows
+        recent_rows = recent_rows.replace(window, "")
         if table == 'codex':
             # The ticker additionally accepts usage events; message derivation stays shared.
             assert "'assistant', if(JSONExtractString(raw, 'type') = 'response_item'" in recent_rows
