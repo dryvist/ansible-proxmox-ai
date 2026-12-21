@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.167.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.166.2...v2.167.0) (2026-12-20)
+
+
+### Features
+
+* **hermes:** serve the gateway Webapp and retire unused UIs ([#3691](https://github.com/dryvist/ansible-proxmox-ai/issues/3691)) ([0c50e3a](https://github.com/dryvist/ansible-proxmox-ai/commit/0c50e3a10a0b89bf2b517018185c2cdc294304b5))
+
 ## [2.166.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.166.1...v2.166.2) (2026-12-20)
 
 
