@@ -54,7 +54,11 @@ def test_full_suite_covers_default_production_pushes_and_promotion_prs() -> None
     assert '"$GITHUB_REF" == refs/heads/main || "$GITHUB_REF" == refs/heads/develop' in workflow
     assert 'BASE_SHA="$PUSH_BEFORE"' in workflow
     assert 'HEAD_SHA="$PUSH_HEAD"' in workflow
-    jobs = yaml.safe_load(workflow)["jobs"]
+    config = yaml.safe_load(workflow)
+    triggers = config[True]
+    assert triggers["push"]["branches"] == ["develop"]
+    assert "main" in triggers["pull_request"]["branches"]
+    jobs = config["jobs"]
     molecule_select = jobs["molecule-select"]
     assert "github.event.pull_request.base.ref == 'main'" in molecule_select["with"]["full_suite"]
     assert molecule_select["if"].count("github.event.pull_request.base.ref == 'main'") == 2
