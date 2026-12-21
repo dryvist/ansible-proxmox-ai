@@ -1,7 +1,7 @@
 ---
-# Reconciles key budgets only in the explicit `rebuild` mode. In `initial`
-# mode, other key flags are UI-owned after the first mint; the YouTrack clerk
-# RPM limit remains Git-owned and is resynced on later converges.
+# Git owns key budgets: every converge resyncs each declared daily_budget. In
+# `initial` mode, other key flags are UI-owned after the first mint; the
+# YouTrack clerk RPM limit is Git-owned and resynced on every converge.
 #
 # Budget resyncs send ONLY max_budget/budget_duration, never `models` or
 # `key_alias` — an operator may have hand-edited other key fields in the Admin
@@ -14,12 +14,11 @@
 # declared is skipped too rather than sent an update that would clear an
 # existing budget it never claimed to own.
 
-- name: Compute the budgeted keys to reconcile in rebuild mode
+- name: Compute the budgeted keys to reconcile
   ansible.builtin.set_fact:
     _llm_router_budgeted_keys: >-
       {%- set _out = [] -%}
-      {%- for _k in (llm_router_virtual_keys | rejectattr('value', 'equalto', '') | list)
-                    if llm_router_seed_mode == 'rebuild' -%}
+      {%- for _k in (llm_router_virtual_keys | rejectattr('value', 'equalto', '') | list) -%}
       {%- if (_k.daily_budget | default(0) | float) > 0 -%}
       {%- set _discard = _out.append(_k) -%}
       {%- endif -%}
@@ -31,7 +30,7 @@
 # registered earlier in this same play (seed-consumers.yml runs it first) —
 # read again here, not re-fetched, so changed_when below reflects the
 # pre-this-play state including anything seed-keys.yml just minted.
-- name: Resync max_budget/budget_duration on budgeted keys in rebuild mode
+- name: Resync max_budget/budget_duration on budgeted keys
   ansible.builtin.uri:
     url: "http://127.0.0.1:{{ llm_router_api_port }}/key/update"
     method: POST
@@ -53,10 +52,14 @@
   loop: "{{ _llm_router_budgeted_keys }}"
   loop_control:
     label: "{{ item.alias }}"
-  # A no-op run (the live key already carries this exact budget) reports ok,
-  # not changed — compares the value about to be sent against what
-  # llm_router_existing_keys already showed for this alias, rather than
-  # assuming every successful POST changed something.
+  # A key whose live budget already matches llm_router_existing_keys gets no
+  # request outside `rebuild`, so a routine converge sends nothing for it;
+  # `rebuild` resends every budgeted key.
+  when: >-
+    llm_router_seed_mode == 'rebuild'
+    or (_llm_router_live_key_budgets.get(item.alias, {}).get('max_budget', -1) | float)
+      != (item.daily_budget | float)
+    or (_llm_router_live_key_budgets.get(item.alias, {}).get('budget_duration', '')) != '24h'
   changed_when: >-
     (_llm_router_live_key_budgets.get(item.alias, {}).get('max_budget', -1) | float)
       != (item.daily_budget | float)
@@ -64,7 +67,7 @@
   vars:
     # Defined check first: a test or standalone import of this file, without
     # seed-keys.yml's /key/list read having run first, must still template
-    # (empty map, so changed_when just falls back to true) rather than error.
+    # (empty map, so every budgeted key counts as changed) rather than error.
     _llm_router_live_key_budgets: >-
       {%- set _live = llm_router_existing_keys.json['keys'] | default([])
             if llm_router_existing_keys is defined else [] -%}

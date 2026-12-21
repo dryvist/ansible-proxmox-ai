@@ -60,14 +60,14 @@ squid_egress_profiles:
     group: hermes_agent_group
     per_host: true
     domains_by_host: squid_isolated_domains
-    domains:
-      - .slack.com
-      - "{{ squid_npm_registry_domain }}"
+    domains: "{{ ['.slack.com', squid_npm_registry_domain] + hermes_agent_signin_egress_hosts }}"
   # Install and runtime access for non-isolated Hermes guests on the proxy-only firewall.
   # Per-host isolated ACLs and their deny rules are rendered before this profile.
   hermes_bootstrap:
     group: hermes_agent_group
-    domains: "{{ hermes_agent_install_egress_hosts + hermes_agent_runtime_egress_hosts + [squid_npm_registry_domain] }}"
+    domains: >-
+      {{ hermes_agent_install_egress_hosts + hermes_agent_runtime_egress_hosts
+      + hermes_agent_signin_egress_hosts + [squid_npm_registry_domain] }}
   # The writable Notion API is scoped to hosts whose roster declares its leaf.
   hermes_notion:
     group: hermes_agent_group

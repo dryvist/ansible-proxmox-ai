@@ -61,10 +61,13 @@ def render_catalog_content(tmp_path, catalog_path, *, role=ROLE, identity="fixtu
         jobs.append({"name": str(len(jobs)), **{
             key: value for key, value in job.items()
             if key in ("prompt_var", "prompt_file", "prompt_files", "prompt_tail",
-                       "channel_when_healthy")}})
+                       "channel_when_healthy", "report_every_run")}})
     if include_parts:
-        jobs.append({"name": "parts", **defaults["hermes_agent_catalog_prompt_sources"][
-            "hermes_agent_llm_stats_hourly_cron_prompt"]})
+        stats_job = next(j for j in jobs if j.get("prompt_var") == "hermes_agent_llm_stats_hourly_cron_prompt")
+        jobs.append({"name": "parts",
+                     "report_every_run": stats_job.get("report_every_run", False),
+                     **defaults["hermes_agent_catalog_prompt_sources"][
+                         "hermes_agent_llm_stats_hourly_cron_prompt"]})
     context = {
         **defaults, "hermes_agent_prompts_path": str(catalog_path),
         "hermes_agent_id": identity, "hermes_agent_display_name": identity,
