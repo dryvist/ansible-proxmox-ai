@@ -125,6 +125,9 @@ def _plan_targets(context):
     """Run the plan task's target values for `item`, and index them as the plan does."""
     plan = _task("reconcile_direct_cron_plan.yml", "Direct cron | Plan every job")
     for name, value in plan["vars"].items():
+        if name == "refuse_deliver":
+            context["hermes_agent_refuse_deliver_target"] = _value(
+                DEFAULTS["hermes_agent_refuse_deliver_target"], context)
         context[name] = _value(value, context)
         if name == PLAN_TARGET_VARS:
             break
@@ -147,7 +150,13 @@ def _guard_run(caller_file, include_prefix, context, store=None, edit_rc=0, read
     include = _task(caller_file, include_prefix)
     if not all(_value(c, context) for c in _conditions(include)):
         return None, context
-    context = _rule_checks({**context, **{k: _value(v, context) for k, v in include["vars"].items()}})
+    vars_scope = {**context}
+    for k, v in include["vars"].items():
+        if k == "refuse_deliver":
+            vars_scope["hermes_agent_refuse_deliver_target"] = _value(
+                DEFAULTS["hermes_agent_refuse_deliver_target"], vars_scope)
+        vars_scope[k] = _value(v, vars_scope)
+    context = _rule_checks(vars_scope)
     state = {"reads": list(reads) if reads is not None else [store], "edit_rc": edit_rc}
     message = _run_tasks(_tasks(GUARD_FILE), context, state)
     return message, context

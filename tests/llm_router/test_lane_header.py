@@ -61,5 +61,5 @@ def test_probe_key_excludes_local_and_uses_lane_projection():
     key = next(item for item in keys if item["alias"] == "lane-walk-probe")
     assert "!local" in key["tags"]
     assert "&local" not in key["tags"]
-    assert key["daily_budget"] == 1.0
+    assert key["daily_budget"] == "{{ _llm_router_key_daily_budget }}"
     assert key["models"] == "{{ llm_router_lane_names }}"

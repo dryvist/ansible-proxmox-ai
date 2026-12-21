@@ -233,15 +233,15 @@
       vars:
         _seed_roles_text: "{{ _seed_roles_source.content | b64decode }}"
 
-- name: Seeded models and MCP permissions reconcile every converge while budgets remain rebuild-only
+- name: Seeded models, MCP permissions and key budgets reconcile every converge
   hosts: localhost
   gather_facts: false
   vars:
     _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
   tasks:
     # In initial mode, registry-derived model allowlists and MCP permissions
-    # reconcile on every run. Routes and metadata remain UI-owned; budgets
-    # remain rebuild-gated.
+    # reconcile on every run, and so do key budgets. Routes and metadata
+    # remain UI-owned.
     - name: Read seed-keys.yml
       ansible.builtin.slurp:
         src: "{{ _role_dir }}/tasks/seed-keys.yml"
@@ -257,7 +257,7 @@
         src: "{{ _role_dir }}/tasks/reconcile-key-budgets.yml"
       register: _budgets_source
 
-    - name: Assert models and MCP permissions are Git-owned while budgets stay rebuild-gated
+    - name: Assert models, MCP permissions and key budgets are Git-owned
       ansible.builtin.assert:
         quiet: true
         that:
@@ -273,10 +273,9 @@
           - "'rpm_limit:' in _rpm_body"
           - "'models' not in _budgets_body"
         fail_msg: >-
-          Seeded models and MCP permissions must reconcile on every converge,
-          while budgets remain rebuild-gated, the YouTrack clerk RPM limit
-          reconciles in initial mode, and the seed play imports the Git-owned
-          key-policy reconciler.
+          Seeded models, MCP permissions and key budgets must reconcile on every
+          converge, the YouTrack clerk RPM limit reconciles in initial mode, and
+          the seed play imports the Git-owned key-policy reconciler.
       vars:
         _seed_keys_text: "{{ _seed_keys_source.content | b64decode }}"
         _keys_text: "{{ _key_policy_source.content | b64decode }}"

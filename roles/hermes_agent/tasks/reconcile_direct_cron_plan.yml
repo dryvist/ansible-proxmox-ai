@@ -82,7 +82,8 @@
          | regex_replace(hermes_agent_cron_dm_pattern, hermes_agent_cron_dm_replacement) }}
     # The main-channel rule's inputs, read by the guard entry above through
     # hermes_agent_refuse_bad_entries and hermes_agent_refuse_footer_unprovable.
-    refuse_deliver: "{{ hermes_agent_direct_deliver }}"
+    _refuse_deliver_candidate: "{{ hermes_agent_direct_deliver }}"
+    refuse_deliver: "{{ hermes_agent_refuse_deliver_target }}"
     refuse_failure: "{{ hermes_agent_direct_failure_deliver }}"
     refuse_footer: "{{ item.channel_when_healthy | default('') }}"
     # item.prompt_tail is the job's run-specific text. It goes last so that
@@ -95,12 +96,19 @@
             if item.prompt_file is defined or item.prompt_files is defined else []))
           | map('regex_replace', '(?s)^---\n.*?\n---\n', '') | join('') | trim)
          ~ (('\n\n' ~
-             (lookup('ansible.builtin.file', hermes_agent_prompts_path ~ '/'
-                 ~ ('hermes-direct-cron-footer-quiet.md' if item.channel_when_healthy is defined
-                    else 'hermes-direct-cron-footer.md'), rstrip=false)
+             (lookup('ansible.builtin.file',
+                     hermes_agent_prompts_path ~ '/hermes-direct-cron-contract.md',
+                     rstrip=false)
               | regex_replace('(?s)^---\n.*?\n---\n', '')
-              | replace('${DELIVER}', hermes_agent_direct_deliver)
-              | replace('${CHANNEL_WHEN_HEALTHY}', item.channel_when_healthy | default(''))
+              | trim)
+             ~ '\n\n' ~
+             (lookup('ansible.builtin.file',
+                     hermes_agent_prompts_path ~ '/'
+                     ~ ('hermes-direct-cron-delivery-report.md'
+                        if (item.report_every_run | default(false) | bool)
+                        else 'hermes-direct-cron-delivery-silent.md'),
+                     rstrip=false)
+              | regex_replace('(?s)^---\n.*?\n---\n', '')
               | trim))
             if (item.append_generic_footer | default(true) | bool) else '')
          ~ (('\n\n' ~ item.prompt_tail | trim) if item.prompt_tail is defined else '') }}

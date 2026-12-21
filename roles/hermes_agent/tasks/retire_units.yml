@@ -1,0 +1,26 @@
+---
+- name: Find retired Hermes unit files
+  ansible.builtin.stat:
+    path: "/etc/systemd/system/{{ item }}"
+  loop: "{{ hermes_agent_retired_units }}"
+  register: hermes_agent_retired_unit_files
+
+- name: Stop and disable retired Hermes units
+  ansible.builtin.systemd_service:
+    name: "{{ item.item }}"
+    state: stopped
+    enabled: false
+  loop: "{{ hermes_agent_retired_unit_files.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.stat.exists
+
+- name: Remove retired Hermes unit files
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item.item }}"
+    state: absent
+  loop: "{{ hermes_agent_retired_unit_files.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.stat.exists
+  notify: Reload systemd after event relay cleanup

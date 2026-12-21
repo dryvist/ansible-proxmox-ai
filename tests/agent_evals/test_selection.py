@@ -301,3 +301,9 @@ def test_make_task_passes_the_utc_night_to_the_runner() -> None:
         "RUNS=4",
         "AGENT_EVAL_MODELS=local/production",
     ]
+
+
+def test_campaign_play_never_escalates_on_the_controller() -> None:
+    play = yaml.safe_load(PLAYBOOK.read_text(encoding="utf-8"))[-1]
+    assert play["become"] is False
+    assert play["vars"]["ansible_become"] is False

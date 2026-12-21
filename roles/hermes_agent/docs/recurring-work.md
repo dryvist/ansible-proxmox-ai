@@ -59,15 +59,18 @@ itself — not assumed):
   their separate native script timeout.
 - **`max_retries`** — no `cron create` equivalent. Not restored; an accepted,
   documented loss.
-- **Outcome-based delivery split** (`channel_when_healthy`, used by the status
-  job) — `--deliver` takes exactly one fixed target. The quiet
-  footer ends with bare `[SILENT]` when the healthy destination equals the
-  delivery destination; no separate healthy post or heartbeat is sent.
+- **Outcome-based delivery split** (`channel_when_healthy`) — `--deliver` takes
+  exactly one fixed target. Routine direct-cron jobs now use silent-by-default
+  delivery instead of `channel_when_healthy`; the guard plumbing remains active
+  for any job that still sets `channel_when_healthy`.
 - **An identity's main channel is refused as a target.** While an identity's
   `hermes_agent_refuse_main_channel_targets` is on (the default for every identity
   except `hermes`), every entry of its jobs' deliver, failure and healthy-footer
   values must be empty, `local`, `log`, or `slack:<ID>` with an upper-case ID other
-  than its home channel. An installed job with a refused delivery or failure target
+  than its home channel — with one exception: the twice-daily home-channel
+  digest (`home_channel_digest: true`) is allowed to deliver to
+  `slack:<home_channel>` (failure and footer targets remain checked). An
+  installed job with a refused delivery or failure target
   is edited by id to local delivery and failure, then read back. If the read-back is
   not exactly `local` on both, each target is edited separately and read back again.
   If that still does not prove it, the job is withdrawn and read back. An installed
@@ -80,13 +83,26 @@ itself — not assumed):
 
 None of these were silently dropped.
 
-**Every direct-cron job posts a full report, not a sentence**, and every one
-carries the anti-fabrication evidence contract — both live in the pinned
-prompt catalog (`hermes-direct-cron-footer.md` and its quiet-when-healthy
-variant, appended to every job's prompt in `reconcile_direct_cron.yml` with
-`${DELIVER}` and `${CHANNEL_WHEN_HEALTHY}` filled in), the same distinction
-that made the original enqueuer-footer design acceptable: data, not a script.
-check that guarantees new prompt text keeps doing so.
+**Direct-cron jobs stay silent by default**, and every one carries the
+anti-fabrication evidence contract — both live in the pinned prompt catalog
+(`hermes-direct-cron-contract.md` plus `hermes-direct-cron-delivery-silent.md`
+by default, or `hermes-direct-cron-delivery-report.md` when a keep-list job
+sets `report_every_run: true`, appended to every job's prompt with
+`append_generic_footer | default(true)` in `reconcile_direct_cron_plan.yml`),
+the same distinction that made the original enqueuer-footer design acceptable:
+data, not a script.
+
+## Twice-daily home-channel digest (`hermes_agent_direct_cron_jobs_digest`)
+
+Every Hermes agent (except Donna, whose `assistant-daily-brief` and
+`assistant-evening-wrap` serve as her digests) runs `daily-digest-morning` and
+`daily-digest-evening` at `hermes_agent_digest_hours` (`[7, 17]`) and a
+host-staggered odd minute from `hermes_agent_digest_minutes`. Each uses
+`hermes-daily-digest.md` (`append_generic_footer: false`), appends `Window:
+morning` or `Window: evening` plus `hermes_agent_digest_sections_group` and
+`hermes_agent_digest_sections_agent` in `prompt_tail`, and delivers to
+`slack:{{ hermes_agent_slack_home_channel }}` (`home_channel_digest: true`,
+the sole scheduled exemption to the main-channel rule).
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
