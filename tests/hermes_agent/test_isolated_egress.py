@@ -73,13 +73,15 @@ def test_non_isolated_guest_uses_proxy_environment_and_shared_bootstrap_hosts(tm
     squid_defaults = yaml.safe_load((ROOT / 'roles/squid/defaults/main.yml').read_text())
     bootstrap = squid_defaults['squid_egress_profiles']['hermes_bootstrap']
     assert bootstrap['group'] == 'hermes_agent_group'
-    runtime_hosts = yaml.safe_load(
-        (ROOT / 'inventory/group_vars/all/02-agent-egress.yml').read_text())['hermes_agent_runtime_egress_hosts']
+    egress = yaml.safe_load((ROOT / 'inventory/group_vars/all/02-agent-egress.yml').read_text())
+    runtime_hosts = egress['hermes_agent_runtime_egress_hosts']
+    signin_hosts = egress['hermes_agent_signin_egress_hosts']
     assert environment.from_string(bootstrap['domains']).render(
         hermes_agent_install_egress_hosts=install_hosts,
         hermes_agent_runtime_egress_hosts=runtime_hosts,
+        hermes_agent_signin_egress_hosts=signin_hosts,
         squid_npm_registry_domain=squid_defaults['squid_npm_registry_domain'],
-    ) == [*install_hosts, *runtime_hosts, squid_defaults['squid_npm_registry_domain']]
+    ) == [*install_hosts, *runtime_hosts, *signin_hosts, squid_defaults['squid_npm_registry_domain']]
 
     defaults = role_defaults(ROOT / 'roles/agent_guest')
     defaults.update(hermes_defaults)
