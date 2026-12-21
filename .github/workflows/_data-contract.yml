@@ -319,6 +319,13 @@ jobs:
 
       - name: Install cached Ansible dependencies
         uses: ./.github/actions/router-deps
+        with:
+          # The router dependency job saves this key when it runs. Save here
+          # only when both its playbook and registry triggers are absent.
+          save: >-
+            ${{ inputs.llm_router_playbooks == '[]' &&
+            !contains(inputs.pytest_targets, '"tests/"') &&
+            !contains(inputs.pytest_targets, '"tests/llm_router/') }}
 
       # Every test under tests/; llm_router/ runs in _llm-router-contract.yml;
       # qdrant_llamaindex/ needs live Qdrant + Ollama.

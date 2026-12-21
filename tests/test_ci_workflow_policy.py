@@ -312,6 +312,20 @@ def test_router_dependency_action_caches_pinned_requirements() -> None:
     assert install["if"] == "steps.router-deps-cache.outputs.cache-hit != 'true'"
 
 
+def test_self_checks_save_dependency_cache_only_without_router_dependency_job() -> None:
+    workflow = yaml.safe_load((WORKFLOWS / "_data-contract.yml").read_text())
+    steps = workflow["jobs"]["role-self-checks"]["steps"]
+    action = next(step for step in steps if step.get("uses") == "./.github/actions/router-deps")
+    assert action["with"]["save"] == (
+        "${{ inputs.llm_router_playbooks == '[]' && "
+        "!contains(inputs.pytest_targets, '\"tests/\"') && "
+        "!contains(inputs.pytest_targets, '\"tests/llm_router/') }}"
+    )
+    router_dependencies = yaml.safe_load((WORKFLOWS / "_llm-router-contract.yml").read_text())[
+        "jobs"]["router-contract-dependencies"]
+    assert router_dependencies["if"] == "inputs.playbooks != '[]' || inputs.run_registry"
+
+
 def test_ci_requirements_pin_exact_versions() -> None:
     lines = [line.strip() for line in (WORKFLOWS.parents[0] / "requirements-ci.txt").read_text().splitlines()
              if line.strip() and not line.lstrip().startswith("#")]

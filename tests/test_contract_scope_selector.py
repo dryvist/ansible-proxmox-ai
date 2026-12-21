@@ -2,13 +2,22 @@ from __future__ import annotations
 
 import json
 import os
+import runpy
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
-from test_contract_scope_mapping import CI_GATE, SELECTOR, _copy_router_manifest, _run_in, run_selector
+from test_contract_scope_mapping import (
+    CI_GATE, GENERATED_MATRIX, SELECTOR, _copy_router_manifest, _run_in, run_selector,
+)
+
+router_path_entries = runpy.run_path(str(SELECTOR.parent / "router_reach.py"))["router_path_entries"]
+
+
+def _selected_router_paths(selection: dict) -> list[str]:
+    return sorted(path for shard in selection["llm_router_playbooks"] for path in shard["playbooks"].split())
 
 
 @pytest.mark.parametrize("path", [
@@ -55,12 +64,14 @@ def test_component_test_does_not_weaken_full_contract_fallback(path: str) -> Non
 
 
 def test_hermes_agent_role_selects_its_role_tests() -> None:
-    result = run_selector("roles/hermes_agent/defaults/main/10-installer-and-bundles.yml")
+    path = "roles/hermes_agent/defaults/main/10-installer-and-bundles.yml"
+    result = run_selector(path)
 
     assert result.returncode == 0, result.stderr
     selection = json.loads(result.stdout)
     assert "tests/hermes_agent/" in selection["pytest_targets"]
-    assert selection["llm_router_playbooks"] == []
+    expected = router_path_entries([path], GENERATED_MATRIX)
+    assert _selected_router_paths(selection) == sorted(path for entry in expected for path in entry)
 
 
 def test_hermes_agent_group_vars_select_only_the_tests_that_read_them() -> None:
@@ -76,14 +87,18 @@ def test_hermes_agent_group_vars_select_only_the_tests_that_read_them() -> None:
     assert not selection["run_selector_checks"]
 
 
-def test_hermes_agent_change_set_selects_only_the_router_reader() -> None:
-    result = run_selector(
-        "inventory/group_vars/hermes_agent_group/00-agent-settings.yml",
+def test_hermes_agent_change_set_combines_role_reach_and_group_var_reader() -> None:
+    group_vars = "inventory/group_vars/hermes_agent_group/00-agent-settings.yml"
+    role_paths = [
         "roles/hermes_agent/defaults/main/100-splunk.yml",
         "roles/hermes_agent/templates/config-profile.yaml.j2",
         "roles/hermes_agent/templates/config.yaml.j2",
         "roles/hermes_agent/templates/hermes-env-profile.j2",
         "roles/hermes_agent/templates/hermes-env.j2",
+    ]
+    result = run_selector(
+        group_vars,
+        *role_paths,
         "tests/hermes_agent/test_owned_mcp_servers.py",
         "tests/hermes_agent/test_profile_contract.py",
         "tests/openbao_secrets/test_hermes_domain_view.yml",
@@ -95,7 +110,9 @@ def test_hermes_agent_change_set_selects_only_the_router_reader() -> None:
     assert "tests/hermes_agent/" in selection["pytest_targets"]
     assert "tests/openbao_secrets/test_roster_domains.py" in selection["pytest_targets"]
     assert selection["ansible_tests"] == ["tests/openbao_secrets/test_hermes_domain_view.yml"]
-    assert selection["llm_router_playbooks"] == [{"name": "hermes", "playbooks": "tests/llm_router/test_hermes_agents.yml"}]
+    expected_paths = {path for entry in router_path_entries(role_paths, GENERATED_MATRIX) for path in entry}
+    expected_paths.add("tests/llm_router/test_hermes_agents.yml")
+    assert _selected_router_paths(selection) == sorted(expected_paths)
     assert selection["run_inventory"]
 
 
@@ -119,11 +136,8 @@ def test_release_back_merge_paths_need_no_contracts() -> None:
     assert selection["llm_router_playbooks"] == []
 
 
-def test_clickhouse_role_selects_contracts_and_retired_test_stays_retired() -> None:
-    result = run_selector(
-        "roles/clickhouse_docker/tasks/main.yml",
-        "tests/langfuse_docker/test_code_eval_dispatcher.yml",
-    )
+def test_clickhouse_role_selects_its_existing_contracts() -> None:
+    result = run_selector("roles/clickhouse_docker/tasks/main.yml")
 
     assert result.returncode == 0, result.stderr
     selection = json.loads(result.stdout)
@@ -165,18 +179,17 @@ def test_unmapped_yaml_contract_routes_to_full_suite(tmp_path: Path) -> None:
     assert selection == full
 
 
-def test_removed_test_file_selects_its_owner_scope() -> None:
-    result = run_selector("tests/hermes_agent/test_removed_contract.py")
+@pytest.mark.parametrize("path", [
+    "tests/hermes_agent/test_removed_contract.py",
+    "tests/test_removed_contract.py",
+    "tests/langfuse_docker/test_code_eval_dispatcher.yml",
+])
+def test_deleted_test_input_routes_to_full_contracts(path: str) -> None:
+    result = run_selector(path)
 
     assert result.returncode == 0, result.stderr
-    assert "tests/hermes_agent/" in json.loads(result.stdout)["pytest_targets"]
-
-
-def test_removed_unowned_test_file_is_accepted() -> None:
-    result = run_selector("tests/test_removed_contract.py")
-
-    assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout)["pytest_targets"] == []
+    assert json.loads(result.stdout) == json.loads(run_selector("--full").stdout)
+    assert f"::warning::unmapped path {path} selects the full suite" in result.stderr
 
 
 def test_changed_python_test_selects_only_that_file() -> None:
@@ -185,6 +198,32 @@ def test_changed_python_test_selects_only_that_file() -> None:
     assert result.returncode == 0, result.stderr
     selection = json.loads(result.stdout)
     assert selection["pytest_targets"] == ["tests/test_contract_scope_selector.py"]
+
+
+@pytest.mark.parametrize(("path", "target"), [
+    ("tests/_group_vars.py", "tests/hermes_agent/"),
+    ("tests/config_walk_support.py", "tests/hermes_agent/test_remote_connectors_denied.py"),
+    ("tests/test_contract_scope_mapping.py", "tests/test_contract_scope_selector.py"),
+])
+def test_shared_pytest_inputs_select_their_known_consumers(path: str, target: str) -> None:
+    result = run_selector(path)
+
+    assert result.returncode == 0, result.stderr
+    targets = json.loads(result.stdout)["pytest_targets"]
+    assert target in targets
+    if path.endswith(".py") and not path.split("/")[-1].startswith("test_"):
+        assert path not in targets
+
+
+def test_unmapped_test_helper_routes_to_full_contracts(tmp_path: Path) -> None:
+    helper = tmp_path / "tests/shared_helper.py"
+    helper.parent.mkdir(parents=True)
+    helper.write_text("def helper(): return True\n")
+    _copy_router_manifest(tmp_path)
+    result = _run_in(tmp_path, "tests/shared_helper.py")
+
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == json.loads(run_selector("--full").stdout)
 
 
 def test_campaign_only_change_set_selects_the_campaign_suite() -> None:

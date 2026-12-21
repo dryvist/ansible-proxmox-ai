@@ -32,6 +32,14 @@ def test_agent_platform_conformance_is_required_by_merge_gate() -> None:
     assert "conformance" not in aggregator["env"]["CI_GATE_ALLOWED_SKIPS"]
 
 
+def test_merge_gate_runs_after_cancelled_needs_and_does_not_allow_cancelled_results() -> None:
+    gate = yaml.safe_load(CI_GATE.read_text())["jobs"]["gate"]
+    assert gate["if"] == "${{ always() }}"
+    step = next(step for step in gate["steps"] if step.get("name") == "Check all results")
+    assert step["env"]["CI_GATE_JOBS"] == "${{ toJSON(needs) }}"
+    assert "cancelled" not in step["env"]["CI_GATE_ALLOWED_SKIPS"]
+
+
 def run_selector(*paths: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run([sys.executable, str(SELECTOR), *paths], check=False, capture_output=True, text=True)
 
