@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.168.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.2...v2.168.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ci:** name the push run's merge gate separately ([#3729](https://github.com/dryvist/ansible-proxmox-ai/issues/3729)) ([e70fe42](https://github.com/dryvist/ansible-proxmox-ai/commit/e70fe428dd78ea45e8d2914db8c1e106e284888a))
+
 ## [2.168.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.1...v2.168.2) (2026-12-21)
 
 
