@@ -33,11 +33,16 @@ _VAR_REF = re.compile(r"^\{\{\s*(\w+)\s*\}\}$")
 
 
 def _resolve_schedule(raw: str, defaults: dict) -> str:
-    """One level of `{{ var }}` indirection, or the literal cron string itself
-    (both shapes are used across the four job-list files this role merges).
+    """Resolve `{{ ... }}` Jinja expressions in a job's `schedule` down to
+    its literal cron string.
     """
-    match = _VAR_REF.match(raw)
-    return defaults[match.group(1)] if match else raw
+    env = Environment(autoescape=False)
+    value = raw
+    for _ in range(3):
+        if "{{" not in value:
+            break
+        value = env.from_string(value).render(**defaults).strip()
+    return value
 
 
 def resolved_defaults() -> dict:

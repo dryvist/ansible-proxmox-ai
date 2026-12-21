@@ -4,6 +4,16 @@
 # plan reads the same two values to skip the rule's include for a job it would
 # leave alone, so the checks are written once, here.
 
+# The daily home-channel digest is the one scheduled job allowed to deliver to
+# the agent's home channel; every other job (and failure/footer targets) stays barred.
+hermes_agent_refuse_deliver_target: >-
+  {%- set _target = (_refuse_deliver_candidate | default('') | trim) -%}
+  {%- set _home = (hermes_agent_slack_home_channel | trim | upper) -%}
+  {{ '' if ((item.home_channel_digest | default(false) | bool)
+            and (_home | length > 0)
+            and (_target == ('slack:' ~ _home)))
+     else _target }}
+
 # Every target entry the rule refuses: anything but empty, local, log or
 # slack:<upper-case ID>, plus the home channel itself.
 hermes_agent_refuse_bad_entries: >-
