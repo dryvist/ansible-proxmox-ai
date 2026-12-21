@@ -27,9 +27,15 @@ def reach_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path
                                        "- hosts: localhost\n  tasks: []\n",
         "tests/llm_router/test_dynamic.yml": "- hosts: localhost\n  tasks:\n"
                                              "    - ansible.builtin.include_tasks: \"{{ pick }}\"\n",
+        "tests/unrelated.yml": "- hosts: localhost\n  tasks: []\n",
         "roles/foo/tasks/main.yml": "- ansible.builtin.include_vars:\n"
                                     "    file: ../../inventory/group_vars/all/x.yml\n",
+        "roles/foo/defaults/main.yml": "foo_enabled: true\n",
         "roles/foo/README.md": "See inventory/group_vars/all/y.yml.\n",
+        "roles/foo/docs/usage.yml": "See inventory/group_vars/all/y.yml.\n",
+        "inventory/group_vars/all/x.yml": "x: true\n",
+        "inventory/group_vars/all/y.yml": "y: true\n",
+        "inventory/group_vars/all/z.yml": "z: true\n",
     }
     for relative, content in files.items():
         (tmp_path / relative).parent.mkdir(parents=True, exist_ok=True)
@@ -74,6 +80,51 @@ def test_role_readme_selects_no_router_contracts_but_role_data_does() -> None:
 
     assert readme["llm_router_playbooks"] == []
     assert "tests/llm_router/test_mcp_gateway_contract.yml" in router_paths(matrix_doc["llm_router_playbooks"])
+
+
+def test_unrelated_audited_input_skips_router_contracts(reach_repo: Path) -> None:
+    selected = router_reach.router_path_entries(
+        ["tests/unrelated.yml"], [["tests/llm_router/test_b.yml"]],
+    )
+
+    assert selected == []
+
+
+@pytest.mark.parametrize("path", [
+    "ansible.cfg",
+    "requirements.yml",
+    ".github/requirements-ci.txt",
+    ".github/router-contracts.yml",
+    ".github/workflows/_llm-router-contract.yml",
+    ".github/actions/router-deps/action.yml",
+    ".github/actions/galaxy-git-refs/action.yml",
+    "llm-models.d/00-core.yml",
+    "roles/llm_router/files/requirements.in",
+    "roles/llm_router/files/requirements.txt",
+    "./roles/llm_router/files/requirements.in",
+])
+def test_shared_router_inputs_select_the_complete_matrix(path: str) -> None:
+    matrix = router_shards_module.load_router_contracts()
+
+    assert router_reach.router_path_entries([path], matrix) == matrix
+
+
+@pytest.mark.parametrize("path", [
+    "unexpected-input.cfg",
+    "inventory/group_vars/all/deleted.yml",
+    "roles/foo/defaults/main/renamed.yml",
+])
+def test_unknown_deleted_or_renamed_inputs_fail_closed(reach_repo: Path, path: str) -> None:
+    matrix = router_shards_module.load_router_contracts()
+
+    assert router_reach.router_path_entries([path], matrix) == matrix
+
+
+def test_role_documentation_is_not_a_runtime_input(reach_repo: Path) -> None:
+    matrix = [["tests/llm_router/test_a.yml"]]
+
+    assert router_reach.router_path_entries(["roles/foo/README.md"], matrix) == []
+    assert router_reach.router_path_entries(["roles/foo/docs/usage.yml"], matrix) == []
 
 
 def test_full_pytest_selection_runs_the_registry_contract() -> None:

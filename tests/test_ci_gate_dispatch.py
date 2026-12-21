@@ -32,6 +32,14 @@ def test_agent_platform_conformance_is_required_by_merge_gate() -> None:
     assert "conformance" not in aggregator["env"]["CI_GATE_ALLOWED_SKIPS"]
 
 
+def test_merge_gate_runs_after_cancelled_needs_and_does_not_allow_cancelled_results() -> None:
+    gate = yaml.safe_load(CI_GATE.read_text())["jobs"]["gate"]
+    assert gate["if"] == "${{ always() }}"
+    step = next(step for step in gate["steps"] if step.get("name") == "Check all results")
+    assert step["env"]["CI_GATE_JOBS"] == "${{ toJSON(needs) }}"
+    assert "cancelled" not in step["env"]["CI_GATE_ALLOWED_SKIPS"]
+
+
 def run_selector(*paths: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run([sys.executable, str(SELECTOR), *paths], check=False, capture_output=True, text=True)
 
@@ -46,7 +54,11 @@ def test_full_suite_covers_default_production_pushes_and_promotion_prs() -> None
     assert '"$GITHUB_REF" == refs/heads/main || "$GITHUB_REF" == refs/heads/develop' in workflow
     assert 'BASE_SHA="$PUSH_BEFORE"' in workflow
     assert 'HEAD_SHA="$PUSH_HEAD"' in workflow
-    jobs = yaml.safe_load(workflow)["jobs"]
+    config = yaml.safe_load(workflow)
+    triggers = config[True]
+    assert triggers["push"]["branches"] == ["develop"]
+    assert "main" in triggers["pull_request"]["branches"]
+    jobs = config["jobs"]
     molecule_select = jobs["molecule-select"]
     assert "github.event.pull_request.base.ref == 'main'" in molecule_select["with"]["full_suite"]
     assert molecule_select["if"].count("github.event.pull_request.base.ref == 'main'") == 2

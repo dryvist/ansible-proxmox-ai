@@ -9,9 +9,22 @@ from pathlib import Path
 import router_shards
 from router_shards import _contract_sources, load_router_contracts
 
-# Every router contract job installs these, so a change to one can affect any contract.
-ROUTER_INPUTS = ("ansible.cfg", "requirements.yml", ".github/actions/router-deps/",
-                 ".github/actions/galaxy-git-refs/")
+# Every router contract job consumes these shared runtime or dependency inputs.
+# requirements.yml includes fixed collection versions and moving git refs; the
+# router-deps action hashes it and resolves those refs into the native cache key.
+ROUTER_INPUTS = (
+    "ansible.cfg",
+    "requirements.yml",
+    ".github/requirements-ci.txt",
+    ".github/router-contracts.yml",
+    ".github/workflows/_llm-router-contract.yml",
+    ".github/actions/router-deps/",
+    ".github/actions/galaxy-git-refs/",
+    "llm-models.d/",
+    "roles/llm_router/files/requirements.in",
+    "roles/llm_router/files/requirements.txt",
+)
+_AUDITED_INPUT_ROOTS = ("inventory/", "playbooks/", "roles/", "tests/")
 _ROLE_REFERENCE = re.compile(r"(?:\broles/|\.\./|\b(?:name|role):\s*['\"]?)([A-Za-z0-9_]+)")
 _COMMENT_LINE = re.compile(r"^\s*#.*$", re.MULTILINE)
 
@@ -90,18 +103,42 @@ def router_path_entries(paths: list[str], matrix: list[list[str]]) -> list[list[
     """Router contracts that can read one of paths, for paths no narrower rule covers.
 
     A contract reads the files it imports, the test support files it names, and
-    every file of a role it names. A path none of those mention cannot change
-    its result. Develop and main still run every contract after merge.
+    every file of a role it names. A missing or unclassified path is treated as
+    shared because its reach cannot be proven. A present file in an audited
+    source tree that no contract mentions can safely skip router jobs. Develop
+    and main still run every contract after merge.
     """
-    if any(path in ROUTER_INPUTS or path.startswith(ROUTER_INPUTS) for path in paths):
+    if not paths:
+        return []
+    candidates = [path.removeprefix("./") for path in paths]
+    if any(path in ROUTER_INPUTS or path.startswith(ROUTER_INPUTS) for path in candidates):
         return matrix
-    mentions = [pattern for path in paths for pattern in _path_mentions(path)]
-    changed_roles = {path.split("/")[1] for path in paths if path.startswith("roles/") and path.count("/") > 1}
+    normalized: list[str] = []
+    for path in candidates:
+        candidate = Path(path)
+        if candidate.is_absolute() or ".." in candidate.parts:
+            return matrix
+        relative = candidate.as_posix()
+        if not relative.startswith(_AUDITED_INPUT_ROOTS) or not (router_shards.REPO_ROOT / relative).is_file():
+            return matrix
+        if relative.startswith("roles/") and (
+            len(candidate.parts) < 3
+            or candidate.parts[2] == "docs"
+            or (len(candidate.parts) == 3 and candidate.name == "README.md")
+        ):
+            continue
+        normalized.append(relative)
+    if not normalized:
+        return []
+
+    mentions = [pattern for path in normalized for pattern in _path_mentions(path)]
+    changed_roles = {path.split("/")[1] for path in normalized
+                     if path.startswith("roles/") and path.count("/") > 1}
     hits: dict[str, bool] = {}
 
     def hit(relative: str) -> bool:
         if relative not in hits:
-            hits[relative] = relative in paths or any(pattern.search(_code(relative)) for pattern in mentions)
+            hits[relative] = relative in normalized or any(pattern.search(_code(relative)) for pattern in mentions)
         return hits[relative]
 
     selected = []
