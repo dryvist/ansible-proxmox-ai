@@ -12,6 +12,8 @@ def test_converge_agent_previews_and_never_checks_or_retries() -> None:
     assert prompt.startswith("You are semaphore-converge, a narrow converge agent.")
     for rule in (
         'does not say "run template <id>"',
+        "Never call a tool with a project id that list_projects did not\n  return.",
+        'If no list holds the id, reply "stop" and ask for the project.',
         "Never set dry_run",
         "never queue behind another run",
         "not include localhost is a refusal",
