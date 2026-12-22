@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import re
 import subprocess
 from pathlib import Path
@@ -117,6 +118,12 @@ def _playbook_variables(document: object) -> dict[str, str]:
     return variables
 
 
+@functools.cache
+def _document(content: str) -> object:
+    """Parse a source that several contracts share, with the faster C parser."""
+    return yaml.load(content, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+
+
 def _expand_import(target: str, playbook: str, variables: dict[str, str]) -> str:
     values = {"playbook_dir": Path(playbook).parent.as_posix(), **variables}
     for _ in range(5):
@@ -164,10 +171,7 @@ def _contract_sources(
 ) -> tuple[list[tuple[str, str]], bool]:
     root = REPO_ROOT / playbook
     try:
-        root_document = yaml.safe_load(root.read_text(encoding="utf-8"))
-        variables = _playbook_variables(root_document)
-        for name, value in list(variables.items()):
-            variables[name] = _expand_import(value, playbook, variables)
+        variables: dict[str, str] = {}
         pending = [root]
         seen: set[Path] = set()
         sources: list[tuple[str, str]] = []
@@ -179,7 +183,7 @@ def _contract_sources(
             content = path.read_text(encoding="utf-8")
             relative = path.relative_to(REPO_ROOT).as_posix()
             sources.append((relative, content))
-            document = yaml.safe_load(content)
+            document = _document(content)
             variables.update(_playbook_variables(document))
             for name, value in list(variables.items()):
                 variables[name] = _expand_import(value, playbook, variables)
