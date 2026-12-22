@@ -1,4 +1,4 @@
-"""Exercise the native workflow loop with recorded CLI processes and failures."""
+"""Exercise the native workflow step with recorded CLI processes and failures."""
 
 import json
 import os
@@ -49,9 +49,9 @@ def _replay(tmp_path, batch, failure=""):
 
 def _assert_calls(result, calls, batch):
     paths = batch["playbooks"].split()
-    assert [call["argv"] for call in calls] == [
+    assert sorted(call["argv"] for call in calls) == sorted(
         [path, "-i", "localhost,", "-c", "local"] for path in paths
-    ]
+    )
     assert len({call["pid"] for call in calls}) == len(paths)
     assert result.stdout.count("::group::") == len(paths)
     assert result.stdout.count("::endgroup::") == len(paths)

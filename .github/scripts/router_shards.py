@@ -9,7 +9,7 @@ from typing import TypedDict
 
 import yaml
 
-MAX_ROUTER_SHARDS = 16
+MAX_ROUTER_SHARDS = 6
 MAX_ROUTER_SHARD_NAME = 60
 ROUTER_WEIGHTS_FILE = Path(__file__).resolve().parents[1] / "router-contract-weights.yml"
 ROUTER_CONTRACTS_FILE = Path(__file__).resolve().parents[1] / "router-contracts.yml"
