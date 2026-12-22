@@ -57,22 +57,6 @@
         llm_router_vllm_precheck_passed: false
         llm_router_studio_precheck_passed: true
 
-    - name: Load the shared model catalog
-      ansible.builtin.include_role:
-        name: dryvist.homelab.llm_model_catalog
-        public: true
-
-    - name: Give the Studio profile a parallel limit that differs from its model's
-      ansible.builtin.set_fact:
-        llm_model_catalog_models: >-
-          {%- set ns = namespace(models=[]) -%}
-          {%- for model in llm_model_catalog_models -%}
-          {%- set limits = {'max_parallel_requests': 1, 'profiles': {'mlx': {'max_parallel_requests': 3}}}
-                if model.name == 'mlx-community/Qwen4-35B-A3B-oQ6e-mtp' else {} -%}
-          {%- set ns.models = ns.models + [model | combine(limits, recursive=true)] -%}
-          {%- endfor -%}
-          {{ ns.models }}
-
     - name: Load registry projections
       ansible.builtin.include_role:
         name: llm_router
@@ -135,7 +119,7 @@
           - _gpu | length == 1
           - _gpu | map(attribute='litellm_params.max_parallel_requests') | unique | list == [16]
           - _studio | length == 1
-          - _studio[0].litellm_params.max_parallel_requests | int == 3
+          - _studio[0].litellm_params.max_parallel_requests | int == 1
           - _gpu | map(attribute='litellm_params.order') | max < _studio[0].litellm_params.order
           - _small | length == 1
           - _small | map(attribute='litellm_params.max_parallel_requests') | unique | list == [2]
