@@ -69,9 +69,9 @@ def log(msg):
     print(f"agent-task: {msg}", flush=True)
 
 
-def api(method, path, body=None):
+def api(method, path, body=None, version="v1"):
     """One Vikunja REST call. Returns decoded JSON (or None for empty body)."""
-    url = f"{VIKUNJA_URL}/api/v1{path}"
+    url = f"{VIKUNJA_URL}/api/{version}{path}"
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(url, data=data, method=method)
     req.add_header("Authorization", f"Bearer {VIKUNJA_TOKEN}")
@@ -216,6 +216,15 @@ def git_flow(fields, prompt, workspace, task_id):
     return True, f"{output}\n\nPR: {pr}"
 
 
+def mark_done(task_id):
+    """Close a task. PATCH keeps the other fields; a v1 POST empties each one it is not sent."""
+    try:
+        api("PATCH", f"/tasks/{task_id}", {"done": True}, version="v2")
+    except urllib.error.HTTPError as err:
+        if err.code != 304:  # 304: the task is already done
+            raise
+
+
 def run_task(task_id):
     """Mode --task: run one job end to end and report back."""
     task = api("GET", f"/tasks/{task_id}")
@@ -238,7 +247,7 @@ def run_task(task_id):
     verdict = "succeeded" if ok else "FAILED"
     api("PUT", f"/tasks/{task_id}/comments",
         {"comment": f"agent-task {verdict}:\n\n```\n{output[:60000]}\n```"})
-    api("POST", f"/tasks/{task_id}", {"done": True})
+    mark_done(task_id)
     ntfy(f"AI job {verdict}: {title}", output[:400] or verdict,
          priority="default" if ok else "high",
          tags="white_check_mark" if ok else "x")

@@ -63,6 +63,9 @@
         | select('search', '(create|update|delete|restart|bulk|key|user|backup|stop_all)')
         | list | length == 0
       - >-
+        (llm_router_app_agent_tiers | selectattr('id', 'equalto', 'semaphore-read') | first).allowed_tools
+        == _semaphore_write_row.allowed_tools | reject('in', ['run_task', 'stop_task']) | list
+      - >-
         _semaphore_write_row.token_value
         == openbao_secrets_by_domain['app-agent-semaphore-write'].SEMAPHORE_AGENT_WRITE_TOKEN
       - >-

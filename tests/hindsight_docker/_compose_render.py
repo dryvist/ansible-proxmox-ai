@@ -31,6 +31,8 @@ DEFAULT_CONTEXT = {
             "hindsight_docker_embeddings_local_force_cpu",
             "hindsight_docker_reranker_provider",
             "hindsight_docker_reranker_local_force_cpu",
+            "hindsight_docker_reranker_max_candidates",
+            "hindsight_docker_reranker_local_bucket_batching",
             "hindsight_docker_hf_hub_offline",
             "hindsight_docker_workers",
             "hindsight_docker_worker_enabled",

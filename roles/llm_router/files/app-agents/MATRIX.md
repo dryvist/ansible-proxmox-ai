@@ -164,3 +164,21 @@ Generated from `llm_router_app_agent_tiers`; a test fails when this file drifts.
   - analyze_task_failure
   - run_task
   - stop_task
+
+## semaphore-read
+
+- App: semaphore
+- Tier: read
+- MCP server: semaphore_read
+- OpenBao token field: SEMAPHORE_AGENT_READ_TOKEN
+- Allowed tools:
+  - list_projects
+  - list_templates
+  - get_template
+  - list_tasks
+  - filter_tasks
+  - get_task
+  - get_task_raw_output
+  - get_waiting_tasks
+  - get_latest_failed_task
+  - analyze_task_failure
