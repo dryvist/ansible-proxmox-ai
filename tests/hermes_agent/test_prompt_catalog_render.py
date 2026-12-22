@@ -35,9 +35,8 @@ def test_prompt_sources_resolve_to_nonempty_v1_catalog_bodies():
         files = source.get("prompt_files", [source.get("prompt_file")])
         assert all(name in catalog for name in files), key
         assert bodies[key].strip(), key
-    assert re.fullmatch(
-        r"github:jpe-ai-agents/ai-llm-prompts/v1#auto-ai-agent",
-        defaults["hermes_agent_prompts_flake_ref"],
+    assert defaults["hermes_agent_prompts_flake_ref"] == (
+        "git+https://github.com/jpe-ai-agents/ai-llm-prompts?ref=refs/tags/v1&shallow=1#auto-ai-agent"
     )
 
 

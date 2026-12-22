@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 import yaml
 
 from _group_vars import load_group_vars_all
@@ -168,6 +170,17 @@ def test_prompt_catalog_build_keeps_a_gc_root() -> None:
     command = build_task["ansible.builtin.command"]["cmd"]
     assert "--out-link /tmp/hermes-agent-prompts" in command
     assert "--no-link" not in command
+
+
+def test_prompt_catalog_build_refuses_a_stale_copy() -> None:
+    build_task = _task("Build the v1 prompt catalog on the controller")
+    stale = re.search(r"search\('([^']+)'\)", build_task["failed_when"])[1]
+    assert "--refresh" in build_task["ansible.builtin.command"]["cmd"]
+    for warning in (
+        "HTTP error 403; using cached version",
+        "warning: could not update local clone of Git repository; continuing with the most recent version",
+    ):
+        assert re.search(stale, warning)
 
 
 def test_kanban_lifecycle_addendum_file_is_selected_by_profile_data() -> None:

@@ -8,7 +8,7 @@
 - name: Build the v1 prompt catalog on the controller
   ansible.builtin.command:
     cmd: >-
-      nix build --out-link /tmp/hermes-agent-prompts --print-out-paths
+      nix build --refresh --out-link /tmp/hermes-agent-prompts --print-out-paths
       "{{ hermes_agent_prompts_flake_ref }}"
   delegate_to: localhost
   become: false
@@ -17,6 +17,10 @@
   run_once: true
   register: hermes_agent_prompts_build
   changed_when: false
+  # Nix exits 0 with an old copy when it can't reach the source; its warning is the only sign.
+  failed_when: >-
+    hermes_agent_prompts_build.rc != 0
+    or hermes_agent_prompts_build.stderr is search('using cached version|continuing with the most recent version')
   # Builds into the controller's store only; a check run needs the catalog path
   # to preview the prompts.
   check_mode: false

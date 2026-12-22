@@ -233,6 +233,6 @@ const promptCatalog = 'jpe-ai-agents/ai-llm-prompts';
 assert.equal(JSON.stringify(renovate).includes(promptCatalog), false);
 for (const file of ['tests/load/catalog.yml', 'roles/hermes_agent/defaults/main/10-installer-and-bundles.yml']) {
   const source = fs.readFileSync(new URL(file, root), 'utf8');
-  assert.match(source, /github:jpe-ai-agents\\/ai-llm-prompts\\/v1#/);
+  assert.match(source, /jpe-ai-agents\\/ai-llm-prompts\\?ref=refs\\/tags\\/v1&/);
 }
 """)
