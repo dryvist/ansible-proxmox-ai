@@ -1,9 +1,4 @@
 ---
-# Partial nix-hermes context limit overrides keyed by profile name.
-hermes_agent_profile_context_limit_overrides:
-  youtrack-clerk:
-    context_file_max_chars: 24000
-
 _hermes_agent_profiles_core:
   # Splunk work: tasks/main.yml keeps it only on the identity the Splunk owner
   # rule selects.
@@ -45,19 +40,17 @@ _hermes_agent_profiles_core:
     toolsets:
       cron: []
     soul_addendum_bundle: true
-  - name: tracker-reporter
-    description: Read-only tracker reporter (grouped, change-only task and incident summaries)
-    thinking: false
-    feature_gate: llm_router_hermes_tracker_reporter_key_enabled
-    # zammad: the router's read-only incident tool server, called with this profile's own router key.
-    mcp: [vikunja, zammad]
-    env: [vikunja]
+  # Splunk work, like splunk-admin: it follows the Splunk owner's identity.
+  - name: ansible-code
+    system: splunk
+    description: Ansible code analyst (files repeated faults in run data as coding tasks; never writes code)
+    feature_gate: llm_router_hermes_ansible_code_key_enabled
+    # vikunja_triage: the router's Vikunja triage tier, called with this profile's own router key.
+    mcp: [splunk, vikunja_triage]
+    env: [splunk]
     skills: []
-    # Own bank: the reporter remembers what it last said per channel.
-    memory_bank_id: "{{ hermes_agent_memory_bank_id ~ '-tracker-reporter' }}"
-    toolsets:
-      cron: []
-    soul_addendum_file: soul-tracker-reporter.md.j2
+    memory_bank_id: "{{ hermes_agent_memory_bank_id ~ '-ansible-code' }}"
+    soul_addendum_file: soul-code-findings.md.j2
   - name: youtrack-clerk
     description: Narrow tracker agent for YouTrack requests
     thinking: false

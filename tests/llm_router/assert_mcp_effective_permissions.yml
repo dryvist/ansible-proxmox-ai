@@ -45,18 +45,21 @@
       - >-
         _profiles
         | rejectattr('alias', 'in',
-          ['hermes-eval', 'hermes-vikunja-pm', 'hermes-vikunja-clerk', 'hermes-vikunja-triage',
+          ['hermes-eval', 'hermes-ansible-code', 'hermes-vikunja-pm', 'hermes-vikunja-clerk', 'hermes-vikunja-triage',
            'hermes-web-reader', 'hermes-youtrack-clerk', 'hermes-zammad-clerk',
            'hermes-semaphore-converge'])
         | map(attribute='object_permission.mcp_servers') | list
         == [llm_router_mcp_hermes_object_permission.mcp_servers]
            * (_profiles | rejectattr('alias', 'in',
-              ['hermes-eval', 'hermes-vikunja-pm', 'hermes-vikunja-clerk', 'hermes-vikunja-triage',
-               'hermes-web-reader', 'hermes-youtrack-clerk', 'hermes-zammad-clerk',
+              ['hermes-eval', 'hermes-ansible-code', 'hermes-vikunja-pm', 'hermes-vikunja-clerk',
+               'hermes-vikunja-triage', 'hermes-web-reader', 'hermes-youtrack-clerk', 'hermes-zammad-clerk',
                'hermes-semaphore-converge'])
               | list | length)
       - >-
         (_profiles | selectattr('alias', 'equalto', 'hermes-vikunja-pm') | first).object_permission.mcp_servers
+        == (['vikunja_triage'] + llm_router_mcp_hermes_object_permission.mcp_servers) | unique | list
+      - >-
+        (_profiles | selectattr('alias', 'equalto', 'hermes-ansible-code') | first).object_permission.mcp_servers
         == (['vikunja_triage'] + llm_router_mcp_hermes_object_permission.mcp_servers) | unique | list
       - >-
         (_profiles | selectattr('alias', 'equalto', 'hermes-vikunja-clerk') | first)
@@ -85,7 +88,7 @@
         | length == 0
       - >-
         _profiles | rejectattr('alias', 'in',
-          ['hermes-vikunja-pm', 'hermes-vikunja-clerk', 'hermes-vikunja-triage',
+          ['hermes-ansible-code', 'hermes-vikunja-pm', 'hermes-vikunja-clerk', 'hermes-vikunja-triage',
            'hermes-youtrack-clerk', 'hermes-zammad-clerk'])
         | map(attribute='object_permission.mcp_servers') | flatten
         | intersect(_llm_router_app_agent_matrix | map(attribute='server_id') | list) | length == 0

@@ -82,7 +82,7 @@ def test_feature_gated_profiles_follow_only_their_gate() -> None:
         for task in main
         if task.get("name") == "Keep feature-gated profiles off until their gate is on"
     )
-    gated = {"tracker-reporter", "zammad-ops"}
+    gated = {"zammad-ops"}
     for enabled in (False, True):
         env = Environment()
         env.filters["bool"] = bool
