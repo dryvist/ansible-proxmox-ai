@@ -110,6 +110,7 @@ def test_denied_destinations_cover_every_non_public_address() -> None:
     every_block = (ipaddress.ip_address(start + 1) for start in range(0, 2**32, 2**16))
     non_public = [str(address) for address in every_block if not address.is_global] + [
         "224.0.0.251", "255.255.255.255", "::", "::1", "64:ff9b::a00:1", "2002:a00:1::", "fd00::1", "fe80::1", "ff02::1",
+        "2001:2::1", "2001:20::1", "2001:db8::1", "3fff::1",
     ]
     public = ["1.1.1.1", "93.184.215.14", "2606:4700:4700::1111"]
     assert len(non_public) > 256
