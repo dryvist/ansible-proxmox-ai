@@ -13,7 +13,7 @@ def _jobs() -> list[dict]:
 
 
 def test_jobs_have_no_shell() -> None:
-    # An empty list falls back to the profile's cron toolsets, which include the terminal.
+    # An empty list would remove the tool servers too.
     access = role_defaults(ROLE_ROOT)["hermes_agent_direct_cron_jobs_access_findings"]
     assert all(job["enabled_toolsets"] == ["todo"] for job in _jobs() + access)
 
