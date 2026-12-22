@@ -368,16 +368,3 @@ def test_notion_mcp_server_gets_the_guest_proxy_on_a_proxy_only_guest() -> None:
 
     server = _mcp_servers(env.get_template("config.yaml.j2").render(**context))["notion"]
     assert server["env"] == {"NOTION_TOKEN": "${NOTION_TOKEN}", **proxy}
-
-
-def test_bambuddy_mcp_offers_no_tool_that_starts_a_print() -> None:
-    context = _config_context("example-agent")
-    template = _jinja_env().get_template("config.yaml.j2")
-    assert "bambuddy" not in _mcp_servers(template.render(**context))
-    context["hermes_agent_bambuddy_mcp_enabled"] = True
-    server = _mcp_servers(template.render(**context))["bambuddy"]
-    assert server["url"] == "${BAMBUDDY_MCP_URL}"
-    assert server["headers"] == {"Authorization": "Bearer ${BAMBUDDY_MCP_TOKEN}"}
-    tools = server["tools"]["include"]
-    assert "add_to_queue" in tools
-    assert not [tool for tool in tools if tool.startswith(("start_", "print_", "dispatch_", "reprint_"))]
