@@ -302,6 +302,11 @@ jobs:
     if: inputs.full_suite || inputs.pytest_targets != '[]'
     permissions:
       contents: read
+    # The hermes_agent tests take about as long as all others together.
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [hermes_agent, other]
 
     # Keep the same CI placeholders as the former combined job.
     env:
@@ -326,6 +331,7 @@ jobs:
       - name: Run role self-checks
         env:
           PYTEST_TARGETS: ${{ inputs.pytest_targets }}
+          PYTEST_GROUP: ${{ matrix.group }}
         run: |
           python - <<'PY'
           import json, os, subprocess
@@ -334,11 +340,16 @@ jobs:
               raise SystemExit('focused pytest selection is empty')
           # A named file is collected despite --ignore, and its conftest then shadows another directory's.
           targets = [t for t in targets if not t.startswith(('tests/llm_router', 'tests/qdrant_llamaindex'))]
+          hermes = 'tests/hermes_agent/'
+          ignored = ['--ignore=tests/llm_router', '--ignore=tests/qdrant_llamaindex']
+          if os.environ['PYTEST_GROUP'] == 'hermes_agent':
+              targets = [hermes] if 'tests/' in targets else [t for t in targets if t.startswith(hermes)]
+          else:
+              targets = [t for t in targets if not t.startswith(hermes)]
+              ignored.append(f'--ignore={hermes}')
           if not targets:
               raise SystemExit(0)
-          subprocess.run(
-              ['python', '-m', 'pytest', *targets, '-q', '-n', 'auto', '--ignore=tests/llm_router',
-               '--ignore=tests/qdrant_llamaindex'], check=True)
+          subprocess.run(['python', '-m', 'pytest', *targets, '-q', '-n', 'auto', *ignored], check=True)
           PY
 
   # The llm_router role's contract checks, in their own file: that list only
