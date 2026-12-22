@@ -27,6 +27,7 @@ hermes_agent_zammad_ops_nightly_cron_schedule: "53 2 * * *"
 hermes_agent_tracker_cron_deliver: "slack:{{ hermes_agent_slack_hermes_all_channel }}"
 hermes_agent_tracker_cron_common: &tracker_cron_common
   skill: ""
+  # No tools here: the named agent model runs the prompt with its own.
   enabled_toolsets: []
   deliver: "{{ hermes_agent_tracker_cron_deliver }}"
   enabled: "{{ hermes_agent_tracker_cron_enabled | bool }}"
@@ -93,6 +94,8 @@ hermes_agent_tracker_cron_jobs:
   - &zammad_ops_cron
     <<: *tracker_cron_common
     name: zammad-ops-hourly-dedupe
+    # A plain model does this work itself; the incident skill calls its API from the shell.
+    enabled_toolsets: [terminal, skills, memory, todo]
     schedule: "{{ hermes_agent_zammad_ops_hourly_cron_schedule }}"
     prompt_var: hermes_agent_zammad_ops_hourly_cron_prompt
     deliver: "{{ hermes_agent_zammad_ops_cron_deliver }}"

@@ -56,6 +56,8 @@ def test_rows_run_on_the_profile_home_with_the_profile_channel() -> None:
         assert row["deliver"] == "{{ hermes_agent_zammad_ops_cron_deliver }}", name
         assert row["model"] == "{{ hermes_agent_cron_model }}", name
         assert row["skill"] == "", name
+        # An empty list would leave the plain model without any tool.
+        assert "terminal" in row["enabled_toolsets"], name
 
 
 def test_delivery_is_the_zammad_ops_entry_of_the_profile_channel_map() -> None:
