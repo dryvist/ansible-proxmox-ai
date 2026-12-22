@@ -155,7 +155,7 @@ profile. Ordinary Slack replies remain controlled separately by
 | --- | --- | --- |
 | `splunk-triage` | hourly | broad anomaly hunt |
 | `splunk-security` | every 6h | security lens |
-| `splunk-parsing` | daily | data-quality / parsing lens |
+| `splunk-admin-own-errors` | daily | Splunk's own most frequent errors, one task |
 | `splunk-deepdive` | daily | characterize one index → wiki + memory |
 
 The `splunk-digest` card that used to sit here (hourly "what I'm seeing +

@@ -51,7 +51,6 @@ PROFILE_ROUTED_JOBS = {
     "splunk-admin": (
         "hermes_agent_splunk_triage_cron_name",
         "hermes_agent_splunk_security_cron_name",
-        "hermes_agent_splunk_parsing_cron_name",
         "hermes_agent_splunk_deepdive_cron_name",
         "hermes_agent_splunk_health_cron_name",
         "hermes_agent_router_capacity_digest_cron_name",
@@ -158,7 +157,7 @@ def test_splunk_findings_and_anomaly_hunt_route_by_reader() -> None:
     stays in the root home and keeps its operator-facing home destination."""
     ctx = _routed_context()
     for var in ("hermes_agent_splunk_triage_cron_name", "hermes_agent_splunk_security_cron_name",
-                "hermes_agent_splunk_parsing_cron_name", "hermes_agent_splunk_deepdive_cron_name"):
+                "hermes_agent_splunk_deepdive_cron_name"):
         assert _direct_deliver(var, ctx) == "slack:C_SPLUNK", var
     assert _direct_deliver("hermes_agent_anomaly_hunt_cron_name", ctx) == "slack:C_HOME"
 
