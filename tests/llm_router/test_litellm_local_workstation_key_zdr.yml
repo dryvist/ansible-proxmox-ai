@@ -47,8 +47,8 @@
           - _key.models | intersect(_cloud_groups) | length == 0
           - _key.models_authoritative | bool
           - _key.metadata.allowed_passthrough_routes == ['/v1/systemone']
-          - llm_router_virtual_keys | rejectattr('alias', 'equalto', 'litellm-local-workstation')
-            | selectattr('metadata.allowed_passthrough_routes', 'defined') | list | length == 0
+          - llm_router_virtual_keys | selectattr('metadata.allowed_passthrough_routes', 'defined')
+            | map(attribute='alias') | sort == ['hatchet-work-loop', 'litellm-local-workstation']
           - _key.tags == ['&zdr', '!free', '!retains', '&local', '&tier-0']
           - _key.router_settings.enable_tag_filtering | bool
         fail_msg: "workstation key={{ _key }} cloud groups={{ _cloud_groups }}"
@@ -104,5 +104,5 @@
       vars:
         _key: "{{ llm_router_virtual_keys | selectattr('alias', 'equalto', 'prometheus-scrape') | first }}"
         _granted: >-
-          {{ llm_router_virtual_keys | rejectattr('alias', 'equalto', 'litellm-local-workstation')
-             | selectattr('metadata.allowed_passthrough_routes', 'defined') | list }}
+          {{ llm_router_virtual_keys | selectattr('metadata.allowed_passthrough_routes', 'defined')
+             | rejectattr('metadata.allowed_passthrough_routes', 'equalto', ['/v1/systemone']) | list }}
