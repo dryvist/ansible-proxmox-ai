@@ -36,14 +36,6 @@ HINDSIGHT_DEFAULTS = yaml.safe_load(
 TEMPLATE_SOURCE = TEMPLATE.read_text()
 
 
-
-# Crawl4AI route off, shared by renders that leave that route out.
-CRAWL4AI_OFF = {
-    "agentgateway_docker_crawl4ai_mcp_enabled": False,
-    "agentgateway_docker_crawl4ai_mcp_url": "",
-    "agentgateway_docker_crawl4ai_api_token": "",
-}
-
 def _render_map(expression: str, **context: Any) -> dict[str, Any]:
     return yaml.safe_load(ENV.from_string(expression).render(**context))
 
@@ -120,14 +112,6 @@ def _render(
         "agentgateway_docker_vikunja_mcp_enabled": True,
         "agentgateway_docker_vikunja_read_token": "example-vikunja-token",
         "agentgateway_docker_vikunja_mcp_port": 8002,
-        # Crawl4AI route defaults: disabled, so the pinned baseline render is
-        # byte-for-byte unchanged; the enabled render is tested in
-        # test_crawl4ai_route.py.
-        **CRAWL4AI_OFF,
-        "crawl4ai_mcp_allowed_tools": INVENTORY_VARS["crawl4ai_mcp_allowed_tools"],
-        "agentgateway_docker_crawl4ai_allowed_callers": FACADE_DEFAULTS[
-            "agentgateway_docker_facade_callers"
-        ],
         # Claude Duet route off, so the pinned baseline is unchanged; the active
         # render is tested in test_duet_route.py.
         "agentgateway_docker_duet_active": False,
