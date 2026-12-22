@@ -112,11 +112,11 @@ _llm_router_static_virtual_keys_core:
             'access': 'ro', 'kind': 'API_KEY'}
            | dryvist.homelab.secret_path(form='field'), '')
          if llm_router_hatchet_work_loop_key_enabled | default(false) | bool else '' }}
-    # The clerk that applies each answer, and the local alias that judges task text.
+    # The clerk that applies each answer, and the local alias that judges task text with its chain.
     models: >-
-      {{ (_llm_router_hermes_locked_profile_models
-          | intersect(llm_router_vikunja_clerk_key_policy.roles.pepper.models))
-         + [llm_router_review_aliases.local] }}
+      {{ ((_llm_router_hermes_locked_profile_models
+           | intersect(llm_router_vikunja_clerk_key_policy.roles.pepper.models))
+          + [llm_router_review_aliases.local] + llm_router_review_local_chain) | unique | list }}
     models_authoritative: true
   # llamaindex's RAG indexer (llamaindex_embed_model): embedding calls only.
   - alias: llamaindex
