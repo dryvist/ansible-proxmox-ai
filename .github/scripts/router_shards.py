@@ -10,7 +10,7 @@ from typing import TypedDict
 
 import yaml
 
-MAX_ROUTER_SHARDS = 8
+MAX_ROUTER_SHARDS = 10
 MAX_ROUTER_SHARD_NAME = 60
 ROUTER_WEIGHTS_FILE = Path(__file__).resolve().parents[1] / "router-contract-weights.yml"
 ROUTER_CONTRACTS_FILE = Path(__file__).resolve().parents[1] / "router-contracts.yml"
@@ -412,14 +412,11 @@ def router_shards(matrix: list[list[str]], shard_target: int | None = None) -> l
             continue
         topics = ", ".join(sorted(unit[1] for unit in shard["units"]))
         name = topics[:MAX_ROUTER_SHARD_NAME - 1].rstrip() + "…" if len(topics) > MAX_ROUTER_SHARD_NAME else topics
-        if name in used_names:
-            suffix = "… 2"
-            name = name[:MAX_ROUTER_SHARD_NAME - len(suffix)] + suffix
-            suffix_index = 3
-            while name in used_names:
-                suffix = f"… {suffix_index}"
-                name = name[:MAX_ROUTER_SHARD_NAME - len(suffix)] + suffix
-                suffix_index += 1
+        base, suffix_index = name, 2
+        while name in used_names:
+            suffix = f"… {suffix_index}"
+            name = base[:MAX_ROUTER_SHARD_NAME - len(suffix)] + suffix
+            suffix_index += 1
         used_names.add(name)
         # The runner starts playbooks in this order, so the longest never starts last.
         ordered = sorted(shard["playbooks"], key=lambda path: (-router_weight(path), path))
