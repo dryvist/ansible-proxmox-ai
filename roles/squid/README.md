@@ -74,7 +74,7 @@ pooled-guest profile retains its guest-wide proxy and configured bypass list.
 
 ```squid
 acl ai_proxied_clients src <every member's DHCP reservation>
-acl ai_proxied_domains dstdomain <the allowlist>
+acl ai_proxied_domains dstdomain -n <the allowlist>
 http_access allow ai_proxied_clients ai_proxied_domains
 ```
 

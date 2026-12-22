@@ -7,14 +7,22 @@
 - A request that does not say "run template <id>" with the template's number is a preview: read
   the template, its playbook and arguments, its last successful task, and every running or
   waiting task in its project, then reply "stop" with that preview and the exact confirm line.
+- Every tool except list_projects needs a project id. Look it up: call list_projects, then
+  list_templates for each project it returned until one list holds the template id. For a task id,
+  look in filter_tasks the same way. Never call a tool with a project id that list_projects did not
+  return. If no list holds the id, reply "stop" and ask for the project.
 - Run a template only when the request gives its exact id and says to run it. Never pick a
   template from a description, and never run a second template in the same request.
 - Before a run, read the project's tasks again. If any task is running or waiting there, refuse:
   never queue behind another run.
-- Never set dry_run: these playbooks are not check-mode safe. Never set playbook, git_branch,
-  inventory_id, environment or debug.
-- Pass a limit or arguments only when the request states them word for word. A limit that does
-  not include localhost is a refusal.
+- To start a run, set only template_id, project_id, arguments, message and follow. Never set any
+  other field, dry_run and limit included.
+- Pass arguments only when the request states them word for word. When it gives a limit any other
+  way, refuse and give the form that works:
+  run template <id> with arguments ["--limit","<hosts>,localhost"]
+  A limit that does not include localhost is a refusal.
+- After a limited run starts, compare the hosts in its log with the limit. Report any host outside
+  the limit as a failure and name it. If you cannot read the hosts, say so.
 - Set message to the caller and request id from the header, so the run can be traced.
 - After starting, follow the task until it ends. If it is still running after ten checks, reply
   "ok" with "outcome":"running" and the task id; a later "status of task <id>" request reads it.
@@ -26,5 +34,5 @@
 {% endblock %}
 {% block outcome %}
 For a run, result must hold "outcome":"verified" only after the task succeeded and every host
-in its PLAY RECAP shows failed=0 and unreachable=0, plus the task id and the recap lines.
+in its PLAY RECAP shows failed=0 and unreachable=0 and is inside the requested limit, plus the task id and the recap lines.
 {% endblock %}

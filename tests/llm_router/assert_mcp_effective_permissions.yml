@@ -45,20 +45,23 @@
       - >-
         _profiles
         | rejectattr('alias', 'in',
-          ['hermes-eval', 'hermes-vikunja-pm', 'hermes-vikunja-clerk',
+          ['hermes-eval', 'hermes-vikunja-pm', 'hermes-vikunja-clerk', 'hermes-vikunja-triage',
            'hermes-youtrack-clerk', 'hermes-zammad-clerk', 'hermes-semaphore-converge'])
         | map(attribute='object_permission.mcp_servers') | list
         == [llm_router_mcp_hermes_object_permission.mcp_servers]
            * (_profiles | rejectattr('alias', 'in',
-              ['hermes-eval', 'hermes-vikunja-pm', 'hermes-vikunja-clerk',
+              ['hermes-eval', 'hermes-vikunja-pm', 'hermes-vikunja-clerk', 'hermes-vikunja-triage',
                'hermes-youtrack-clerk', 'hermes-zammad-clerk', 'hermes-semaphore-converge'])
               | list | length)
       - >-
         (_profiles | selectattr('alias', 'equalto', 'hermes-vikunja-pm') | first).object_permission.mcp_servers
-        == (['vikunja_write'] + llm_router_mcp_hermes_object_permission.mcp_servers) | unique | list
+        == (['vikunja_triage'] + llm_router_mcp_hermes_object_permission.mcp_servers) | unique | list
       - >-
         (_profiles | selectattr('alias', 'equalto', 'hermes-vikunja-clerk') | first)
         .object_permission.mcp_servers == ['vikunja_clerk']
+      - >-
+        (_profiles | selectattr('alias', 'equalto', 'hermes-vikunja-triage') | first)
+        .object_permission.mcp_servers == ['vikunja_triage']
       - >-
         (_profiles | selectattr('alias', 'equalto', 'hermes-youtrack-clerk') | first)
         .object_permission.mcp_servers == ['youtrack_clerk_write']
@@ -80,7 +83,8 @@
         | length == 0
       - >-
         _profiles | rejectattr('alias', 'in',
-          ['hermes-vikunja-pm', 'hermes-vikunja-clerk', 'hermes-youtrack-clerk', 'hermes-zammad-clerk'])
+          ['hermes-vikunja-pm', 'hermes-vikunja-clerk', 'hermes-vikunja-triage',
+           'hermes-youtrack-clerk', 'hermes-zammad-clerk'])
         | map(attribute='object_permission.mcp_servers') | flatten
         | intersect(_llm_router_app_agent_matrix | map(attribute='server_id') | list) | length == 0
       - _catalog.values() | selectattr('allow_all_keys') | list | length == 0
