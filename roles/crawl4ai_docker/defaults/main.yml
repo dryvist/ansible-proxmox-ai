@@ -1,5 +1,6 @@
 ---
-crawl4ai_docker_image: "unclecode/crawl4ai:0.9.6"
+crawl4ai_docker_image: >-
+  unclecode/crawl4ai:0.9.6@sha256:4603d7c4d69769673dfa1214fa9abbcac2a874d4d9af07d784782af528b65c68
 crawl4ai_docker_container_name: crawl4ai
 crawl4ai_docker_restart_policy: unless-stopped
 crawl4ai_docker_data_dir: /opt/crawl4ai
@@ -9,3 +10,13 @@ crawl4ai_docker_pids_limit: 512
 crawl4ai_docker_api_token: >-
   {{ (bao_apps_secrets | default({})).crawl4ai_api_token
      | default(lookup('env', 'CRAWL4AI_API_TOKEN'), true) }}
+
+# Forward proxy for page fetches and image pulls: the squid guest's
+# inventory-derived address and the published port constant.
+crawl4ai_docker_proxy_host: >-
+  {{ groups['squid_group'] | default([]) | map('extract', hostvars, 'container_ip') | select('truthy') | first
+     | mandatory('no member of squid_group — the `squid`-tagged LXC must be in the published tofu inventory') }}
+crawl4ai_docker_proxy_port: >-
+  {{ tofu_data.constants.service_ports.squid_proxy
+     | mandatory('tofu_data.constants.service_ports.squid_proxy missing — regenerate tofu_inventory.json') }}
+crawl4ai_docker_proxy_url: "http://{{ crawl4ai_docker_proxy_host }}:{{ crawl4ai_docker_proxy_port }}"

@@ -109,7 +109,7 @@
       local counter. An operator reading that config would believe in a limit that does not
       hold — which is worse than reading no limit at all, and is exactly why the
       earlier unbacked budget was backed out rather than left in.
-      Either set llm_router_redis_host (roles/redis) or leave the budget at 0.
+      Either set llm_router_redis_host (the redis role) or leave the budget at 0.
     success_msg: >-
       {{ 'Every rendered provider or deployment budget is backed by a shared store.'
          if ((llm_router_openrouter_budget_limit | default(0) | float > 0)
@@ -185,7 +185,7 @@
       exist to prevent. Add a daily_budget in 56-virtual-keys.yml.
     success_msg: "Every full-model-scope key declares a budget."
 
-# Naming a host is not reaching it. roles/redis makes AUTH mandatory and has no
+# Naming a host is not reaching it. The redis role makes AUTH mandatory and has no
 # passwordless branch, so an empty password here does not degrade to an
 # unauthenticated connection that happens to work — every LiteLLM call to the
 # store is refused. And it is refused SILENTLY: spend reads fall back through
@@ -208,7 +208,7 @@
       '{{ llm_router_redis_host | default('') }}', but
       llm_router_redis_password is empty — neither the OpenBao field
       secret/ai/llm-router LLM_ROUTER_REDIS_PASSWORD nor the
-      LLM_ROUTER_REDIS_PASSWORD env fallback resolved. roles/redis requires
+      LLM_ROUTER_REDIS_PASSWORD env fallback resolved. The redis role requires
       AUTH, so every spend read and write would be refused and the ceiling
       would silently degrade to per-member counting.
     success_msg: >-

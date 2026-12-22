@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.171.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.170.0...v2.171.0) (2026-12-22)
+
+
+### Features
+
+* **crawl4ai_docker:** fetch and search through the forward proxy ([#3745](https://github.com/dryvist/ansible-proxmox-ai/issues/3745)) ([97a0fd0](https://github.com/dryvist/ansible-proxmox-ai/commit/97a0fd06328a128c71c3b9761572a8f1c00b89f4))
+
+
+### Bug Fixes
+
+* **hermes:** let an assigned task end done or go back with what is missing ([#3763](https://github.com/dryvist/ansible-proxmox-ai/issues/3763)) ([4de0ec5](https://github.com/dryvist/ansible-proxmox-ai/commit/4de0ec581a7a2356e719308f8f78e1b8008e50d0))
+
 ## [2.170.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.169.0...v2.170.0) (2026-12-22)
 
 

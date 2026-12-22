@@ -192,25 +192,7 @@ hermes_agent_github_read_token: >-
      if ((hermes_agent_ops_workload_enabled | bool)
          and (hermes_agent_github_org_tokens_enabled | bool)) else '' }}
 
-# --- Vikunja Kanban bridge ----------------------------------------------------
-# Turns the operator's Vikunja board into Hermes' on-demand front end: a task in
-# the Ready bucket becomes a Kanban card, moves across the operator's buckets as
-# work runs, and gets the card's recorded result commented back. See the role
-# README for the design and the two live-verified endpoint facts.
-#
-# Enabled here rather than in role defaults: the role default stays false (it
-# writes to the operator's real board, so it must be opted into per estate), and
-# this is the estate that opted in.
-#
-# Scoped per provisioned identity, not per group: every agent guest joins this
-# group, but the bridge needs a write token and a board of its own before it can
-# run, and assert.yml fails the converge when it is on without one. An identity
-# joins by being listed here once its token is seeded. Uses the inventory var
-# hermes_agent_identity rather than hermes_agent_id so it does not depend on
-# role-defaults load order.
-hermes_agent_vikunja_bridge_enabled: >-
-  {{ (hermes_agent_identity | default('hermes')) in ['hermes', 'donna'] }}
-
+# --- Vikunja write token -----------------------------------------------------
 # WRITE-scoped Vikunja API token. Bao-first (secret/ai/hermes),
 # env fallback — same shape as every credential above. DISTINCT from the
 # VIKUNJA_API_TOKEN on that same path, which is ai_runner's queue credential for
@@ -236,9 +218,12 @@ hermes_agent_vikunja_task_webhook_secret: >-
 hermes_agent_profile_webhook_routes: >-
   {{ [{'name': 'vikunja-task', 'profile': 'vikunja-pm',
        'secret_env': 'VIKUNJA_TASK_WEBHOOK_SECRET', 'secret': hermes_agent_vikunja_task_webhook_secret,
-       'prompt': 'Vikunja sent event {event_name} for task {data.task.id} ({data.task.title}). '
-                 ~ 'Act only when the task was assigned to your own Vikunja user: read the task and its comments, '
-                 ~ 'do what the assignment asks within your tools, read back every write, comment on the task with '
-                 ~ 'what you did, then assign it back to the person who assigned it.'}]
+       'prompt': 'A Vikunja task was assigned to an agent. Act only when the assignee is your own Vikunja user. '
+                 ~ 'Read the task and its comments, do what it asks within your tools, read back every write and '
+                 ~ 'comment on the task with what you did. When everything it asks is done, mark the task done. '
+                 ~ 'When something is missing, leave it open, say in the comment what is missing and assign it to '
+                 ~ 'the person who assigned it. '
+                 ~ 'Event {event_name}, task {data.task.id} ({data.task.title}), assignee {data.assignee.username}, '
+                 ~ 'assigned by {data.doer.username}.'}]
      if hermes_agent_id == 'hermes' and llm_router_hermes_vikunja_pm_key_enabled | default(false) | bool
         and hermes_agent_vikunja_task_webhook_secret | length > 0 else [] }}

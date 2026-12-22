@@ -1,25 +1,17 @@
 ---
 # SearXNG release build whose upstream source this role's settings contract was
 # verified against (master commit 24d2ed53d4df, 2026-12-12): the /healthz
-# handler, the Valkey-backed limiter and the default engine list. Tag plus
+# handler, the outgoing proxy setting and the default engine list. Tag plus
 # manifest-index digest — converge must fail loudly on an unpublished digest,
 # not silently run new code. Digests resolved from the registry 2026-12-14;
 # like every other digest pin in this repo, bumps are manual (a folded scalar
 # cannot carry a `# renovate:` annotation).
 searxng_docker_image: >-
   ghcr.io/searxng/searxng:2026.12.12-24d2ed53d@sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0
-# The rate limiter keeps its counters in Valkey; upstream's own container stack
-# (searxng/searxng container/docker-compose.yml) runs exactly this sidecar for
-# it, and without it the limiter never installs.
-searxng_docker_valkey_image: >-
-  ghcr.io/valkey-io/valkey:9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
-searxng_docker_valkey_container_name: searxng-valkey
-searxng_docker_valkey_memory_limit: 128m
-searxng_docker_valkey_pids_limit: 64
 searxng_docker_container_name: searxng
 searxng_docker_restart_policy: unless-stopped
 searxng_docker_data_dir: /opt/searxng
-searxng_docker_enabled: false
+searxng_docker_enabled: true
 searxng_docker_port: 8080
 searxng_docker_memory_limit: 1g
 searxng_docker_pids_limit: 256
@@ -35,3 +27,13 @@ searxng_docker_secret_key: >-
      | default(lookup('env', 'SEARXNG_SECRET_KEY'), true) }}
 # The upstream image runs SearXNG as this uid; settings.yml holds the secret key, so only it reads the file.
 searxng_docker_uid: 977
+
+# Forward proxy for engine requests and image pulls: the squid guest's
+# inventory-derived address and the published port constant.
+searxng_docker_proxy_host: >-
+  {{ groups['squid_group'] | default([]) | map('extract', hostvars, 'container_ip') | select('truthy') | first
+     | mandatory('no member of squid_group — the `squid`-tagged LXC must be in the published tofu inventory') }}
+searxng_docker_proxy_port: >-
+  {{ tofu_data.constants.service_ports.squid_proxy
+     | mandatory('tofu_data.constants.service_ports.squid_proxy missing — regenerate tofu_inventory.json') }}
+searxng_docker_proxy_url: "http://{{ searxng_docker_proxy_host }}:{{ searxng_docker_proxy_port }}"
