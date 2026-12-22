@@ -213,8 +213,10 @@ Optional:
                       accounting metadata and is not provider billing.
   budget_duration     LiteLLM period for max_budget (for example `1d`).
   rpm / tpm           Per-deployment request and token ceilings. Omitted
-                      values use the tier default; subscription-specific
-                      ceilings belong beside that model in this catalog.
+                      values use the tier default, except on a subscription
+                      entry, which then has no router-side rate or
+                      concurrency limit and relies on its provider's.
+                      Subscription-specific ceilings belong beside that model.
   hints               How a DELEGATING AGENT should choose this entry, projected
                       verbatim into `model_info.hints` and read from the live
                       router (`GET /model/info`) — never from this file. It

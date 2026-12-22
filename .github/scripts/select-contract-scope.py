@@ -32,8 +32,9 @@ from contract_scope_tables import (
     OTEL_CONSUMER_ROLES,
     OTEL_CONSUMER_TEST,
     PYTEST_PATH_TARGETS,
-    RETIRED_TESTS,
+    PYTEST_SHARED_PATH_TARGETS,
     ROLE_TESTS,
+    ROLE_READER_POLICY_TESTS,
     TEST_SCOPES,
 )
 from router_shards import (
@@ -44,6 +45,7 @@ from router_shards import (
     router_shard_target,
     router_shards,
 )
+from router_reach import router_path_entries
 
 
 class Selection(TypedDict):
@@ -70,6 +72,23 @@ def router_imports(matrix: list[list[str]]) -> dict[str, list[str]]:
 
 def warn_unmapped(path: str) -> None:
     print(f"::warning::unmapped path {path} selects the full suite", file=sys.stderr)
+
+
+def pytest_role_readers(role: str) -> set[str]:
+    """Select Python test files which directly read a changed role."""
+    marker = re.compile(rf"(?:roles/|/roles/){re.escape(role)}/")
+    targets: set[str] = set()
+    for source in Path("tests").rglob("*.py"):
+        path = source.as_posix()
+        if path in ROLE_READER_POLICY_TESTS:
+            continue
+        body = source.read_text(errors="ignore")
+        if marker.search(body):
+            if source.name.startswith("test_"):
+                targets.add(path)
+            else:
+                targets.add(f"{source.parent.as_posix()}/")
+    return targets
 
 
 def full_selection(router_matrix: list[list[str]] | None = None) -> Selection:
@@ -117,13 +136,24 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
         path = raw_path.removeprefix("./")
         if not path:
             continue
+        if Path(path).name.lower().startswith("requirements") and Path(path).suffix in {".txt", ".yml", ".yaml"}:
+            full_paths.append(path)
+            continue
         if path in PYTEST_PATH_TARGETS:
             pytest_targets.add(PYTEST_PATH_TARGETS[path])
-        if path in RETIRED_TESTS:
-            continue
         if path.startswith("tests/"):
             parts = Path(path).parts
             owner = parts[1] if len(parts) > 2 else ""
+            removed = not Path(path).exists()
+            if removed:
+                warn_unmapped(path)
+                full_paths.append(path)
+                continue
+            if path in PYTEST_SHARED_PATH_TARGETS:
+                pytest_targets.update(PYTEST_SHARED_PATH_TARGETS[path])
+                if Path(path).name.startswith("test_"):
+                    pytest_targets.add(path)
+                continue
             if path == "tests/fixtures/llm-router-target-output.yml":
                 role_scope("llm_router")
                 continue
@@ -131,9 +161,11 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
                         "tests/inventory_load/test_ssh_probe_result_selection.yml"}:
                 run_inventory = True
                 continue
-            removed = not Path(path).exists()
             if owner in TEST_SCOPES and (removed or "fixtures" in parts or "tasks" in parts
-                                        or Path(path).name.startswith("_")):
+                                        or Path(path).name.startswith("_")
+                                        or Path(path).name == "conftest.py"
+                                        or Path(path).suffix == ".py"
+                                        and not Path(path).name.startswith("test_")):
                 if owner == "llm_router":
                     role_scope(owner)
                 elif owner == "inventory_load":
@@ -146,9 +178,6 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
                     if owner not in {"dify_docker", "phoenix_docker"}:
                         pytest_targets.add(f"tests/{owner}/")
                     ansible_tests.update(test for test in ANSIBLE_TESTS if test.startswith(f"tests/{owner}/"))
-                continue
-            if removed:
-                # Nothing left to run; owner scope selects what the removal affects
                 continue
             if path.startswith("tests/llm_router/") and path.endswith((".yml", ".yaml")):
                 if path in matrix_by_test:
@@ -163,7 +192,17 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
                 # Fixtures, helpers and removals take the broad owner path above.
                 role_scope("llm_router", include_router_contracts=path not in PYTEST_PATH_TARGETS)
             elif Path(path).suffix == ".py" and Path(path).is_file():
-                pytest_targets.add(path)
+                if Path(path).name.startswith("test_"):
+                    pytest_targets.add(path)
+                elif Path(path).name == "conftest.py":
+                    if owner in TEST_SCOPES:
+                        role_scope(owner)
+                    else:
+                        warn_unmapped(path)
+                        full_paths.append(path)
+                else:
+                    warn_unmapped(path)
+                    full_paths.append(path)
             elif Path(path).suffix in {".yml", ".yaml"} and Path(path).is_file():
                 if path in ANSIBLE_TESTS:
                     ansible_tests.add(path)
@@ -176,6 +215,10 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
                 warn_unmapped(path)
                 full_paths.append(path)
         elif path.startswith("roles/"):
+            if not Path(path).is_file():
+                warn_unmapped(path)
+                full_paths.append(path)
+                continue
             role = path.split("/")[1]
             if role in ROLE_TESTS or role == "llm_router":
                 if role == "llm_router" and path.startswith("roles/llm_router/defaults/main/"):
@@ -192,12 +235,19 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
                 else:
                     # A role's README is prose; files under the role, like
                     # files/app-agents/MATRIX.md, can be contract data
-                    role_scope(role, include_router_contracts=path != f"roles/{role}/README.md")
+                    include_role_contracts = path != f"roles/{role}/README.md"
+                    role_scope(role, include_router_contracts=include_role_contracts)
+                    if include_role_contracts:
+                        pytest_targets.update(pytest_role_readers(role))
+                        if role != "llm_router":
+                            router_tests.update(" ".join(entry)
+                                                for entry in router_path_entries([path], matrix))
             else:
                 warn_unmapped(path)
                 full_paths.append(path)
         elif path.startswith("llm-models.d/"):
             role_scope("llm_router")
+            pytest_targets.update(pytest_role_readers("llm_router"))
             pytest_targets.update(GPU_PYTEST | {"tests/llm_model_campaign/", "tests/hermes_agent/"})
             ansible_tests.update(GPU_ANSIBLE)
             run_selector_checks = True

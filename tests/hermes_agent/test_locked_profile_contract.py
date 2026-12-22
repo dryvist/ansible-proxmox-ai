@@ -273,14 +273,14 @@ def test_gateway_enables_profile_multiplexing_for_a_locked_profile() -> None:
 def test_app_agent_profile_branch_preserves_vikunja_output() -> None:
     profile = next(p for p in _profiles() if p["name"] == "vikunja-pm")
     rendered = _render_locked_config(profile)
-    expected = """  vikunja_triage:
+    expected = """  vikunja_write:
     timeout: 180
     lazy: true
     connect_timeout: 20
     url: "https://router.example.invalid/mcp"
     headers:
       Authorization: "Bearer ${HERMES_AGENT_MODEL_API_KEY}"
-      x-mcp-servers: "vikunja_triage"
+      x-mcp-servers: "vikunja_write"
 """
     assert expected in rendered
 

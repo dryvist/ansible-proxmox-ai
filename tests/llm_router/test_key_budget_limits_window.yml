@@ -1,8 +1,6 @@
 ---
-# Key budgets follow Git in every mode. In initial mode, ordinary rate limits
-# remain UI-owned; the YouTrack clerk is the explicit rate-limit exception and
-# is covered by the source contract test.
-- name: Initial mode resyncs key budgets and keeps ordinary rate limits UI-owned
+# Key budgets and request limits follow Git in every mode.
+- name: Initial mode resyncs key budgets and request limits
   hosts: localhost
   gather_facts: false
   vars:
@@ -21,19 +19,15 @@
             budget_duration: 24h
             rpm_limit: 60
   tasks:
-    - name: Load the profile RPM override defaults used by reconciliation
-      ansible.builtin.include_vars:
-        file: "{{ _role_dir }}/defaults/main/56a-consumer-key-support.yml"
-
     - name: Load the production budget resync tasks
       ansible.builtin.import_tasks: "{{ _role_dir }}/tasks/reconcile-key-budgets.yml"
 
-    - name: Queue the key budget and keep the ordinary rate limit out in initial mode
+    - name: Queue the key budget and the request limit in initial mode
       ansible.builtin.assert:
         quiet: true
         that:
           - _llm_router_budgeted_keys | map(attribute='alias') | list == ['fixture']
-          - _llm_router_rate_limited_keys == []
+          - _llm_router_rate_limited_keys | map(attribute='alias') | list == ['fixture']
         fail_msg: >-
           initial mode queued the wrong key flags for resync:
           budgets={{ _llm_router_budgeted_keys | map(attribute='alias') | list }};

@@ -1,5 +1,52 @@
 # Changelog
 
+## [2.168.6](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.5...v2.168.6) (2026-12-22)
+
+
+### Bug Fixes
+
+* **llm-router:** apply declared request limits and leave Qwen Cloud limits to the provider ([#3737](https://github.com/dryvist/ansible-proxmox-ai/issues/3737)) ([5f97b60](https://github.com/dryvist/ansible-proxmox-ai/commit/5f97b60c849806f83bcd2b7780ae45d0b0777e94))
+
+## [2.168.5](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.4...v2.168.5) (2026-12-22)
+
+
+### Bug Fixes
+
+* **clickhouse:** keep ClickHouse on the 25.12 release line ([#3736](https://github.com/dryvist/ansible-proxmox-ai/issues/3736)) ([4dda9e8](https://github.com/dryvist/ansible-proxmox-ai/commit/4dda9e8c3d57982a6106e99a47c5ad4e1c64b4ab))
+
+## [2.168.4](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.3...v2.168.4) (2026-12-21)
+
+
+### Bug Fixes
+
+* **clickhouse:** read one day of rows for recent activity ([#3733](https://github.com/dryvist/ansible-proxmox-ai/issues/3733)) ([f6fc213](https://github.com/dryvist/ansible-proxmox-ai/commit/f6fc213c08a95cb3036a3dbfa38fd3044fc5574c))
+
+## [2.168.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.2...v2.168.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ci:** name the push run's merge gate separately ([#3729](https://github.com/dryvist/ansible-proxmox-ai/issues/3729)) ([e70fe42](https://github.com/dryvist/ansible-proxmox-ai/commit/e70fe428dd78ea45e8d2914db8c1e106e284888a))
+
+## [2.168.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.1...v2.168.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ci:** prove router contract reach before skipping checks ([#3723](https://github.com/dryvist/ansible-proxmox-ai/issues/3723)) ([21d599c](https://github.com/dryvist/ansible-proxmox-ai/commit/21d599c7f0e34cfba1944f3df17cda72da2af6c8))
+
+
+### Performance
+
+* **ci:** run the full suite once per promotion ([#3726](https://github.com/dryvist/ansible-proxmox-ai/issues/3726)) ([f1bddd5](https://github.com/dryvist/ansible-proxmox-ai/commit/f1bddd5373d212fd9b487b64dac423412d4d6d9c))
+
+## [2.168.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.0...v2.168.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **hermes:** validate Slack egress hostnames ([#3713](https://github.com/dryvist/ansible-proxmox-ai/issues/3713)) ([3176b8e](https://github.com/dryvist/ansible-proxmox-ai/commit/3176b8ea1113ce0b15e94c90faf19346aed0a59a))
+
 ## [2.168.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.167.0...v2.168.0) (2026-12-21)
 
 

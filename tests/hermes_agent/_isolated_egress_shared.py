@@ -102,7 +102,14 @@ def _verify_isolated_proxy_policy(tmp_path, endpoint_store, youtrack, valid, tag
     defaults['hermes_agent_runtime_egress_hosts'] = egress['hermes_agent_runtime_egress_hosts']
     defaults['hermes_agent_notion_api_host'] = egress['hermes_agent_notion_api_host']
     defaults['hermes_agent_signin_egress_hosts'] = egress['hermes_agent_signin_egress_hosts']
-    assert '.slack.com' in egress['hermes_agent_runtime_egress_hosts']
+    assert any(
+        host == 'slack.com' or host.endswith('.slack.com')
+        for host in (
+            urlsplit(f'//{domain}').hostname or ''
+            for domain in egress['hermes_agent_runtime_egress_hosts']
+        )
+    )
+    assert {'.slack.com'} <= set(egress['hermes_agent_runtime_egress_hosts'])
     bootstrap = defaults['squid_egress_profiles']['hermes_bootstrap']
     assert bootstrap['group'] == 'hermes_agent_group'
     assert bootstrap['domains'] == (
