@@ -65,7 +65,7 @@ def test_delivery_is_the_zammad_ops_entry_of_the_profile_channel_map() -> None:
     assert _render(deliver, hermes_agent_slack_profile_deliver_targets=channel) == "slack:C_ZAMMAD_OPS"
 
 
-def test_rows_render_only_with_the_profile_key_and_a_profile_channel() -> None:
+def test_rows_render_only_with_the_profile_gate_and_a_profile_channel() -> None:
     gate = DEFAULTS["hermes_agent_zammad_ops_cron_enabled"]
     assert GATE in gate
     for name, row in _rows().items():

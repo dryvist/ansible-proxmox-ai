@@ -22,8 +22,8 @@ def test_only_the_profile_guard_turns_retirement_on():
     assert DEFAULTS["hermes_agent_profiles_forced_off"] is False
     guard = _task(MAIN, "Keep operational profiles off the private identity")
     assert guard["ansible.builtin.set_fact"] == {"hermes_agent_profiles": [], "hermes_agent_profiles_forced_off": True}
-    # The key-gate filter may also empty the list, but must never retire a profile.
-    gate = _task(MAIN, "Keep key-gated profiles off until their router key is fetched")
+    # The feature-gate filter may also empty the list, but must never retire a profile.
+    gate = _task(MAIN, "Keep feature-gated profiles off until their gate is on")
     assert "hermes_agent_profiles_forced_off" not in gate["ansible.builtin.set_fact"]
 
 
