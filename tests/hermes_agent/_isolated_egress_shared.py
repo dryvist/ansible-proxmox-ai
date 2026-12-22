@@ -222,13 +222,13 @@ def _verify_isolated_proxy_policy(tmp_path, endpoint_store, youtrack, valid, tag
             _npm="{{ lookup('template', '" + str(ROOT / 'roles/agent_guest/templates/proxy/npmrc.j2') + "') }}")}),
         dict(name='Check the identity boundary and shared environment',
              **{'ansible.builtin.assert': {'that': policy_assertions}}, vars=dict(
-            _tracker_domains="{{ (_squid.split('acl isolated_fixture_tracker_domains dstdomain ')[1].split('\n')[0]).split() }}",
-            _second_domains=("{{ (_squid.split('acl isolated_fixture_isolated_domains dstdomain ')[1].split('\n')[0])"
+            _tracker_domains="{{ (_squid.split('acl isolated_fixture_tracker_domains dstdomain -n ')[1].split('\n')[0]).split() }}",
+            _second_domains=("{{ (_squid.split('acl isolated_fixture_isolated_domains dstdomain -n ')[1].split('\n')[0])"
                              ".split() }}" if second else ''),
-            _bootstrap_domains="{{ (_squid.split('acl hermes_bootstrap_domains dstdomain ')[1].splitlines()[0]).split() }}",
+            _bootstrap_domains="{{ (_squid.split('acl hermes_bootstrap_domains dstdomain -n ')[1].splitlines()[0]).split() }}",
             _notion_clients=("{{ (_squid.split('acl hermes_notion_clients arp ')[1].splitlines()[0]).split() }}"
                              if notion else ''),
-            _notion_domains=("{{ (_squid.split('acl hermes_notion_domains dstdomain ')[1].splitlines()[0]).split() }}"
+            _notion_domains=("{{ (_squid.split('acl hermes_notion_domains dstdomain -n ')[1].splitlines()[0]).split() }}"
                              if notion else ''),
             _expected_bootstrap_domains=[*install_hosts, *egress['hermes_agent_runtime_egress_hosts'],
                                          *egress['hermes_agent_signin_egress_hosts'],

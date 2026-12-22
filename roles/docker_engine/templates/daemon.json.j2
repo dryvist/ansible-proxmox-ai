@@ -1,0 +1,12 @@
+{
+  "storage-driver": "{{ docker_engine_storage_driver }}"{% if docker_engine_proxy_url %},
+  "proxies": {
+    "http-proxy": "{{ docker_engine_proxy_url }}",
+    "https-proxy": "{{ docker_engine_proxy_url }}",
+    "no-proxy": "{{ (['localhost', '127.0.0.1', '::1'] + docker_engine_registry_caches) | join(',') }}"
+  }{% endif %}
+{% if docker_engine_registry_caches %},
+  "registry-mirrors": {{ docker_engine_registry_caches | map('regex_replace', '^', 'http://') | list | to_json }},
+  "insecure-registries": {{ docker_engine_registry_caches | to_json }}{% endif %}
+
+}

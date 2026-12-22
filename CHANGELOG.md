@@ -1,5 +1,86 @@
 # Changelog
 
+## [2.174.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.173.0...v2.174.0) (2026-12-22)
+
+
+### Features
+
+* **llm-router:** answer the small capability from the medium model ([#3766](https://github.com/dryvist/ansible-proxmox-ai/issues/3766)) ([90a0c1b](https://github.com/dryvist/ansible-proxmox-ai/commit/90a0c1b04490f8d17c5b2b6e5f35580531c2daa8))
+
+
+### Bug Fixes
+
+* **hermes:** let Semaphore queue a converge instead of refusing it ([#3779](https://github.com/dryvist/ansible-proxmox-ai/issues/3779)) ([77ab6e0](https://github.com/dryvist/ansible-proxmox-ai/commit/77ab6e07bd5f70dc678f0860c8a36abe092eb370))
+
+## [2.173.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.172.0...v2.173.0) (2026-12-22)
+
+
+### Features
+
+* **docker_engine:** pull through the registry caches behind the proxy ([#3773](https://github.com/dryvist/ansible-proxmox-ai/issues/3773)) ([3bbbcf4](https://github.com/dryvist/ansible-proxmox-ai/commit/3bbbcf42062346885baeb81b01ce463b52628f22))
+* **hermes:** back every tracker clerk reply with its tool results ([#3770](https://github.com/dryvist/ansible-proxmox-ai/issues/3770)) ([3109992](https://github.com/dryvist/ansible-proxmox-ai/commit/31099923583b8122e1dc92abd392591e0ae6994f))
+* **llm-router:** answer the small capability from the medium model ([#3778](https://github.com/dryvist/ansible-proxmox-ai/issues/3778)) ([97c14b1](https://github.com/dryvist/ansible-proxmox-ai/commit/97c14b150f54d491b2a4a0667638a70c9ba06814))
+
+
+### Bug Fixes
+
+* **llm-router:** run the proxy on the asyncio event loop ([#3775](https://github.com/dryvist/ansible-proxmox-ai/issues/3775)) ([0c8b8f7](https://github.com/dryvist/ansible-proxmox-ai/commit/0c8b8f70ce61bf369e278954a2e78b514f7c0534))
+
+## [2.172.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.171.0...v2.172.0) (2026-12-22)
+
+
+### Features
+
+* **llm-router:** accept only arguments that reach every Semaphore template ([#3767](https://github.com/dryvist/ansible-proxmox-ai/issues/3767)) ([37e5f8a](https://github.com/dryvist/ansible-proxmox-ai/commit/37e5f8af792da694e34e7edaea1ec1021926e442))
+
+
+### Bug Fixes
+
+* **hermes:** enable the tracker profiles ([#3712](https://github.com/dryvist/ansible-proxmox-ai/issues/3712)) ([0567fe6](https://github.com/dryvist/ansible-proxmox-ai/commit/0567fe655466c63845403e117605a71dbe27ca11))
+* **hermes:** make semaphore-converge pass and check host limits ([#3754](https://github.com/dryvist/ansible-proxmox-ai/issues/3754)) ([c3a6930](https://github.com/dryvist/ansible-proxmox-ai/commit/c3a69301ea2bad28ed87816754eea085655321c7))
+* **hermes:** read the prompt catalog over Git and refuse a stale copy ([#3761](https://github.com/dryvist/ansible-proxmox-ai/issues/3761)) ([3324602](https://github.com/dryvist/ansible-proxmox-ai/commit/3324602cfbb2ad5bc4450bd251547d7d1a9c4a39))
+* **openbao-secrets:** read the Jarvis Slack credentials from the Slack zone ([#3768](https://github.com/dryvist/ansible-proxmox-ai/issues/3768)) ([795c8ce](https://github.com/dryvist/ansible-proxmox-ai/commit/795c8ce7a26d08ed9b8d2aef47ef31fe004627eb))
+* **squid:** match allowed domains by name only ([#3769](https://github.com/dryvist/ansible-proxmox-ai/issues/3769)) ([2718ed5](https://github.com/dryvist/ansible-proxmox-ai/commit/2718ed538664703e5feae8d5c81777eee9e9cf77))
+
+## [2.171.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.170.0...v2.171.0) (2026-12-22)
+
+
+### Features
+
+* **crawl4ai_docker:** fetch and search through the forward proxy ([#3745](https://github.com/dryvist/ansible-proxmox-ai/issues/3745)) ([97a0fd0](https://github.com/dryvist/ansible-proxmox-ai/commit/97a0fd06328a128c71c3b9761572a8f1c00b89f4))
+
+
+### Bug Fixes
+
+* **hermes:** let an assigned task end done or go back with what is missing ([#3763](https://github.com/dryvist/ansible-proxmox-ai/issues/3763)) ([4de0ec5](https://github.com/dryvist/ansible-proxmox-ai/commit/4de0ec581a7a2356e719308f8f78e1b8008e50d0))
+
+## [2.170.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.169.0...v2.170.0) (2026-12-22)
+
+
+### Features
+
+* **llm-models:** register decision model and small coder files ([#3755](https://github.com/dryvist/ansible-proxmox-ai/issues/3755)) ([36f8016](https://github.com/dryvist/ansible-proxmox-ai/commit/36f801638817c4dddab70a80b686a2ada9fd81b7))
+
+
+### Bug Fixes
+
+* **hermes:** keep profile files with the runtime user and align the splunk-health model ([#3752](https://github.com/dryvist/ansible-proxmox-ai/issues/3752)) ([fab8838](https://github.com/dryvist/ansible-proxmox-ai/commit/fab883817c9c997eb8d6548b05f9593cef198a9d))
+
+## [2.169.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.7...v2.169.0) (2026-12-22)
+
+
+### Features
+
+* **llm-router:** add a read-only Semaphore tool tier ([#3753](https://github.com/dryvist/ansible-proxmox-ai/issues/3753)) ([25cfd15](https://github.com/dryvist/ansible-proxmox-ai/commit/25cfd15c7a68f2cb1c39cd773fbe7e4c818d86bd))
+
+
+### Bug Fixes
+
+* **hindsight:** cap reranker candidates for CPU recall ([#3746](https://github.com/dryvist/ansible-proxmox-ai/issues/3746)) ([f3b95ed](https://github.com/dryvist/ansible-proxmox-ai/commit/f3b95ed8a61d00339f06d0e514749a2ff3c4a531))
+* **llm-router:** classify untrusted text on the local-only medium role ([#3748](https://github.com/dryvist/ansible-proxmox-ai/issues/3748)) ([ec96e08](https://github.com/dryvist/ansible-proxmox-ai/commit/ec96e0817c0dbf902445d0c3a83bd37e8b092ea5))
+* **llm-router:** let the Hatchet work loop key call the local review alias ([#3739](https://github.com/dryvist/ansible-proxmox-ai/issues/3739)) ([b1b5b7a](https://github.com/dryvist/ansible-proxmox-ai/commit/b1b5b7a74accf9c3c1f11fb7277a8ed8200e77ad))
+* **llm-serving:** remove the CPU pool scaler, which no guest uses ([#3742](https://github.com/dryvist/ansible-proxmox-ai/issues/3742)) ([fb16c4b](https://github.com/dryvist/ansible-proxmox-ai/commit/fb16c4b05518614981cf993b7ae194d7b26dee61))
+
 ## [2.168.7](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.6...v2.168.7) (2026-12-22)
 
 

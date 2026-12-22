@@ -74,7 +74,7 @@ pooled-guest profile retains its guest-wide proxy and configured bypass list.
 
 ```squid
 acl ai_proxied_clients src <every member's DHCP reservation>
-acl ai_proxied_domains dstdomain <the allowlist>
+acl ai_proxied_domains dstdomain -n <the allowlist>
 http_access allow ai_proxied_clients ai_proxied_domains
 ```
 
@@ -106,6 +106,13 @@ its inventory group, list its domains.
 autonomous agent running in permission-skipping mode may reach; the LXC and the
 firewall give it nothing else. Treat an addition the way you would treat a new
 firewall rule, not the way you would treat a config tweak.
+
+### The `public_web` profile
+
+This profile is for the page fetcher, which must read any public page. It sets
+`denied_destinations` instead of `domains`: Squid resolves the requested name,
+refuses the request if any resulting address is in `squid_non_public_destinations`,
+and allows every other address. A name that does not resolve is refused too.
 
 ## Configuration
 

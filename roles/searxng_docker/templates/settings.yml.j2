@@ -16,12 +16,13 @@ server:
   # Rendered with nothing behind it but the operator's input: the role's first
   # task refuses to run while this is unset.
   secret_key: "{{ searxng_docker_secret_key }}"
-  # Needs the Valkey sidecar and the connection below — without it the limiter
-  # logs an error at startup and silently never installs.
-  limiter: true
+  # The limiter answers 429 to any client whose Accept header lacks text/html,
+  # which is every JSON API client.
+  limiter: false
   # Agents read the JSON results directly, so upstream image proxying stays off.
   image_proxy: false
-valkey:
-  # The rate limiter's counters (the searxng-valkey service of the same
-  # Compose project, see docker-compose.yml.j2).
-  url: valkey://searxng-valkey:6379/0
+outgoing:
+  # Every engine request leaves through the forward proxy.
+  proxies:
+    all://:
+      - {{ searxng_docker_proxy_url }}

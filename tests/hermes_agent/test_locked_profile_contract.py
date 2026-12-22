@@ -57,6 +57,7 @@ def test_every_locked_profile_is_minimal_and_feature_gated(profile: dict) -> Non
         | ({"memory_bank_id"} if banked else set())
         | ({"memory_enabled"} if name == "youtrack-clerk" else set())
         | (YOU_TRACK_PLUGIN_KEYS if name == "youtrack-clerk" else set())
+        | ({"plugins"} if name.startswith(("vikunja-clerk", "zammad-clerk")) else set())
         | ({"thinking"} if profile["name"] in TRACKER_PROFILE_NAMES else set())
         | ({"a2a"} if profile["name"] in A2A_SERVED_CLERKS else set())
     )
@@ -124,21 +125,6 @@ def test_tracker_clerk_souls_are_verified_before_a_profile_uses_them() -> None:
     assert config[0]["ansible.builtin.import_tasks"] == "fetch_profile_souls.yml"
     main = (ROLE_ROOT / "tasks/main.yml").read_text()
     assert main.index("import_tasks: config_and_content.yml") < main.index("import_tasks: skills_and_profiles.yml")
-
-def test_converge_agent_previews_and_never_checks_or_retries() -> None:
-    env = Environment(loader=FileSystemLoader(ROLE_ROOT / "templates"), trim_blocks=True)
-    prompt = env.get_template("soul-semaphore-converge.md.j2").render()
-    assert prompt.startswith("You are semaphore-converge, a narrow converge agent.")
-    for rule in (
-        'does not say "run template <id>"',
-        "Never set dry_run",
-        "never queue behind another run",
-        "not include localhost is a refusal",
-        "Never retry, rerun or fix anything.",
-        "has no PLAY RECAP failed",
-        "failed=0 and unreachable=0",
-    ):
-        assert rule in prompt, rule
 
 
 def test_clerk_is_declared_once_behind_its_own_switch() -> None:
@@ -273,14 +259,14 @@ def test_gateway_enables_profile_multiplexing_for_a_locked_profile() -> None:
 def test_app_agent_profile_branch_preserves_vikunja_output() -> None:
     profile = next(p for p in _profiles() if p["name"] == "vikunja-pm")
     rendered = _render_locked_config(profile)
-    expected = """  vikunja_write:
+    expected = """  vikunja_triage:
     timeout: 180
     lazy: true
     connect_timeout: 20
     url: "https://router.example.invalid/mcp"
     headers:
       Authorization: "Bearer ${HERMES_AGENT_MODEL_API_KEY}"
-      x-mcp-servers: "vikunja_write"
+      x-mcp-servers: "vikunja_triage"
 """
     assert expected in rendered
 

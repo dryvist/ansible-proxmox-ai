@@ -4,30 +4,14 @@ Converges a pooled Debian LXC (`ai-runner-pool-NN`, `ai-proxied` firewall
 profile) into an autonomous coding-agent guest: it pulls jobs off the Vikunja
 queue, runs one headless CLI agent per job, and opens a PR with the result.
 
-**Successor to [`ai_runner`](../ai_runner/README.md).** Same queue, same safety
-model — the LXC + firewall boundary is the control, not the agent, which runs in
-permission-skipping mode by design. The legacy role stays in-tree and keeps
-converging the three `ai-runner` guests until this one carries load on the
-canary; retiring it is a follow-up.
-
-## What it adds over ai_runner
-
-| Area | ai_runner | agent_guest |
-| --- | --- | --- |
-| Agents | claude, codex | claude, codex, **gemini** |
-| Job isolation | one long-lived worker, in-process timeout | **one systemd unit per job**: `RuntimeMaxSec`, `PrivateTmp`, killed with its cgroup |
-| Credentials | API keys rendered into a 0600 env file | **`bao agent` process-supervisor** renders them into the job's environment only |
-| Output | comment on the task | **clone → branch → gitleaks → push → PR**, plus the comment |
-| Policy | none | **nix-ai autonomous deny mirror** for all three CLIs |
-| Telemetry | none | **OTel traces** + per-guest Cribl Edge transcript shipping |
-| Teardown | none | **pool-return drain gate** |
+The LXC and firewall boundary is the control, not the agent, which runs in permission-skipping mode by design.
 
 ## Installation
 
 Applied by `playbooks/site.yml` to `ai_agent_pool_group` — the group
 `inventory/load_tofu.yml` builds from the tofu **`ai-proxied`** tag. Note that
-is deliberately not the broader `ai-runner` tag: that one also selects the three
-legacy guests `ai_runner` owns, and two roles must never converge one guest.
+is deliberately not the broader `ai-runner` tag, which also selects guests this
+role does not configure.
 
 ```bash
 doppler run -- ansible-playbook -i inventory/hosts.yml playbooks/site.yml \
@@ -51,8 +35,7 @@ Summarize the open PRs and comment the top risk on each.
 ```
 
 With `repo`, the job runs in a throwaway clone and ends in a PR. Without it, it
-runs in the agent's home and only the output is reported — ai_runner's
-behaviour, so existing queue entries keep working.
+runs in the agent's home and only the output is reported.
 
 The poller claims the task (assigns it to itself) and starts
 `agent-task@<task-id>.service`. Watch one:
@@ -64,7 +47,7 @@ journalctl -fu agent-task@<task-id>.service
 ## Queue mechanics
 
 The poll timer runs `agent-task --poll` as root; its only privileged action is
-`systemctl start`. Claiming is assign-then-work, inherited from ai_runner: the
+`systemctl start`. Claiming is assign-then-work: the
 race window is small (claim precedes dispatch, and systemd refuses a second
 `agent-task@<same-id>`), but two guests sharing one profile label could still
 double-claim. Give each guest its own label if a label ever fans out.
@@ -113,9 +96,9 @@ creates the directory and never writes a secret into it. `bao agent` runs as the
 `agent` user, so the guest's OpenBao identity is the agent user's — scope the
 AppRole accordingly.
 
-**`ANTHROPIC_API_KEY` is deliberately absent everywhere.** ai_runner rendered it
-into its worker env; that outranks `CLAUDE_CODE_OAUTH_TOKEN` in claude's auth
-precedence and silently moves billing off the subscription. Never reintroduce it.
+**`ANTHROPIC_API_KEY` is deliberately absent everywhere.** It outranks
+`CLAUDE_CODE_OAUTH_TOKEN` in claude's auth precedence and silently moves billing
+off the subscription. Never add it.
 
 Codex (`~/.codex/auth.json`) and Gemini (`~/.gemini/oauth_creds.json`) auth files
 are seeded out of band beside the AppRole credentials — they self-refresh in

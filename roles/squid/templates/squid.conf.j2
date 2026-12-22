@@ -42,15 +42,23 @@ http_access deny manager
        | mandatory('Isolated host domains must be resolved by the squid role before rendering'))}) %}
 {% endfor %}
 {% else %}
-{% set _ = member_sets.append({'name': profile, 'hosts': spec.hosts | default(groups[spec.group] | default([])), 'domains': spec.domains | list}) %}
+{% set _ = member_sets.append({'name': profile, 'hosts': spec.hosts | default(groups[spec.group] | default([])), 'domains': spec.domains | default([]) | list,
+     'denied_destinations': spec.denied_destinations | default([]) | list}) %}
 {% endif %}
 {% for members in member_sets %}
 {% set clients = members.hosts | map('extract', hostvars, 'container_mac') | reject('equalto', '') | list %}
 {% if clients %}
 
 acl {{ members.name }}_clients arp {{ clients | join(' ') }}
-acl {{ members.name }}_domains dstdomain {{ members.domains | unique | join(' ') }}
+{% if members.denied_destinations | default([]) %}
+acl {{ members.name }}_denied dst {{ members.denied_destinations | join(' ') }}
+http_access deny {{ members.name }}_clients {{ members.name }}_denied
+http_access allow {{ members.name }}_clients
+{% else %}
+{# -n compares the requested host as written, with no reverse lookup of an address. #}
+acl {{ members.name }}_domains dstdomain -n {{ members.domains | unique | join(' ') }}
 http_access allow {{ members.name }}_clients {{ members.name }}_domains
+{% endif %}
 {% if per_host %}
 http_access deny {{ members.name }}_clients
 {% endif %}

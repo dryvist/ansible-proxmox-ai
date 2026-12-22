@@ -11,6 +11,11 @@ from test_profile_contract import REPO_ROOT, ROLE_ROOT, _RENDER_CONTEXT, _defaul
 
 PLUGIN_NAMES = ["youtrack-tools", "youtrack-bulk"]
 INSTALLED_PLUGIN_NAMES = [*PLUGIN_NAMES, "clerk-envelope-guard"]
+GUARDED_CLERKS = [
+    "youtrack-clerk", "vikunja-clerk", "zammad-clerk",
+    "vikunja-clerk-workstation", "vikunja-clerk-hermes", "vikunja-clerk-pepper", "vikunja-clerk-untrusted",
+    "vikunja-clerk-openhands", "vikunja-clerk-jobs", "vikunja-clerk-inbox", "vikunja-clerk-acceptance",
+]
 
 
 def _plugin_homes(profile_select: list[str], enabled: bool) -> list[str]:
@@ -25,7 +30,7 @@ def _plugin_homes(profile_select: list[str], enabled: bool) -> list[str]:
 
 
 def _guard_plugin_homes(profile_select: list[str]) -> list[str]:
-    expression = _defaults()["hermes_agent_youtrack_clerk_guard_plugin_homes"]
+    expression = _defaults()["hermes_agent_clerk_guard_plugin_homes"]
     rendered = _jinja_env().from_string(str(expression)).render(
         hermes_agent_hermes_home="/var/lib/hermes",
         hermes_agent_profiles=_profiles(),
@@ -39,7 +44,7 @@ def _open_names(key: str, homes: list[str], enabled: bool, guard_homes: list[str
     rendered = _jinja_env().from_string(str(expression)).render(
         hermes_agent_homeassistant_enabled=False,
         hermes_agent_youtrack_clerk_plugin_homes=homes,
-        hermes_agent_youtrack_clerk_guard_plugin_homes=guard_homes,
+        hermes_agent_clerk_guard_plugin_homes=guard_homes,
         hermes_youtrack_clerk_plugins_enabled=enabled,
     )
     return ast.literal_eval(rendered.strip())
@@ -82,7 +87,7 @@ def _render_clerk_env(enabled: bool, bao: dict[str, str], profile: dict | None =
     return _env_values(rendered)
 
 
-def test_first_party_plugins_install_only_into_selected_youtrack_clerk_home() -> None:
+def test_first_party_plugins_install_only_into_selected_clerk_homes() -> None:
     defaults = _defaults()
     homes_off = _plugin_homes([], enabled=False)
     homes = _plugin_homes([], enabled=True)
@@ -93,13 +98,14 @@ def test_first_party_plugins_install_only_into_selected_youtrack_clerk_home() ->
     assert homes_off == []
     assert homes == ["/var/lib/hermes/profiles/youtrack-clerk"]
     assert selected_elsewhere == []
-    assert guard_homes == ["/var/lib/hermes/profiles/youtrack-clerk"]
+    assert guard_homes == [f"/var/lib/hermes/profiles/{name}" for name in GUARDED_CLERKS]
+    assert _guard_plugin_homes(["zammad-clerk", "github-maint"]) == ["/var/lib/hermes/profiles/zammad-clerk"]
     assert guard_selected_elsewhere == []
     tool_plugins = defaults["hermes_agent_plugins_youtrack_clerk"]
     assert [plugin["name"] for plugin in tool_plugins] == PLUGIN_NAMES
     assert [plugin["src"].rsplit("/", 1)[-1] for plugin in tool_plugins] == PLUGIN_NAMES
     assert all(plugin["requirements"] == [] for plugin in defaults["hermes_agent_plugins_youtrack_clerk"])
-    assert defaults["hermes_agent_plugins_youtrack_clerk_guard"] == [
+    assert defaults["hermes_agent_plugins_clerk_guard"] == [
         {
             "name": "clerk-envelope-guard",
             "src": "{{ hermes_agent_bundle_guest_dir }}/plugins/clerk-envelope-guard",
@@ -117,9 +123,9 @@ def test_first_party_plugins_install_only_into_selected_youtrack_clerk_home() ->
     assert task["when"] == "hermes_agent_youtrack_clerk_plugin_homes | length > 0"
     guard_task = next(task for task in install_tasks if "clerk-envelope-guard" in task["name"])
     assert guard_task["ansible.builtin.import_role"] == task["ansible.builtin.import_role"]
-    assert guard_task["vars"]["hermes_runtime_plugins"] == "{{ hermes_agent_plugins_youtrack_clerk_guard }}"
-    assert guard_task["vars"]["hermes_runtime_plugin_homes"] == "{{ hermes_agent_youtrack_clerk_guard_plugin_homes }}"
-    assert guard_task["when"] == "hermes_agent_youtrack_clerk_guard_plugin_homes | length > 0"
+    assert guard_task["vars"]["hermes_runtime_plugins"] == "{{ hermes_agent_plugins_clerk_guard }}"
+    assert guard_task["vars"]["hermes_runtime_plugin_homes"] == "{{ hermes_agent_clerk_guard_plugin_homes }}"
+    assert guard_task["when"] == "hermes_agent_clerk_guard_plugin_homes | length > 0"
 
 
 def test_only_youtrack_clerk_config_enables_and_lifts_the_two_plugin_toolsets() -> None:
@@ -166,7 +172,7 @@ def test_only_youtrack_clerk_config_enables_and_lifts_the_two_plugin_toolsets() 
         hermes_agent_profile_plugins_open=plugin_open,
         hermes_agent_profile_toolsets_open=toolset_open,
     )
-    assert "plugins" not in other_config
+    assert other_config["plugins"] == {"enabled": ["clerk-envelope-guard"]}
     assert other_config["platform_toolsets"] == {"api_server": ["todo"], "cli": ["todo"]}
 
 

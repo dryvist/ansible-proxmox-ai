@@ -13,10 +13,6 @@ PINNED_IMAGE = (
     "ghcr.io/searxng/searxng:2026.12.12-24d2ed53d"
     "@sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0"
 )
-PINNED_VALKEY_IMAGE = (
-    "ghcr.io/valkey-io/valkey:9.2.2-alpine"
-    "@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a"
-)
 
 
 def test_compose_renders_upstream_single_container_contract() -> None:
@@ -81,9 +77,8 @@ def test_secret_key_prefers_bao_and_falls_back_to_the_environment() -> None:
     tasks = yaml.safe_load((ROLE_ROOT / "tasks" / "main.yml").read_text(encoding="utf-8"))
 
     assert defaults["searxng_docker_image"] == PINNED_IMAGE
-    assert defaults["searxng_docker_valkey_image"] == PINNED_VALKEY_IMAGE
     assert defaults["searxng_docker_port"] == 8080
-    assert defaults["searxng_docker_enabled"] is False
+    assert defaults["searxng_docker_enabled"] is True
     assert defaults["searxng_docker_engines_keep_only"] == [
         "duckduckgo",
         "brave",

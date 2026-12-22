@@ -166,7 +166,8 @@ _openbao_secrets_static_domains_fleet:
       - {path: apps/hermes-slack-clerk-pepper, optional: true, enabled: *slack_variants}
       - {path: apps/hermes-slack-clerk-openhands, optional: true, enabled: *slack_variants}
       - {path: apps/hermes-slack-clerk-jobs, optional: true, enabled: *slack_variants}
-      # No apps read grant yet for these six; a denied read fails the whole fetch.
+      # These profile-key buckets are in the apps read policy. The optional
+      # entries let an absent key stay empty until it is seeded.
       - path: apps/hermes-tracker-reporter
         optional: true
         enabled: "{{ llm_router_hermes_tracker_reporter_key_enabled | default(false) | bool }}"
@@ -232,7 +233,7 @@ _openbao_secrets_static_domains_fleet:
       - ai/public/brain  # active_model — the runtime fabric-brain override;
                           #   see inventory/group_vars/all/ (ai_default_model)
                           #   and roles/hermes_agent + roles/open_webui brain-sync.
-  # AI runner domain — the headless job-runner guests (ai_runner role, WS7A).
+  # AI runner domain — the pooled agent guests (agent_guest role).
   # Own least-privilege AppRole, CIDR-bound to the runner guest's fixed IP (the
   # secret_id is bound to that guest's reservation). Reads only the queue token
   # + the third-party model-provider keys the runner needs — NOT local-llm's
