@@ -16,7 +16,7 @@ FRONTMATTER = r"(?s)^---\n.*?\n---\n"
 @lru_cache
 def catalog_files(catalog_ref, directory="auto-ai-agent"):
     """Archive the current v1 tree without building Nix or contacting a runtime."""
-    ref = re.search(r"ai-llm-prompts/(v1)#", catalog_ref)[1]
+    ref = re.search(r"ai-llm-prompts\?ref=refs/tags/(v1)&", catalog_ref)[1]
     cache_dir = ROOT / ".pytest_cache"
     cache_dir.mkdir(parents=True, exist_ok=True)
     checkout = cache_dir / f"{directory.replace('/', '-')}-catalog-{ref}.git"
