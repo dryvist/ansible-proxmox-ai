@@ -51,8 +51,11 @@
     mode: "0640"
   notify: Restart litellm
 
-- name: Compute the serving-share metric on a schedule
-  ansible.builtin.import_tasks: serving-share.yml
+- name: Install the database client the settings probe runs
+  ansible.builtin.apt:
+    name: postgresql-client
+    state: present
+  when: llm_router_db_host | length > 0
 
 - name: Pin the Mac Studio serving apex for LiteLLM host pinning
   ansible.builtin.import_tasks: pin-llm-large-host.yml
