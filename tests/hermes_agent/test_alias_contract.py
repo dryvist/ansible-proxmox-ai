@@ -59,7 +59,7 @@ def test_registry_capabilities_and_transitional_aliases_are_single_sourced() -> 
     assert seeded["judge"]["litellm_params"]["extra_body"]["chat_template_kwargs"]["enable_thinking"] is False
     assert seeded["recorder"]["model"] == "{{ llm_router_small_model }}"
     assert seeded["recorder"]["litellm_params"]["turn_off_message_logging"] is True
-    assert seeded["large"]["model"] == "{{ llm_router_primary_model }}"
+    assert seeded["large"]["model"] == "{{ llm_router_primary_serving_model }}"
     assert seeded["large"]["fallbacks"] == ["{{ llm_router_primary_model }}"]
     assert seeded["large"]["litellm_params"] == {}
     assert seeded["recorder-medium"]["model"] == "{{ llm_router_primary_model }}"
