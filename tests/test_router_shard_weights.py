@@ -35,7 +35,7 @@ def test_full_matrix_is_weight_balanced_and_deterministic() -> None:
     assert len(shards) <= MAX_ROUTER_SHARDS
     assert len(paths) == len(set(paths)) == len(expected)
     assert sorted(paths) == sorted(expected)
-    assert max(shard_weights) <= 20
+    assert max(shard_weights) - min(shard_weights) <= 10
     assert router_shards(matrix) == shards
 
 
