@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.168.5](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.4...v2.168.5) (2026-12-22)
+
+
+### Bug Fixes
+
+* **clickhouse:** keep ClickHouse on the 25.12 release line ([#3736](https://github.com/dryvist/ansible-proxmox-ai/issues/3736)) ([4dda9e8](https://github.com/dryvist/ansible-proxmox-ai/commit/4dda9e8c3d57982a6106e99a47c5ad4e1c64b4ab))
+
 ## [2.168.4](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.3...v2.168.4) (2026-12-21)
 
 
