@@ -1,4 +1,6 @@
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import yaml
@@ -35,3 +37,24 @@ def test_webapp_on_adds_the_listener_proxies_and_refresh_scope():
                                 'public_url': 'https://agent.example.test'}
     assert config['dashboard']['trusted_proxies'] == ['192.0.2.10/32']
     assert config['dashboard']['oauth']['self_hosted']['scopes'].endswith(' offline_access')
+
+
+def test_trusted_proxies_must_be_addresses(tmp_path):
+    playbook = tmp_path / 'play.yml'
+    playbook.write_text(yaml.safe_dump([{
+        'hosts': 'localhost', 'gather_facts': False, 'connection': 'local',
+        'tasks': [{'ansible.builtin.import_tasks': str(TEMPLATES.parent / 'tasks/assert_webapp.yml')}],
+    }]))
+
+    def check(*proxies):
+        return subprocess.run(
+            ['ansible-playbook', '-i', 'localhost,', str(playbook), '-e',
+             json.dumps({'hermes_agent_webapp_trusted_proxies': proxies,
+                         'ansible_python_interpreter': sys.executable})],
+            cwd=TEMPLATES.parents[2], capture_output=True, text=True)
+
+    good = check('192.0.2.10', '192.0.2.0/24')
+    assert good.returncode == 0, good.stdout + good.stderr
+    bad = check('192.0.2.10', 'proxy.example.test')
+    assert bad.returncode != 0
+    assert 'is not an IP network address' in bad.stdout
