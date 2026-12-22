@@ -19,7 +19,6 @@ VIKUNJA_DUET_URL = "https://vikunja.example.com/api/v2/mcp"
 ZAMMAD_TOKEN = "example-duet-zammad"
 ZAMMAD_URL = "https://zammad.example.com/api/v1"
 AGENTMAIL_KEY = "am_example-duet-agentmail"
-CRAWL4AI_TOKEN = "example-crawl4ai-token"
 CREDENTIAL_HEADERS = ROLE_DEFAULTS["agentgateway_docker_caller_credential_headers"]
 OPT_OUTS = {"splunk", "vikunja-clerk"}
 ACCESS = {
@@ -39,11 +38,6 @@ ON = {
     "agentgateway_docker_zammad_url": ZAMMAD_URL,
 }
 WITH_AGENTMAIL = {**ON, "agentgateway_docker_agentmail_key": AGENTMAIL_KEY}
-CRAWL4AI = {
-    "agentgateway_docker_crawl4ai_mcp_enabled": True,
-    "agentgateway_docker_crawl4ai_mcp_url": "https://crawl4ai.example.com/mcp/sse",
-    "agentgateway_docker_crawl4ai_api_token": CRAWL4AI_TOKEN,
-}
 CLERK = {
     "agentgateway_docker_vikunja_clerk_enabled": True,
     "agentgateway_docker_vikunja_clerk_api_token": "example-clerk-api-token",
@@ -58,7 +52,7 @@ LINEAR = {
 }
 PROXIED = {"agentgateway_docker_proxied_mcp_targets": [LINEAR]}
 DIFY = {"agentgateway_docker_dify_mcp_targets": [{"name": "research_agent", "url": "https://dify.example.com/mcp/x"}]}
-EVERYTHING = {**WITH_AGENTMAIL, **CRAWL4AI, **CLERK, **PROXIED, **DIFY}
+EVERYTHING = {**WITH_AGENTMAIL, **CLERK, **PROXIED, **DIFY}
 
 
 def _default(name: str, **context: Any) -> str:
@@ -128,13 +122,13 @@ def test_every_catalog_server_reaches_duet_except_the_opt_outs() -> None:
     # name become hyphens.
     expected = {name.replace("_", "-") for name in per_path | {"zammad", "agentmail"}} - OPT_OUTS
     assert set(duet) == expected
-    assert {"context7", "memory", "docs", "vikunja", "nautobot", "crawl4ai", "linear", "research-agent"} <= set(duet)
+    assert {"context7", "memory", "docs", "vikunja", "nautobot", "linear", "research-agent"} <= set(duet)
 
 
 def test_duet_uses_the_same_target_block_as_each_per_path_route() -> None:
     duet = _targets(_duet_route(EVERYTHING))
 
-    for name in ("context7", "memory", "docs", "nautobot", "crawl4ai", "linear"):
+    for name in ("context7", "memory", "docs", "nautobot", "linear"):
         assert duet[name] == _per_path_target(EVERYTHING, f"/{name}")
     dify = _per_path_target(EVERYTHING, "/agents/research_agent")
     assert duet["research-agent"] == {**dify, "name": "research-agent"}
@@ -226,8 +220,6 @@ def test_agentmail_server_sends_the_gateway_held_key_as_x_api_key() -> None:
         ("zammad", "zammad_delete_attachment", False),
         ("memory", "qdrant-store", True),
         # A server with an allow-list admits only its listed tools.
-        ("crawl4ai", "md", True),
-        ("crawl4ai", "crawl", False),
         ("linear", "list_issues", True),
         ("linear", "create_issue", False),
         ("research-agent", "run", True),

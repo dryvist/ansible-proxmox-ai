@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.170.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.169.0...v2.170.0) (2026-12-22)
+
+
+### Features
+
+* **llm-models:** register decision model and small coder files ([#3755](https://github.com/dryvist/ansible-proxmox-ai/issues/3755)) ([36f8016](https://github.com/dryvist/ansible-proxmox-ai/commit/36f801638817c4dddab70a80b686a2ada9fd81b7))
+
+
+### Bug Fixes
+
+* **hermes:** keep profile files with the runtime user and align the splunk-health model ([#3752](https://github.com/dryvist/ansible-proxmox-ai/issues/3752)) ([fab8838](https://github.com/dryvist/ansible-proxmox-ai/commit/fab883817c9c997eb8d6548b05f9593cef198a9d))
+
 ## [2.169.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.7...v2.169.0) (2026-12-22)
 
 
