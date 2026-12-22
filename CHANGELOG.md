@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.168.4](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.3...v2.168.4) (2026-12-21)
+
+
+### Bug Fixes
+
+* **clickhouse:** read one day of rows for recent activity ([#3733](https://github.com/dryvist/ansible-proxmox-ai/issues/3733)) ([f6fc213](https://github.com/dryvist/ansible-proxmox-ai/commit/f6fc213c08a95cb3036a3dbfa38fd3044fc5574c))
+
 ## [2.168.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.2...v2.168.3) (2026-12-21)
 
 
