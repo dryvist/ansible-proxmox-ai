@@ -57,7 +57,7 @@ def test_every_locked_profile_is_minimal_and_feature_gated(profile: dict) -> Non
         | ({"memory_bank_id"} if banked else set())
         | ({"memory_enabled"} if name == "youtrack-clerk" else set())
         | (YOU_TRACK_PLUGIN_KEYS if name == "youtrack-clerk" else set())
-        | ({"plugins"} if name.startswith(("vikunja-clerk", "zammad-clerk")) else set())
+        | ({"plugins"} if name.startswith(("vikunja-clerk", "vikunja-windows", "zammad-clerk")) else set())
         | ({"thinking"} if profile["name"] in TRACKER_PROFILE_NAMES else set())
         | ({"a2a"} if profile["name"] in A2A_SERVED_CLERKS else set())
     )
