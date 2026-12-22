@@ -44,11 +44,10 @@ escapes through `context_window_fallbacks`
 (`defaults/main/37-fallback-entry-points.yml`) rather than walking the ordinary
 chain. `judge`, `recorder` and `recorder-medium` are seeded as database roles
 (`defaults/main/55-roles.yml`) and copy the first member of their capability.
-`large` is seeded as a database role too: it targets
-`llm_router_primary_serving_model` and falls back to `llm_router_primary_model`.
-`openhands-local-max` targets `llm_router_primary_serving_model` with thinking
-enabled at `high` effort and no fallback. Every role target must be an enabled
-entry of the model registry.
+`large` is seeded the same way from `llm_router_primary_model` and falls back to
+that whole capability. `openhands-local-max` uses it with thinking enabled at
+`high` effort and no fallback. Every role target must be an enabled entry of the
+model registry.
 
 ## Swap a role
 
