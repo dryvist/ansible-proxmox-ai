@@ -4,6 +4,7 @@
   gather_facts: false
   vars_files:
     - ../../roles/squid/defaults/main.yml
+    - ../../roles/docker_engine/defaults/main.yml
   vars:
     ansible_become: false
     ansible_managed: Ansible managed
@@ -11,6 +12,10 @@
       constants:
         service_ports:
           squid_proxy: 3128
+          zot_web: 5000
+      containers:
+        cache: {tags: [registry], fqdn: cache.example.test}
+        other: {tags: [apt-cache], fqdn: other.example.test}
     hermes_agent_isolated_hosts: []
     hermes_agent_install_egress_hosts: []
     hermes_agent_runtime_egress_hosts: []
@@ -50,6 +55,9 @@
             _direct == '{\n  "storage-driver": "fuse-overlayfs"\n}\n'
           - (_proxied | from_json).proxies['https-proxy'] == 'http://192.0.2.10:3128'
           - (_proxied | from_json)['storage-driver'] == 'fuse-overlayfs'
+          - (_proxied | from_json)['registry-mirrors'] == ['http://cache.example.test:5000']
+          - (_proxied | from_json)['insecure-registries'] == ['cache.example.test:5000']
+          - (_proxied | from_json).proxies['no-proxy'].split(',')[-1] == 'cache.example.test:5000'
       vars:
         _direct: "{{ lookup('ansible.builtin.template', _daemon_template) }}"
         _proxied: >-

@@ -32,3 +32,10 @@ docker_engine_venv_extra_packages: []
 # HTTP proxy the Docker daemon uses for registry pulls, written with the storage
 # driver when docker_engine_configure_daemon_json is true. Empty means direct.
 docker_engine_proxy_url: ""
+
+# Registry caches the daemon asks for Docker Hub images before Docker Hub itself.
+# A daemon behind the proxy uses every guest that the inventory tags `registry`.
+docker_engine_registry_caches: >-
+  {{ (tofu_data | default({})).get('containers', {}).values() | selectattr('tags', 'contains', 'registry')
+     | map(attribute='fqdn') | map('regex_replace', '$', ':' ~ tofu_data.constants.service_ports.zot_web) | list
+     if docker_engine_proxy_url else [] }}
