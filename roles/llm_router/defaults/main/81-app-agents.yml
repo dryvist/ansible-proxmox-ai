@@ -60,12 +60,12 @@ llm_router_app_agent_apps:
     url: "{{ llm_router_slack_clerk_post_channels }}"
     url_env: SLACK_MCP_ADD_MESSAGE_TOOL
     token_env: SLACK_MCP_XOXB_TOKEN
+  # The ticket system serves its own MCP endpoint beside the API whose address is stored.
   zammad:
-    command: "{{ llm_router_mcp_zammad_command }}"
-    args: "{{ llm_router_mcp_zammad_args }}"
-    url_env: ZAMMAD_URL
+    transport: http
     url_field: ZAMMAD_MCP_URL
-    token_env: ZAMMAD_HTTP_TOKEN
+    url_base_suffix: /api/v1
+    url_path: /mcp
   # The tracker serves its own remote MCP endpoint, so the address is derived, not stored.
   youtrack:
     transport: http
@@ -125,26 +125,27 @@ llm_router_app_agent_tiers:
     app: zammad
     tier: write
     token_field: ZAMMAD_AGENT_WRITE_TOKEN
-    allowed_tools:
-      - zammad_get_current_user
-      - zammad_search_tickets
-      - zammad_get_ticket
-      - zammad_create_ticket
-      - zammad_update_ticket
-      - zammad_add_article
-      - zammad_add_ticket_tag
+    allowed_tools: &zammad_write_allowed_tools
+      - get_current_user
+      - search_tickets
+      - get_ticket
+      - get_ticket_articles
+      - create_ticket
+      - update_ticket
+      - add_internal_note
+      - list_tags
+      - set_ticket_tags
+      - link_tickets
+    # A new ticket is a call or a note. Without a recipient field the server refuses an email.
+    allowed_params: &zammad_write_allowed_params
+      create_ticket:
+        [customer, title, group, message, text, content_type, state, priority, owner, pending_time, fields]
   - id: zammad-clerk
     app: zammad
     tier: write
     token_field: ZAMMAD_CLERK_TOKEN
-    allowed_tools:
-      - zammad_get_current_user
-      - zammad_search_tickets
-      - zammad_get_ticket
-      - zammad_create_ticket
-      - zammad_update_ticket
-      - zammad_add_article
-      - zammad_add_ticket_tag
+    allowed_tools: *zammad_write_allowed_tools
+    allowed_params: *zammad_write_allowed_params
   - id: youtrack-write
     app: youtrack
     tier: write
