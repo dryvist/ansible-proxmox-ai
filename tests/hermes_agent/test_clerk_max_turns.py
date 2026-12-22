@@ -29,5 +29,5 @@ def test_clerk_profiles_use_the_clerk_turn_cap() -> None:
 
 def test_sweeping_and_open_profiles_keep_the_fleet_turn_cap() -> None:
     fleet_cap = _defaults()["hermes_agent_max_turns"]
-    for name in ("vikunja-triage", "vikunja-nightly", "vikunja-windows", "tracker-reporter", "splunk-admin"):
+    for name in ("vikunja-triage", "vikunja-nightly", "vikunja-windows", "splunk-admin"):
         assert _max_turns(name) == fleet_cap, name

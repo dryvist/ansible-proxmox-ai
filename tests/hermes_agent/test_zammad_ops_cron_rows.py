@@ -1,4 +1,4 @@
-"""zammad-ops scheduled runs: five rows on the zammad-ops profile home.
+"""zammad-ops scheduled runs: three rows on the zammad-ops profile home.
 
 The rows sit in 45-tracker-agent-cron-jobs.yml beside the Vikunja rows. They
 share the tracker anchor, but gate on the profile's own feature key so they
@@ -20,8 +20,6 @@ GATE = "llm_router_hermes_zammad_ops_key_enabled"
 SCHEDULES = {
     "zammad-ops-hourly-dedupe": "58 * * * *",
     "zammad-ops-morning-open-summary": "43 8 * * *",
-    "zammad-ops-midday-stale-nudge": "43 12 * * *",
-    "zammad-ops-evening-review": "29 18 * * *",
     "zammad-ops-nightly-cleanup": "53 2 * * *",
 }
 QUARTER_HOUR_MINUTES = {0, 15, 30, 45}
@@ -43,7 +41,7 @@ def _render(value: object, **overrides) -> str:
     return _JINJA_ENV.from_string(str(value)).render(**context).strip()
 
 
-def test_five_rows_with_the_briefed_schedules() -> None:
+def test_three_rows_with_the_briefed_schedules() -> None:
     rows = _rows()
     assert set(rows) == set(SCHEDULES)
     for name, schedule in SCHEDULES.items():
@@ -70,8 +68,12 @@ def test_delivery_is_the_zammad_ops_entry_of_the_profile_channel_map() -> None:
 def test_rows_render_only_with_the_profile_gate_and_a_profile_channel() -> None:
     gate = DEFAULTS["hermes_agent_zammad_ops_cron_enabled"]
     assert GATE in gate
-    for name, row in _rows().items():
-        assert row["enabled"] == "{{ hermes_agent_zammad_ops_cron_enabled }}", name
+    enabled = {name: row["enabled"] for name, row in _rows().items()}
+    assert enabled == {
+        "zammad-ops-morning-open-summary": "{{ hermes_agent_zammad_ops_cron_enabled }}",
+        "zammad-ops-hourly-dedupe": False,
+        "zammad-ops-nightly-cleanup": False,
+    }
     assert _render(gate, **{GATE: False}, hermes_agent_slack_profile_deliver_targets={"zammad-ops": "slack:C"}) == "False"
     assert _render(gate, **{GATE: True}, hermes_agent_slack_profile_deliver_targets={}) == "False"
     assert _render(gate, **{GATE: True}, hermes_agent_slack_profile_deliver_targets={"zammad-ops": "slack:C"}) == "True"

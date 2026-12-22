@@ -154,10 +154,8 @@ def test_every_profile_homed_slack_cron_uses_its_gateway_route() -> None:
     jobs = _declared_direct_jobs()
     channels = {
         **CHANNELS, "github-maint": "C0EXAMPLE3", "orchestrator": "C0EXAMPLE4",
-        "tracker-reporter": ["C0EXAMPLE5", "C0EXAMPLE6"],
     }
     context = {
-        "hermes_agent_tracker_report_channels": channels["tracker-reporter"],
         "hermes_agent_hermes_home": "/srv/hermes-home",
         "hermes_agent_kanban_orchestrator_profile": defaults.get(
             "hermes_agent_kanban_orchestrator_profile", "orchestrator"

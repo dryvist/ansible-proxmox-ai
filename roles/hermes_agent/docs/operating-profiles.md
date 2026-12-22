@@ -61,7 +61,6 @@ profile.
 | `homelab-admin` | Incidents + fabric health | Docs MCP, `zammad-incidents` skill | Splunk, Vikunja, GitHub, other MCP/skills |
 | `github-maint` | Read-only repo review + proposals | Docs MCP, `github-issues` skill, read-only token | GitHub writes, `docs-pr`, Splunk, Zammad, other |
 | `orchestrator` | Kanban decomposition and assignment | Vikunja + Docs MCP; follow-up card creation | Operational MCP servers and credentials |
-| `tracker-reporter` | Change-only task and incident summaries | Vikunja + router incident MCP; own bank | Kanban, env, skills, other MCP |
 | `vikunja-pm` | Task filing, updates, labels, relations and comments | Router Vikunja write tier (no delete); own bank | Kanban, env, skills, other MCP |
 | `zammad-ops` | Ops incident lifecycle; never deletes | Zammad env, `zammad-incidents`; own bank | MCP, Splunk, GitHub, Home Assistant, Kanban |
 | `youtrack-clerk` | Narrow YouTrack requests | Local model; own bank | Other plugins, skills, memory tools, outbound A2A, other MCP |
@@ -70,9 +69,7 @@ profile.
 | `semaphore-converge` | Previews and confirmed runs | One router write tier; local-only model | Native toolsets, memory, skills, plugins, A2A, other MCP |
 | `eval` | Synthetic-task evaluation | web, skills, todo, context_engine, session_search; local-only key | Memory, cron, Kanban, Slack, GitHub, MCP |
 
-The `tracker-reporter` profile and its two report jobs exist only while
-`llm_router_hermes_tracker_reporter_key_enabled` is on. The `vikunja-pm`
-profile exists only while `llm_router_hermes_vikunja_pm_key_enabled` is on.
+The `vikunja-pm` profile exists only while `llm_router_hermes_vikunja_pm_key_enabled` is on.
 The `zammad-ops` profile exists only while `llm_router_hermes_zammad_ops_key_enabled` is on.
 Each clerk profile (`youtrack-clerk`, `vikunja-clerk`, `zammad-clerk`,
 `semaphore-converge`) and its router model exist only while its
