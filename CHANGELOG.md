@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.169.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.7...v2.169.0) (2026-12-22)
+
+
+### Features
+
+* **llm-router:** add a read-only Semaphore tool tier ([#3753](https://github.com/dryvist/ansible-proxmox-ai/issues/3753)) ([25cfd15](https://github.com/dryvist/ansible-proxmox-ai/commit/25cfd15c7a68f2cb1c39cd773fbe7e4c818d86bd))
+
+
+### Bug Fixes
+
+* **hindsight:** cap reranker candidates for CPU recall ([#3746](https://github.com/dryvist/ansible-proxmox-ai/issues/3746)) ([f3b95ed](https://github.com/dryvist/ansible-proxmox-ai/commit/f3b95ed8a61d00339f06d0e514749a2ff3c4a531))
+* **llm-router:** classify untrusted text on the local-only medium role ([#3748](https://github.com/dryvist/ansible-proxmox-ai/issues/3748)) ([ec96e08](https://github.com/dryvist/ansible-proxmox-ai/commit/ec96e0817c0dbf902445d0c3a83bd37e8b092ea5))
+* **llm-router:** let the Hatchet work loop key call the local review alias ([#3739](https://github.com/dryvist/ansible-proxmox-ai/issues/3739)) ([b1b5b7a](https://github.com/dryvist/ansible-proxmox-ai/commit/b1b5b7a74accf9c3c1f11fb7277a8ed8200e77ad))
+* **llm-serving:** remove the CPU pool scaler, which no guest uses ([#3742](https://github.com/dryvist/ansible-proxmox-ai/issues/3742)) ([fb16c4b](https://github.com/dryvist/ansible-proxmox-ai/commit/fb16c4b05518614981cf993b7ae194d7b26dee61))
+
 ## [2.168.7](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.6...v2.168.7) (2026-12-22)
 
 
