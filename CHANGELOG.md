@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.173.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.172.0...v2.173.0) (2026-12-22)
+
+
+### Features
+
+* **docker_engine:** pull through the registry caches behind the proxy ([#3773](https://github.com/dryvist/ansible-proxmox-ai/issues/3773)) ([3bbbcf4](https://github.com/dryvist/ansible-proxmox-ai/commit/3bbbcf42062346885baeb81b01ce463b52628f22))
+* **hermes:** back every tracker clerk reply with its tool results ([#3770](https://github.com/dryvist/ansible-proxmox-ai/issues/3770)) ([3109992](https://github.com/dryvist/ansible-proxmox-ai/commit/31099923583b8122e1dc92abd392591e0ae6994f))
+* **llm-router:** answer the small capability from the medium model ([#3778](https://github.com/dryvist/ansible-proxmox-ai/issues/3778)) ([97c14b1](https://github.com/dryvist/ansible-proxmox-ai/commit/97c14b150f54d491b2a4a0667638a70c9ba06814))
+
+
+### Bug Fixes
+
+* **llm-router:** run the proxy on the asyncio event loop ([#3775](https://github.com/dryvist/ansible-proxmox-ai/issues/3775)) ([0c8b8f7](https://github.com/dryvist/ansible-proxmox-ai/commit/0c8b8f70ce61bf369e278954a2e78b514f7c0534))
+
 ## [2.172.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.171.0...v2.172.0) (2026-12-22)
 
 
