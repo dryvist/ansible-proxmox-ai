@@ -296,11 +296,11 @@ jobs:
     if: inputs.full_suite || inputs.pytest_targets != '[]'
     permissions:
       contents: read
-    # The hermes_agent tests take about as long as all others together.
+    # Two jobs share the slow hermes_agent files.
     strategy:
       fail-fast: false
       matrix:
-        group: [hermes_agent, other]
+        group: [hermes_agent 1, hermes_agent 2, other]
 
     # The same CI placeholders as in syntax-check.
     env:
@@ -326,25 +326,26 @@ jobs:
           PYTEST_GROUP: ${{ matrix.group }}
         run: |
           python - <<'PY'
-          import json, os, subprocess
+          import json, os, pathlib, subprocess
           targets = json.loads(os.environ['PYTEST_TARGETS'])
           if not targets:
               raise SystemExit('focused pytest selection is empty')
-          own, hermes = os.environ['PYTEST_GROUP'] == 'hermes_agent', 'tests/hermes_agent/'
-          skipped = ['tests/llm_router', 'tests/qdrant_llamaindex'] + ([] if own else [hermes])
-          if own and 'tests/' in targets:
-              targets = [hermes]
+          part, hermes = os.environ['PYTEST_GROUP'].partition(' ')[2], 'tests/hermes_agent/'
+          skipped = 'tests/llm_router', 'tests/qdrant_llamaindex', hermes
           # A named file is collected despite --ignore, and its conftest then shadows another directory's.
-          targets = [t for t in targets if t.startswith(hermes) == own and not t.startswith(tuple(skipped))]
+          if part:
+              files = sorted(map(str, pathlib.Path(hermes).rglob('test_*.py')))
+              targets = [f for f in files if f.startswith(tuple(targets))][int(part) - 1::2]
+          else:
+              targets = [t for t in targets if not t.startswith(skipped)]
           print('Targets:', targets, flush=True)
           if targets:
               subprocess.run(['python', '-m', 'pytest', *targets, '-q', '-n', 'auto',
                               *(f'--ignore={path}' for path in skipped)], check=True)
           PY
 
-  # The llm_router role's contract checks, in their own file: that list only
-  # grows and outgrew this file's token budget. Its result reaches the Merge
-  # Gate through this workflow's conclusion.
+  # The llm_router role's contract checks have their own file. Their result
+  # reaches the Merge Gate through this workflow.
   llm-router-contract:
     name: LLM Router Contract
     uses: ./.github/workflows/_llm-router-contract.yml
