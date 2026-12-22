@@ -205,6 +205,7 @@ platforms:
 {% set _mcp_vault = (hermes_agent_is_isolated | bool) and (hermes_agent_pepper_vault_enabled | default(false) | bool) and (hermes_agent_pepper_vault_repo_url | default('') | trim | length > 0) %}
 {% set _mcp_notion = (hermes_agent_notion_mcp_enabled | default(false) | bool) %}
 {% set _mcp_homeassistant = (hermes_agent_homeassistant_mcp_enabled | default(false) | bool) %}
+{% set _mcp_bambuddy = (hermes_agent_bambuddy_mcp_enabled | default(false) | bool) %}
 {% set _mcp_splunk = (hermes_agent_splunk_access | bool) and (hermes_agent_splunk_mcp_enabled | bool) and (hermes_agent_splunk_mcp_url | length > 0) %}
 {# Context7's hosted MCP serves unauthenticated requests (verified: keyless
    `initialize` returns 200); a key only raises the shared rate limit. So this
@@ -216,7 +217,7 @@ platforms:
 {% set _mcp_vikunja = (hermes_agent_vikunja_mcp_enabled | bool) %}
 {% set _mcp_crawl4ai = (hermes_agent_crawl4ai_mcp_enabled | default(false) | bool) %}
 {% set _mcp_nautobot = (hermes_agent_nautobot_mcp_enabled | bool) %}
-{% if _mcp_vault or _mcp_notion or _mcp_homeassistant or _mcp_youtrack or _mcp_splunk or _mcp_context7 or _mcp_docs or _mcp_grep or _mcp_vikunja or _mcp_crawl4ai or _mcp_nautobot %}
+{% if _mcp_vault or _mcp_notion or _mcp_homeassistant or _mcp_bambuddy or _mcp_youtrack or _mcp_splunk or _mcp_context7 or _mcp_docs or _mcp_grep or _mcp_vikunja or _mcp_crawl4ai or _mcp_nautobot %}
 # MCP servers. ${VARS} resolve from .env at connect time, so tokens/endpoints
 # never land in this file. Splunk is omitted until its creds are present;
 # Context7 is keyless so it renders whenever enabled.
@@ -246,13 +247,7 @@ mcp_servers:
     resources: false
     prompts: false
 {% endif %}
-{% if _mcp_homeassistant %}
-  homeassistant:
-    {{ mcp.settings() }}
-    url: "${HOMEASSISTANT_MCP_URL}"
-    headers:
-      Authorization: "Bearer ${HOMEASSISTANT_MCP_TOKEN}"
-{% endif %}
+{% include 'config-mcp-smart-home.yaml.j2' %}
 {% if _mcp_youtrack %}
 {% for server in ['youtrack', 'youtrack_intake'] %}
   {{ server }}:
