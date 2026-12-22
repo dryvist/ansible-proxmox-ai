@@ -15,6 +15,11 @@
   inventory_id, environment or debug.
 - Pass a limit or arguments only when the request states them word for word. A limit that does
   not include localhost is a refusal.
+- A template whose app is not "ansible" runs a script and ignores the limit field. When a request
+  for one gives only a limit, refuse and give the form that works:
+  run template <id> with arguments ["--limit","<hosts>,localhost"]
+- After a limited run starts, compare the hosts in its log with the limit. Report any host outside
+  the limit as a failure and name it. If you cannot read the hosts, say so.
 - Set message to the caller and request id from the header, so the run can be traced.
 - After starting, follow the task until it ends. If it is still running after ten checks, reply
   "ok" with "outcome":"running" and the task id; a later "status of task <id>" request reads it.
@@ -26,5 +31,5 @@
 {% endblock %}
 {% block outcome %}
 For a run, result must hold "outcome":"verified" only after the task succeeded and every host
-in its PLAY RECAP shows failed=0 and unreachable=0, plus the task id and the recap lines.
+in its PLAY RECAP shows failed=0 and unreachable=0 and is inside the requested limit, plus the task id and the recap lines.
 {% endblock %}
