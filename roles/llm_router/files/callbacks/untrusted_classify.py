@@ -59,6 +59,8 @@ _TRIAL_QUESTION = {
     },
 }
 _TRIAL_MAX_RUNNING = 4
+# The decision model reads one batch of 4,096 tokens. JSON full of ids and hashes has 0.8 tokens per character.
+_TRIAL_MAX_CHARS = 5000
 _trials = set()
 
 
@@ -281,8 +283,7 @@ async def _refusal_reason(data):
 
 async def _trial(text, alias, model, url):
     """Log the decision model's answer on the newest part of a request. The text is never logged."""
-    limit = int(os.environ["LLM_ROUTER_UNTRUSTED_CLASSIFY_MAX_CHARS"])
-    body = {"model": model, "state": text[-limit:], "questions": {"q": _TRIAL_QUESTION}}
+    body = {"model": model, "state": text[-_TRIAL_MAX_CHARS:], "questions": {"q": _TRIAL_QUESTION}}
     started = time.monotonic()
     try:
         answer = (await _post(url, "none", body, 30))["answers"]["q"]
