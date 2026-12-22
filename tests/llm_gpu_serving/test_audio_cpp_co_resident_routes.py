@@ -27,7 +27,6 @@ def _audio_config(registry_model: dict, port: int = 8081) -> dict:
 
 
 def test_speech_profile_aggregates_the_two_pinned_audio_cpp_models():
-    host = _load("inventory/host_vars/llm-ada-lovelace-6X-16GB-embed.yml")
     profile = _loaded_profiles({})["speech"]
     models = profile["audio_cpp_models"]
     speech_record = next(item for item in _registry_entries() if item["profile"] == "speech")
@@ -37,7 +36,6 @@ def test_speech_profile_aggregates_the_two_pinned_audio_cpp_models():
         for route in [speech_record, *speech_record.get("co_resident_routes", [])]
     }
 
-    assert host["llm_gpu_serving_co_resident_profiles"] == ["speech"]
     assert profile["engine"] == "audio_cpp"
     assert {model["id"] for model in models} == expected_model_ids
     assert {model["family"] for model in models} == {"qwen3_asr", "ming3_tts"}
@@ -54,9 +52,8 @@ def test_speech_profile_aggregates_the_two_pinned_audio_cpp_models():
     assert artifacts["ming-3-0-tts-0-5b-q8-0"]["model_store_size_bytes"] == 1742280896
 
 
-def test_host_route_override_switches_a_co_resident_route_off():
-    host = _load("inventory/host_vars/llm-ada-lovelace-6X-16GB-embed.yml")
-    overrides = host.get("llm_gpu_serving_co_resident_route_overrides", {})
+def test_route_override_switches_a_co_resident_route_off():
+    overrides = {"speech": {"ming-3-0-tts": {"enabled": False}}}
     speech_record = next(item for item in _registry_entries() if item["profile"] == "speech")
     routes = speech_record.get("co_resident_routes", [])
     speech_overrides = overrides.get("speech", {})
@@ -65,7 +62,7 @@ def test_host_route_override_switches_a_co_resident_route_off():
         for route in routes
         if not speech_overrides.get(route["client_model_id"], {}).get("enabled", True)
     }
-    assert disabled, "the embed host must switch off a declared co-resident route"
+    assert disabled, "the override must name a declared co-resident route"
 
     artifacts_by_id = {item["artifact_id"]: item for item in _artifacts()}
     declared_routes = [speech_record, *routes]
@@ -77,7 +74,7 @@ def test_host_route_override_switches_a_co_resident_route_off():
     }
     assert len(disabled_ids) == 1
 
-    profile = _loaded_profiles()["speech"]
+    profile = _loaded_profiles(overrides)["speech"]
     models = profile["audio_cpp_models"]
     config = _audio_config(profile)
     assert {model["id"] for model in models} == declared_ids - disabled_ids

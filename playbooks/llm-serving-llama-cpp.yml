@@ -117,6 +117,12 @@
           ansible.builtin.include_tasks: tasks/record_isolated_failure.yml
           vars:
             _isolated_play_name: llama_cpp_nvidia
+    - name: Retire the speech unit on a host that does not select it
+      ansible.builtin.include_role:
+        name: llm_gpu_serving
+        tasks_from: retire-disabled-profile.yml
+      loop: [{key: speech}]
+      when: "'speech' not in (llm_gpu_serving_co_resident_profiles | default([]))"
     # Speech (audio.cpp) shares this card beside llama.cpp; the serving role's
     # co-resident entry point leaves the llama.cpp server untouched.
     - name: Converge co-resident GPU profiles (isolated — failure does not abort downstream plays)
