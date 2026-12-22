@@ -40,7 +40,7 @@ at the same Hindsight bank for their agent: the static `bank_id` derives from
 `hermes_agent_id`, and no profile sets
 `bank_id_template`, so `_resolve_bank_id_template` falls back to that one
 agent bank. Different Hermes agents receive distinct banks. This is
-deliberate — it is what lets `daily-summary` on the `default` profile recall a
+deliberate — it is what lets a job on the `default` profile recall a
 card's findings after its `assignee` moves. The one exception is a profile
 entry that sets `memory_bank_id`. `splunk-admin` does, so every Splunk job
 shares one Splunk bank (`hermes_agent_splunk_memory_bank_id`). `homelab-admin`,

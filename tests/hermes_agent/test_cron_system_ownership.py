@@ -18,8 +18,6 @@ SPLUNK_JOBS = {
     "ansible-code-repeat-changes",
     "ansible-code-slow-tasks",
     "anomaly-hunt",
-    "llm-stats-hourly",
-    "router-capacity-digest",
     "splunk-deepdive",
     "splunk-error-digest",
     "splunk-health",
@@ -122,7 +120,7 @@ def test_empty_roster_preserves_every_job_identity() -> None:
         assert _direct_owned_names(identity, {}) == expected
 
 
-def test_private_identity_owns_four_local_assistant_catalog_jobs() -> None:
+def test_private_identity_owns_its_local_assistant_catalog_jobs() -> None:
     expected = {
         "assistant-pulse",
         "assistant-task-triage",
@@ -157,7 +155,7 @@ def test_private_identity_owns_four_local_assistant_catalog_jobs() -> None:
 
     schedules = _render_schedule(jobs)
     assert schedules == {
-        "assistant-pulse": "39 * * * *",
+        "assistant-pulse": "39 12,16,20,0 * * *",
         "assistant-task-triage": "27 * * * *",
         "private-inbox-groom": "11 10 * * *",
         "private-evening-wrap": "11 23 * * *",

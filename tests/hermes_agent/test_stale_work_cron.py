@@ -1,8 +1,4 @@
-"""Contract checks for the session-follow-up and stale-work crons.
-
-Both jobs are declared as data in 149-*.yml and reassembled into
-hermes_agent_direct_cron_jobs by 43-direct-cron-jobs-core.yml.
-"""
+"""Contract checks for the stale-work cron."""
 
 from __future__ import annotations
 
@@ -28,11 +24,3 @@ def test_stale_work_job_runs_read_only_on_the_orchestrator_profile() -> None:
     prompt_file = defaults["hermes_agent_orchestrator_stale_work_cron_prompt_file"]
     prompt = catalog_files(defaults["hermes_agent_prompts_flake_ref"])[prompt_file]
     assert "you never change" in " ".join(prompt.split())
-
-
-def test_the_session_followups_job_is_in_the_aggregate_with_its_catalog_prompt() -> None:
-    defaults = role_defaults(ROLE_ROOT)
-    job = next(job for job in defaults["hermes_agent_direct_cron_jobs"] if job["name"] == "session-followups")
-    assert job["prompt_var"] == "hermes_agent_session_followups_cron_prompt"
-    prompt_file = defaults["hermes_agent_session_followups_cron_prompt_file"]
-    assert prompt_file in catalog_files(defaults["hermes_agent_prompts_flake_ref"])

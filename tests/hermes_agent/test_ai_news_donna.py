@@ -59,8 +59,8 @@ def test_assistant_jobs_still_hermes_free() -> None:
     donna_owned = _owned_job_names("donna")
     for assistant_job in (
         "assistant-daily-brief",
-        "assistant-decision-nudge",
-        "assistant-task-triage",
+        "assistant-evening-wrap",
+        "assistant-weekly-review",
     ):
         assert assistant_job in donna_owned
         assert assistant_job not in hermes_owned

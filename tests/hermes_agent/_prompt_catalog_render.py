@@ -31,7 +31,7 @@ def raw_defaults(role=ROLE):
 
 
 def render_catalog_content(tmp_path, catalog_path, *, role=ROLE, identity="fixture", overrides=None,
-                           include_parts=False, tags=None):
+                           tags=None):
     defaults = raw_defaults(role)
     literal = role_defaults(role)
     keys = list(defaults["hermes_agent_catalog_prompt_sources"])
@@ -62,21 +62,12 @@ def render_catalog_content(tmp_path, catalog_path, *, role=ROLE, identity="fixtu
             key: value for key, value in job.items()
             if key in ("prompt_var", "prompt_file", "prompt_files", "prompt_tail",
                        "channel_when_healthy", "report_every_run")}})
-    if include_parts:
-        stats_job = next(j for j in jobs if j.get("prompt_var") == "hermes_agent_llm_stats_hourly_cron_prompt")
-        jobs.append({"name": "parts",
-                     "report_every_run": stats_job.get("report_every_run", False),
-                     **defaults["hermes_agent_catalog_prompt_sources"][
-                         "hermes_agent_llm_stats_hourly_cron_prompt"]})
     context = {
         **defaults, "hermes_agent_prompts_path": str(catalog_path),
         "hermes_agent_id": identity, "hermes_agent_display_name": identity,
         "hermes_agent_wiki_path": "/fixture/wiki", "hermes_agent_hermes_home": "/fixture/home",
         "hermes_agent_dashboard_port": 8123, "hermes_agent_model_base_url": "https://model.example.test",
         "hermes_agent_app_seeding_endpoints": "fixture app endpoints",
-        "hermes_agent_daily_status_endpoints": "fixture status endpoints",
-        "hermes_agent_service_pulse_endpoints": "fixture pulse endpoints",
-        "hermes_agent_service_pulse_hindsight_endpoint": "fixture memory endpoint",
         "hermes_agent_memory_provider": "hindsight",
         "hermes_agent_direct_deliver": "slack:fixture", "cron_bodies": [], "prompt_values": {},
         **(overrides or {}),

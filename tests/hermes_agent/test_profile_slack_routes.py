@@ -280,9 +280,7 @@ def test_zammad_review_requires_its_reader_credentials_and_gateway_route() -> No
     assert job["hermes_home"].endswith("/profiles/homelab-admin")
     assert "zammad" in reader["env"]
     assert job["skill"] in reader["skills"]
-    assert job["deliver"] == (
-        "{{ hermes_agent_slack_profile_deliver_targets.get('homelab-admin', '') }}"
-    )
+    assert job["deliver"] == "local"
 
     enabled = Environment().from_string(str(job["enabled"]))
     ready = {
@@ -333,7 +331,7 @@ def test_two_profile_fleet_delivers_only_through_the_route_map() -> None:
     enqueue output nothing can send.
     """
     for job, profile in _two_profile_jobs():
-        if "deliver" in job:
+        if job.get("deliver", "local") != "local":
             assert "hermes_agent_slack_profile_deliver_targets" in str(job["deliver"]), job["name"]
         enabled = job.get("enabled")
         if enabled is not None and not isinstance(enabled, bool):

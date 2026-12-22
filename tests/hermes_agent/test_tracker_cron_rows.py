@@ -1,4 +1,4 @@
-"""Tracker-agent hourly sweeps and daily reports, with fleet-free minutes.
+"""Tracker-agent sweeps and the daily summary, with fleet-free minutes.
 
 The rows live in 45-tracker-agent-cron-jobs.yml and reach the gateway through
 the ``hermes_agent_direct_cron_jobs`` join in 43-direct-cron-jobs-core.yml.
@@ -44,21 +44,6 @@ ROWS = {
         "prompt_var": "hermes_agent_tracker_windows_cron_prompt",
         "model": "agent-vikunja-windows",
     },
-    "vikunja-due-today": {
-        "schedule_var": "hermes_agent_tracker_due_today_cron_schedule",
-        "prompt_var": "hermes_agent_tracker_nightly_cron_prompt",
-        "model": "agent-vikunja-nightly",
-    },
-    "vikunja-stale-in-progress-nudge": {
-        "schedule_var": "hermes_agent_tracker_stale_in_progress_cron_schedule",
-        "prompt_var": "hermes_agent_tracker_triage_cron_prompt",
-        "model": "agent-vikunja-triage",
-    },
-    "vikunja-daily-created-closed-report": {
-        "schedule_var": "hermes_agent_tracker_daily_activity_cron_schedule",
-        "prompt_var": "hermes_agent_tracker_nightly_cron_prompt",
-        "model": "agent-vikunja-nightly",
-    },
 }
 
 QUARTER_HOUR_MINUTES = {0, 15, 30, 45}
@@ -97,23 +82,10 @@ def test_rows_name_their_agent_model_prompt_and_shared_switch() -> None:
         assert row["model"] == expected["model"]
         assert row["skill"] == ""
         assert row["enabled_toolsets"] == []
-        assert row["deliver"] == "{{ hermes_agent_tracker_cron_deliver }}"
+        assert row["deliver"] == (
+            "{{ hermes_agent_tracker_cron_deliver }}" if name == "vikunja-nightly-maintenance" else "local"
+        )
         assert row["enabled"] == "{{ hermes_agent_tracker_cron_enabled | bool }}"
-
-
-def test_due_today_uses_the_nightly_clerk_variant() -> None:
-    row = _rows()["vikunja-due-today"]
-    assert row["model"] == "agent-vikunja-nightly"
-    assert row["prompt_var"] == "hermes_agent_tracker_nightly_cron_prompt"
-
-
-def test_the_shared_deliver_target_is_the_daily_status_row_expression() -> None:
-    daily_status = next(
-        row
-        for row in DEFAULTS["hermes_agent_direct_cron_jobs_core"]
-        if row["name"] == "{{ hermes_agent_daily_status_cron_name }}"
-    )
-    assert DEFAULTS["hermes_agent_tracker_cron_deliver"] == daily_status["deliver"]
 
 
 def test_the_shared_switch_renders_all_rows_enabled_then_disabled() -> None:
@@ -126,11 +98,11 @@ def test_the_shared_switch_renders_all_rows_enabled_then_disabled() -> None:
 def test_every_row_takes_its_shared_keys_from_one_anchor() -> None:
     common = DEFAULTS["hermes_agent_tracker_cron_common"]
     source = (ROLE / "defaults" / "main" / "45-tracker-agent-cron-jobs.yml").read_text()
-    # The six Vikunja rows, plus the zammad-ops anchor that merges the tracker anchor.
+    # The three Vikunja rows, plus the zammad-ops anchor that merges the tracker anchor.
     assert source.count("<<: *tracker_cron_common") == len(ROWS) + 1
     for row in _rows().values():
         for key, value in common.items():
-            assert row[key] == value, key
+            assert key == "deliver" or row[key] == value, key
 
 
 def test_moved_rows_run_on_vikunja_pm_and_their_root_copies_are_withdrawn() -> None:
