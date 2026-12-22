@@ -21,7 +21,7 @@ SPLUNK_JOBS = {
     "splunk-deepdive",
     "splunk-error-digest",
     "splunk-health",
-    "splunk-parsing",
+    "splunk-admin-own-errors",
     "splunk-security",
     "splunk-security-digest",
     "splunk-status-digest",

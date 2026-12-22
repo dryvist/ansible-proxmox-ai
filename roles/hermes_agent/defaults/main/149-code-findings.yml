@@ -1,7 +1,7 @@
 ---
 # --- Code findings: run data -> one task for the coding queue ----------------
-# Two jobs on the ansible-code profile, one prompt file. They differ only in the question and its search, which
-# render last. The filed task is the output, so the jobs deliver to no channel.
+# One prompt file for every job; the question and its search render last. The filed task is the output, so the
+# jobs deliver to no channel.
 hermes_agent_code_findings_enabled: >-
   {{ llm_router_hermes_ansible_code_key_enabled | default(false) | bool
      and hermes_agent_splunk_mcp_url | length > 0 }}
@@ -45,3 +45,17 @@ hermes_agent_direct_cron_jobs_code_findings:
       | stats count as runs avg(duration_seconds) as average_seconds by fix_repo role task
       | eval average_seconds=round(average_seconds), cost=runs*average_seconds
       | where runs>=3 AND average_seconds>=60 | sort 20 - cost
+  - <<: *code_findings_job
+    name: splunk-admin-own-errors
+    schedule: "49 3 * * *"
+    prompt_tail: |-
+      QUESTION: which errors does Splunk itself report most often?
+      PERIOD: last 7 days
+      SEARCH: index=_internal sourcetype=splunkd log_level=ERROR earliest=-7d
+      | rex field=event_message mode=sed "s/\d{3,}/N/g"
+      | rex field=event_message "(?<script>[\w.-]+\.py)"
+      | eval name=coalesce(script,data_source,"-"), fix_repo="jpe-ansible/ansible-splunk"
+      | stats count dc(eval(strftime(_time,"%F"))) as days latest(event_message) as example by fix_repo component name
+      | where days>=3 | eval example=substr(example,1,300) | sort 20 - count
+    hermes_home: "{{ hermes_agent_hermes_home }}/profiles/splunk-admin"
+    enabled: "{{ hermes_agent_splunk_monitor_enabled | bool and hermes_agent_splunk_mcp_url | length > 0 }}"
