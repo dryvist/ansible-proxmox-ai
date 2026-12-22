@@ -1,0 +1,29 @@
+---
+# mcp_servers entries with lazy: true start from the cached tool list. The MCP
+# library fills ttl_ms=0 in when a server sends no cache lifetime, and Hermes
+# reads that as "already expired", so every start connects every server. Count
+# only a lifetime the server sent. Upstream: NousResearch/hermes-agent 165210.
+- name: Ignore a tool-list cache lifetime the server did not send
+  ansible.builtin.replace:
+    path: "{{ hermes_agent_install_dir }}/tools/mcp/client.py"
+    regexp: '^(                )if hint is not None:$'
+    replace: '\1if hint is not None and snake in getattr(result, "model_fields_set", {snake}):'
+  notify: Restart hermes-gateway
+
+- name: Read back the tool-list cache lifetime patch
+  ansible.builtin.slurp:
+    src: "{{ hermes_agent_install_dir }}/tools/mcp/client.py"
+  register: hermes_agent_mcp_cache_hint_readback
+  changed_when: false
+
+- name: Assert the tool-list cache lifetime patch applied
+  when: not ansible_check_mode
+  ansible.builtin.assert:
+    quiet: true
+    that: >-
+      'if hint is not None and snake in getattr(result, "model_fields_set", {snake}):'
+      in (hermes_agent_mcp_cache_hint_readback.content | b64decode)
+    fail_msg: >-
+      tools/mcp/client.py no longer has the line this patch changes. If the
+      release carries upstream pull request 165210, delete
+      patches_mcp_cache_hint.yml; otherwise update its pattern.
