@@ -62,9 +62,18 @@ def test_clickhouse_inventory_contract_uses_published_ports_and_guest_tag():
     assert group_vars["clickhouse_docker_timezone"] == "UTC"
     assert group_vars["clickhouse_docker_database"] == "default"
     assert group_vars["clickhouse_docker_app_user"] == "langfuse"
-    assert defaults["clickhouse_docker_version"] == "26.7"
+    assert defaults["clickhouse_docker_version"] == "25.12"
     assert defaults["clickhouse_docker_prometheus_port"].endswith("default(9363) }}")
     assert "clickhouse_docker_app_grants" not in defaults
+
+
+def test_clickhouse_pins_end_their_declared_upgrade_paths():
+    for path, prefix in (
+        ("clickhouse_docker/defaults/main/00-core.yml", "clickhouse_docker"),
+        ("langfuse_docker/defaults/main/10-clickhouse-image.yml", "langfuse_docker_clickhouse"),
+    ):
+        defaults = yaml.safe_load((ROOT / "roles" / path).read_text())
+        assert defaults[f"{prefix}_upgrade_path"][-1] == defaults[f"{prefix}_version"]
 
 
 def test_external_langfuse_password_projects_the_clickhouse_openbao_field():
