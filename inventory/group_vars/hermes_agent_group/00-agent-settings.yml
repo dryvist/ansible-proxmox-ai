@@ -236,9 +236,12 @@ hermes_agent_vikunja_task_webhook_secret: >-
 hermes_agent_profile_webhook_routes: >-
   {{ [{'name': 'vikunja-task', 'profile': 'vikunja-pm',
        'secret_env': 'VIKUNJA_TASK_WEBHOOK_SECRET', 'secret': hermes_agent_vikunja_task_webhook_secret,
-       'prompt': 'Vikunja sent event {event_name} for task {data.task.id} ({data.task.title}). '
-                 ~ 'Act only when the task was assigned to your own Vikunja user: read the task and its comments, '
-                 ~ 'do what the assignment asks within your tools, read back every write, comment on the task with '
-                 ~ 'what you did, then assign it back to the person who assigned it.'}]
+       'prompt': 'A Vikunja task was assigned to an agent. Act only when the assignee is your own Vikunja user. '
+                 ~ 'Read the task and its comments, do what it asks within your tools, read back every write and '
+                 ~ 'comment on the task with what you did. When everything it asks is done, mark the task done. '
+                 ~ 'When something is missing, leave it open, say in the comment what is missing and assign it to '
+                 ~ 'the person who assigned it. '
+                 ~ 'Event {event_name}, task {data.task.id} ({data.task.title}), assignee {data.assignee.username}, '
+                 ~ 'assigned by {data.doer.username}.'}]
      if hermes_agent_id == 'hermes' and llm_router_hermes_vikunja_pm_key_enabled | default(false) | bool
         and hermes_agent_vikunja_task_webhook_secret | length > 0 else [] }}
