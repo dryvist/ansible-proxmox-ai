@@ -22,7 +22,7 @@ def test_a_second_isolated_identity_prepares_hindsight_without_shared_memory_or_
 
 
 def test_identity_bank_name_satisfies_isolation_without_activating_shared_memory():
-    tasks = yaml.safe_load((ROLE / 'tasks/assert_brain_and_bridge.yml').read_text())
+    tasks = yaml.safe_load((ROLE / 'tasks/assert_brain.yml').read_text())
     boundaries = next(t for t in tasks if t['name'] == 'Assert isolated identity boundaries')
     conditions = [condition for condition in boundaries['ansible.builtin.assert']['that']
                   if 'hermes_agent_memory_' in condition]
@@ -54,7 +54,7 @@ def test_a_shared_view_identity_falls_back_to_its_own_view_for_its_router_key():
 
 
 def test_only_pepper_carries_the_pepper_rollout_prerequisites():
-    tasks = yaml.safe_load((ROLE / 'tasks/assert_brain_and_bridge.yml').read_text())
+    tasks = yaml.safe_load((ROLE / 'tasks/assert_brain.yml').read_text())
     boundaries = next(t for t in tasks if t['name'] == 'Assert isolated identity boundaries')
     assert boundaries['when'] == '(hermes_agent_is_isolated | bool)'
     assert not any('pepper' in condition for condition in boundaries['ansible.builtin.assert']['that'])

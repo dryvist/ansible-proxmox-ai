@@ -26,7 +26,6 @@ HTTP_UNITS = (
     "hermes-brain-watchdog-alert.service.j2",
     "hermes-unit-alert@.service.j2",
     "hermes-gh-token.service.j2",
-    "hermes-vikunja-bridge.service.j2",
 )
 
 
@@ -55,8 +54,6 @@ def _render_unit(template_name: str, proxy_environment: dict[str, str]) -> str:
         hermes_agent_brain_sync_script_path="/usr/local/bin/hermes-brain-sync.sh",
         hermes_agent_github_identity_env_path="/etc/hermes-gh-token.env",
         hermes_agent_github_identity_helper_path="/usr/local/bin/hermes-gh-token.py",
-        hermes_agent_vikunja_bridge_env_file="/etc/hermes-vikunja-bridge.env",
-        hermes_agent_vikunja_bridge_script_name="vikunja-bridge.py",
         hermes_agent_unit_restart_interval_sec="1h",
         hermes_agent_unit_restart_burst=5,
         hermes_agent_proxy_environment=proxy_environment,

@@ -129,7 +129,7 @@ def test_registry_loaders_carry_every_brain_assertion_tag() -> None:
     for source, target in (
         (TASKS / "main.yml", "assert_wiring.yml"),
         (TASKS / "assert_wiring.yml", "assert.yml"),
-        (TASKS / "assert.yml", "assert_brain_and_bridge.yml"),
+        (TASKS / "assert.yml", "assert_brain.yml"),
     ):
         tasks = yaml.safe_load(source.read_text()) or []
         imported = next(
@@ -142,7 +142,7 @@ def test_registry_loaders_carry_every_brain_assertion_tag() -> None:
     brain_assertion = next(
         task
         for task in _task_items(
-            yaml.safe_load((TASKS / "assert_brain_and_bridge.yml").read_text()) or []
+            yaml.safe_load((TASKS / "assert_brain.yml").read_text()) or []
         )
         if task.get("name") == "Assert Hermes Agent brain-wiring contracts hold before converging"
     )

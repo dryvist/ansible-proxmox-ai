@@ -192,20 +192,10 @@ hermes_agent_github_read_token: >-
      if ((hermes_agent_ops_workload_enabled | bool)
          and (hermes_agent_github_org_tokens_enabled | bool)) else '' }}
 
-# --- Vikunja write token -----------------------------------------------------
-# WRITE-scoped Vikunja API token. Bao-first (secret/ai/hermes),
-# env fallback — same shape as every credential above. DISTINCT from the
-# VIKUNJA_API_TOKEN on that same path, which is ai_runner's queue credential for
-# a different guest with a different scope; sharing one would hand each the
-# other's permissions.
-#
-# Its grants are exactly this daemon's operations: projects{read_all,
-# views_buckets_tasks}, projects_views{read_all}, projects_views_tasks{read_all},
-# tasks{read_one,update}, tasks_comments{create}. No project create/delete and no
-# delete anywhere. NOTE projects_views and projects_views_tasks are SEPARATE
-# permission groups from projects — a token holding only `projects` 401s on
-# listing views and cannot drive this bridge.
-hermes_agent_vikunja_bridge_token: >-
+# --- Vikunja API token -------------------------------------------------------
+# This identity's own Vikunja client token. Bao-first (secret/ai/hermes), env
+# fallback, the same shape as every credential above.
+hermes_agent_vikunja_api_token: >-
   {{ hermes_agent_bao[hermes_agent_env_prefix ~ '_VIKUNJA_API_TOKEN']
      | default(lookup('env', hermes_agent_env_prefix ~ '_VIKUNJA_API_TOKEN'), true) }}
 

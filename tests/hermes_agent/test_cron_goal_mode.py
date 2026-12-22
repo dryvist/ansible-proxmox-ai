@@ -245,7 +245,7 @@ def test_gateway_unit_exports_the_allowlist_and_budget() -> None:
 
 
 def test_no_per_job_goal_budget_was_introduced() -> None:
-    """assert_brain_and_bridge.yml forbids per-item turn budgets; keep it true.
+    """assert_brain.yml forbids per-item turn budgets; keep it true.
 
     The intuitive next change here is "let the slow job have more turns". The
     loop re-sends the whole conversation every turn, so a bigger budget costs

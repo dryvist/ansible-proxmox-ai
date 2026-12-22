@@ -41,8 +41,7 @@ not yet live-validated:
   the self-directed 24/7 SIEM monitor.
 - [Recurring work](docs/recurring-work.md) — the plain-cron reframe (Kanban
   is ad-hoc/follow-up only now) and the script-fed Splunk triage digests.
-- [Vikunja bridge and API](docs/vikunja-and-api.md) — the operator-board-drives-Hermes
-  bridge and the inbound job-submission API.
+- [Job submission API](docs/job-submission-api.md) — the inbound job-submission API.
 - [Curriculum and watchdog](docs/curriculum-and-watchdog.md) — the graded
   five-job eval, the per-platform runner-enforced tool policy, and the
   brain-health watchdog.

@@ -123,7 +123,7 @@ def test_identity_mapping_and_conflicting_tag_rejection():
 
 
 def test_missing_youtrack_token_fails_the_converge_assertion():
-    tasks = yaml.safe_load((ROLE / 'tasks/assert_brain_and_bridge.yml').read_text())
+    tasks = yaml.safe_load((ROLE / 'tasks/assert_brain.yml').read_text())
     guard = next(t for t in tasks if t['name'] == 'Assert Pepper YouTrack credentials and tool scope')
     assert guard['no_log'] is True
     assert 'hermes_agent_youtrack_mcp_token | trim | length > 0' in guard['ansible.builtin.assert']['that']
@@ -216,7 +216,7 @@ def test_pepper_memory_keeps_its_bank_name_without_accepting_shared_credentials(
                  'Ensure the Hindsight memory bank exists']:
         when = next(t['when'] for t in tasks if t['name'] == name)
         assert "hermes_agent_memory_provider == 'hindsight'" in when
-    guard = (ROLE / 'tasks/assert_brain_and_bridge.yml').read_text()
+    guard = (ROLE / 'tasks/assert_brain.yml').read_text()
     assert 'hermes_agent_pepper_memory_authorized' not in guard
 
 

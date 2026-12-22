@@ -81,7 +81,7 @@ hermes_agent_vikunja_mcp_url: >-
 # The URL above is the shared keyless gateway route. Without that route, an
 # agent needs its own API token for the stdio client; otherwise no entry exists.
 hermes_agent_vikunja_mcp_available: >-
-  {{ (hermes_agent_vikunja_bridge_token | default('', true) | length > 0)
+  {{ (hermes_agent_vikunja_api_token | default('', true) | length > 0)
      or (hermes_agent_vikunja_mcp_enabled | bool) }}
 
 # --- Crawl4AI page-reader MCP client (web page -> markdown) -------------------
@@ -108,86 +108,12 @@ hermes_agent_router_zammad_mcp_enabled: true
 # reaches it with its own router key; the profile holds no Vikunja credential.
 hermes_agent_router_vikunja_write_mcp_enabled: true
 
-# --- Vikunja Kanban bridge (operator board -> Hermes board) -------------------
-# A poll daemon that makes the operator's Vikunja board drive Hermes: a task in
-# the READY bucket becomes a Hermes Kanban card, the task moves across the
-# operator's buckets as the card starts and finishes, and the card's recorded
-# result is commented back onto the task. Recurring work still comes from the
-# enqueuer fleet (#83); this is the on-demand, operator-authored half.
-#
-# WHY THIS DOES NOT USE THE VIKUNJA MCP ROUTE ABOVE. Every write here — bucket
-# move, comment, done — needs a WRITE credential, and the gateway's /vikunja
-# route is read-only by construction (the sidecar holds a READ token). Enabling
-# hermes_agent_vikunja_mcp_enabled would therefore buy the bridge nothing while
-# adding the documented per-session "failed initial connection" park, since the
-# route is still not seeded. The bridge talks plain REST with its own token and
-# the MCP flag stays false. Flip that flag when the agent should READ the board
-# conversationally — a separate decision from this bridge.
-#
-# SINGLE WRITER. The bridge is the only thing that writes to the operator's
-# board: the card body explicitly forbids the worker from touching Vikunja
-# itself, so a card's result reaches the operator by exactly one path and two
-# surfaces can never disagree.
-#
-# Disabled by default: it needs an operator-seeded write token AND a Vikunja
-# project whose bucket names match the four below. Empty token = inert.
-hermes_agent_vikunja_bridge_enabled: false
-hermes_agent_vikunja_bridge_service: hermes-vikunja-bridge
-hermes_agent_vikunja_bridge_script_name: vikunja-bridge.py
-hermes_agent_vikunja_bridge_state_name: vikunja-bridge.json
-hermes_agent_vikunja_bridge_env_file: "{{ hermes_agent_hermes_home }}/vikunja-bridge.env"
-# FQDN-first Traefik vhost, no port — the address belongs to DNS.
-hermes_agent_vikunja_bridge_url: >-
+# FQDN-first Traefik vhost, no port: the address belongs to DNS.
+hermes_agent_vikunja_url: >-
   https://vikunja.{{ lookup('env', 'PROXMOX_SUBDOMAIN')
   or undef('PROXMOX_SUBDOMAIN required (Doppler)') }}
-hermes_agent_vikunja_bridge_project: "{{ hermes_agent_id | capitalize }}"
-# Bucket titles on that project's Kanban view. READY is the only REQUIRED one —
-# it is where the operator puts work and where intake reads from. The other
-# three are optional: a board missing one still gets its result comment, which
-# is what actually carries the answer.
-hermes_agent_vikunja_bridge_bucket_ready: "Ready"
-hermes_agent_vikunja_bridge_bucket_in_progress: "In Progress"
-hermes_agent_vikunja_bridge_bucket_done: "Done"
-hermes_agent_vikunja_bridge_bucket_blocked: "Blocked"
-# A task sitting in Blocked this long needs a human decision, not another
-# retry — the mechanism behind a real incident where a batch of aged blocked
-# cards silently starved their ready children. Also optional: a missing
-# column just means the sweep has nothing to move into.
-hermes_agent_vikunja_bridge_bucket_needs_triage: "Needs Triage"
-# Where a card lands when it failed while the shared brain was saturated
-# (probe busy) rather than because the work itself was bad. Re-queued to
-# READY automatically — see busy_requeue_seconds below.
-hermes_agent_vikunja_bridge_bucket_busy: "Busy"
-hermes_agent_vikunja_bridge_blocked_triage_days: 7
-# How long a busy-routed card waits before the bridge re-queues it — long
-# enough to ride out ordinary router contention (see
-# hermes_agent_brain_watchdog_busy_grace_probes), short enough that the
-# operator does not mistake it for stuck.
-hermes_agent_vikunja_bridge_busy_requeue_seconds: 300
-# An empty label means "every undone task in READY is fair game". A non-empty
-# one is a second, explicit opt-in — the safer default posture for a board the
-# operator also uses for their own non-Hermes tasks.
-hermes_agent_vikunja_bridge_intake_label: "{{ hermes_agent_id }}"
-hermes_agent_vikunja_bridge_poll_interval_seconds: 60
-# Per-tick intake cap. This is a RATE limit, not a concurrency limit: board
-# concurrency is already bounded by kanban.max_in_progress (config.yaml), which
-# is the single source of truth for how many workers the shared serving
-# deployment can carry. This only stops one bulk paste into Vikunja from
-# creating fifty cards in a single tick.
-hermes_agent_vikunja_bridge_max_intake_per_tick: 3
-hermes_agent_vikunja_bridge_card_max_runtime: "45m"
-hermes_agent_vikunja_bridge_card_max_retries: 2
-# "" leaves the card to kanban.default_assignee; a name here must exist in
-# hermes_agent_profiles (asserted in assert.yml).
-hermes_agent_vikunja_bridge_card_assignee: ""
-# WRITE-scoped Vikunja API token. Deliberately its OWN env var, not the
-# VIKUNJA_API_TOKEN that ai_runner reads: that is a different guest needing a
-# different scope, and sharing one credential across both would hand each the
-# other's permissions. Injection-agnostic per repo convention — Doppler, SOPS
-# or OpenBao all satisfy it, the role only sees the environment. Overridden
-# bao-first by inventory/group_vars/hermes_agent_group/00-agent-settings.yml (local-llm domain,
-# secret/ai/hermes) — this default is only the last-resort fallback shape.
-hermes_agent_vikunja_bridge_token: >-
+# Vikunja API token of this identity's own Vikunja client. Inventory resolves it from the secret store.
+hermes_agent_vikunja_api_token: >-
   {{ lookup('env', 'HERMES_VIKUNJA_API_TOKEN') | default('', true) }}
 
 # Identity credentials are injected by inventory, never resolved in role defaults.

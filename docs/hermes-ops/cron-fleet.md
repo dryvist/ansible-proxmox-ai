@@ -223,9 +223,8 @@ local jobs even when Slack is not configured.
 ## Systemd units (not crons)
 
 `hermes-gateway.service`, `hermes-dashboard.service`,
-`hermes-brain-watchdog.timer` (+ its alert service), the optional
-`hermes-brain-sync.timer`, and the optional `hermes-vikunja-bridge.service`
-(off by default — see the role README).
+`hermes-brain-watchdog.timer` (+ its alert service), and the optional
+`hermes-brain-sync.timer`.
 
 Drift recovery: when the brain model changes, only *drifted* seeded jobs are
 removed and re-seeded (`tasks/main.yml`); the canonical set is

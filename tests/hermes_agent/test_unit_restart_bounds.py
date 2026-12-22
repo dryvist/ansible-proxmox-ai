@@ -1,7 +1,6 @@
 """Restart-loop bounds on the long-running Hermes units.
 
-hermes-gateway, hermes-dashboard and hermes-vikunja-bridge are all
-Restart=always. With no start-rate limit, a config-broken unit restarted every
+hermes-gateway and hermes-dashboard are both Restart=always. With no start-rate limit, a config-broken unit restarted every
 5-10s indefinitely: CPU burned, state reported as "activating", nobody alerted.
 
 The bound alone would be strictly worse — systemd gives up and the unit sits
@@ -41,7 +40,6 @@ NTFY_URL = "https://ntfy.test.invalid/ai"
 LONG_RUNNING = [
     "hermes-gateway.service.j2",
     "hermes-dashboard.service.j2",
-    "hermes-vikunja-bridge.service.j2",
 ]
 
 

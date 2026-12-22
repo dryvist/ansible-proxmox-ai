@@ -98,7 +98,7 @@ def test_research_on_disables_both_client_jobs():
 
 
 def test_the_play_refuses_research_with_any_client_wiring():
-    tasks = yaml.safe_load((ROLE / 'tasks/assert_brain_and_bridge.yml').read_text())
+    tasks = yaml.safe_load((ROLE / 'tasks/assert_brain.yml').read_text())
     guard = next(t for t in tasks if t['name'] == 'Assert the Pepper research posture and the client wiring never coexist')
     assert guard['when'] == ["(hermes_agent_is_isolated | bool)",
                              'hermes_agent_pepper_research_enabled | bool']

@@ -47,63 +47,15 @@ def _direct_job_wanted(job: dict, identity: str) -> bool:
     return rendered.lower() == "true"
 
 
-def _declared_bucket_context(assertion: dict, values: dict) -> dict:
-    declared = assertion["vars"]["hermes_agent_vikunja_bridge_declared_bucket_names"]
-    values = dict(values)
-    values["hermes_agent_vikunja_bridge_declared_bucket_names"] = [
-        ENV.from_string(name).render(**values) for name in declared
-    ]
-    return values
-
-
-def test_optional_declared_buckets_may_be_empty_but_names_stay_distinct():
-    assertion = _named(
-        _tasks("assert_brain_and_bridge.yml"),
-        "Assert the Hermes Kanban profile and bridge bucket declarations are valid",
-    )
-    base = {
-        "hermes_agent_id": "hermes",
-        "hermes_agent_kanban_orchestrator_profile": "orchestrator",
-        "hermes_agent_job_identities_default": ["hermes"],
-        "hermes_agent_profiles": [{"name": "orchestrator"}],
-        "hermes_agent_vikunja_bridge_bucket_ready": "Ready",
-        "hermes_agent_vikunja_bridge_bucket_in_progress": "",
-        "hermes_agent_vikunja_bridge_bucket_done": "",
-        "hermes_agent_vikunja_bridge_bucket_blocked": "",
-        "hermes_agent_vikunja_bridge_bucket_needs_triage": "",
-        "hermes_agent_vikunja_bridge_bucket_busy": "",
-    }
-    assert _conditions_pass(
-        assertion["ansible.builtin.assert"]["that"],
-        _declared_bucket_context(assertion, base),
-    )
-
-    duplicate = {
-        **base,
-        "hermes_agent_vikunja_bridge_bucket_done": "Done",
-        "hermes_agent_vikunja_bridge_bucket_busy": "Done",
-    }
-    assert not _conditions_pass(
-        assertion["ansible.builtin.assert"]["that"],
-        _declared_bucket_context(assertion, duplicate),
-    )
-
-
 def test_orchestrator_membership_only_applies_to_materialized_profiles():
     assertion = _named(
-        _tasks("assert_brain_and_bridge.yml"),
-        "Assert the Hermes Kanban profile and bridge bucket declarations are valid",
+        _tasks("assert_brain.yml"),
+        "Assert the Hermes Kanban orchestrator profile exists",
     )
     conditions = assertion["ansible.builtin.assert"]["that"]
     base = {
         "hermes_agent_kanban_orchestrator_profile": "orchestrator",
         "hermes_agent_job_identities_default": ["hermes"],
-        "hermes_agent_vikunja_bridge_bucket_ready": "Ready",
-        "hermes_agent_vikunja_bridge_bucket_in_progress": "",
-        "hermes_agent_vikunja_bridge_bucket_done": "",
-        "hermes_agent_vikunja_bridge_bucket_blocked": "",
-        "hermes_agent_vikunja_bridge_bucket_needs_triage": "",
-        "hermes_agent_vikunja_bridge_bucket_busy": "",
     }
 
     pepper = {
@@ -119,10 +71,8 @@ def test_orchestrator_membership_only_applies_to_materialized_profiles():
         "hermes_agent_id": "hermes-private",
         "hermes_agent_profiles": [],
     }
-    private_context = _declared_bucket_context(assertion, hermes_private)
     assert _task_runs(assertion, hermes_private)
-    assert _conditions_pass([conditions[0]], private_context)
-    assert _conditions_pass(conditions[1:], private_context)
+    assert _conditions_pass(conditions, hermes_private)
 
     normal_missing = {
         **base,
@@ -131,7 +81,7 @@ def test_orchestrator_membership_only_applies_to_materialized_profiles():
     }
     assert not _conditions_pass(
         conditions,
-        _declared_bucket_context(assertion, normal_missing),
+        normal_missing,
     )
 
     specialist = {
@@ -141,7 +91,7 @@ def test_orchestrator_membership_only_applies_to_materialized_profiles():
     }
     assert _conditions_pass(
         conditions,
-        _declared_bucket_context(assertion, specialist),
+        specialist,
     )
 
     normal_present = {
@@ -151,7 +101,7 @@ def test_orchestrator_membership_only_applies_to_materialized_profiles():
     }
     assert _conditions_pass(
         conditions,
-        _declared_bucket_context(assertion, normal_present),
+        normal_present,
     )
 
 
@@ -285,72 +235,3 @@ def test_direct_cron_skill_precheck_uses_reconcile_gates_and_existing_homes():
         },
     }
     assert not _conditions_pass(assertion["ansible.builtin.assert"]["that"], missing_skill)
-
-
-def test_bridge_requires_ready_only_while_preserving_read_only_probes():
-    tasks = _tasks("mcp_precheck.yml")
-    reads = [
-        _named(tasks, name)
-        for name in (
-            "Read Vikunja projects for the enabled Hermes bridge",
-            "Read the enabled Hermes bridge project's views",
-            "Read the enabled Hermes bridge Kanban view's buckets",
-        )
-    ]
-    assert all(task["ansible.builtin.uri"]["method"] == "GET" for task in reads)
-    assert all(task["no_log"] is True for task in reads)
-    assert all(task["check_mode"] is False for task in reads)
-    assert all(task["ansible.builtin.uri"]["follow_redirects"] == "none" for task in reads)
-    assert all(task["ansible.builtin.uri"]["use_proxy"] is False for task in reads)
-    assert "/views/{{ (hermes_agent_vikunja_bridge_kanban_views | first).id }}/tasks" in (
-        reads[-1]["ansible.builtin.uri"]["url"]
-    )
-
-    bucket_assert = _named(
-        tasks, "Assert configured Hermes bridge bucket names exist in the Kanban view"
-    )
-    conditions = bucket_assert["ansible.builtin.assert"]["that"]
-    assert _conditions_pass(
-        conditions,
-        {
-            "hermes_agent_vikunja_bridge_bucket_ready": "Ready",
-            "hermes_agent_vikunja_bridge_found_bucket_names": ["Ready"],
-        },
-    )
-    assert not _conditions_pass(
-        conditions,
-        {
-            "hermes_agent_vikunja_bridge_bucket_ready": "Ready",
-            "hermes_agent_vikunja_bridge_found_bucket_names": ["In Progress", "Done"],
-        },
-    )
-
-    project_assert = _named(tasks, "Assert the enabled Hermes bridge project exists exactly once")
-    view_assert = _named(
-        tasks, "Assert the enabled Hermes bridge project has exactly one Kanban view"
-    )
-    assert any("length) == 1" in condition
-               for condition in project_assert["ansible.builtin.assert"]["that"])
-    assert any("kanban_views | length == 1" in condition
-               for condition in view_assert["ansible.builtin.assert"]["that"])
-
-
-def test_kanban_view_selection_accepts_integer_and_string_view_kinds():
-    task = _named(_tasks("mcp_precheck.yml"), "Select the enabled Hermes bridge's Kanban view")
-    expression = task["ansible.builtin.set_fact"][
-        "hermes_agent_vikunja_bridge_kanban_views"
-    ].strip()
-    assert expression.startswith("{{") and expression.endswith("}}")
-
-    views = [
-        {"id": 1, "view_kind": 3},
-        {"id": 2, "view_kind": "kanban"},
-        {"id": 3, "view_kind": "KANBAN"},
-        {"id": 4, "view_kind": "list"},
-        {"id": 5, "view_kind": 1},
-    ]
-    selected = ENV.compile_expression(expression[2:-2].strip())(
-        hermes_agent_vikunja_bridge_views={"json": views}
-    )
-
-    assert selected == views[:3]

@@ -29,7 +29,7 @@ def test_profile_env_template_blanks_every_ungranted_credential() -> None:
         hermes_agent_slack_home_channel="C1",
         hermes_agent_slack_home_channel_name="home",
         hermes_agent_splunk_mcp_token="SPLUNKTOK",
-        hermes_agent_vikunja_bridge_token="VIKTOKEN",
+        hermes_agent_vikunja_api_token="VIKTOKEN",
         hermes_agent_zammad_url="https://zammad.example.com",
         hermes_agent_zammad_api_token="ZAMTOK",
         hermes_agent_wiki_enabled=True,

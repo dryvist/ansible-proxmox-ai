@@ -33,7 +33,7 @@ def _mcp_fragment(profile: dict, manifest_entry: dict, **overrides: object) -> d
         "hermes_agent_docs_mcp_enabled": False,
         "hermes_agent_grep_mcp_enabled": False,
         "hermes_agent_vikunja_mcp_enabled": False,
-        "hermes_agent_vikunja_bridge_token": "",
+        "hermes_agent_vikunja_api_token": "",
         "hermes_agent_vikunja_mcp_url": "https://mcp.example.invalid/vikunja",
         "hermes_agent_vikunja_mcp_api_url": "https://vikunja.example.invalid/api/v1",
         "hermes_agent_vikunja_mcp_command": "/usr/bin/npx",
@@ -52,7 +52,7 @@ def _mcp_fragment(profile: dict, manifest_entry: dict, **overrides: object) -> d
     context.update(overrides)
     context["hermes_agent_vikunja_mcp_available"] = bool(
         context["hermes_agent_vikunja_mcp_enabled"]
-        or context["hermes_agent_vikunja_bridge_token"]
+        or context["hermes_agent_vikunja_api_token"]
     )
     # The parent imports this module before including the MCP fragment.
     context["mcp"] = _jinja_env().get_template("config-mcp-common.yaml.j2").make_module(context)
@@ -181,7 +181,7 @@ def test_locked_profile_guard_allows_role_facts() -> None:
 def test_vikunja_mcp_uses_identity_stdio_or_keeps_gateway(identity: str, token: str) -> None:
     overrides = {
         "hermes_agent_id": identity,
-        "hermes_agent_vikunja_bridge_token": token,
+        "hermes_agent_vikunja_api_token": token,
         "hermes_agent_vikunja_mcp_api_url": "https://vikunja.example.invalid/api/v1",
         "hermes_agent_vikunja_mcp_command": "/opt/node-v26.14.0/bin/npx",
     }
@@ -197,7 +197,7 @@ def test_vikunja_mcp_uses_identity_stdio_or_keeps_gateway(identity: str, token: 
         assert "command" not in server
 
     env_source = (ROLE_ROOT / "templates/hermes-env.j2").read_text()
-    assert "VIKUNJA_API_TOKEN=" + "{{ hermes_agent_vikunja_bridge_token }}" in env_source
+    assert "VIKUNJA_API_TOKEN=" + "{{ hermes_agent_vikunja_api_token }}" in env_source
 
 
 def test_vikunja_profile_server_requires_a_credential_or_the_gateway_route() -> None:
@@ -218,7 +218,7 @@ def test_vikunja_profile_server_requires_a_credential_or_the_gateway_route() -> 
     identity = _mcp_fragment(
         profile,
         {},
-        hermes_agent_vikunja_bridge_token="agent-token",
+        hermes_agent_vikunja_api_token="agent-token",
         hermes_agent_vikunja_mcp_enabled=False,
     )["mcp_servers"]["vikunja"]
     assert identity["command"] == "/usr/bin/npx"

@@ -119,7 +119,7 @@ def test_ceiling_stays_below_every_enabled_job_schedule() -> None:
 
 
 def test_ceiling_stays_below_the_router_timeout() -> None:
-    """The pre-existing Layer-1 assert (assert_brain_and_bridge.yml) this
+    """The pre-existing Layer-1 assert (assert_brain.yml) this
     formula must keep satisfying, checked independently of that assert file.
     """
     assert wall_timeout_seconds() < router_request_timeout_seconds()
