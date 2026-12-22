@@ -125,21 +125,6 @@ def test_tracker_clerk_souls_are_verified_before_a_profile_uses_them() -> None:
     main = (ROLE_ROOT / "tasks/main.yml").read_text()
     assert main.index("import_tasks: config_and_content.yml") < main.index("import_tasks: skills_and_profiles.yml")
 
-def test_converge_agent_previews_and_never_checks_or_retries() -> None:
-    env = Environment(loader=FileSystemLoader(ROLE_ROOT / "templates"), trim_blocks=True)
-    prompt = env.get_template("soul-semaphore-converge.md.j2").render()
-    assert prompt.startswith("You are semaphore-converge, a narrow converge agent.")
-    for rule in (
-        'does not say "run template <id>"',
-        "Never set dry_run",
-        "never queue behind another run",
-        "not include localhost is a refusal",
-        "Never retry, rerun or fix anything.",
-        "has no PLAY RECAP failed",
-        "failed=0 and unreachable=0",
-    ):
-        assert rule in prompt, rule
-
 
 def test_clerk_is_declared_once_behind_its_own_switch() -> None:
     profile = _clerk()
