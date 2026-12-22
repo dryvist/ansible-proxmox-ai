@@ -10,6 +10,11 @@ _llama_cpp_vllm_entries: >-
 _llama_cpp_vllm_param_billions:
   nemotron-3.5-decision-8b: 8
   nanbeige4.3-3b: 3
+# A decision reads its whole input in one batch. Sampling on the card keeps the
+# coder's slots parallel. The 8-bit context cache holds both models on 16 GB.
+_llama_cpp_vllm_options:
+  nemotron-3.5-decision-8b: {batch-size: 4096, ubatch-size: 4096, cache-type-k: q8_0, cache-type-v: q8_0}
+  nanbeige4.3-3b: {backend-sampling: 'true', cache-type-k: q8_0, cache-type-v: q8_0}
 llama_cpp_catalog_lookup_names: "{{ _llama_cpp_vllm_entries | map(attribute='client_model_id') | list }}"
 llama_cpp_models_max: "{{ _llama_cpp_vllm_entries | length }}"
 # Slots per model. Matches the catalog's max_parallel_requests of every entry.
@@ -28,6 +33,7 @@ llama_cpp_models: >-
         'param_billions': _llama_cpp_vllm_param_billions[entry.client_model_id],
         'embeddings': false,
         'kv_unified': true,
+        'options': _llama_cpp_vllm_options[entry.client_model_id],
       }] -%}
   {%- endfor -%}
   {{ ns.models }}

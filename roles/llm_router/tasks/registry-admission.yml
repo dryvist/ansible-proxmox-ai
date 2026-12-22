@@ -29,7 +29,8 @@
       {%- set width = none -%}
       {%- if model.tier == 'gpu' -%}
       {%- set width = profiles[model.profile].max_num_seqs | int -%}
-      {%- elif model.tier == 'vllm' -%}
+      {%- elif model.tier == 'vllm'
+            and model.client_model_id in llm_router_registry_enabled | map(attribute='client_model_id') -%}
       {%- set host = (groups['llm_vllm_group'] | default([]) | first | default('')) -%}
       {%- set width = hostvars[host].llama_cpp_parallel | default(model.max_parallel_requests) | int -%}
       {%- endif -%}
