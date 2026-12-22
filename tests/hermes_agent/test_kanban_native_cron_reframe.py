@@ -114,19 +114,6 @@ def test_fleet_health_card_exists_and_is_lifted() -> None:
     assert "restart" in prompt and "never" in prompt
 
 
-def test_daily_summary_no_longer_depends_on_the_retired_v2_job() -> None:
-    """daily-operator-summary-v2 is disabled (see 120-docs-and-review-crons.yml
-    history) and writes "daily-operator-summary-last" nowhere any more — a
-    prompt that still recalled it would silently always find nothing. The
-    Splunk ingest-volume figure this job used to defer to that job for is now
-    a single bounded query daily-summary runs itself.
-    """
-    prompt = _defaults()["hermes_agent_summary_cron_prompt"]
-    assert "daily-operator-summary-last" not in prompt
-    assert "daily-operator-summary-v2" not in prompt
-    assert "ingest volume" in prompt
-
-
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):

@@ -24,12 +24,7 @@ def test_quiet_splunk_runs_have_no_heartbeat():
     assert "HEARTBEAT_HOURS" not in TEMPLATE, "quiet runs must have no heartbeat path"
     schedule = defaults["hermes_agent_splunk_status_digest_cron_schedule"]
 
-    minute, hours = schedule.split()[0], schedule.split()[1]
-    assert hours != "*", (
-        "schedule is back to 24/7; if that is intended, delete this check "
-        "rather than loosening it")
-    start, end = (int(part) for part in hours.split("-"))
-    assert 0 <= int(minute) <= 59 and 0 <= start < end <= 23, schedule
+    assert schedule == "52 7 * * *"
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Only the four reasoning-heavy direct crons select the large role."""
+"""Only the two reasoning-heavy direct crons select the large role."""
 
 from __future__ import annotations
 
@@ -8,9 +8,7 @@ from _role_files import direct_plan_var, role_defaults
 from test_context_limits import ROLE_ROOT
 
 EXPECTED_LARGE_CRONS = {
-    "homelab-ai-fabric-status",
     "assistant-nightly-research",
-    "blocked-parent-triage-digest",
     "assistant-evening-wrap",
 }
 LOCAL_REVIEW_MODEL = "review-local-fixture"
