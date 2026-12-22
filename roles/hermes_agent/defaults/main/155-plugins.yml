@@ -69,15 +69,19 @@ hermes_agent_youtrack_clerk_plugin_homes: >-
          and 'youtrack-clerk' in (hermes_agent_profiles | map(attribute='name') | list)
          and (hermes_agent_profile_select | default([]) | length == 0
               or 'youtrack-clerk' in hermes_agent_profile_select)) else [] }}
-hermes_agent_plugins_youtrack_clerk_guard:
+# Every profile that lists clerk-envelope-guard in its `plugins` gets the plugin in its own home.
+hermes_agent_plugins_clerk_guard:
   - name: clerk-envelope-guard
     src: "{{ hermes_agent_bundle_guest_dir }}/plugins/clerk-envelope-guard"
     requirements: []
-hermes_agent_youtrack_clerk_guard_plugin_homes: >-
-  {{ [hermes_agent_hermes_home ~ '/profiles/youtrack-clerk']
-     if ('youtrack-clerk' in (hermes_agent_profiles | map(attribute='name') | list)
-         and (hermes_agent_profile_select | default([]) | length == 0
-              or 'youtrack-clerk' in hermes_agent_profile_select)) else [] }}
+hermes_agent_clerk_guard_plugin_homes: >-
+  {{ hermes_agent_profiles
+     | selectattr('plugins', 'defined')
+     | selectattr('plugins', 'contains', 'clerk-envelope-guard')
+     | map(attribute='name')
+     | select('in', hermes_agent_profile_select | default([], true)
+                    or hermes_agent_profiles | map(attribute='name') | list)
+     | map('regex_replace', '^', hermes_agent_hermes_home ~ '/profiles/') | list }}
 
 # The token is the hermes domain's `token` field (inventory group_vars). URL, notify target and entity
 # denylist are inventory-supplied and empty by default. The plugin loads only when token and URL are set.
@@ -103,7 +107,7 @@ hermes_agent_profile_plugins_open: >-
         if (hermes_youtrack_clerk_plugins_enabled | default(false) | bool
             and hermes_agent_youtrack_clerk_plugin_homes | length > 0) else [])
      + (['clerk-envelope-guard']
-        if hermes_agent_youtrack_clerk_guard_plugin_homes | default([]) | length > 0 else []) }}
+        if hermes_agent_clerk_guard_plugin_homes | default([]) | length > 0 else []) }}
 hermes_agent_profile_toolsets_open: >-
   {{ (['homeassistant'] if hermes_agent_homeassistant_enabled | bool else [])
      + (['youtrack-tools', 'youtrack-bulk']
