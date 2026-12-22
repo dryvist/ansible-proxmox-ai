@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.174.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.173.0...v2.174.0) (2026-12-22)
+
+
+### Features
+
+* **llm-router:** answer the small capability from the medium model ([#3766](https://github.com/dryvist/ansible-proxmox-ai/issues/3766)) ([90a0c1b](https://github.com/dryvist/ansible-proxmox-ai/commit/90a0c1b04490f8d17c5b2b6e5f35580531c2daa8))
+
+
+### Bug Fixes
+
+* **hermes:** let Semaphore queue a converge instead of refusing it ([#3779](https://github.com/dryvist/ansible-proxmox-ai/issues/3779)) ([77ab6e0](https://github.com/dryvist/ansible-proxmox-ai/commit/77ab6e07bd5f70dc678f0860c8a36abe092eb370))
+
 ## [2.173.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.172.0...v2.173.0) (2026-12-22)
 
 
