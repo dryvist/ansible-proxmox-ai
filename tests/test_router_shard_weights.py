@@ -50,7 +50,7 @@ def test_unlisted_playbook_has_default_weight_one() -> None:
 
     assert unlisted not in ROUTER_WEIGHTS
     assert router_weight(unlisted) == 1
-    assert router_shard_target(matrix) == (router_weight(known) + 2 - 1) // 2
+    assert router_shard_target(matrix) == (router_weight(known) + 1 + 2 - 1) // 2
 
 
 def test_subset_selection_keeps_unique_shards_and_exact_playbooks() -> None:
