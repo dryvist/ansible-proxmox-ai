@@ -25,6 +25,9 @@
     - "{{ llm_router_config_dir }}/config-large.yaml"
     - "{{ llm_router_config_dir }}/config-optimized.yaml"
     - "{{ llm_router_config_dir }}/rotation-paused"
+    - /etc/systemd/system/serving-share.timer
+    - /etc/systemd/system/serving-share.service
+    - "{{ llm_router_config_dir }}/serving-share.sql"
   register: llm_router_rotation_cleanup
 
 # systemd only forgets a deleted unit after a reload; stop is best-effort since
@@ -37,6 +40,7 @@
   loop:
     - litellm-rotate-large.timer
     - litellm-rotate-optimized.timer
+    - serving-share.timer
   failed_when: false
   when:
     - llm_router_rotation_cleanup is changed

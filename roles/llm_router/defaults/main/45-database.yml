@@ -133,8 +133,8 @@ llm_router_store_model_in_db: true
 #   spend counters, not a per-request record, so it cannot attribute a request
 #   to a deployment. No callback in litellm_settings.callbacks records that
 #   pairing either (see 60-ops.yml). The estate has therefore had NO durable
-#   per-request record at all, which is what makes the local-vs-remote
-#   serving share unmeasurable.
+#   per-request record at all, which is what makes weekly fallback review
+#   impossible from the database.
 #
 # What the row buys, per LiteLLM_SpendLogs in the pinned schema: `model` and
 # `model_group` (the name asked for), `model_id` + `api_base` (the deployment
@@ -165,10 +165,9 @@ llm_router_disable_error_logs: false
 
 # Retention, which is what makes the two settings above affordable.
 #
-# 7 days: the serving-share metric is reported weekly (README
-# "Observability"), so one window holds exactly one report, and nothing reads
-# a spend row older than that. Raising it is a storage decision, not a
-# correctness one.
+# 7 days: the fallback review is run weekly (README "Observability"), so one
+# window holds one week of request logs, and nothing reads a spend row older
+# than that. Raising it is a storage decision, not a correctness one.
 #
 # Row cost is BOUNDED, which is what makes a time-based window safe to reason
 # about. The bounds, so the next person can redo the arithmetic for their own
