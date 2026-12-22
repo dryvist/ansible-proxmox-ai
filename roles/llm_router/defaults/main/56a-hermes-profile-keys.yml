@@ -68,7 +68,9 @@ _llm_router_hermes_profile_keys: >-
         'models': [_profile_config.model
           | default(llm_router_review_aliases.local, true)],
         'object_permission': ({'mcp_servers': (_locked_profile.mcp
-          | difference([llm_router_mcp_crawl4ai_server_id]) | unique | list)}
+          | difference([] if _name == 'web-reader' and llm_router_mcp_crawl4ai_enabled | bool
+                       else [llm_router_mcp_crawl4ai_server_id]) | unique | list)
+          or llm_router_mcp_default_object_permission.mcp_servers}
           if _locked_profile else llm_router_mcp_default_object_permission),
         'rpm_limit': llm_router_hermes_local_only_rpm_limit | int,
       }) -%}
