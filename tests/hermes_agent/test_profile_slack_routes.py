@@ -11,7 +11,6 @@ from __future__ import annotations
 import ast
 import json
 import re
-from pathlib import Path
 
 import yaml
 from jinja2 import Environment
@@ -20,10 +19,6 @@ from _role_files import include_file, role_defaults
 from test_a2a_config import ROLE_ROOT, _gateway_fragment
 
 CHANNELS = {"splunk-admin": "C0EXAMPLE1", "homelab-admin": "C0EXAMPLE2"}
-REPO_ROOT = Path(__file__).resolve().parents[2]
-TRACKER_DEFAULTS = yaml.safe_load(
-    (REPO_ROOT / "inventory/group_vars/all/01-agent-roster.yml").read_text()
-)["hermes_agent_slack_profile_channels_by_agent"]["hermes"]
 BASE = {
     "hermes_agent_api_server_key": "",
     "hermes_agent_a2a_inbound_enabled": False,
@@ -73,45 +68,6 @@ def _profile_deliver_targets(channels: dict) -> dict[str, str]:
     env.filters["zip"] = lambda left, right: zip(left, right)
     rendered = env.from_string(str(expr)).render(hermes_agent_slack_profile_channels=channels)
     return ast.literal_eval(rendered)
-
-
-def _profile_channels(agent_id: str = "hermes", source: dict | None = None) -> dict:
-    expr = role_defaults(ROLE_ROOT)["hermes_agent_slack_profile_channels"]
-    env = Environment()
-    env.filters["from_json"] = json.loads
-    env.globals["lookup"] = lambda *_args: ""
-    rendered = env.from_string(str(expr)).render(
-        ai_agents={agent_id: {"slack": {"profile_channels": source}}} if source is not None else {},
-        hermes_agent_id=agent_id,
-        hermes_agent_slack_profile_channels_by_agent={"hermes": TRACKER_DEFAULTS},
-        hermes_agent_bao={},
-        hermes_agent_env_prefix="HERMES",
-        hermes_agent_slack_status_channel="",
-        llm_router_hermes_slack_clerk_key_enabled=False,
-    )
-    return ast.literal_eval(rendered)
-
-
-def test_tracker_profiles_use_their_requested_channels_in_order() -> None:
-    channels = _profile_channels()
-    assert channels["vikunja-pm"] == "C0CHMK2442C"
-    assert channels["zammad-ops"] == "C0CGSKU1VGS"
-    assert channels["tracker-reporter"] == ["C0CHMK2442C", "C0CGSKU1VGS"]
-    assert _profile_deliver_targets(channels)["tracker-reporter"] == "slack:C0CHMK2442C"
-
-
-def test_tracker_channel_defaults_are_identity_scoped_and_keep_source_precedence() -> None:
-    explicit = _profile_channels(
-        source={"zammad-ops": "C0EXPLICIT", "tracker-reporter": ["C0TASK", "C0INCIDENT"]}
-    )
-    assert explicit["zammad-ops"] == "C0EXPLICIT"
-    assert explicit["tracker-reporter"] == ["C0TASK", "C0INCIDENT"]
-    assert "zammad-ops" not in _profile_channels(agent_id="pepper")
-    defaults_file = ROLE_ROOT / "defaults/main/152-profile-slack-routes.yml"
-    source = defaults_file.read_text()
-    assert "C0CHMK2442C" not in source
-    assert "C0CGSKU1VGS" not in source
-    assert "hermes_agent_id == 'hermes'" not in source
 
 
 def test_profile_deliver_targets_add_the_slack_prefix_from_the_route_map() -> None:
@@ -285,7 +241,6 @@ def _channels(
     return jenv.from_string(expr).render(
         ai_agents=ai_agents or {},
         hermes_agent_id="hermes",
-        hermes_agent_slack_profile_channels_by_agent={"hermes": TRACKER_DEFAULTS},
         hermes_agent_env_prefix="HERMES",
         hermes_agent_slack_status_channel=status_channel,
         llm_router_hermes_slack_clerk_key_enabled=clerk_key_enabled,
@@ -294,21 +249,21 @@ def _channels(
 
 def test_profile_channels_fall_back_to_the_run_environment() -> None:
     env = {"SLACK_HERMES_PROFILE_CHANNELS": json.dumps({"splunk-admin": CHANNELS["splunk-admin"]})}
-    assert _channels(env) == str({**TRACKER_DEFAULTS, "splunk-admin": CHANNELS["splunk-admin"]})
+    assert _channels(env) == str({"splunk-admin": CHANNELS["splunk-admin"]})
     roster = {"hermes": {"slack": {"profile_channels": CHANNELS}}}
-    assert _channels(env, roster) == str({**TRACKER_DEFAULTS, **CHANNELS})
-    assert _channels({}) == str(TRACKER_DEFAULTS)
+    assert _channels(env, roster) == str(CHANNELS)
+    assert _channels({}) == "{}"
 
 
 def test_slack_nightly_uses_the_status_channel_only_when_its_profile_gate_is_on() -> None:
     assert _channels({}, status_channel="CSTATUS", clerk_key_enabled=True) == str(
-        {**TRACKER_DEFAULTS, "slack-nightly": "CSTATUS"}
+        {"slack-nightly": "CSTATUS"}
     )
-    assert _channels({}, status_channel="CSTATUS") == str(TRACKER_DEFAULTS)
+    assert _channels({}, status_channel="CSTATUS") == "{}"
     base = {"splunk-admin": CHANNELS["splunk-admin"]}
     assert _channels({}, {"hermes": {"slack": {"profile_channels": base}}},
                      status_channel="CSTATUS", clerk_key_enabled=True) == str(
-        {**TRACKER_DEFAULTS, **base, "slack-nightly": "CSTATUS"}
+        {**base, "slack-nightly": "CSTATUS"}
     )
 
 
