@@ -103,7 +103,10 @@ def test_pepper_secret_domain_is_selected_only_for_its_runtime(identities, run_t
         jarvis_slack_config_path = {'config': True, 'service': 'slack', 'instance': 'jarvis'}
         if (domain['name'] == 'jarvis' and 'jarvis' in identities and selected
                 and jarvis_slack_config_path not in domain['paths']):
-            expected['paths'] = [*domain['paths'], jarvis_slack_config_path]
+            expected['paths'] = [
+                *domain['paths'], jarvis_slack_config_path,
+                {'zone': 'int', 'service': 'homeassistant', 'instance': 'mcp', 'access': 'rw'},
+            ]
         expected_static.append(expected)
     assert [d for d in domains if d['name'] in {s['name'] for s in static}] == expected_static
     assert all(path != 'ai/pepper'
