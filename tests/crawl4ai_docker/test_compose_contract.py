@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ipaddress
 import os
 import subprocess
 from pathlib import Path
@@ -33,7 +34,8 @@ def test_api_token_prefers_bao_and_falls_back_to_the_environment() -> None:
     tasks_text = (ROLE_ROOT / "tasks" / "main.yml").read_text(encoding="utf-8")
     handlers = (ROLE_ROOT / "handlers" / "main.yml").read_text()
 
-    assert defaults["crawl4ai_docker_image"] == "unclecode/crawl4ai:0.9.6"
+    assert defaults["crawl4ai_docker_image"].startswith("unclecode/crawl4ai:")
+    assert "@sha256:" in defaults["crawl4ai_docker_image"]
     assert defaults["crawl4ai_docker_port"] == 11235
     assert " ".join(defaults["crawl4ai_docker_api_token"].split()) == (
         "{{ (bao_apps_secrets | default({})).crawl4ai_api_token "
@@ -80,3 +82,35 @@ def test_inventory_tag_targets_the_privileged_role_play() -> None:
     assert "if 'crawl4ai' in (item.value.tags | default([]))" in inventory_source
     assert "hosts: crawl4ai_group" in orchestration
     assert "name: crawl4ai_docker" in orchestration
+
+
+def test_public_web_profile_renders_its_boundary() -> None:
+    subprocess.run(
+        [
+            "ansible-playbook",
+            "tests/crawl4ai_docker/test_public_web_egress.yml",
+            "-i",
+            "localhost,",
+            "-c",
+            "local",
+        ],
+        cwd=REPO_ROOT,
+        check=True,
+    )
+
+
+def test_denied_destinations_cover_every_non_public_address() -> None:
+    defaults = yaml.safe_load((REPO_ROOT / "roles/squid/defaults/main.yml").read_text(encoding="utf-8"))
+    networks = [ipaddress.ip_network(entry) for entry in defaults["squid_non_public_destinations"]]
+
+    def denied(address: str) -> bool:
+        return any(ipaddress.ip_address(address) in network for network in networks)
+
+    non_public = [
+        "0.0.0.0", "10.1.2.3", "100.64.0.1", "127.0.0.1", "169.254.169.254", "172.16.0.1", "172.31.255.254",
+        "192.168.1.1", "198.18.0.1", "224.0.0.251", "255.255.255.255", "::", "::1", "64:ff9b::a00:1",
+        "2002:a00:1::", "fd00::1", "fe80::1", "ff02::1",
+    ]
+    public = ["1.1.1.1", "93.184.215.14", "172.32.0.1", "2606:4700:4700::1111"]
+    assert [address for address in non_public if not denied(address)] == []
+    assert [address for address in public if denied(address)] == []

@@ -1,0 +1,57 @@
+---
+- name: Verify the page fetcher's proxy boundary
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - ../../roles/squid/defaults/main.yml
+  vars:
+    ansible_become: false
+    ansible_managed: Ansible managed
+    tofu_data:
+      constants:
+        service_ports:
+          squid_proxy: 3128
+    hermes_agent_isolated_hosts: []
+    hermes_agent_install_egress_hosts: []
+    hermes_agent_runtime_egress_hosts: []
+    hermes_agent_signin_egress_hosts: []
+    hermes_agent_notion_hosts: []
+    hermes_agent_notion_api_host: api.example.test
+    docker_engine_storage_driver: fuse-overlayfs
+    docker_engine_proxy_url: ""
+    _daemon_template: "{{ playbook_dir }}/../../roles/docker_engine/templates/daemon.json.j2"
+  tasks:
+    - name: Add a page fetcher guest
+      ansible.builtin.add_host:
+        name: fetcher-fixture
+        groups: crawl4ai_group
+        container_mac: "00:00:5e:00:53:10"
+
+    - name: Render the proxy config
+      ansible.builtin.set_fact:
+        _squid: "{{ lookup('ansible.builtin.template', playbook_dir ~ '/../../roles/squid/templates/squid.conf.j2') }}"
+
+    - name: Assert non-public addresses are refused before the public web is allowed
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - "'acl public_web_clients arp 00:00:5e:00:53:10' in _squid"
+          - (_squid.split('acl public_web_denied dst ')[1].splitlines()[0]).split() == squid_non_public_destinations
+          - >-
+            _squid.index('http_access deny public_web_clients public_web_denied')
+            < _squid.index('http_access allow public_web_clients')
+          - "'public_web_domains' not in _squid"
+
+    - name: Assert the Docker daemon config with and without a proxy
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - >-
+            _direct == '{\n  "storage-driver": "fuse-overlayfs"\n}\n'
+          - (_proxied | from_json).proxies['https-proxy'] == 'http://192.0.2.10:3128'
+          - (_proxied | from_json)['storage-driver'] == 'fuse-overlayfs'
+      vars:
+        _direct: "{{ lookup('ansible.builtin.template', _daemon_template) }}"
+        _proxied: >-
+          {{ lookup('ansible.builtin.template', _daemon_template,
+          template_vars={'docker_engine_proxy_url': 'http://192.0.2.10:3128'}) }}
