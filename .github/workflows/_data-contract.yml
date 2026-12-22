@@ -60,8 +60,6 @@ jobs:
           cache: pip
           cache-dependency-path: .github/requirements-ci.txt
 
-      # pytest joins the existing pip install: the hermes_agent self-checks below
-      # use parametrize and raises, so pytest is their runner, not an extra tool.
       - name: Install Ansible
         run: |
           python -m pip install --upgrade pip
@@ -104,10 +102,8 @@ jobs:
         env:
           ANSIBLE_HOST_KEY_CHECKING: 'false'
 
-      # `lookup('env', 'NAME')` returns '' when unset, never Undefined, so a
-      # `| mandatory(...)` guard on one can never fire. The failure is silent
-      # and in the dangerous direction: a missing key renders as a deliberately
-      # unkeyed tier and the converge stays green.
+      # `lookup('env', 'NAME')` returns '' when unset, never Undefined, so a `| mandatory(...)` guard on it never fires:
+      # a missing key renders as a deliberately unkeyed tier and the converge stays green.
       - name: Verify required-environment guards actually fire
         if: inputs.full_suite || contains(inputs.ansible_tests, 'tests/repo_guards/test_env_guards_actually_fire.yml')
         run: >-
@@ -292,9 +288,7 @@ jobs:
           tests/llm_gpu_legacy/test_render_host_contract_all.yml
           -i localhost, -c local
 
-  # Run the broad pytest pass beside the Ansible playbook contracts. Its
-  # dependency action caches the pinned Python and Galaxy requirements.
-  # Its result still propagates through CI Gate's existing data-contract need.
+  # The broad pytest pass. Its result reaches the Merge Gate through this workflow.
   role-self-checks:
     name: Role Self-Checks
     runs-on: ubuntu-latest
@@ -302,8 +296,13 @@ jobs:
     if: inputs.full_suite || inputs.pytest_targets != '[]'
     permissions:
       contents: read
+    # Two jobs share the slow hermes_agent files.
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [hermes_agent 1, hermes_agent 2, other]
 
-    # Keep the same CI placeholders as the former combined job.
+    # The same CI placeholders as in syntax-check.
     env:
       LLM_ROUTER_MASTER_KEY: sk-ci-placeholder-not-a-secret
       LLM_LARGE_BEARER_TOKEN: ci-placeholder-bearer-not-a-secret
@@ -320,30 +319,33 @@ jobs:
       - name: Install cached Ansible dependencies
         uses: ./.github/actions/router-deps
 
-      # Every test under tests/; llm_router/ runs in _llm-router-contract.yml;
-      # qdrant_llamaindex/ needs live Qdrant + Ollama.
-      # Pepper boundary tests share the existing Hermes pytest discovery.
+      # llm_router/ runs in _llm-router-contract.yml; qdrant_llamaindex/ needs live services.
       - name: Run role self-checks
         env:
           PYTEST_TARGETS: ${{ inputs.pytest_targets }}
+          PYTEST_GROUP: ${{ matrix.group }}
         run: |
           python - <<'PY'
-          import json, os, subprocess
+          import json, os, pathlib, subprocess
           targets = json.loads(os.environ['PYTEST_TARGETS'])
           if not targets:
               raise SystemExit('focused pytest selection is empty')
+          part, hermes = os.environ['PYTEST_GROUP'].partition(' ')[2], 'tests/hermes_agent/'
+          skipped = 'tests/llm_router', 'tests/qdrant_llamaindex', hermes
           # A named file is collected despite --ignore, and its conftest then shadows another directory's.
-          targets = [t for t in targets if not t.startswith(('tests/llm_router', 'tests/qdrant_llamaindex'))]
-          if not targets:
-              raise SystemExit(0)
-          subprocess.run(
-              ['python', '-m', 'pytest', *targets, '-q', '-n', 'auto', '--ignore=tests/llm_router',
-               '--ignore=tests/qdrant_llamaindex'], check=True)
+          if part:
+              files = sorted(map(str, pathlib.Path(hermes).rglob('test_*.py')))
+              targets = [f for f in files if f.startswith(tuple(targets))][int(part) - 1::2]
+          else:
+              targets = [t for t in targets if not t.startswith(skipped)]
+          print('Targets:', targets, flush=True)
+          if targets:
+              subprocess.run(['python', '-m', 'pytest', *targets, '-q', '-n', 'auto',
+                              *(f'--ignore={path}' for path in skipped)], check=True)
           PY
 
-  # The llm_router role's contract checks, in their own file: that list only
-  # grows and outgrew this file's token budget. Its result reaches the Merge
-  # Gate through this workflow's conclusion.
+  # The llm_router role's contract checks have their own file. Their result
+  # reaches the Merge Gate through this workflow.
   llm-router-contract:
     name: LLM Router Contract
     uses: ./.github/workflows/_llm-router-contract.yml

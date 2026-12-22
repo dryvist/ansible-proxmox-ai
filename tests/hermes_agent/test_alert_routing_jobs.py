@@ -45,7 +45,6 @@ PROFILE_ROUTED_JOBS = {
     "splunk-admin": (
         "hermes_agent_splunk_triage_cron_name",
         "hermes_agent_splunk_security_cron_name",
-        "hermes_agent_splunk_parsing_cron_name",
         "hermes_agent_splunk_deepdive_cron_name",
         "hermes_agent_splunk_health_cron_name",
     ),
@@ -139,14 +138,14 @@ def test_splunk_findings_and_anomaly_hunt_route_by_reader() -> None:
     stays in the root home and keeps its operator-facing home destination."""
     ctx = _routed_context()
     for var in ("hermes_agent_splunk_triage_cron_name", "hermes_agent_splunk_security_cron_name",
-                "hermes_agent_splunk_parsing_cron_name", "hermes_agent_splunk_deepdive_cron_name"):
+                "hermes_agent_splunk_deepdive_cron_name"):
         assert _direct_deliver(var, ctx) == "slack:C_SPLUNK", var
     assert _direct_deliver("hermes_agent_anomaly_hunt_cron_name", ctx) == "slack:C_HOME"
 
 
 def test_profile_cron_homes_and_delivery_targets_match_the_decision() -> None:
     ctx = _routed_context()
-    assert sum(map(len, PROFILE_ROUTED_JOBS.values())) == 11
+    assert sum(map(len, PROFILE_ROUTED_JOBS.values())) == 10
     assert len(ROOT_HOME_JOBS) == 4
 
     for profile, cron_names in PROFILE_ROUTED_JOBS.items():

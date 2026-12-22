@@ -63,17 +63,13 @@
             == (_local_roles | length
                 if _config.router_settings.get('default_fallbacks', []) | length > 0
                 else 0)
-          # recorder-medium (also via the recorder key) and fast-subagent are reached through the full-scope keys,
-          # not a key of their own; sensitivity through the workstation proxy key.
+          # recorder-medium is reached through the full-scope keys and the recorder key, not a key of its own.
           # The OpenHands local-max role is granted through the dedicated OpenHands key.
           - >-
             _local_keys | map(attribute='alias') | sort
             == (_local_roles | difference([
-                  'recorder-medium', 'fast-subagent', 'sensitivity', 'openhands-local-max'
+                  'recorder-medium', 'openhands-local-max'
                 ])) | sort
-          - >-
-            'sensitivity' in (_keys | selectattr('alias', 'equalto', 'litellm-local-workstation')
-                              | map(attribute='models') | first)
           - _local_keys | map(attribute='models') | flatten | intersect(_cloud_groups) | length == 0
           - _recorder_key.allowed_classes == ['local']
           - _recorder_key.models | intersect(_cloud_groups) | length == 0

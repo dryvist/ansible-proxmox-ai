@@ -86,6 +86,7 @@ def _config_context(identity: str, owner_map: dict[str, str] = ROSTER) -> dict:
     context.update(_RENDER_CONTEXT)
     context["hermes_agent_notion_mcp_enabled"] = False
     context["hermes_agent_homeassistant_mcp_enabled"] = False
+    context["hermes_agent_bambuddy_mcp_enabled"] = False
     access = _splunk_access(identity, owner_map)
     context.update(
         hermes_agent_id=identity,

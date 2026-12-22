@@ -14,7 +14,8 @@ INSTALLED_PLUGIN_NAMES = [*PLUGIN_NAMES, "clerk-envelope-guard"]
 GUARDED_CLERKS = [
     "youtrack-clerk", "vikunja-clerk", "zammad-clerk",
     "vikunja-clerk-workstation", "vikunja-clerk-hermes", "vikunja-clerk-pepper", "vikunja-clerk-untrusted",
-    "vikunja-clerk-openhands", "vikunja-clerk-jobs", "vikunja-clerk-inbox", "vikunja-clerk-acceptance",
+    "vikunja-clerk-openhands", "vikunja-clerk-jobs", "vikunja-clerk-inbox", "vikunja-windows",
+    "vikunja-clerk-acceptance", "vikunja-windows-acceptance",
 ]
 
 

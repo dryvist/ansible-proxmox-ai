@@ -48,6 +48,17 @@ assistants. The token belongs to an account that is not an administrator.
 | --- | --- | --- |
 | `hermes_agent_homeassistant_mcp_enabled` | URL and token present | Register the Home Assistant MCP server |
 
+## Bambuddy MCP
+
+The agent's own view receives `BAMBUDDY_MCP_RW_URL` and `BAMBUDDY_MCP_RW_API_TOKEN` from its own
+leaf. The key belongs to a Bambuddy account without **Print Without Review**, so Bambuddy holds
+every job the agent queues until a person starts it.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `hermes_agent_bambuddy_mcp_enabled` | URL and token present | Register the Bambuddy MCP server |
+| `hermes_agent_bambuddy_mcp_tools` | 11 tools | Tools the agent sees: find, slice, queue, printer state |
+
 ## Docs RAG search
 
 Registers the shared agentgateway `/docs` route (`mcp_servers.docs`) — a

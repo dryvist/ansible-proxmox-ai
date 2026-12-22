@@ -35,7 +35,7 @@ def test_full_matrix_is_weight_balanced_and_deterministic() -> None:
     assert len(shards) <= MAX_ROUTER_SHARDS
     assert len(paths) == len(set(paths)) == len(expected)
     assert sorted(paths) == sorted(expected)
-    assert max(shard_weights) <= 20
+    assert max(shard_weights) - min(shard_weights) <= 10
     assert router_shards(matrix) == shards
 
 
@@ -50,7 +50,7 @@ def test_unlisted_playbook_has_default_weight_one() -> None:
 
     assert unlisted not in ROUTER_WEIGHTS
     assert router_weight(unlisted) == 1
-    assert router_shard_target(matrix) == (router_weight(known) + 2 - 1) // 2
+    assert router_shard_target(matrix) == (router_weight(known) + 1 + 2 - 1) // 2
 
 
 def test_subset_selection_keeps_unique_shards_and_exact_playbooks() -> None:

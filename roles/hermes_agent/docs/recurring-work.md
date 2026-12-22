@@ -43,7 +43,7 @@ itself — not assumed):
 
 - **`assignee`/profile selection** — no `cron create` flag exists. Restored
   via a per-job `hermes_home:` override (`zammad-review` → `homelab-admin`;
-  `splunk-triage`, `splunk-security`, `splunk-parsing`,
+  `splunk-triage`, `splunk-security`, `splunk-admin-own-errors`,
   `splunk-deepdive`, `anomaly-hunt` → `splunk-admin`). The persistent gateway
   (`hermes-gateway.service`) ticks
   every profile home in-process and delivers a named profile's Slack output

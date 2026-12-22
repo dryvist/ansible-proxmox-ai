@@ -1,6 +1,6 @@
 """Validate GPU router admission caps against serving profile slots."""
 
-from test_gpu_model_info_profile import _projected_entries
+from test_gpu_model_info_profile import _projected_entries, project_registry
 from test_gpu_registry import _entries, _serving_profiles
 
 
@@ -45,3 +45,30 @@ def test_router_admission_supports_load_sweep_and_engine_slots(llm_model_catalog
     assert caps[medium_profile] == catalog_cap
     assert serving_profiles[medium_profile]["max_num_seqs"] == 16
     assert medium["execution_width"] == 16
+
+
+def test_a_profile_parallel_limit_wins_over_its_models_limit(llm_model_catalog: list[dict]) -> None:
+    catalog = [
+        {
+            **model,
+            "profiles": {
+                name: {**profile, "max_parallel_requests": model["max_parallel_requests"] + 1}
+                for name, profile in model["profiles"].items()
+            },
+        }
+        if model.get("profiles") and "max_parallel_requests" in model
+        else model
+        for model in llm_model_catalog
+    ]
+    limits = {model["name"]: model.get("max_parallel_requests") for model in llm_model_catalog}
+    entries = [
+        entry
+        for entry in project_registry({"llm_model_catalog_models": catalog})
+        if entry.get("catalog_profile_name")
+        and entry["max_parallel_source"] == "catalog"
+        and limits[entry["catalog_model_name"]]
+    ]
+    assert entries
+    assert {entry["client_model_id"]: entry["max_parallel_requests"] for entry in entries} == {
+        entry["client_model_id"]: limits[entry["catalog_model_name"]] + 1 for entry in entries
+    }

@@ -48,8 +48,7 @@ def test_registry_capabilities_and_transitional_aliases_are_single_sourced() -> 
     # The public name reads the once-evaluated fact; the data is defined under the _source name.
     seeded = {entry["role"]: entry for entry in defaults["_llm_router_role_deployments_source"]}
     assert set(seeded) == {
-        "judge", "recorder", "fast-subagent", "large", "recorder-medium", "sensitivity",
-        "openhands-local-max",
+        "judge", "recorder", "large", "recorder-medium", "openhands-local-max",
     }
     small_group = next(entry["route_group"] for entry in local_entries if entry["tier"] == "cpu-9b")
     assert aliases["fast"] == small_group
@@ -60,17 +59,12 @@ def test_registry_capabilities_and_transitional_aliases_are_single_sourced() -> 
     assert seeded["judge"]["litellm_params"]["extra_body"]["chat_template_kwargs"]["enable_thinking"] is False
     assert seeded["recorder"]["model"] == "{{ llm_router_small_model }}"
     assert seeded["recorder"]["litellm_params"]["turn_off_message_logging"] is True
-    assert seeded["fast-subagent"]["model"] == "{{ llm_router_small_model }}"
-    assert seeded["fast-subagent"]["fallbacks"] == seeded["judge"]["fallbacks"]
     assert seeded["large"]["model"] == "{{ llm_router_primary_serving_model }}"
     assert seeded["large"]["fallbacks"] == ["{{ llm_router_primary_model }}"]
     assert seeded["large"]["litellm_params"] == {}
     assert seeded["recorder-medium"]["model"] == "{{ llm_router_primary_model }}"
     assert seeded["recorder-medium"]["fallbacks"] == []
     assert seeded["recorder-medium"]["litellm_params"]["turn_off_message_logging"] is True
-    assert seeded["sensitivity"]["model"] == "{{ llm_router_hermes_local_4080_id }}"
-    assert seeded["sensitivity"]["fallbacks"] == []
-    assert seeded["sensitivity"]["litellm_params"] == {"turn_off_message_logging": True}
     assert small_group in capabilities
 
     config = (REPO_ROOT / "roles/llm_router/templates/config.yaml.j2").read_text()

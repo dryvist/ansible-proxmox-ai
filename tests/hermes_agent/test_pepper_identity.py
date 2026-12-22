@@ -3,7 +3,7 @@ import json
 
 import pytest
 import yaml
-from jinja2 import Environment, StrictUndefined
+from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from jinja2.nativetypes import NativeEnvironment
 
 from _pepper_identity_shared import ROOT, ROLE, resolve
@@ -46,7 +46,7 @@ def test_polluted_controller_cannot_supply_shared_credentials():
 def test_youtrack_rendering_uses_isolated_posture_and_environment_substitution():
     src = (ROLE / 'templates/config.yaml.j2').read_text()
     src = src[src.index('{% set _mcp_youtrack'):src.index("timezone:")]
-    env = Environment(undefined=StrictUndefined)
+    env = Environment(undefined=StrictUndefined, loader=FileSystemLoader(ROLE / 'templates'))
     env.filters.update(bool=bool, to_json=json.dumps)
     context = {f'hermes_agent_{name}_mcp_enabled': False for name in [
         'splunk', 'context7', 'docs', 'grep', 'vikunja', 'nautobot']}

@@ -28,7 +28,7 @@ GATE = "Assert the Splunk MCP token authenticates against the gateway route"
 
 def test_the_gate_exists_and_runs_before_cards_are_reconciled() -> None:
     """Native-cron reframe: the Splunk-dependent jobs (splunk-triage,
-    splunk-security, splunk-parsing, splunk-deepdive, anomaly-hunt) are now
+    splunk-security, splunk-admin-own-errors, splunk-deepdive, anomaly-hunt) are now
     plain hermes_agent_direct_cron_jobs entries, so the task the gate must
     precede is "Reconcile the agentic direct-deliver digest crons", not the
     retired per-workload Kanban enqueuer reconcile."""
