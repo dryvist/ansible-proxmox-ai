@@ -132,3 +132,14 @@ def test_embeddings_section_honors_pooling_override():
     # has to prove the override itself takes effect.
     parser = _parse(render())
     assert parser.get("fixture-embeddings-cls", "pooling") == "cls"
+
+
+def test_model_options_render_only_in_their_own_section():
+    models = [
+        {"name": "tuned", "aliases": [], "gguf": "tuned.gguf", "embeddings": False, "options": {"ubatch-size": 4096}},
+        {"name": "plain", "aliases": [], "gguf": "plain.gguf", "embeddings": False},
+    ]
+    parser = _parse(render(llama_cpp_models_present=models))
+
+    assert parser.get("tuned", "ubatch-size") == "4096"
+    assert not parser.has_option("plain", "ubatch-size")
