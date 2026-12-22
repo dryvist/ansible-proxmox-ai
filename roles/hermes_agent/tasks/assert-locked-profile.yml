@@ -19,7 +19,8 @@
       - item.a2a is not defined or item.a2a is mapping
       - >-
         item.name == 'youtrack-clerk'
-        or (item.plugins is not defined and item.enable_toolsets is not defined and item.toolsets is not defined)
+        or (item.plugins | default([]) | difference(['clerk-envelope-guard']) | length == 0
+            and item.enable_toolsets is not defined and item.toolsets is not defined)
       - >-
         item.role_facts is not defined
         or (item.role_facts is string and item.role_facts | trim | length > 0)
@@ -42,8 +43,8 @@
       Locked profile {{ item.name }} accepts only name, description, model, mcp, locked, feature_gate,
       soul_standalone_file, memory_bank_id, optional boolean memory_enabled, optional non-empty
       string role_facts, optional boolean thinking, optional mapping a2a, optional mapping
-      platform_hints, and the YouTrack clerk's plugin/toolset fields; remove other fields or correct
-      their type.
+      platform_hints, the clerk-envelope-guard plugin, and the YouTrack clerk's plugin/toolset fields;
+      remove other fields or correct their type.
   when: item.locked | default(false) | bool
 
 - name: Assert locked profile memory bank is private and unique

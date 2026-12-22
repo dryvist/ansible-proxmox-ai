@@ -83,8 +83,8 @@ tracker clerk declares its own Hindsight bank with auto-retain and context mode;
 context mode adds no memory tools. The tracker clerks have no other memory, and
 `semaphore-converge` remains memory-free.
 `youtrack-clerk` additionally enables only the first-party `youtrack-tools`
-and `youtrack-bulk` plugins; the latter gates bulk writes on approval. It also
-always gets the `clerk-envelope-guard` hook plugin.
+and `youtrack-bulk` plugins; the latter gates bulk writes on approval. Every
+tracker clerk gets the `clerk-envelope-guard` hook plugin.
 The clerk's router key is the key that holds its tier: the router turns an
 app-agent tier on only when the tier's token is seeded and a roster entry or a
 locked profile holds a key for it. A seeded token that nothing holds stays off.
