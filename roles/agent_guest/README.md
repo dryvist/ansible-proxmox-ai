@@ -35,8 +35,7 @@ Summarize the open PRs and comment the top risk on each.
 ```
 
 With `repo`, the job runs in a throwaway clone and ends in a PR. Without it, it
-runs in the agent's home and only the output is reported — ai_runner's
-behaviour, so existing queue entries keep working.
+runs in the agent's home and only the output is reported.
 
 The poller claims the task (assigns it to itself) and starts
 `agent-task@<task-id>.service`. Watch one:
@@ -97,9 +96,9 @@ creates the directory and never writes a secret into it. `bao agent` runs as the
 `agent` user, so the guest's OpenBao identity is the agent user's — scope the
 AppRole accordingly.
 
-**`ANTHROPIC_API_KEY` is deliberately absent everywhere.** ai_runner rendered it
-into its worker env; that outranks `CLAUDE_CODE_OAUTH_TOKEN` in claude's auth
-precedence and silently moves billing off the subscription. Never reintroduce it.
+**`ANTHROPIC_API_KEY` is deliberately absent everywhere.** It outranks
+`CLAUDE_CODE_OAUTH_TOKEN` in claude's auth precedence and silently moves billing
+off the subscription. Never add it.
 
 Codex (`~/.codex/auth.json`) and Gemini (`~/.gemini/oauth_creds.json`) auth files
 are seeded out of band beside the AppRole credentials — they self-refresh in
