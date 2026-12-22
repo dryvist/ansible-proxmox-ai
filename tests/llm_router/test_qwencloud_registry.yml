@@ -114,12 +114,12 @@
           - _qwen_deployments | length == _qwen_entries | length
         fail_msg: "The registered Qwen entries or rendered deployments are missing or duplicated."
 
-    - name: Assert each Qwen deployment retains its RPM ceiling
+    - name: Assert each Qwen deployment leaves rate limiting to its provider
       ansible.builtin.assert:
         quiet: true
         that:
-          - _qwen_deployment.litellm_params.rpm | int == 9
-        fail_msg: "Every Qwen Cloud deployment must retain the nine RPM ceiling."
+          - "['rpm', 'tpm', 'max_parallel_requests'] | intersect(_qwen_deployment.litellm_params.keys()) == []"
+        fail_msg: "A Qwen Cloud deployment must not declare a limit its provider does not publish."
       loop: "{{ _qwen_entries }}"
       loop_control:
         label: "{{ item.client_model_id }}"

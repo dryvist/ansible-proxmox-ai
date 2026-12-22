@@ -1,7 +1,7 @@
 ---
-# Git owns key budgets: every converge resyncs each declared daily_budget. In
-# `initial` mode, other key flags are UI-owned after the first mint; the
-# YouTrack clerk RPM limit is Git-owned and resynced on every converge.
+# Git owns key budgets and request limits: every converge resyncs each declared
+# daily_budget and rpm_limit. In `initial` mode, other key flags are UI-owned
+# after the first mint.
 #
 # Budget resyncs send ONLY max_budget/budget_duration, never `models` or
 # `key_alias` — an operator may have hand-edited other key fields in the Admin
@@ -75,19 +75,13 @@
       {{ dict(_named | map(attribute='key_alias') | zip(_named)) }}
   no_log: true
 
-# Resync every declared rpm_limit in rebuild mode. In initial mode, keep the
-# YouTrack clerk profile's explicitly managed limit in sync while leaving other
-# live values untouched for drift-check.yml to report.
+# Resync every declared rpm_limit.
 - name: Compute the rate-limited keys to reconcile
   ansible.builtin.set_fact:
     _llm_router_rate_limited_keys: >-
-      {%- set _keys = (llm_router_virtual_keys
-          | rejectattr('value', 'equalto', '')
-          | selectattr('rpm_limit', 'defined') | list) -%}
-      {{ _keys if llm_router_seed_mode == 'rebuild'
-         else (_keys | selectattr('alias', 'in',
-           _llm_router_hermes_profile_rpm_overrides.keys()
-           | map('regex_replace', '^', 'hermes-') | list) | list) }}
+      {{ llm_router_virtual_keys
+         | rejectattr('value', 'equalto', '')
+         | selectattr('rpm_limit', 'defined') | list }}
   no_log: true
 
 - name: Resync rpm_limit on rate-limited keys
@@ -105,9 +99,10 @@
   loop: "{{ _llm_router_rate_limited_keys }}"
   loop_control:
     label: "{{ item.alias }}"
-  changed_when: >-
+  when: >-
     (_llm_router_live_key_rpm.get(item.alias, {}).get('rpm_limit', -1) | int(-1))
       != (item.rpm_limit | int)
+  changed_when: true
   vars:
     _llm_router_live_key_rpm: >-
       {%- set _live = llm_router_existing_keys.json['keys'] | default([])
