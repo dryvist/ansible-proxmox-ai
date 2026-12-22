@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.172.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.171.0...v2.172.0) (2026-12-22)
+
+
+### Features
+
+* **llm-router:** accept only arguments that reach every Semaphore template ([#3767](https://github.com/dryvist/ansible-proxmox-ai/issues/3767)) ([37e5f8a](https://github.com/dryvist/ansible-proxmox-ai/commit/37e5f8af792da694e34e7edaea1ec1021926e442))
+
+
+### Bug Fixes
+
+* **hermes:** enable the tracker profiles ([#3712](https://github.com/dryvist/ansible-proxmox-ai/issues/3712)) ([0567fe6](https://github.com/dryvist/ansible-proxmox-ai/commit/0567fe655466c63845403e117605a71dbe27ca11))
+* **hermes:** make semaphore-converge pass and check host limits ([#3754](https://github.com/dryvist/ansible-proxmox-ai/issues/3754)) ([c3a6930](https://github.com/dryvist/ansible-proxmox-ai/commit/c3a69301ea2bad28ed87816754eea085655321c7))
+* **hermes:** read the prompt catalog over Git and refuse a stale copy ([#3761](https://github.com/dryvist/ansible-proxmox-ai/issues/3761)) ([3324602](https://github.com/dryvist/ansible-proxmox-ai/commit/3324602cfbb2ad5bc4450bd251547d7d1a9c4a39))
+* **openbao-secrets:** read the Jarvis Slack credentials from the Slack zone ([#3768](https://github.com/dryvist/ansible-proxmox-ai/issues/3768)) ([795c8ce](https://github.com/dryvist/ansible-proxmox-ai/commit/795c8ce7a26d08ed9b8d2aef47ef31fe004627eb))
+* **squid:** match allowed domains by name only ([#3769](https://github.com/dryvist/ansible-proxmox-ai/issues/3769)) ([2718ed5](https://github.com/dryvist/ansible-proxmox-ai/commit/2718ed538664703e5feae8d5c81777eee9e9cf77))
+
 ## [2.171.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.170.0...v2.171.0) (2026-12-22)
 
 
