@@ -35,6 +35,7 @@
       hermes_tracker_reporter_llm_router_key: sk-fixture-hermes-tracker-reporter
       hermes_vikunja_pm_llm_router_key: sk-fixture-hermes-vikunja-pm
       hermes_zammad_ops_llm_router_key: sk-fixture-hermes-zammad-ops
+      hermes_ansible_code_llm_router_key: sk-fixture-hermes-ansible-code
       hermes_orchestrator_llm_router_key: sk-fixture-hermes-orchestrator
       hermes_eval_llm_router_key: sk-fixture-hermes-eval
       hermes_youtrack_clerk_llm_router_key: sk-fixture-hermes-youtrack-clerk
@@ -57,6 +58,7 @@
     # Gates the zammad-ops profile in the loader; inventory/group_vars/all/00-core.yml sets it true.
     llm_router_hermes_zammad_ops_key_enabled: true
     llm_router_hermes_tracker_reporter_key_enabled: true
+    llm_router_hermes_ansible_code_key_enabled: true
     llm_router_hermes_vikunja_pm_key_enabled: true
     # Gates the locked youtrack-clerk profile the model-grant assertions read.
     llm_router_hermes_youtrack_clerk_key_enabled: true
@@ -197,6 +199,8 @@
           - "'&local' in _tracker_reporter.tags"
           - "'zammad' in _tracker_reporter.object_permission.mcp_servers"
           - "'no-mcp-servers' not in _tracker_reporter.object_permission.mcp_servers"
+          - _ansible_code.models | unique | sort == _zammad_ops.models | unique | sort
+          - _ansible_code.allowed_classes == ['local']
           - llm_router_small_capability_name in _vikunja_pm.models
           - "'large' in _vikunja_pm.models"
           - _vikunja_pm.models | length > 2
@@ -211,6 +215,9 @@
         _tracker_reporter: >-
           {{ _llm_router_hermes_profile_keys
              | selectattr('alias', 'equalto', 'hermes-tracker-reporter') | first }}
+        _ansible_code: >-
+          {{ _llm_router_hermes_profile_keys
+             | selectattr('alias', 'equalto', 'hermes-ansible-code') | first }}
         _vikunja_pm: >-
           {{ _llm_router_hermes_profile_keys
              | selectattr('alias', 'equalto', 'hermes-vikunja-pm') | first }}

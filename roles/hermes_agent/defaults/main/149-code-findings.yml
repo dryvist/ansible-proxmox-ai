@@ -1,0 +1,47 @@
+---
+# --- Code findings: run data -> one task for the coding queue ----------------
+# Two jobs on the ansible-code profile, one prompt file. They differ only in the question and its search, which
+# render last. The filed task is the output, so the jobs deliver to no channel.
+hermes_agent_code_findings_enabled: >-
+  {{ llm_router_hermes_ansible_code_key_enabled | default(false) | bool
+     and hermes_agent_splunk_mcp_url | length > 0 }}
+
+# Each row names the repository that owns the role; a role from any other collection drops out.
+_hermes_agent_code_findings_ansible_search: >-
+  index=ansible sourcetype="ansible:converge:task" earliest=-7d
+  | eval fix_repo=case(
+  like(role,"dryvist.homelab.%"),"jpe-ansible/homelab-contracts",
+  like(role,"jpe_ansible.youtrack.%"),"jpe-ansible/ansible-youtrack",
+  like(role,"jacobpevans.platform.%"),"jpe-ansible/ansible-collection-platform",
+  like(role,"jacobpevans.observability.%"),"jpe-ansible/ansible-collection-observability",
+  like(role,"jacobpevans.apps.%"),"jpe-ansible/ansible-collection-apps",
+  NOT like(role,"%.%"),"dryvist/".repo)
+
+hermes_agent_direct_cron_jobs_code_findings:
+  - &code_findings_job
+    name: ansible-code-repeat-changes
+    system: splunk
+    schedule: "26 1,5,9,13,17,21 * * *"
+    prompt_file: hermes-code-findings.md
+    prompt_tail: |-
+      QUESTION: which tasks report a change on every run?
+      PERIOD: last 7 days
+      SEARCH: {{ _hermes_agent_code_findings_ansible_search }}
+      | stats count as runs count(eval(changed>0)) as runs_with_change by fix_repo role task
+      | where runs>=5 AND runs_with_change/runs>0.9 | sort 20 - runs_with_change
+    # Limits the native tools to this one, so the job has no shell; the profile's MCP servers stay.
+    enabled_toolsets: [todo]
+    deliver: local
+    failure_deliver: local
+    hermes_home: "{{ hermes_agent_hermes_home }}/profiles/ansible-code"
+    enabled: "{{ hermes_agent_code_findings_enabled }}"
+  - <<: *code_findings_job
+    name: ansible-code-slow-tasks
+    schedule: "26 3,11,19 * * *"
+    prompt_tail: |-
+      QUESTION: which tasks take the longest?
+      PERIOD: last 7 days
+      SEARCH: {{ _hermes_agent_code_findings_ansible_search }}
+      | stats count as runs avg(duration_seconds) as average_seconds by fix_repo role task
+      | eval average_seconds=round(average_seconds), cost=runs*average_seconds
+      | where runs>=3 AND average_seconds>=60 | sort 20 - cost

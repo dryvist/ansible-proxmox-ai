@@ -15,6 +15,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 ROLE = REPO_ROOT / "roles" / "hermes_agent"
 DEFAULTS = role_defaults(ROLE)
 SPLUNK_JOBS = {
+    "ansible-code-repeat-changes",
+    "ansible-code-slow-tasks",
     "anomaly-hunt",
     "llm-stats-hourly",
     "router-capacity-digest",
