@@ -1,4 +1,4 @@
-"""Tracker profiles send requests with Qwen thinking disabled."""
+"""Batch tracker profiles send requests with Qwen thinking disabled; clerks and all others think."""
 
 from __future__ import annotations
 
@@ -12,28 +12,14 @@ from test_profile_contract import _defaults
 from test_vikunja_agent_profile_config import _render_profile
 
 
-TRACKER_PROFILE_NAMES = frozenset(
+NO_THINKING_PROFILE_NAMES = frozenset(
     {
         "vikunja-pm",
         "zammad-ops",
-        "youtrack-clerk",
-        "youtrack-clerk-eval-medium",
-        "vikunja-clerk",
-        "zammad-clerk",
-        "vikunja-clerk-workstation",
-        "vikunja-clerk-hermes",
-        "vikunja-clerk-pepper",
-        "vikunja-clerk-untrusted",
-        "vikunja-clerk-openhands",
-        "vikunja-clerk-jobs",
-        "vikunja-clerk-inbox",
         "vikunja-triage",
         "vikunja-nightly",
-        "vikunja-windows",
-        "vikunja-clerk-acceptance",
         "vikunja-triage-acceptance",
         "vikunja-nightly-acceptance",
-        "vikunja-windows-acceptance",
     }
 )
 THINKING_OFF = {"chat_template_kwargs": {"enable_thinking": False}}
@@ -54,10 +40,10 @@ def _render_profile_with_cron_providers(profile: dict) -> tuple[str, dict]:
     return rendered, telemetry
 
 
-def test_tracker_profiles_declare_thinking_false_once() -> None:
+def test_batch_tracker_profiles_declare_thinking_false_once() -> None:
     rows = _defaults()["hermes_agent_profiles"]
     names = [profile["name"] for profile in rows]
-    for name in TRACKER_PROFILE_NAMES:
+    for name in NO_THINKING_PROFILE_NAMES:
         assert names.count(name) == 1
         profile = next(profile for profile in rows if profile["name"] == name)
         assert profile["thinking"] is False
@@ -65,7 +51,7 @@ def test_tracker_profiles_declare_thinking_false_once() -> None:
     assert all(
         "thinking" not in profile
         for profile in rows
-        if profile["name"] not in TRACKER_PROFILE_NAMES
+        if profile["name"] not in NO_THINKING_PROFILE_NAMES
     )
 
 
@@ -89,8 +75,8 @@ def test_config_templates_render_supported_reasoning_effort() -> None:
     assert no_thinking_config["agent"]["reasoning_effort"] == "none"
 
 
-@pytest.mark.parametrize("profile_name", sorted(TRACKER_PROFILE_NAMES))
-def test_tracker_profile_requests_disable_thinking_in_every_provider(profile_name: str) -> None:
+@pytest.mark.parametrize("profile_name", sorted(NO_THINKING_PROFILE_NAMES))
+def test_batch_tracker_profile_requests_disable_thinking_in_every_provider(profile_name: str) -> None:
     profile = _profiles_by_name()[profile_name]
     rendered, telemetry = _render_profile_with_cron_providers(profile)
     config = yaml.safe_load(rendered)
@@ -106,8 +92,9 @@ def test_tracker_profile_requests_disable_thinking_in_every_provider(profile_nam
     }
 
 
-def test_non_tracker_profile_keeps_thinking_on() -> None:
-    profile = _profiles_by_name()["splunk-admin"]
+@pytest.mark.parametrize("profile_name", ["splunk-admin", "vikunja-clerk", "vikunja-windows"])
+def test_other_profiles_keep_thinking_on(profile_name: str) -> None:
+    profile = _profiles_by_name()[profile_name]
     assert "thinking" not in profile
     rendered, telemetry = _render_profile_with_cron_providers(profile)
     config = yaml.safe_load(rendered)

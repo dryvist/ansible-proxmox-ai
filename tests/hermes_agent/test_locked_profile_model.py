@@ -7,7 +7,7 @@ from test_eval_profile_contract import _render_config
 from test_locked_profile_contract import _clerk, _locked
 
 SHADOW_KEYS = {
-    "name", "description", "thinking", "model", "mcp", "locked", "feature_gate",
+    "name", "description", "model", "mcp", "locked", "feature_gate",
     "soul_standalone_file", "memory_enabled", "a2a",
 }
 from test_profile_contract import _RENDER_CONTEXT, ROLE_ROOT, _defaults, _group_vars_all, _jinja_env
@@ -66,6 +66,6 @@ def test_eval_shadows_are_minimal_and_gated_on() -> None:
     for shadow in _shadows():
         assert set(shadow) == SHADOW_KEYS
         assert shadow["mcp"] == ["youtrack_eval_write"]
-        assert shadow["thinking"] is False and shadow["memory_enabled"] is False
+        assert shadow["memory_enabled"] is False
         assert shadow["feature_gate"] == f"llm_router_hermes_{shadow['name'].replace('-', '_')}_key_enabled"
         assert _group_vars_all()[shadow["feature_gate"]] is True
