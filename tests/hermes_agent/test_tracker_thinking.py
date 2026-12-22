@@ -47,6 +47,7 @@ NEW_DAILY_CRON_NAMES = frozenset(
     {
         "ansible-code-repeat-changes",
         "ansible-code-slow-tasks",
+        "openbao-admin-refusals",
         "assistant-nightly-inbox-groom",
         "community-daily-reflection",
         "pepper-ai-news-digest",

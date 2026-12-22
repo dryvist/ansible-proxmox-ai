@@ -17,6 +17,7 @@ DEFAULTS = role_defaults(ROLE)
 SPLUNK_JOBS = {
     "ansible-code-repeat-changes",
     "ansible-code-slow-tasks",
+    "openbao-admin-refusals",
     "anomaly-hunt",
     "llm-stats-hourly",
     "router-capacity-digest",
