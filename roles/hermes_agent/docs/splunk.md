@@ -118,8 +118,7 @@ analysis jobs stay silent unless they find something new.
 **Zammad review (`zammad-review`):** runs in the `homelab-admin` profile with
 the `dryvist/zammad-incidents` skill. It is enabled only when the Zammad URL
 and token, primary gateway Slack credentials, and the profile's routed channel
-are configured. The primary gateway delivers through `profile_routes`; the
-named profile has no Slack platform or token.
+are configured. Its ticket notes are its output; it posts nothing.
 
 **Delta discipline (own state, not double-reported).** `splunk-triage`'s report
 recalls its own last-posted findings from memory (key `splunk-triage-last`)
@@ -130,14 +129,9 @@ The script-fed status digest posts new findings and newly active critical
 conditions; the same finding stays silent while it remains active. Fully quiet
 runs go `[SILENT]` without a heartbeat.
 
-**Waking hours (2026-07-26).** The status digest runs `52 7-23 * * *` — 17
-runs/day, not 24. Overnight posts were read the next morning anyway, so the
-job simply does not run between 00:00 and 06:59. The two mechanisms are
-independent: the *schedule* decides whether a run happens, and the novelty
-state decides whether a quiet run says anything. A CRITICAL condition starting after
-23:52 is not surfaced by this job until 07:52 — accepted deliberately: the
-digest is a status surface, and urgent alerting is `splunk-triage`'s
-silent-unless-anomaly DM path, which keeps its own unchanged schedule.
+**Once a day.** The three script-fed digests run at 07:22, 07:37 and 07:52 UTC
+and read the last 24 hours. They are a status surface: the novelty state decides
+whether a run says anything, and urgent conditions belong to the alert rules.
 
 `github-triage` does apply the
 fingerprint-and-collapse pattern to its top-5 list, reusing the existing
@@ -156,7 +150,7 @@ profile. Ordinary Slack replies remain controlled separately by
 | `splunk-triage` | hourly | broad anomaly hunt |
 | `splunk-security` | every 6h | security lens |
 | `splunk-parsing` | daily | data-quality / parsing lens |
-| `splunk-deepdive` | daily | characterize one index → wiki + memory |
+| `splunk-deepdive` | weekly | characterize one index → wiki + memory |
 
 The `splunk-digest` card that used to sit here (hourly "what I'm seeing +
 current normal" heartbeat) is REMOVED (2026-08-01) — see `docs/HERMES_OPS.md`

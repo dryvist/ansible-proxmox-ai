@@ -37,6 +37,17 @@ with it.
 | `hermes_agent_notion_mcp_enabled` | `NOTION_TOKEN` present | Register the Notion MCP server |
 | `hermes_agent_notion_mcp_version` | pinned | Version of `@notionhq/notion-mcp-server` |
 
+## Home Assistant MCP
+
+The agent's own view receives `HOMEASSISTANT_MCP_RW_URL` and
+`HOMEASSISTANT_MCP_RW_API_TOKEN` from its own leaf. The URL is Home Assistant's
+`/api/mcp/assist`, which reads and controls only the entities exposed to voice
+assistants. The token belongs to an account that is not an administrator.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `hermes_agent_homeassistant_mcp_enabled` | URL and token present | Register the Home Assistant MCP server |
+
 ## Docs RAG search
 
 Registers the shared agentgateway `/docs` route (`mcp_servers.docs`) — a

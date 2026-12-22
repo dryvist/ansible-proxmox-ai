@@ -1,4 +1,4 @@
-"""Each requested Hermes identity has its hourly and daily run rows."""
+"""Each requested Hermes identity has its scheduled run rows."""
 
 from __future__ import annotations
 
@@ -18,11 +18,10 @@ _JINJA = Environment(autoescape=False)
 
 EXPECTED_RUNS = {
     "donna": {
-        "hourly": ("assistant-pulse", "39 * * * *"),
-        "morning": ("assistant-inbox-groom", "52 10 * * *"),
-        "midday": ("assistant-decision-nudge", "53 13,17,21 * * *"),
+        "four times a day": ("assistant-pulse", "39 12,16,20,0 * * *"),
+        "morning": ("assistant-daily-brief", "57 10 * * *"),
         "evening": ("assistant-evening-wrap", "10 23 * * *"),
-        "nightly": ("assistant-nightly-inbox-groom", "11 7 * * *"),
+        "nightly": ("assistant-nightly-research", "40 2 * * *"),
     },
     "pepper": {
         "hourly": ("ai-news-hourly", "2,18,32,46 * * * *"),
@@ -32,10 +31,8 @@ EXPECTED_RUNS = {
         "nightly": ("pepper-intake-memory-tidy", "19 7 * * *"),
     },
     "vikunja": {
-        "hourly": ("vikunja-triage-sweep", "12 * * * *"),
-        "morning": ("vikunja-due-today", "23 12 * * *"),
-        "midday": ("vikunja-stale-in-progress-nudge", "17 17 * * *"),
-        "evening": ("vikunja-daily-created-closed-report", "23 23 * * *"),
+        "twice a day": ("vikunja-triage-sweep", "12 5,17 * * *"),
+        "morning": ("vikunja-windows-sweep", "50 6 * * *"),
         "nightly": ("vikunja-nightly-maintenance", "31 7 * * *"),
     },
 }
@@ -43,14 +40,10 @@ EXPECTED_RUNS = {
 OWNERS = {"donna": "donna", "pepper": "pepper", "vikunja": "hermes"}
 
 NEW_ROWS = {
-    "assistant-nightly-inbox-groom",
     "pepper-ai-news-digest",
     "pepper-open-items-follow-up",
     "pepper-daily-summary",
     "pepper-intake-memory-tidy",
-    "vikunja-due-today",
-    "vikunja-stale-in-progress-nudge",
-    "vikunja-daily-created-closed-report",
 }
 
 QUARTER_HOUR_MINUTES = {0, 15, 30, 45}
@@ -72,7 +65,7 @@ def _render_schedule(row: dict) -> str:
     return _JINJA.from_string(row["schedule"]).render(**DEFAULTS)
 
 
-def test_each_identity_owns_hourly_morning_midday_evening_and_nightly_rows() -> None:
+def test_each_identity_owns_its_rows() -> None:
     for identity, categories in EXPECTED_RUNS.items():
         # Tracker rows retain the role's existing default [hermes] owner.
         owned = _owned_jobs(OWNERS[identity])

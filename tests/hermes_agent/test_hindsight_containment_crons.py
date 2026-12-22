@@ -1,4 +1,4 @@
-"""Only jobs that require an available Hindsight service pause in containment."""
+"""Splunk health and the self-audit run while the Hindsight service is off."""
 
 from __future__ import annotations
 
@@ -17,9 +17,7 @@ ENV.filters["bool"] = lambda value: str(value).lower() in {"true", "1", "yes", "
 def _enabled(expression: str, service_enabled: bool) -> bool:
     context = {
         "hindsight_service_enabled": service_enabled,
-        "hermes_agent_service_pulse_enabled": True,
         "hermes_agent_splunk_health_enabled": True,
-        "hermes_agent_llm_stats_hourly_enabled": service_enabled,
         "hermes_agent_self_audit_enabled": True,
         "hermes_agent_self_audit_cron_enabled": True,
         "hermes_agent_splunk_monitor_enabled": True,
@@ -33,27 +31,13 @@ def _enabled(expression: str, service_enabled: bool) -> bool:
     return yaml.safe_load(ENV.from_string(expression).render(**context))
 
 
-def test_only_hindsight_dependent_crons_follow_hindsight_containment() -> None:
-    service = yaml.safe_load((DEFAULTS / "48-service-pulse-and-splunk-health.yml").read_text())
+def test_splunk_health_and_self_audit_run_without_hindsight() -> None:
+    service = yaml.safe_load((DEFAULTS / "48-splunk-health.yml").read_text())
     self_audit = yaml.safe_load((DEFAULTS / "145-self-audit.yml").read_text())
-    pulse_jobs = service["hermes_agent_direct_cron_jobs_service_pulse"]
-    pulse = next(job for job in pulse_jobs if job["name"] == "{{ hermes_agent_service_pulse_cron_name }}")
-    splunk_health = next(job for job in pulse_jobs if job["name"] == "{{ hermes_agent_splunk_health_cron_name }}")
-    audit = self_audit["hermes_agent_direct_cron_jobs_self_audit"][0]
-
-    assert _enabled(pulse["enabled"], False)
-    assert _enabled(pulse["enabled"], True)
-    assert _enabled(splunk_health["enabled"], False)
-    assert _enabled(splunk_health["enabled"], True)
-    assert _enabled(audit["enabled"], False)
-    assert _enabled(audit["enabled"], True)
-    hourly = yaml.safe_load((DEFAULTS / "49-llm-stats-hourly.yml").read_text())
-    assert "hindsight_service_enabled | default(false) | bool" in hourly[
-        "hermes_agent_llm_stats_hourly_enabled"
-    ]
-    job = hourly["hermes_agent_direct_cron_jobs_llm_stats"][0]
-    assert not _enabled(job["enabled"], False)
-    assert _enabled(job["enabled"], True)
+    for job in (service["hermes_agent_direct_cron_jobs_splunk_health"][0],
+                self_audit["hermes_agent_direct_cron_jobs_self_audit"][0]):
+        assert _enabled(job["enabled"], False)
+        assert _enabled(job["enabled"], True)
 
 
 def test_direct_cron_disabled_state_withdraws_installed_job() -> None:

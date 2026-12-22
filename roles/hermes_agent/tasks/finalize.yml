@@ -1,4 +1,26 @@
 ---
+# Hermes drops the middle of a SOUL.md above the limit and only logs it, so this
+# stops the run before the restart.
+- name: Find the SOUL.md of the default and every named profile
+  ansible.builtin.find:
+    paths: >-
+      {{ [hermes_agent_hermes_home] + (hermes_agent_profiles | default([]) | map(attribute='name')
+         | map('regex_replace', '^', hermes_agent_hermes_home ~ '/profiles/') | list) }}
+    patterns: SOUL.md
+  register: hermes_agent_soul_files
+
+- name: Assert Hermes reads every SOUL.md in full
+  ansible.builtin.assert:
+    that: item.size <= hermes_agent_context_limits.context_file_max_chars
+    fail_msg: >-
+      {{ item.path }} has {{ item.size }} bytes, but Hermes reads
+      {{ hermes_agent_context_limits.context_file_max_chars }} characters. Shorten the prompt or raise
+      hermes_agent_context_limits_override.context_file_max_chars.
+    quiet: true
+  loop: "{{ hermes_agent_soul_files.files }}"
+  loop_control:
+    label: "{{ item.path }} {{ item.size }}"
+
 # A handler fires only for a task that reported changed in THIS run, so a run
 # killed before the flush loses every pending restart and its re-run finds the
 # files in place and notifies nothing. The restart handler records the input

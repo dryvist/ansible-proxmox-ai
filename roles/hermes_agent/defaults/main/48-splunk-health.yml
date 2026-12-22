@@ -1,0 +1,34 @@
+---
+# splunk-health: once a day at :01 (a minute no other agentic job uses). An
+# open-ended LLM review cannot promise not to restate itself, so it runs once per
+# routine repeat floor (hermes_agent_alert_routine_repeat_minutes); critical
+# Splunk conditions post from the deterministic digest and Grafana instead.
+# Runs under the Splunk admin profile so the findings share that profile's memory
+# bank. An open-ended review of Splunk's own health: the catalog body chooses
+# what to inspect; prompt memory follows the configured provider.
+hermes_agent_splunk_health_enabled: true
+hermes_agent_splunk_health_cron_name: splunk-health
+hermes_agent_splunk_health_cron_schedule: "1 13 * * *"
+hermes_agent_splunk_health_cron_prompt_file: hermes-splunk-health.md
+
+hermes_agent_direct_cron_jobs_splunk_health:
+  - name: "{{ hermes_agent_splunk_health_cron_name }}"
+    system: splunk
+    schedule: "{{ hermes_agent_splunk_health_cron_schedule }}"
+    prompt_var: hermes_agent_splunk_health_cron_prompt
+    skill: dryvist/splunk-monitor
+    deliver: "{{ hermes_agent_slack_profile_deliver_targets.get('splunk-admin', '') }}"
+    hermes_home: "{{ hermes_agent_hermes_home }}/profiles/splunk-admin"
+    enabled: >-
+      {{ hermes_agent_splunk_health_enabled | bool
+         and hermes_agent_splunk_monitor_enabled | bool
+         and hermes_agent_splunk_mcp_url | length > 0
+         and hermes_agent_slack_bot_token | length > 0
+         and hermes_agent_slack_app_token | length > 0
+         and 'splunk-admin' in hermes_agent_slack_profile_deliver_targets }}
+  # Withdrawn: splunk-health above replaced it. It was installed under the
+  # splunk-admin profile, so the removal must run in that profile's home too.
+  - name: splunk-license
+    schedule: "1 */2 * * *"
+    hermes_home: "{{ hermes_agent_hermes_home }}/profiles/splunk-admin"
+    enabled: false

@@ -93,28 +93,6 @@
 
 - name: Load active Hermes prompts from the immutable catalog
   ansible.builtin.set_fact:
-    # The fabric-status body is the one prompt that needs live topology appended:
-    # the catalog is public, so it cannot name an endpoint, and without one the
-    # worker invents addresses and reports a healthy fabric as a total outage.
-    # See hermes_agent_daily_status_endpoints in defaults for the measurement.
-    hermes_agent_daily_status_cron_prompt: >-
-      {{ (lookup('ansible.builtin.template', hermes_agent_prompts_path ~ '/'
-          ~ hermes_agent_daily_status_cron_prompt_file, keep_trailing_newline=true)
-          | regex_replace('(?s)^---\n.*?\n---\n', '') | trim)
-         ~ '\n\n' ~ (hermes_agent_daily_status_endpoints | trim)
-         ~ '\n\n' ~ (hermes_agent_daily_status_kanban_summary | trim) }}
-    # Service pulse: the catalog body names no endpoint; the role appends the
-    # exact probe list, as it does for the fabric-status job above.
-    hermes_agent_service_pulse_cron_prompt: >-
-      {{ (lookup('ansible.builtin.template', hermes_agent_prompts_path ~ '/'
-          ~ hermes_agent_service_pulse_cron_prompt_file, keep_trailing_newline=true)
-          | regex_replace('(?s)^---\n.*?\n---\n', '') | trim)
-         ~ '\n\n' ~ (hermes_agent_service_pulse_no_change_delivery_gate | trim)
-         ~ '\n\n' ~ (hermes_agent_service_pulse_endpoints | trim)
-         ~ ('\n  ' ~ hermes_agent_service_pulse_hindsight_endpoint
-            if hermes_agent_memory_provider == 'hindsight' else '')
-         ~ '\n\nOPEN-INCIDENT BASELINE (operator-maintained): '
-         ~ (hermes_agent_service_pulse_open_incident_baseline | string) }}
     hermes_agent_splunk_health_cron_prompt: >-
       {{ lookup('ansible.builtin.template', hermes_agent_prompts_path ~ '/'
          ~ hermes_agent_splunk_health_cron_prompt_file, keep_trailing_newline=true)
@@ -150,14 +128,6 @@
     hermes_agent_bot_pr_triage_cron_prompt: >-
       {{ lookup('ansible.builtin.template', hermes_agent_prompts_path ~ '/'
          ~ hermes_agent_bot_pr_triage_cron_prompt_file, keep_trailing_newline=true)
-         | regex_replace('(?s)^---\n.*?\n---\n', '') | trim }}
-    hermes_agent_vikunja_backlog_review_cron_prompt: >-
-      {{ lookup('ansible.builtin.template', hermes_agent_prompts_path ~ '/'
-         ~ hermes_agent_vikunja_backlog_review_cron_prompt_file, keep_trailing_newline=true)
-         | regex_replace('(?s)^---\n.*?\n---\n', '') | trim }}
-    hermes_agent_session_followups_cron_prompt: >-
-      {{ lookup('ansible.builtin.template', hermes_agent_prompts_path ~ '/'
-         ~ hermes_agent_session_followups_cron_prompt_file, keep_trailing_newline=true)
          | regex_replace('(?s)^---\n.*?\n---\n', '') | trim }}
     hermes_agent_orchestrator_stale_work_cron_prompt: >-
       {{ lookup('ansible.builtin.template', hermes_agent_prompts_path ~ '/'
