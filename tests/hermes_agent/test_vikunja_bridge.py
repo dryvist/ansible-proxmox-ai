@@ -24,6 +24,7 @@ test_vikunja_bridge_lanes.py — split out to stay under the token budget; both
 files share fixtures via _vikunja_bridge_shared.py.
 """
 import re
+import urllib.error
 from pathlib import Path
 
 from _role_files import role_defaults, role_tasks_text
@@ -243,6 +244,34 @@ def test_the_unit_restarts_forever_and_reads_its_env_file():
     assert "EnvironmentFile={{ hermes_agent_vikunja_bridge_env_file }}" in SERVICE
     # Wants, not Requires: a gateway restart must not take the bridge down.
     assert "Wants=network-online.target" in SERVICE and "Requires=" not in SERVICE
+
+
+def test_closing_a_task_sends_only_the_done_flag_as_a_merge_patch():
+    """A v1 task POST empties every field it is not sent, so closing uses the v2 PATCH.
+    304 means the task is already done; any other error must surface."""
+    calls = []
+    failure = []
+
+    def fake_api(method, path, body=None, version="v1"):
+        calls.append((method, path, body, version))
+        if failure:
+            raise urllib.error.HTTPError(path, failure[0], "", {}, None)
+
+    original, BRIDGE.api = BRIDGE.api, fake_api
+    try:
+        BRIDGE.mark_done(7)
+        assert calls == [("PATCH", "/tasks/7", {"done": True}, "v2")]
+        failure.append(304)
+        BRIDGE.mark_done(7)
+        failure[0] = 500
+        try:
+            BRIDGE.mark_done(7)
+        except urllib.error.HTTPError:
+            pass
+        else:
+            raise AssertionError("a failed close was reported as closed")
+    finally:
+        BRIDGE.api = original
 
 
 if __name__ == "__main__":

@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.168.6](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.5...v2.168.6) (2026-12-22)
+
+
+### Bug Fixes
+
+* **llm-router:** apply declared request limits and leave Qwen Cloud limits to the provider ([#3737](https://github.com/dryvist/ansible-proxmox-ai/issues/3737)) ([5f97b60](https://github.com/dryvist/ansible-proxmox-ai/commit/5f97b60c849806f83bcd2b7780ae45d0b0777e94))
+
 ## [2.168.5](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.4...v2.168.5) (2026-12-22)
 
 
