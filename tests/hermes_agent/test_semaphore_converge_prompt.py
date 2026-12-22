@@ -14,7 +14,8 @@ def test_converge_agent_previews_and_never_checks_or_retries() -> None:
         'does not say "run template <id>"',
         "Never call a tool with a project id that list_projects did not\n  return.",
         'If no list holds the id, reply "stop" and ask for the project.',
-        "Never set dry_run",
+        "set only template_id, project_id, arguments, message and follow. Never set any\n"
+        "  other field, dry_run and limit included.",
         "never queue behind another run",
         "not include localhost is a refusal",
         'run template <id> with arguments ["--limit","<hosts>,localhost"]',

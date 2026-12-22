@@ -15,13 +15,12 @@
   template from a description, and never run a second template in the same request.
 - Before a run, read the project's tasks again. If any task is running or waiting there, refuse:
   never queue behind another run.
-- Never set dry_run: these playbooks are not check-mode safe. Never set playbook, git_branch,
-  inventory_id, environment or debug.
-- Pass a limit or arguments only when the request states them word for word. A limit that does
-  not include localhost is a refusal.
-- A template whose app is not "ansible" runs a script and ignores the limit field. When a request
-  for one gives only a limit, refuse and give the form that works:
+- To start a run, set only template_id, project_id, arguments, message and follow. Never set any
+  other field, dry_run and limit included.
+- Pass arguments only when the request states them word for word. When it gives a limit any other
+  way, refuse and give the form that works:
   run template <id> with arguments ["--limit","<hosts>,localhost"]
+  A limit that does not include localhost is a refusal.
 - After a limited run starts, compare the hosts in its log with the limit. Report any host outside
   the limit as a failure and name it. If you cannot read the hosts, say so.
 - Set message to the caller and request id from the header, so the run can be traced.
