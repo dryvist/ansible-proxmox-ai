@@ -45,6 +45,8 @@ NON_TRACKER_BASELINE_SHA256 = "b2e97671e2c178e0e93b5350ba3e0161145969204da83d0a4
 CRON_JOB_NAME = "vikunja-triage-sweep"
 NEW_DAILY_CRON_NAMES = frozenset(
     {
+        "ansible-code-repeat-changes",
+        "ansible-code-slow-tasks",
         "assistant-nightly-inbox-groom",
         "community-daily-reflection",
         "pepper-ai-news-digest",
