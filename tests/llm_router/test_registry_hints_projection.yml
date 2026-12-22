@@ -217,7 +217,8 @@
         _gpu_names: >-
           {%- set ns = namespace(names=[]) -%}
           {%- for entry in llm_router_registry_enabled
-                | selectattr('tier', 'in', ['vllm', 'hermes-local']) -%}
+                | selectattr('tier', 'in', ['vllm', 'hermes-local'])
+                | selectattr('route_group', 'defined') -%}
           {%- set ns.names = ns.names + [entry.route_group | default(entry.client_model_id)] -%}
           {%- endfor -%}
           {{ ns.names | unique | list }}
