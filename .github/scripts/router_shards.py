@@ -120,7 +120,7 @@ def _playbook_variables(document: object) -> dict[str, str]:
 
 @functools.cache
 def _document(content: str) -> object:
-    """Parse one contract source. Contracts share many files, and the C parser is much faster."""
+    """Parse a source that several contracts share, with the faster C parser."""
     return yaml.load(content, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
 
 
@@ -171,10 +171,7 @@ def _contract_sources(
 ) -> tuple[list[tuple[str, str]], bool]:
     root = REPO_ROOT / playbook
     try:
-        root_document = _document(root.read_text(encoding="utf-8"))
-        variables = _playbook_variables(root_document)
-        for name, value in list(variables.items()):
-            variables[name] = _expand_import(value, playbook, variables)
+        variables: dict[str, str] = {}
         pending = [root]
         seen: set[Path] = set()
         sources: list[tuple[str, str]] = []
