@@ -29,6 +29,12 @@ llm_router_vikunja_agent_tools_by_role:
   untrusted: [tasks_create]
   inbox: [tasks_create]
   openhands: [tasks_read, task_comments_create]
+# Every field the tracker lets a task update set, except `description`: a model that adds text to one has to retype
+# all of it. The router refuses an update that sets an unlisted field; added text goes into a comment.
+llm_router_vikunja_agent_allowed_params:
+  tasks_update:
+    [task, format, title, project_id, bucket_id, done, priority, percent_done, due_date, start_date, end_date,
+     reminders, repeat_after, repeat_mode, hex_color, cover_image_attachment_id, is_favorite]
 
 llm_router_app_agent_apps:
   vikunja:
@@ -237,6 +243,7 @@ llm_router_vikunja_clerk_app_tiers: >-
         'tier': 'write',
         'token_field': 'VIKUNJA_AGENT_' ~ (role | upper) ~ '_TOKEN',
         'allowed_tools': tools,
+        'allowed_params': llm_router_vikunja_agent_allowed_params if 'tasks_update' in tools else {},
       }] -%}
   {%- endfor -%}
   {{ ns.rows }}
