@@ -14,8 +14,9 @@ an IP address or subnet because Hermes does not accept hostnames there. A
 missing or invalid ingress address fails the enabled converge before the
 connector is changed.
 
-The connector is installed and enabled with Hermes' plugin CLI. Changes notify
-the gateway restart handler. The post-converge check requests
+The connector is installed and enabled with Hermes' plugin CLI. It comes from the
+official plugin repository at the commit in `hermes_agent_mobile_connector_ref`.
+Changes notify the gateway restart handler. The post-converge check requests
 `GET /api/status` over loopback and requires HTTP 200, `auth_required: true`,
 and `self-hosted` in `auth_providers`.
 
