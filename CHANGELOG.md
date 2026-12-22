@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.168.7](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.6...v2.168.7) (2026-12-22)
+
+
+### Bug Fixes
+
+* **llm-models:** declare the size and task of the Q6 Qwen4 artifact ([#3747](https://github.com/dryvist/ansible-proxmox-ai/issues/3747)) ([9ca7d8d](https://github.com/dryvist/ansible-proxmox-ai/commit/9ca7d8d67f41f4f16fd90fd0a049eff80f19de27))
+* **vikunja:** close tasks with a merge patch that keeps the other fields ([#3741](https://github.com/dryvist/ansible-proxmox-ai/issues/3741)) ([e466275](https://github.com/dryvist/ansible-proxmox-ai/commit/e466275b71bc30eedc6334acd51829a3bc5298aa))
+
 ## [2.168.6](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.168.5...v2.168.6) (2026-12-22)
 
 

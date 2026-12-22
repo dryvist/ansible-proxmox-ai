@@ -42,9 +42,9 @@ def log(msg):
     print(f"ai-job-worker: {msg}", flush=True)
 
 
-def api(method, path, body=None):
+def api(method, path, body=None, version="v1"):
     """One Vikunja REST call. Returns decoded JSON (or None for empty body)."""
-    url = f"{VIKUNJA_URL}/api/v1{path}"
+    url = f"{VIKUNJA_URL}/api/{version}{path}"
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(url, data=data, method=method)
     req.add_header("Authorization", f"Bearer {VIKUNJA_TOKEN}")
@@ -169,7 +169,12 @@ def comment(task_id, text):
 
 
 def mark_done(task_id):
-    api("POST", f"/tasks/{task_id}", {"done": True})
+    """Close a task. PATCH keeps the other fields; a v1 POST empties each one it is not sent."""
+    try:
+        api("PATCH", f"/tasks/{task_id}", {"done": True}, version="v2")
+    except urllib.error.HTTPError as err:
+        if err.code != 304:  # 304: the task is already done
+            raise
 
 
 def process(task, user_id):
