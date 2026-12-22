@@ -55,9 +55,14 @@ llm_router_cpu_9b_models: >-
 # then renders no deployment and contributes no fallback rung.
 llm_router_vllm_models: >-
   {{ (llm_router_registry_enabled | selectattr('tier', 'equalto', 'vllm')
+      | selectattr('route_group', 'defined')
       | rejectattr('upstream_model_id', 'in', llm_router_vllm_precheck_held_models | default([])) | list)
      if llm_router_llm_vllm_enabled | bool
         and (llm_router_vllm_precheck_passed | default(false) | bool) else [] }}
+# The model behind /v1/systemone: the tier's entry without a route_group, or empty.
+llm_router_decision_model: >-
+  {{ llm_router_registry_enabled | selectattr('tier', 'equalto', 'vllm')
+     | rejectattr('route_group', 'defined') | map(attribute='client_model_id') | first | default('') }}
 # hermes-local: a Hermes-fallback-chain rung over a tier's backend that is
 # ALSO reachable directly under its own tier/id (e.g. the 4080 vllm guest).
 # Rendered alongside that physical tier (same api_base/api_key — see

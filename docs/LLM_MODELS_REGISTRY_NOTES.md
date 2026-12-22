@@ -95,8 +95,10 @@ files under the repo's per-file token budget.
 
 ## The OCR tier (`mlx-community/Unlimited-OCR-bf16`)
 
-The only vision-language entry in the registry, and the only one that is not a
-chat brain. It is reached by image content parts rather than by a selector var,
+No OCR entry is enabled: document upload reads its pages with the primary model
+(`open_webui_docling_vlm_model`). An OCR entry takes over as soon as one is enabled.
+
+This is not a chat brain. It is reached by image content parts rather than by a selector var,
 which is why no `llm_router_*_model` selector reads `serving_role: ocr`. The
 document-upload path routes every page of an upload through it on this same
 router, so a page conversion and a chat turn share one endpoint and one

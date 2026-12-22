@@ -26,11 +26,6 @@ llm_router_master_key: >-
 llm_router_llm_large_bearer: >-
   {{ lookup('env', 'LLM_LARGE_BEARER_TOKEN')
      or undef('LLM_LARGE_BEARER_TOKEN must be set') }}
-# Upstream bearer for the classifier pass-through; asserted only while llm_classify has hosts.
-# Same resolution as playbooks/llm-serving-gpu-engines.yml: secret store first, controller env as the fallback.
-llm_router_laya_api_key: >-
-  {{ (bao_local_llm_secrets | default({}, true)).get('laya_api_key',
-     lookup('ansible.builtin.env', 'LLM_LAYA_API_KEY')) | default('', true) }}
 # Upstream bearer for the plan-usage pass-through. Empty: the route, its env line and its key grant render nothing.
 llm_router_zcode_usage_api_key: >-
   {{ (bao_local_llm_secrets | default({}, true)).get('ZAI_API_KEY', '') | default('', true) }}
