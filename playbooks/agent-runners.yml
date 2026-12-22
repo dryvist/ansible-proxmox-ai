@@ -1,5 +1,5 @@
 ---
-# The headless agent execution plane: the legacy AI job runners, the
+# The headless agent execution plane: the removal of the retired AI job worker, the
 # pooled autonomous agent guests and the opt-in play that returns a guest to
 # the pool. agent-egress.yml configures their proxy before the interactive agents.
 #
@@ -11,15 +11,11 @@
 # agents.yml.
 
 # =============================================================================
-# Phase 7: Headless AI execution plane (WS7A) — AI job runners.
-# Confined guests (tofu `ai-runner` + `ai-github` tags) that run the Claude
-# Code / Codex CLIs in permission-skipping mode, driven by a systemd worker
-# polling the Vikunja AI Jobs queue. Safety is the LXC/firewall boundary, not
-# the agent — so this only ever converges guests behind a restrictive egress
-# profile. bao_ai_runner_secrets comes from the Phase 0 pre-fetch play.
+# Phase 7: remove the job worker of the retired ai_runner role, with its
+# rendered credentials. A guest without them is unchanged.
 # =============================================================================
 
-- name: Configure headless AI job runners
+- name: Remove the retired AI job worker
   hosts: ai_runner_group
   become: true
   gather_facts: false
@@ -28,13 +24,25 @@
     - agent
     - ai
   tasks:
-    - name: Converge ai_runner (isolated — failure does not abort downstream plays)
+    - name: Remove the job worker (isolated — failure does not abort downstream plays)
       block:
-        - name: Gather facts
-          ansible.builtin.include_tasks: tasks/gather_facts.yml
-        - name: Include ai_runner role
-          ansible.builtin.include_role:
-            name: ai_runner
+        - name: Stop and disable the job worker
+          ansible.builtin.systemd_service:
+            name: ai-job-worker
+            state: stopped
+            enabled: false
+          register: _ai_job_worker_stop
+          failed_when:
+            - _ai_job_worker_stop is failed
+            - "'Could not find the requested service' not in _ai_job_worker_stop.msg | default('')"
+        - name: Remove the job worker's unit, script and rendered credentials
+          ansible.builtin.file:
+            path: "{{ item }}"
+            state: absent
+          loop:
+            - /etc/systemd/system/ai-job-worker.service
+            - /var/lib/ai-runner/ai-job-worker.py
+            - /var/lib/ai-runner/ai-job-worker.env
       rescue:
         - name: Record isolated failure and continue
           ansible.builtin.include_tasks: tasks/record_isolated_failure.yml
@@ -43,11 +51,10 @@
 
 # =============================================================================
 # Phase 7b: Pooled autonomous agent guests (ai-runner-pool-NN, `ai-proxied`).
-# agent_guest is ai_runner's successor: same Vikunja queue, but one job per
-# systemd unit under `bao agent` supervision, three CLIs instead of two, the
+# agent_guest runs jobs from the AI Jobs Vikunja queue: one job per
+# systemd unit under `bao agent` supervision, three CLIs, the
 # nix-ai autonomous config mirror, a clone/gitleaks/PR flow, and per-guest
-# transcript shipping. The legacy ai_runner play above stays until this role
-# carries load on the canary; removing it is a follow-up PR, not this one.
+# transcript shipping.
 # =============================================================================
 
 - name: Configure pooled autonomous agent guests

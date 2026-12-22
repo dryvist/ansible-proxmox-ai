@@ -8,20 +8,18 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-ROLES = Path(__file__).parents[2] / "roles"
-SCRIPTS = ("ai_runner/templates/ai-job-worker.py.j2", "agent_guest/templates/agent-task.py.j2")
+SCRIPT = Path(__file__).parents[2] / "roles/agent_guest/templates/agent-task.py.j2"
 
 
-def _load(script):
+def _load():
     module = ModuleType("task_script_under_test")
-    exec(compile((ROLES / script).read_text(), script, "exec"), module.__dict__)
+    exec(compile(SCRIPT.read_text(), str(SCRIPT), "exec"), module.__dict__)
     module.VIKUNJA_URL = "https://vikunja.example.invalid"
     return module
 
 
-@pytest.mark.parametrize("script", SCRIPTS)
-def test_close_is_a_merge_patch(script):
-    module = _load(script)
+def test_close_is_a_merge_patch():
+    module = _load()
     with patch.object(module.urllib.request, "urlopen", MagicMock()) as urlopen:
         urlopen.return_value.__enter__.return_value.read.return_value = b""
         module.mark_done(7)
@@ -31,9 +29,8 @@ def test_close_is_a_merge_patch(script):
     assert json.loads(request.data) == {"done": True}
 
 
-@pytest.mark.parametrize("script", SCRIPTS)
-def test_only_not_modified_counts_as_closed(script):
-    module = _load(script)
+def test_only_not_modified_counts_as_closed():
+    module = _load()
     for code in (304, 500):
         error = urllib.error.HTTPError("https://vikunja.example.invalid", code, "", {}, None)
         with patch.object(module.urllib.request, "urlopen", side_effect=error):
