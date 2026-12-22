@@ -43,19 +43,17 @@ def test_roster_wins_and_empty_sources_give_no_routes():
     assert _channels() == "{}"
 
 
-def test_tracker_report_jobs_stay_disabled_until_the_profile_key_is_seeded():
+def test_tracker_report_jobs_follow_the_profile_gate():
     enabled = role_defaults(ROLE_ROOT)["hermes_agent_tracker_report_enabled"]
     jenv = Environment()
     jenv.filters["bool"] = bool
     context = {
-        "llm_router_hermes_tracker_reporter_key_enabled": True,
         "hermes_agent_slack_bot_token": "bot",
         "hermes_agent_slack_app_token": "app",
         "hermes_agent_tracker_report_channels": ["C_TASK", "C_INCIDENT"],
     }
     template = jenv.from_string(str(enabled))
-    assert template.render(**context, bao_apps_secrets={}).strip() == "False"
-    assert template.render(
-        **context,
-        bao_apps_secrets={"hermes_tracker_reporter_llm_router_key": "profile-key"},
-    ).strip() == "True"
+    for gate in (False, True):
+        assert template.render(
+            **context, llm_router_hermes_tracker_reporter_key_enabled=gate
+        ).strip() == str(gate)

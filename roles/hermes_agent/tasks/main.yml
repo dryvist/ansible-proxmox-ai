@@ -40,19 +40,15 @@
   # Profiles guard: probe, install, config, cron, and content readers all consume the empty override.
   tags: always
 
-- name: Keep key-gated profiles off until their router key is fetched
+# A missing router key is not a gate: config_and_content.yml stops the converge on it.
+- name: Keep feature-gated profiles off until their gate is on
   ansible.builtin.set_fact:
     hermes_agent_profiles: "{{ hermes_agent_profiles | rejectattr('name', 'in', _gated_off) | list }}"
   vars:
     _gated_off: >-
       {%- set off = [] -%}
       {%- for p in hermes_agent_profiles
-            if p.feature_gate is defined and (
-                 not lookup('vars', p.feature_gate, default=false) | bool
-                 or not ((bao_apps_secrets | default({})).get(
-                   'hermes_' ~ (p.name | replace('-', '_')) ~ '_llm_router_key', '') is string
-                   and (bao_apps_secrets | default({})).get(
-                     'hermes_' ~ (p.name | replace('-', '_')) ~ '_llm_router_key', '') | length > 0)) -%}
+            if p.feature_gate is defined and not lookup('vars', p.feature_gate, default=false) | bool -%}
       {%- set _ = off.append(p.name) -%}
       {%- endfor -%}
       {{ off }}

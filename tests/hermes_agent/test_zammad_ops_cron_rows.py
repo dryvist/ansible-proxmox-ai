@@ -39,7 +39,7 @@ def _rows() -> dict[str, dict]:
 
 
 def _render(value: object, **overrides) -> str:
-    context = {**DEFAULTS, GATE: False, "bao_apps_secrets": {}, **overrides}
+    context = {**DEFAULTS, GATE: False, **overrides}
     return _JINJA_ENV.from_string(str(value)).render(**context).strip()
 
 
@@ -65,21 +65,14 @@ def test_delivery_is_the_zammad_ops_entry_of_the_profile_channel_map() -> None:
     assert _render(deliver, hermes_agent_slack_profile_deliver_targets=channel) == "slack:C_ZAMMAD_OPS"
 
 
-def test_rows_render_only_with_the_profile_key_and_a_profile_channel() -> None:
+def test_rows_render_only_with_the_profile_gate_and_a_profile_channel() -> None:
     gate = DEFAULTS["hermes_agent_zammad_ops_cron_enabled"]
     assert GATE in gate
     for name, row in _rows().items():
         assert row["enabled"] == "{{ hermes_agent_zammad_ops_cron_enabled }}", name
     assert _render(gate, **{GATE: False}, hermes_agent_slack_profile_deliver_targets={"zammad-ops": "slack:C"}) == "False"
     assert _render(gate, **{GATE: True}, hermes_agent_slack_profile_deliver_targets={}) == "False"
-    delivery = {"zammad-ops": "slack:C"}
-    assert _render(gate, **{GATE: True}, hermes_agent_slack_profile_deliver_targets=delivery) == "False"
-    assert _render(
-        gate,
-        **{GATE: True},
-        hermes_agent_slack_profile_deliver_targets=delivery,
-        bao_apps_secrets={"hermes_zammad_ops_llm_router_key": "profile-key"},
-    ) == "True"
+    assert _render(gate, **{GATE: True}, hermes_agent_slack_profile_deliver_targets={"zammad-ops": "slack:C"}) == "True"
 
 
 def test_schedules_avoid_quarter_hours_and_stay_four_minutes_apart() -> None:

@@ -74,37 +74,25 @@ def test_profile_select_defaults_to_all_and_filters_one_profile() -> None:
     assert _selected_profile_names([]) == [profile["name"] for profile in profiles]
 
 
-def test_feature_gated_profiles_wait_for_a_nonempty_router_key() -> None:
+def test_feature_gated_profiles_follow_only_their_gate() -> None:
+    """A profile whose gate is on stays in the converge without its key, so the key assert can stop it."""
     main = yaml.safe_load((TASKS_ROOT / "main.yml").read_text())
     gate = next(
         task
         for task in main
-        if task.get("name") == "Keep key-gated profiles off until their router key is fetched"
+        if task.get("name") == "Keep feature-gated profiles off until their gate is on"
     )
-    expression = gate["vars"]["_gated_off"]
-    enabled = {
-        "llm_router_hermes_tracker_reporter_key_enabled": True,
-        "llm_router_hermes_zammad_ops_key_enabled": True,
-    }
-    env = Environment()
-    env.filters["bool"] = bool
-    env.globals["lookup"] = lambda _kind, name, default=False: enabled.get(name, default)
-    template = env.from_string(expression)
-    missing = ast.literal_eval(
-        template.render(hermes_agent_profiles=_defaults()["hermes_agent_profiles"], bao_apps_secrets={})
-    )
-    seeded = ast.literal_eval(
-        template.render(
-            hermes_agent_profiles=_defaults()["hermes_agent_profiles"],
-            bao_apps_secrets={
-                "hermes_tracker_reporter_llm_router_key": "tracker-key",
-                "hermes_zammad_ops_llm_router_key": "zammad-key",
-            },
+    gated = {"tracker-reporter", "zammad-ops"}
+    for enabled in (False, True):
+        env = Environment()
+        env.filters["bool"] = bool
+        env.globals["lookup"] = lambda _kind, _name, default=False, enabled=enabled: enabled
+        dropped = ast.literal_eval(
+            env.from_string(gate["vars"]["_gated_off"]).render(
+                hermes_agent_profiles=_defaults()["hermes_agent_profiles"], bao_apps_secrets={}
+            )
         )
-    )
-    assert {"tracker-reporter", "zammad-ops"}.issubset(missing)
-    assert "tracker-reporter" not in seeded
-    assert "zammad-ops" not in seeded
+        assert gated.isdisjoint(dropped) if enabled else gated.issubset(dropped)
 
 
 def _render_default(name: str, **context: Any) -> Any:
