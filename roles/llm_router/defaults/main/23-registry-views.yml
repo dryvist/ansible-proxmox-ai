@@ -55,6 +55,7 @@ llm_router_cpu_9b_models: >-
 # then renders no deployment and contributes no fallback rung.
 llm_router_vllm_models: >-
   {{ (llm_router_registry_enabled | selectattr('tier', 'equalto', 'vllm')
+      | selectattr('route_group', 'defined')
       | rejectattr('upstream_model_id', 'in', llm_router_vllm_precheck_held_models | default([])) | list)
      if llm_router_llm_vllm_enabled | bool
         and (llm_router_vllm_precheck_passed | default(false) | bool) else [] }}
