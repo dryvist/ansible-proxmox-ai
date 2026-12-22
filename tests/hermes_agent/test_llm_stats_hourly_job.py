@@ -212,6 +212,7 @@ def test_only_the_dedicated_profiles_set_a_bank_and_the_config_task_passes_it() 
     # The trusted tracker profiles keep conventions in a bank: the Vikunja ones share one,
     # the others own one; untrusted, inbox, openhands and acceptance profiles have none.
     dedicated = {"splunk-admin", "homelab-admin", "github-maint", "orchestrator", "vikunja-pm",
+                 "ansible-code",
                  "zammad-ops", "vikunja-clerk", "youtrack-clerk", "zammad-clerk", "slack-clerk",
                  "vikunja-clerk-workstation", "vikunja-clerk-hermes", "vikunja-clerk-pepper",
                  "vikunja-clerk-jobs", "vikunja-triage", "vikunja-nightly", "vikunja-windows"}
