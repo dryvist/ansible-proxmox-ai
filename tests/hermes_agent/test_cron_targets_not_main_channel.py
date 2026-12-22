@@ -123,13 +123,13 @@ def test_the_failure_names_the_job_and_the_rejected_entry():
     assert "pulse" in message and "slack:C0EXAMPLEALL:1700.1" in message
 
 
-def test_the_switch_turned_on_for_hermes_refuses_daily_summary():
-    job = _shipped_job("daily-summary", identity="hermes")
+def test_the_switch_turned_on_for_hermes_refuses_a_shipped_job():
+    job = _shipped_job("docs-study", identity="hermes")
     assert job["deliver"] == f"slack:{MAIN}"
     assert _direct_passes(job, identity="hermes")
     message, _ = _direct(job, identity="hermes", refuse=True)
     assert message is not None
-    assert "daily-summary" in message and f"slack:{MAIN}" in message
+    assert "docs-study" in message and f"slack:{MAIN}" in message
 
 
 def test_a_run_logs_one_line_naming_the_identity_when_the_switch_is_off():

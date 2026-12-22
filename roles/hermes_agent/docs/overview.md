@@ -30,8 +30,8 @@
   The listener defaults off and requires an identity-scoped bearer token when
   enabled; inventory supplies peer URLs and tokens. Peer tokens stay in `.env`,
   and Slack's `a2a` toolset and rich Block Kit replies remain opt-in.
-- Seeds a daily cron job that summarizes the homelab AI fabric status and posts
-  it to the Slack home channel; activation happens on the next converge.
+- Seeds the recurring jobs, with one digest each morning and evening in the
+  Slack home channel; activation happens on the next converge.
 
 Installation and usage are covered in the [role README](../README.md); this
 page continues with the variable surface.
