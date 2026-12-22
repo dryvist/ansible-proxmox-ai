@@ -101,7 +101,8 @@ defined once in `llm-models.d/65-gpu-artifacts.yml`,
 `llm-models.d/66-gpu-artifacts-glm53flash.yml`, and
 `llm-models.d/67-gpu-artifacts-nvfp4-sweep.yml` and
 `llm-models.d/69-gpu-artifacts-matrix.yml` and
-`llm-models.d/70-gpu-artifacts-small-alternatives.yml`. The router profile
+`llm-models.d/70-gpu-artifacts-small-alternatives.yml` and
+`llm-models.d/74-gpu-artifacts-decision-coder.yml`. The router profile
 registry links to those records by `artifact_id` and stays `enabled: false`,
 `servable: false` until a serving floor is measured. This legacy role indexes
 only its own profiles.
