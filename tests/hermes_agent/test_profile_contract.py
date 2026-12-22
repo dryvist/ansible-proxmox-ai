@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -92,6 +93,8 @@ def _jinja_env() -> Environment:
     # test_profile_router_key_selection.py), just credential blanking, so a
     # missing bao_apps_secrets field should render blank here, not raise.
     env.filters["mandatory"] = lambda v, msg="": v
+    env.filters["regex_replace"] = lambda value, pattern, replacement: re.sub(pattern, replacement, str(value))
+    env.tests["contains"] = lambda seq, item: item in seq
     return env
 
 
