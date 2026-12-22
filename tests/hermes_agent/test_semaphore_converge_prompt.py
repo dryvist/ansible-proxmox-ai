@@ -16,7 +16,7 @@ def test_converge_agent_previews_and_never_checks_or_retries() -> None:
         'If no list holds the id, reply "stop" and ask for the project.',
         "set only template_id, project_id, arguments, message and follow. Never set any\n"
         "  other field, dry_run and limit included.",
-        "never queue behind another run",
+        "there, start the run anyway. If it waits, do not follow it",
         "not include localhost is a refusal",
         'run template <id> with arguments ["--limit","<hosts>,localhost"]',
         "Report any host outside\n  the limit as a failure",
