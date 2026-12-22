@@ -15,9 +15,6 @@ services:
       - "{{ searxng_docker_port }}:8080"
     volumes:
       - ./settings.yml:/etc/searxng/settings.yml:ro
-    depends_on:
-      searxng-valkey:
-        condition: service_healthy
     healthcheck:
       # The image's own interpreter (the app runs from this venv) against the
       # fixed in-container port; /healthz answers plain-text 200 when serving.
@@ -33,33 +30,3 @@ services:
       timeout: 5s
       retries: 3
       start_period: 30s
-
-  searxng-valkey:
-    image: {{ searxng_docker_valkey_image }}
-    container_name: {{ searxng_docker_valkey_container_name }}
-    # The save schedule upstream's own container stack runs the limiter's DB with.
-    command: valkey-server --save 300 1 --save 60 1000 --loglevel warning
-    restart: {{ searxng_docker_restart_policy }}
-    cap_drop:
-      - ALL
-    # The root entrypoint chowns the data dir then setpriv-drops to valkey; these four caps are exactly what it needs.
-    cap_add:
-      - CHOWN
-      - DAC_OVERRIDE
-      - SETGID
-      - SETUID
-    security_opt:
-      - no-new-privileges:true
-    mem_limit: {{ searxng_docker_valkey_memory_limit }}
-    pids_limit: {{ searxng_docker_valkey_pids_limit }}
-    volumes:
-      - valkey-data:/data
-    healthcheck:
-      test: ["CMD-SHELL", "valkey-cli ping | grep PONG"]
-      interval: 10s
-      timeout: 3s
-      retries: 3
-      start_period: 10s
-
-volumes:
-  valkey-data:

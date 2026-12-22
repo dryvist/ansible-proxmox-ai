@@ -24,6 +24,39 @@ squid_safe_ports: [80, 443]
 squid_ssl_ports: [443]
 squid_npm_registry_domain: registry.npmjs.org
 
+# Every IPv4 and IPv6 range that is not public web space. A profile that sets
+# `denied_destinations` may reach any other address, so this list is that
+# profile's whole boundary. Squid also compares a name it cannot resolve with
+# 255.255.255.255, which 240.0.0.0/4 covers, so a failed lookup is refused.
+# Never add ::ffff:0:0/96: Squid stores IPv4 in that form, so it matches all IPv4.
+squid_non_public_destinations:
+  - 0.0.0.0/8
+  - 10.0.0.0/8  # gitleaks:allow (RFC 1918 range)
+  - 100.64.0.0/10
+  - 127.0.0.0/8
+  - 169.254.0.0/16
+  - 172.16.0.0/12  # gitleaks:allow (RFC 1918 range)
+  - 192.0.0.0/24
+  - 192.0.2.0/24
+  - 192.88.99.0/24
+  - 192.168.0.0/16
+  - 198.18.0.0/15
+  - 198.51.100.0/24
+  - 203.0.113.0/24
+  - 224.0.0.0/4
+  - 240.0.0.0/4
+  - "::/128"
+  - "::1/128"
+  - "64:ff9b::/96"
+  - "64:ff9b:1::/48"
+  - "100::/64"
+  - "2001::/32"
+  - "2002::/16"
+  - "fc00::/7"
+  - "fe80::/10"
+  - "fec0::/10"
+  - "ff00::/8"
+
 # One ACL group per firewall egress profile, keyed off the client address.
 # `group` is the inventory group inventory/load_tofu.yml derives from the
 # matching tofu tag; every member's DHCP-reservation address becomes an
@@ -74,6 +107,10 @@ squid_egress_profiles:
     hosts: "{{ hermes_agent_notion_hosts }}"
     domains:
       - "{{ hermes_agent_notion_api_host }}"
+  # The page fetcher reads any public page, so it is bounded by address, not by domain.
+  public_web:
+    group: crawl4ai_group
+    denied_destinations: "{{ squid_non_public_destinations }}"
   ai_proxied:
     group: ai_agent_pool_group
     domains:

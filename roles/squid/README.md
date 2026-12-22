@@ -107,6 +107,13 @@ autonomous agent running in permission-skipping mode may reach; the LXC and the
 firewall give it nothing else. Treat an addition the way you would treat a new
 firewall rule, not the way you would treat a config tweak.
 
+### The `public_web` profile
+
+This profile is for the page fetcher, which must read any public page. It sets
+`denied_destinations` instead of `domains`: Squid resolves the requested name,
+refuses the request if any resulting address is in `squid_non_public_destinations`,
+and allows every other address. A name that does not resolve is refused too.
+
 ## Configuration
 
 | Variable | Source | Purpose |

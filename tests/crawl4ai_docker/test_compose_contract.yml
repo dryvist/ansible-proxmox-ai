@@ -7,6 +7,10 @@
   vars:
     ansible_become: false
     ansible_managed: Ansible managed
+    tofu_data:
+      constants:
+        service_ports:
+          squid_proxy: 3128
     _template: "{{ playbook_dir }}/../../roles/crawl4ai_docker/templates/docker-compose.yml.j2"
     _expected_tmpfs:
       - /tmp
@@ -42,6 +46,12 @@
         that:
           - crawl4ai_docker_api_token == 'crawl4ai-env-test-token'
 
+    - name: Add a proxy host with an inventory address
+      ansible.builtin.add_host:
+        name: proxy-fixture
+        groups: squid_group
+        container_ip: 192.0.2.10
+
     - name: Render the Compose document
       ansible.builtin.set_fact:
         _rendered: "{{ lookup('ansible.builtin.template', _template) | from_yaml }}"
@@ -56,7 +66,7 @@
       ansible.builtin.assert:
         quiet: true
         that:
-          - _rendered.services.crawl4ai.image == 'unclecode/crawl4ai:0.9.6'
+          - _rendered.services.crawl4ai.image == crawl4ai_docker_image
           - _rendered.services.crawl4ai.container_name == 'crawl4ai'
           - _rendered.services.crawl4ai.ports == ['11235:11235']
           - _nondefault_rendered.services.crawl4ai.ports == ['12345:11235']
@@ -70,4 +80,7 @@
           - >-
             _rendered.services.crawl4ai.environment.CRAWL4AI_API_TOKEN
             == _expected_api_token_expression
+          - >-
+            _rendered.services.crawl4ai.environment.CRAWL4AI_UPSTREAM_PROXY
+            == 'http://192.0.2.10:3128'
           - _rendered.services.crawl4ai.volumes is not defined
