@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.175.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.174.0...v2.175.0) (2026-12-22)
+
+
+### Features
+
+* **hermes:** add the ansible-code profile behind its key switch ([#3782](https://github.com/dryvist/ansible-proxmox-ai/issues/3782)) ([b2bcc2a](https://github.com/dryvist/ansible-proxmox-ai/commit/b2bcc2aa06f803449fc8fe871c9b3d89cf13116b))
+
+
+### Bug Fixes
+
+* **hermes_agent:** let Hermes read every profile prompt in full ([#3789](https://github.com/dryvist/ansible-proxmox-ai/issues/3789)) ([2976fd5](https://github.com/dryvist/ansible-proxmox-ai/commit/2976fd5618b60ea7e22d899cc7d609aa4906dd03))
+
+
+### Performance
+
+* **hermes_agent:** start tool servers from their cached lists ([#3791](https://github.com/dryvist/ansible-proxmox-ai/issues/3791)) ([7122f0e](https://github.com/dryvist/ansible-proxmox-ai/commit/7122f0e87862f295bb592f5a6488e9083f4de9ee))
+
 ## [2.174.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.173.0...v2.174.0) (2026-12-22)
 
 
