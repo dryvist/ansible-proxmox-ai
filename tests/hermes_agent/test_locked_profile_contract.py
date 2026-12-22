@@ -9,7 +9,7 @@ from jinja2 import Environment, FileSystemLoader
 from test_eval_profile_api_server_key import _env_values, _render_profile_env
 from test_eval_profile_contract import _render_config
 from test_profile_contract import _RENDER_CONTEXT, ROLE_ROOT, _defaults, _group_vars_all, _jinja_env, _profiles
-from test_tracker_thinking import TRACKER_PROFILE_NAMES
+from test_tracker_thinking import NO_THINKING_PROFILE_NAMES
 
 
 LOCKED_TOOLSETS = {
@@ -58,7 +58,7 @@ def test_every_locked_profile_is_minimal_and_feature_gated(profile: dict) -> Non
         | ({"memory_enabled"} if name == "youtrack-clerk" else set())
         | (YOU_TRACK_PLUGIN_KEYS if name == "youtrack-clerk" else set())
         | ({"plugins"} if name.startswith(("vikunja-clerk", "vikunja-windows", "zammad-clerk")) else set())
-        | ({"thinking"} if profile["name"] in TRACKER_PROFILE_NAMES else set())
+        | ({"thinking"} if profile["name"] in NO_THINKING_PROFILE_NAMES else set())
         | ({"a2a"} if profile["name"] in A2A_SERVED_CLERKS else set())
     )
     assert len(profile["mcp"]) == 1
@@ -129,7 +129,7 @@ def test_tracker_clerk_souls_are_verified_before_a_profile_uses_them() -> None:
 
 def test_clerk_is_declared_once_behind_its_own_switch() -> None:
     profile = _clerk()
-    assert set(profile) == LOCKED_PROFILE_KEYS | YOU_TRACK_PLUGIN_KEYS | {"memory_bank_id", "memory_enabled", "thinking", "a2a"}
+    assert set(profile) == LOCKED_PROFILE_KEYS | YOU_TRACK_PLUGIN_KEYS | {"memory_bank_id", "memory_enabled", "a2a"}
     assert profile["plugins"] == YOU_TRACK_PLUGINS
     assert profile["enable_toolsets"] == YOU_TRACK_TOOLSETS
     assert profile["toolsets"] == {
