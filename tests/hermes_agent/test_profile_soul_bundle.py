@@ -176,7 +176,7 @@ def test_mcp_tier_app_doc_is_appended_once_after_addendum(tmp_path: Path) -> Non
     addendum = (ROLE_ROOT / "templates" / profile["soul_addendum_file"]).read_text().rstrip()
     bundle_path = _fake_soul_bundle(tmp_path)
 
-    rendered = _render_profile_soul(profile, bundle_path)
+    rendered = _render_profile_soul({**profile, "mcp": ["vikunja_write"]}, bundle_path)
     no_tier = _render_profile_soul({**profile, "mcp": []}, bundle_path)
     doubled = _render_profile_soul(
         {**profile, "mcp": ["vikunja_read", "vikunja_write"]}, bundle_path
