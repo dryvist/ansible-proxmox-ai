@@ -85,6 +85,7 @@ def _config_context(identity: str, owner_map: dict[str, str] = ROSTER) -> dict:
     context = dict(_defaults())
     context.update(_RENDER_CONTEXT)
     context["hermes_agent_notion_mcp_enabled"] = False
+    context["hermes_agent_homeassistant_mcp_enabled"] = False
     access = _splunk_access(identity, owner_map)
     context.update(
         hermes_agent_id=identity,
@@ -154,6 +155,33 @@ def test_notion_mcp_is_presence_gated_and_read_only() -> None:
     context["hermes_agent_notion_mcp_enabled"] = False
     servers = _mcp_servers(env.get_template("config.yaml.j2").render(**context))
     assert "notion" not in servers
+
+
+def test_homeassistant_mcp_needs_url_and_token_and_keeps_them_out_of_the_config() -> None:
+    env = _jinja_env()
+    defaults = _defaults()
+
+    def enabled(leaf: dict[str, str]) -> bool:
+        values = {
+            name: env.from_string(defaults[name]).render(hermes_agent_bao=leaf)
+            for name in ("hermes_agent_homeassistant_mcp_url", "hermes_agent_homeassistant_mcp_token")
+        }
+        return env.from_string(defaults["hermes_agent_homeassistant_mcp_enabled"]).render(**values) == "True"
+
+    leaf = {
+        "HOMEASSISTANT_MCP_RW_URL": "https://ha.example.test/api/mcp/assist",
+        "HOMEASSISTANT_MCP_RW_API_TOKEN": "fixture",
+    }
+    assert enabled(leaf)
+    assert not any(enabled({name: leaf[name]}) for name in leaf)
+
+    context = _config_context("example-agent")
+    template = env.get_template("config.yaml.j2")
+    assert "homeassistant" not in _mcp_servers(template.render(**context))
+    context["hermes_agent_homeassistant_mcp_enabled"] = True
+    server = _mcp_servers(template.render(**context))["homeassistant"]
+    assert server["url"] == "${HOMEASSISTANT_MCP_URL}"
+    assert server["headers"] == {"Authorization": "Bearer ${HOMEASSISTANT_MCP_TOKEN}"}
 
 
 def test_notion_token_uses_the_agent_secret_grammar_field() -> None:
