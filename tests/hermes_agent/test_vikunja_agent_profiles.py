@@ -69,8 +69,8 @@ def test_new_profiles_are_locked_minimal_single_server_rows() -> None:
     for name, (mcp_name, soul) in NEW_PROFILES.items():
         profile = profiles[name]
         bank = name in BANKED
-        clerk = name.startswith("vikunja-clerk")
-        assert set(profile) == LOCKED_KEYS | ({"memory_bank_id"} if bank else set()) | ({"plugins"} if clerk else set())
+        guarded = name.startswith(("vikunja-clerk", "vikunja-windows"))
+        assert set(profile) == LOCKED_KEYS | ({"memory_bank_id"} if bank else set()) | ({"plugins"} if guarded else set())
         assert profile["thinking"] is False
         if bank:
             assert profile["memory_bank_id"] == "{{ hermes_agent_vikunja_memory_bank_id }}"
