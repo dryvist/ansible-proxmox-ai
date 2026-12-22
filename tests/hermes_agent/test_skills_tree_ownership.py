@@ -12,8 +12,8 @@ def test_skill_and_profile_trees_are_reowned_to_runtime_user_before_any_copy() -
     flow = yaml.safe_load((ROLE_ROOT / "tasks" / "skills_and_profiles.yml").read_text())
     file_task = flow[0]["ansible.builtin.file"]
 
-    assert flow[0]["name"] == "Return the bundled skill and profile trees to the runtime user"
-    assert flow[0]["loop"] == ["skills", "profiles"]
+    assert flow[0]["name"] == "Return the trees the installer writes to the runtime user"
+    assert flow[0]["loop"] == ["skills", "profiles", "cache", "telemetry"]
     assert file_task["path"] == "{{ hermes_agent_hermes_home }}/{{ item }}"
     assert file_task["state"] == "directory"
     assert file_task["owner"] == "{{ hermes_agent_user }}"
