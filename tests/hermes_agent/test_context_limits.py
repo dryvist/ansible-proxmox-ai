@@ -148,31 +148,10 @@ def test_bundle_limits_render_once_at_upstream_paths_in_all_configs() -> None:
             assert rendered.count(f"{key}:") == 1
 
 
-def test_profile_context_file_limit_override_is_scoped_to_youtrack_clerk() -> None:
-    defaults = role_defaults(ROLE_ROOT)
-    profiles = defaults["hermes_agent_profiles"]
-    clerk = next(profile for profile in profiles if profile["name"] == "youtrack-clerk")
-    another = next(profile for profile in profiles if profile["name"] == "orchestrator")
+def test_every_profile_renders_the_shared_context_file_limit() -> None:
     limits = _sample_limits()
-
-    _, clerk_config = _render("config-profile.yaml.j2", limits, hermes_agent_profile=clerk)
-    _, another_config = _render("config-profile.yaml.j2", limits, hermes_agent_profile=another)
-
-    assert clerk_config["context_file_max_chars"] == 24000
-    assert another_config["context_file_max_chars"] == 12000
-
-
-def test_empty_profile_context_limit_overrides_keep_shared_limit_for_every_profile() -> None:
-    limits = _sample_limits()
-    profiles = role_defaults(ROLE_ROOT)["hermes_agent_profiles"]
-
-    for profile in profiles:
-        _, config = _render(
-            "config-profile.yaml.j2",
-            limits,
-            hermes_agent_profile=profile,
-            hermes_agent_profile_context_limit_overrides={},
-        )
+    for profile in role_defaults(ROLE_ROOT)["hermes_agent_profiles"]:
+        _, config = _render("config-profile.yaml.j2", limits, hermes_agent_profile=profile)
         assert config["context_file_max_chars"] == 12000, profile["name"]
 
 
@@ -200,4 +179,4 @@ def test_context_limits_are_loaded_from_optional_controller_bundle_file() -> Non
     expression = load["ansible.builtin.set_fact"]["hermes_agent_context_limits"]
     assert "from_json" in expression
     assert "combine(hermes_agent_context_limits_override, recursive=true)" in expression
-    assert role_defaults(ROLE_ROOT)["hermes_agent_context_limits_override"] == {}
+    assert role_defaults(ROLE_ROOT)["hermes_agent_context_limits_override"] == {"context_file_max_chars": 24000}
