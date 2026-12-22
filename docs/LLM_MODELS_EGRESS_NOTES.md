@@ -19,7 +19,7 @@ fallback group additionally pins exact model ids, routing class and rank,
 parameter, data-collection, and ZDR policy.
 
 The spend-cap mechanism exists and is live-wired — Redis-backed
-(`roles/redis`), enforced via `router_settings.provider_budget_config` in
+(the `jacobpevans.llm_router.redis` role), enforced via `router_settings.provider_budget_config` in
 `config.yaml.j2`, guarded by `tasks/assert-budget-backing.yml` (fails the
 converge if the shared store and the cap separate). It is currently
 **disabled**: `llm_router_openrouter_budget_limit` defaults to `0`. Enabling
