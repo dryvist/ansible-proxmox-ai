@@ -42,5 +42,5 @@ def test_profile_config_template_renders_scoped_mcp_only() -> None:
         rendered_servers = set(parsed.get("mcp_servers", {}))
         assert rendered_servers == set(profile["mcp"])
         for server in parsed.get("mcp_servers", {}).values():
-            assert server["lazy"] is True
+            assert server["lazy"] is False
             assert server["connect_timeout"] == 20
