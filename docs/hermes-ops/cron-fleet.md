@@ -40,7 +40,7 @@ All 18 pre-reframe cards, docs-sync included, are now direct-cron jobs — see
 | `zammad-review` | `41 */2 * * *` | Agent home (disabled; a converge removes an installed copy, or pauses it where direct-cron reconcile is skipped) |
 | `splunk-triage` | `7 * * * *` | Splunk findings (paused, wall clock) |
 | `splunk-security` | `22 */6 * * *` | Splunk findings (paused, wall clock) |
-| `splunk-parsing` | `37 2 * * *` | Splunk findings |
+| `splunk-admin-own-errors` | `49 3 * * *` | none, files one task |
 | `splunk-deepdive` | `11 3 * * *` | Splunk findings |
 | `llm-stats-hourly` | `54 * * * *` | Splunk findings |
 | `github-triage` | `26 */6 * * *` | Agent home |
@@ -94,7 +94,7 @@ flag exists, so the 7 jobs that had a real profile (2 → `homelab-admin`:
 `daily-status`, `zammad-review` (disabled; a converge removes an installed
 copy, or pauses it where direct-cron reconcile is skipped); 5 → `splunk-admin`:
 `splunk-triage`,
-`splunk-security`, `splunk-parsing`, `splunk-deepdive`, `anomaly-hunt`) get a
+`splunk-security`, `splunk-admin-own-errors`, `splunk-deepdive`, `anomaly-hunt`) get a
 per-job `HERMES_HOME` override instead (`hermes_home:` on the item,
 `reconcile_direct_cron.yml`). That alone is not sufficient: `hermes cron`'s
 ticker runs IN-PROCESS inside whichever gateway registered the job — only the

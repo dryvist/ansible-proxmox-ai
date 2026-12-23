@@ -1,11 +1,14 @@
 # Recurring work is all plain cron now — Kanban is ad-hoc/follow-up only
 
 Maintenance runs daily 06:00-07:00 UTC (long jobs use 04:00-10:00 UTC).
-`splunk-status-digest` checks fired backup alerts once daily after 10:00 UTC
-and posts only new findings.
+The script-fed Splunk digests run once daily after 07:00 UTC and post only new
+findings. Every job has a named reader; a job without one is removed.
 
-Every recurring workload — the Splunk fleet above, `github-triage`,
-`daily-summary`, `homelab-ai-fabric-status`, the nightly wiki
+To withdraw a job, delete its row from the job table: the next converge removes the
+installed job and names it. The role recognises its own jobs by the marker file it
+writes for each one, so a job made by hand on the guest stays.
+
+Every recurring workload — the Splunk fleet above, `github-triage`, the nightly wiki
 pass, the 8h `review`, and (as of this reframe) `docs-sync` — is a
 **direct-deliver cron job** (`hermes_agent_direct_cron_jobs`,
 `tasks/reconcile_direct_cron.yml`), not a Kanban card and not an agentic cron
@@ -36,17 +39,15 @@ and `repo-scorecard` each exceed the 1800s wall clock — `enabled: false` in
 `zammad-review` runs in the `homelab-admin` profile with the
 `dryvist/zammad-incidents` skill. It is enabled only when the Zammad URL and
 token, the primary gateway's Slack credentials, and the profile's routed
-channel are configured. Delivery goes through the primary gateway's
-`profile_routes`; the named profile does not hold Slack credentials.
+channel are configured. Its ticket notes are its output; it posts nothing.
 
 **Real semantics `hermes cron create` cannot express natively** (verified
 against the live CLI's `--help` and, for profile, against `cron/scheduler.py`
 itself — not assumed):
 
 - **`assignee`/profile selection** — no `cron create` flag exists. Restored
-  via a per-job `hermes_home:` override (7 of the 18 converted jobs had a real
-  profile: `daily-status`, `zammad-review` → `homelab-admin`;
-  `splunk-triage`, `splunk-security`, `splunk-parsing`,
+  via a per-job `hermes_home:` override (`zammad-review` → `homelab-admin`;
+  `splunk-triage`, `splunk-security`, `splunk-admin-own-errors`,
   `splunk-deepdive`, `anomaly-hunt` → `splunk-admin`). The persistent gateway
   (`hermes-gateway.service`) ticks
   every profile home in-process and delivers a named profile's Slack output
@@ -99,14 +100,15 @@ Every Hermes agent (except Donna, whose `assistant-daily-brief` and
 `daily-digest-evening` at `hermes_agent_digest_hours` (`[7, 17]`) and a
 host-staggered odd minute from `hermes_agent_digest_minutes`. Each uses
 `hermes-daily-digest.md` (`append_generic_footer: false`), appends `Window:
-morning` or `Window: evening` plus `hermes_agent_digest_sections_group` and
-`hermes_agent_digest_sections_agent` in `prompt_tail`, and delivers to
+morning` or `Window: evening` plus `hermes_agent_digest_sections_group`,
+`hermes_agent_digest_sections_agent` and the `digest_sections` of the agent's
+capability table in `prompt_tail`, and delivers to
 `slack:{{ hermes_agent_slack_home_channel }}` (`home_channel_digest: true`,
 the sole scheduled exemption to the main-channel rule).
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `hermes_agent_direct_cron_jobs` | — | the plain-cron job table (name, schedule, prompt var, skill, deliver target) — every recurring workload, 28 entries |
+| `hermes_agent_direct_cron_jobs` | — | the plain-cron job table (name, schedule, prompt var, skill, deliver target) — every recurring workload |
 | `hermes_agent_slack_hermes_all_channel` | home channel id | default delivery channel for the agent's work reports |
 | `hermes_agent_slack_splunk_channel` | work channel | destination for new Splunk findings |
 | `hermes_agent_cron_failure_deliver` | local when unset | native destination for failed cron runs |

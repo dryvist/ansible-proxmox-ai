@@ -11,7 +11,10 @@ hermes_agent_digest_minute: >-
   {{ hermes_agent_digest_minutes[(_hosts.index(inventory_hostname) if inventory_hostname in _hosts else 0)
      % (hermes_agent_digest_minutes | length)] }}
 hermes_agent_digest_sections_group: []
-hermes_agent_digest_sections_agent: []
+hermes_agent_digest_sections_agent:
+  - >-
+    Open requests: search this agent's own past sessions for operator requests that were never
+    finished. One line each, at most three; leave the section out when there is none.
 hermes_agent_digest_cron_enabled: >-
   {{ hermes_agent_digest_enabled | bool
      and hermes_agent_slack_home_channel | length > 0
@@ -31,7 +34,8 @@ hermes_agent_direct_cron_jobs_digest:
     prompt_tail: >-
       {{ (['Window: morning']
           + (hermes_agent_digest_sections_group | default([], true))
-          + (hermes_agent_digest_sections_agent | default([], true)))
+          + (hermes_agent_digest_sections_agent | default([], true))
+          + (hermes_agent_capabilities | default({})).digest_sections | default([]))
          | join('\n') }}
   - name: daily-digest-evening
     schedule: "{{ '%s %s * * *' | format(hermes_agent_digest_minute | trim, hermes_agent_digest_hours[1]) }}"
@@ -45,5 +49,6 @@ hermes_agent_direct_cron_jobs_digest:
     prompt_tail: >-
       {{ (['Window: evening']
           + (hermes_agent_digest_sections_group | default([], true))
-          + (hermes_agent_digest_sections_agent | default([], true)))
+          + (hermes_agent_digest_sections_agent | default([], true))
+          + (hermes_agent_capabilities | default({})).digest_sections | default([]))
          | join('\n') }}

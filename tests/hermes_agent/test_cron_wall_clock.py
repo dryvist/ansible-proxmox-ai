@@ -235,11 +235,10 @@ def test_wall_clock_limit_parses_one_process_environment(monkeypatch) -> None:
     limit = _helper_namespace()["_hermes_cron_wall_timeout_limit"]
     monkeypatch.delenv("HERMES_CRON_WALL_TIMEOUT", raising=False)
     assert limit("unconfigured-job") == managed
-    assert limit("daily-summary") == 2399.0
-    assert limit("blocked-parent-triage-digest") == 2399.0
+    assert limit("ai-news-hourly") == 420.0
     monkeypatch.setenv("HERMES_CRON_WALL_TIMEOUT", "1800")
     assert limit("unconfigured-job") == 1800.0
-    assert limit("daily-summary") == 2399.0
+    assert limit("ai-news-hourly") == 420.0
     monkeypatch.setenv("HERMES_CRON_WALL_TIMEOUT", "0")
     assert limit("unconfigured-job") is None
     monkeypatch.setenv("HERMES_CRON_WALL_TIMEOUT", "invalid")

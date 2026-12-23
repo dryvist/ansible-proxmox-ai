@@ -3,7 +3,7 @@
 One documented shape every client, dashboard and cost query uses to answer
 "who spent this" — instead of each dashboard guessing at `key_alias` meaning
 different things in different places. Companion to
-`LLM_ROUTER_OBSERVABILITY.md` (the serving-share/fallback measurement); this
+`LLM_ROUTER_OBSERVABILITY.md` (the fallback measurement); this
 document is about attribution, not serving health, and does not repeat that
 one's content.
 

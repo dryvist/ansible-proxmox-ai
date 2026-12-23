@@ -31,7 +31,6 @@ ASSERT_TASK = "Assert every scheduled cron job carries a failure_deliver overrid
 INCLUDE_TASK = "Adopt unmanaged cron jobs into the profile failure routing"
 READ_TASK = "Read cron jobs that lack a failure_deliver override"
 EDIT_TASK = "Give unmanaged cron jobs the profile failure target"
-SET_FACT_TASK = "Collect the cron job names this role manages"
 GATE = "hermes_agent_unmanaged_cron_failure_deliver | length > 0"
 COVERAGE_GATE = "hermes_agent_cron_failure_deliver | length > 0"
 SCAN_DEFAULT = "{{ hermes_agent_cron_missing_failure_deliver_scan }}"
@@ -64,15 +63,14 @@ def test_both_adoption_tasks_exist_before_the_coverage_check_with_the_same_gate(
     check = names.index(CHECK_TASK)
     include = _by_name(RECONCILE_TASKS, INCLUDE_TASK)
     assert include["when"] == GATE
-    # The managed-name fact, the read and the edit all run before the check.
-    assert names.index(SET_FACT_TASK) < check
+    # The read and the edit run before the check.
     assert names.index(READ_TASK) < check
     assert names.index(EDIT_TASK) < check
     assert names.index(READ_TASK) < names.index(EDIT_TASK)
 
     check_when = _by_name(flat, CHECK_TASK)["when"]
     assert check_when == COVERAGE_GATE
-    for name in (SET_FACT_TASK, READ_TASK, EDIT_TASK):
+    for name in (READ_TASK, EDIT_TASK):
         assert _by_name(flat, name)["when"] == GATE, name
 
 
@@ -134,9 +132,7 @@ def test_read_uses_the_shared_scan_and_the_edit_filters_managed_names_in_jinja()
 
 
 def test_managed_set_is_built_from_role_sources_not_hardcoded_names() -> None:
-    facts = [t for t in NEW_TASKS if "ansible.builtin.set_fact" in t]
-    assert len(facts) == 1
-    expr = facts[0]["ansible.builtin.set_fact"]["hermes_agent_managed_cron_names"]
+    expr = role_defaults(ROLE)["hermes_agent_managed_cron_names"]
     # Every managed-name source the role reconciles is referenced by variable.
     for source in (
         "hermes_agent_direct_cron_jobs",

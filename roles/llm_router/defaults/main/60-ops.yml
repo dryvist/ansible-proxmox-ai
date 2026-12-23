@@ -26,11 +26,6 @@ llm_router_master_key: >-
 llm_router_llm_large_bearer: >-
   {{ lookup('env', 'LLM_LARGE_BEARER_TOKEN')
      or undef('LLM_LARGE_BEARER_TOKEN must be set') }}
-# Upstream bearer for the classifier pass-through; asserted only while llm_classify has hosts.
-# Same resolution as playbooks/llm-serving-gpu-engines.yml: secret store first, controller env as the fallback.
-llm_router_laya_api_key: >-
-  {{ (bao_local_llm_secrets | default({}, true)).get('laya_api_key',
-     lookup('ansible.builtin.env', 'LLM_LAYA_API_KEY')) | default('', true) }}
 # Upstream bearer for the plan-usage pass-through. Empty: the route, its env line and its key grant render nothing.
 llm_router_zcode_usage_api_key: >-
   {{ (bao_local_llm_secrets | default({}, true)).get('ZAI_API_KEY', '') | default('', true) }}
@@ -131,17 +126,6 @@ llm_router_alert_type_config:
 # Debug is refused: --detailed_debug and set_verbose raise EVERY logger to
 # DEBUG, which on a proxy that carries prompts is a data-exposure change.
 llm_router_log_level: INFO
-
-# --- The serving-share metric, on a schedule (tasks/serving-share.yml) --------
-# One JSON line per run, to the journal, from the query in
-# templates/serving-share.sql.j2 — the definition lives THERE, once; the
-# observability doc explains it and points at it. Daily over a trailing 7-day
-# window: the target is weekly, and a daily sample of a weekly window shows a
-# bad day as a step instead of losing it inside one sample.
-llm_router_serving_share_query_file: "{{ llm_router_config_dir }}/serving-share.sql"
-llm_router_serving_share_syslog_identifier: llm-serving-share
-# Off the hour so it does not stack on the proxy's own daily retention sweep.
-llm_router_serving_share_on_calendar: "*-*-* 04:23:00"
 
 # Whether the router advertises the optional llm-fast tier deployment. The
 # inventory can disable it while the CPU llm-light deployment remains active.

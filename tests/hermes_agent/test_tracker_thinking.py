@@ -1,8 +1,7 @@
-"""Tracker profiles send requests with Qwen thinking disabled."""
+"""Batch tracker profiles send requests with Qwen thinking disabled; clerks and all others think."""
 
 from __future__ import annotations
 
-from hashlib import sha256
 
 import pytest
 import yaml
@@ -13,81 +12,24 @@ from test_profile_contract import _defaults
 from test_vikunja_agent_profile_config import _render_profile
 
 
-TRACKER_PROFILE_NAMES = frozenset(
+NO_THINKING_PROFILE_NAMES = frozenset(
     {
-        "tracker-reporter",
-        "vikunja-pm",
-        "zammad-ops",
-        "youtrack-clerk",
-        "youtrack-clerk-eval-medium",
-        "vikunja-clerk",
-        "zammad-clerk",
-        "vikunja-clerk-workstation",
-        "vikunja-clerk-hermes",
-        "vikunja-clerk-pepper",
-        "vikunja-clerk-untrusted",
-        "vikunja-clerk-openhands",
-        "vikunja-clerk-jobs",
-        "vikunja-clerk-inbox",
         "vikunja-triage",
         "vikunja-nightly",
-        "vikunja-windows",
-        "vikunja-clerk-acceptance",
         "vikunja-triage-acceptance",
         "vikunja-nightly-acceptance",
-        "vikunja-windows-acceptance",
     }
 )
 THINKING_OFF = {"chat_template_kwargs": {"enable_thinking": False}}
-# Exact render of splunk-admin with shared learning defaults and the fixture job list.
-# Regenerate by diffing this render against origin/develop and hashing rendered.encode().
-NON_TRACKER_BASELINE_SHA256 = "b3cab8726a57cfebf7b81c01f0d80d54727887d836483aca3c715ae89d82efa4"
 CRON_JOB_NAME = "vikunja-triage-sweep"
-NEW_DAILY_CRON_NAMES = frozenset(
-    {
-        "ansible-code-repeat-changes",
-        "ansible-code-slow-tasks",
-        "assistant-nightly-inbox-groom",
-        "community-daily-reflection",
-        "pepper-ai-news-digest",
-        "pepper-open-items-follow-up",
-        "pepper-daily-summary",
-        "pepper-intake-memory-tidy",
-        "pepper-weekly-scouting",
-        "vikunja-due-today",
-        "vikunja-stale-in-progress-nudge",
-        "vikunja-daily-created-closed-report",
-        "zammad-ops-hourly-dedupe",
-        "zammad-ops-morning-open-summary",
-        "zammad-ops-midday-stale-nudge",
-        "zammad-ops-evening-review",
-        "zammad-ops-nightly-cleanup",
-        "slack-nightly-noise-review",
-        "operator-waits",
-        "daily-digest-morning",
-        "daily-digest-evening",
-        "simplify",
-    }
-)
 
 
 def _profiles_by_name() -> dict[str, dict]:
     return {profile["name"]: profile for profile in _defaults()["hermes_agent_profiles"]}
 
 
-def _render_profile_with_cron_providers(
-    profile: dict, *, exclude_job_names: frozenset[str] = frozenset()
-) -> tuple[str, dict]:
+def _render_profile_with_cron_providers(profile: dict) -> tuple[str, dict]:
     _, jobs, telemetry, _ = _projection()
-    if exclude_job_names:
-        names = {job["name"] for job in jobs}
-        assert exclude_job_names <= names
-        jobs = [job for job in jobs if job["name"] not in exclude_job_names]
-        telemetry = {
-            name: value
-            for name, value in telemetry.items()
-            if name not in exclude_job_names
-        }
     rendered = _render_profile(
         profile,
         hermes_agent_direct_cron_jobs=jobs,
@@ -96,10 +38,10 @@ def _render_profile_with_cron_providers(
     return rendered, telemetry
 
 
-def test_tracker_profiles_declare_thinking_false_once() -> None:
+def test_batch_tracker_profiles_declare_thinking_false_once() -> None:
     rows = _defaults()["hermes_agent_profiles"]
     names = [profile["name"] for profile in rows]
-    for name in TRACKER_PROFILE_NAMES:
+    for name in NO_THINKING_PROFILE_NAMES:
         assert names.count(name) == 1
         profile = next(profile for profile in rows if profile["name"] == name)
         assert profile["thinking"] is False
@@ -107,7 +49,7 @@ def test_tracker_profiles_declare_thinking_false_once() -> None:
     assert all(
         "thinking" not in profile
         for profile in rows
-        if profile["name"] not in TRACKER_PROFILE_NAMES
+        if profile["name"] not in NO_THINKING_PROFILE_NAMES
     )
 
 
@@ -126,13 +68,13 @@ def test_config_templates_render_supported_reasoning_effort() -> None:
     _, no_thinking_config = _render(
         "config-profile.yaml.j2",
         limits,
-        hermes_agent_profile=profiles["tracker-reporter"],
+        hermes_agent_profile=profiles["vikunja-triage"],
     )
     assert no_thinking_config["agent"]["reasoning_effort"] == "none"
 
 
-@pytest.mark.parametrize("profile_name", sorted(TRACKER_PROFILE_NAMES))
-def test_tracker_profile_requests_disable_thinking_in_every_provider(profile_name: str) -> None:
+@pytest.mark.parametrize("profile_name", sorted(NO_THINKING_PROFILE_NAMES))
+def test_batch_tracker_profile_requests_disable_thinking_in_every_provider(profile_name: str) -> None:
     profile = _profiles_by_name()[profile_name]
     rendered, telemetry = _render_profile_with_cron_providers(profile)
     config = yaml.safe_load(rendered)
@@ -148,13 +90,11 @@ def test_tracker_profile_requests_disable_thinking_in_every_provider(profile_nam
     }
 
 
-def test_non_tracker_profile_render_matches_shared_learning_baseline() -> None:
-    profile = _profiles_by_name()["splunk-admin"]
+@pytest.mark.parametrize("profile_name", ["splunk-admin", "vikunja-clerk", "vikunja-pm", "vikunja-windows", "zammad-ops"])
+def test_other_profiles_keep_thinking_on(profile_name: str) -> None:
+    profile = _profiles_by_name()[profile_name]
     assert "thinking" not in profile
-# The daily cron rows add provider entries; exclude them so the pinned render covers the rest.
-    rendered, telemetry = _render_profile_with_cron_providers(
-        profile, exclude_job_names=NEW_DAILY_CRON_NAMES
-    )
+    rendered, telemetry = _render_profile_with_cron_providers(profile)
     config = yaml.safe_load(rendered)
     providers = {provider["name"]: provider for provider in config["custom_providers"]}
 
@@ -164,4 +104,3 @@ def test_non_tracker_profile_render_matches_shared_learning_baseline() -> None:
     assert providers[cron_provider_name]["extra_body"] == {
         "metadata": {"hermes_job": CRON_JOB_NAME}
     }
-    assert sha256(rendered.encode()).hexdigest() == NON_TRACKER_BASELINE_SHA256

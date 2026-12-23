@@ -70,7 +70,7 @@ def test_enqueuer_reuses_cron_and_marker_snapshots():
     assert "hermes_agent_direct_marker_sizes" in str(probe)
 
     batch = _load("cron_reconcile_direct_batch.yml")[0]["block"]
-    assert sum("ansible.builtin.find" in task for task in batch) == 1
+    assert sum(task.get("register") == "hermes_agent_direct_marker_files" for task in batch) == 1
 
 
 def test_marker_comparison_matches_copy_content_and_treats_absence_as_drift():

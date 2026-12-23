@@ -228,3 +228,15 @@ def test_vikunja_profile_server_requires_a_credential_or_the_gateway_route() -> 
         profile, {}, hermes_agent_vikunja_mcp_enabled=False
     )
     assert "mcp_servers" not in unavailable
+
+
+def test_a_profile_loses_exactly_the_toolsets_its_row_disables() -> None:
+    profiles = {profile["name"]: profile for profile in _defaults()["hermes_agent_profiles"]}
+
+    def denied(name: str) -> set[str]:
+        return set(yaml.safe_load(_render_profile(profiles[name]))["agent"]["disabled_toolsets"])
+
+    # zammad-ops reaches its API from the shell, so its row disables nothing.
+    assert denied("vikunja-pm") - denied("zammad-ops") == {
+        "terminal", "code_execution", "browser", "cronjob",
+    }

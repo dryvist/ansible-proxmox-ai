@@ -17,6 +17,7 @@ The Data Contract Scope job chooses which steps run on a PR into develop; PRs in
 - **Syntax Check** — `ansible-playbook --syntax-check` over every `playbooks/*.yml` with static placeholder env values (not real secrets).
 - **Role Self-Checks** — `python -m pytest` over the selected targets under `tests/`, excluding
   `tests/llm_router` (own job) and `tests/qdrant_llamaindex` (needs live services).
+  It runs as two jobs, `hermes_agent` for `tests/hermes_agent/` and `other` for the rest.
 - **Verify Inventory Load** — the `.github/actions/inventory-load-contract` action proves the published tofu inventory maps onto this repo's groups.
 
 ## Reproduce locally

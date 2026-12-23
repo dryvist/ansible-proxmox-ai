@@ -13,15 +13,12 @@ pytest.
 
 from __future__ import annotations
 
-import re
-
 from jinja2 import Environment
 
 from _alert_routing_shared import (
     CONFIGURED,
     DEFAULTS,
     DIRECT_TASKS,
-    MAIN_TASKS,
     ROLE,
     _direct_deliver,
     _direct_job,
@@ -44,18 +41,12 @@ PROFILE_CHANNELS = {
 }
 
 PROFILE_ROUTED_JOBS = {
-    "homelab-admin": (
-        "hermes_agent_zammad_review_cron_name",
-        "hermes_agent_backlog_sweep_cron_name",
-    ),
+    "homelab-admin": ("hermes_agent_backlog_sweep_cron_name",),
     "splunk-admin": (
         "hermes_agent_splunk_triage_cron_name",
         "hermes_agent_splunk_security_cron_name",
-        "hermes_agent_splunk_parsing_cron_name",
         "hermes_agent_splunk_deepdive_cron_name",
         "hermes_agent_splunk_health_cron_name",
-        "hermes_agent_router_capacity_digest_cron_name",
-        "hermes_agent_llm_stats_hourly_cron_name",
     ),
     "github-maint": (
         "hermes_agent_github_maint_cron_name",
@@ -64,7 +55,6 @@ PROFILE_ROUTED_JOBS = {
     ),
     "orchestrator": (
         "hermes_agent_kanban_reviewer_job",
-        "hermes_agent_fleet_health_cron_name",
     ),
 }
 
@@ -72,8 +62,8 @@ ROOT_HOME_JOBS = (
     "hermes_agent_anomaly_hunt_cron_name",
     "hermes_agent_daily_innovation_cron_name",
     "hermes_agent_docs_study_cron_name",
+    "hermes_agent_fleet_health_cron_name",
     "hermes_agent_release_watch_cron_name",
-    "hermes_agent_daily_status_cron_name",
 )
 
 
@@ -93,17 +83,7 @@ def _routed_context() -> dict[str, str]:
 # `channel_when_healthy` is that same destination, the catalog's quiet footer
 # must end with bare [SILENT] and leave the channel empty.
 
-def test_the_fabric_status_job_deliver_is_the_home_work_channel() -> None:
-    ctx = _resolve(CONFIGURED)
-    assert _direct_deliver("hermes_agent_daily_status_cron_name", ctx) == "slack:C_HOME"
-
-
-def test_the_fabric_status_job_uses_silent_by_default_delivery() -> None:
-    job = _direct_job("hermes_agent_daily_status_cron_name")
-    assert "channel_when_healthy" not in job
-    assert not job.get("report_every_run", False)
-    ctx = _resolve(CONFIGURED)
-    assert _direct_deliver("hermes_agent_daily_status_cron_name", ctx) == "slack:C_HOME"
+def test_splunk_health_uses_silent_by_default_delivery() -> None:
     splunk_health = _direct_job("hermes_agent_splunk_health_cron_name")
     assert "channel_when_healthy" not in splunk_health
     assert not splunk_health.get("report_every_run", False)
@@ -139,7 +119,7 @@ def test_every_donna_owned_job_fails_to_the_donna_failure_target() -> None:
         job for job in DEFAULTS["hermes_agent_direct_cron_jobs"]
         if job.get("deliver") == "{{ hermes_agent_donna_deliver }}"
     ]
-    assert len(donna_jobs) >= 8
+    assert len(donna_jobs) >= 6
     assert all(job.get("failure_deliver") == "{{ hermes_agent_donna_failure_deliver }}" for job in donna_jobs)
 
 
@@ -158,14 +138,14 @@ def test_splunk_findings_and_anomaly_hunt_route_by_reader() -> None:
     stays in the root home and keeps its operator-facing home destination."""
     ctx = _routed_context()
     for var in ("hermes_agent_splunk_triage_cron_name", "hermes_agent_splunk_security_cron_name",
-                "hermes_agent_splunk_parsing_cron_name", "hermes_agent_splunk_deepdive_cron_name"):
+                "hermes_agent_splunk_deepdive_cron_name"):
         assert _direct_deliver(var, ctx) == "slack:C_SPLUNK", var
     assert _direct_deliver("hermes_agent_anomaly_hunt_cron_name", ctx) == "slack:C_HOME"
 
 
 def test_profile_cron_homes_and_delivery_targets_match_the_decision() -> None:
     ctx = _routed_context()
-    assert sum(map(len, PROFILE_ROUTED_JOBS.values())) == 14
+    assert sum(map(len, PROFILE_ROUTED_JOBS.values())) == 9
     assert len(ROOT_HOME_JOBS) == 5
 
     for profile, cron_names in PROFILE_ROUTED_JOBS.items():
@@ -217,49 +197,6 @@ def test_release_watch_uses_the_agent_home_channel() -> None:
     job = _direct_job("hermes_agent_release_watch_cron_name")
     assert _direct_deliver("hermes_agent_release_watch_cron_name", ctx) == "slack:C_HOME"
     assert "channel_when_healthy" not in job
-
-
-def test_the_fabric_status_card_is_told_its_endpoints_instead_of_guessing() -> None:
-    """Measured 2026-07-31: the public catalog body names checks but no address,
-    so the worker invented every one — localhost:8000/:8001 for services on other
-    ports, localhost for two that live behind their own FQDNs, and a domain that
-    does not resolve. All probes returned 000 and it posted hourly total-outage
-    alarms while MCP answered 406 and the LLM endpoint answered 401, which only
-    proved reachability and did not establish health.
-
-    That card feeds the channel the operator wants near-silent, so a fabricated
-    alarm is the one failure that makes the channel worthless."""
-    ep = str(DEFAULTS["hermes_agent_daily_status_endpoints"])
-
-    # Ports come from the deploy-time variables, never a literal a model can drift
-    # away from — and never the invented ones.
-    assert "{{ hermes_agent_api_server_port }}" in ep
-    assert "{{ hermes_agent_dashboard_port }}" in ep
-    for invented in ("localhost:8000", "localhost:8001", "localhost:6333", "localhost:8086"):
-        assert invented not in ep, f"{invented} was one of the invented endpoints"
-
-    assert "NOTHING ELSE" in ep and "Do not guess" in ep
-    # 000 is an unanswered probe, not proof of a service outage.
-    assert "HTTP 000 means the probe got no response" in " ".join(ep.split())
-    assert "report it as unverified" in " ".join(ep.split())
-
-    # fabric_watchdog owns the external front doors on a 2-minute cadence and
-    # alerts to this same channel; a second prober here only double-reports.
-    assert "Do NOT probe the MCP fabric or the LLM front door" in ep
-    assert "/v1/models" not in ep
-
-    # And it must actually reach the card: appended to the catalog body at load.
-    assert "hermes_agent_daily_status_endpoints" in MAIN_TASKS
-
-
-def test_the_gateway_api_probe_names_the_route_the_pinned_hermes_serves() -> None:
-    """The pinned Hermes api_server routes GET /health (no bearer needed) and
-    answers its framework's 404 for every other path, / included — a root-path
-    probe reads as a permanent gateway fault on a healthy gateway."""
-    ep = str(DEFAULTS["hermes_agent_daily_status_endpoints"])
-    probe = re.search(r"^  gateway API +(.+)$", ep, re.MULTILINE)
-    assert probe, "the gateway API probe line is missing from the endpoints block"
-    assert probe.group(1) == "http://localhost:{{ hermes_agent_api_server_port }}/health"
 
 
 if __name__ == "__main__":

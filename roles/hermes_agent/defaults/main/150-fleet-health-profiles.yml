@@ -5,7 +5,8 @@ _hermes_agent_profiles_core:
   - name: splunk-admin
     system: splunk
     description: Read-only SIEM analyst (bounded SPL, alert + report, no remediation)
-    mcp: [splunk, docs]
+    # vikunja_triage: the router's Vikunja triage tier, called with this profile's own router key.
+    mcp: [splunk, docs, vikunja_triage]
     env: [splunk]
     skills: [dryvist/splunk-monitor]
     # Optional per-profile Hindsight bank; the default is the agent bank.
@@ -40,19 +41,6 @@ _hermes_agent_profiles_core:
     toolsets:
       cron: []
     soul_addendum_bundle: true
-  - name: tracker-reporter
-    description: Read-only tracker reporter (grouped, change-only task and incident summaries)
-    thinking: false
-    feature_gate: llm_router_hermes_tracker_reporter_key_enabled
-    # zammad: the router's read-only incident tool server, called with this profile's own router key.
-    mcp: [vikunja, zammad]
-    env: [vikunja]
-    skills: []
-    # Own bank: the reporter remembers what it last said per channel.
-    memory_bank_id: "{{ hermes_agent_memory_bank_id ~ '-tracker-reporter' }}"
-    toolsets:
-      cron: []
-    soul_addendum_file: soul-tracker-reporter.md.j2
   # Splunk work, like splunk-admin: it follows the Splunk owner's identity.
   - name: ansible-code
     system: splunk
@@ -66,7 +54,6 @@ _hermes_agent_profiles_core:
     soul_addendum_file: soul-code-findings.md.j2
   - name: youtrack-clerk
     description: Narrow tracker agent for YouTrack requests
-    thinking: false
     mcp: [youtrack_clerk_write]
     locked: true
     feature_gate: llm_router_hermes_youtrack_clerk_key_enabled
@@ -92,7 +79,6 @@ _hermes_agent_profiles_core:
   # clerk's own YouTrack token) and no memory. Its router key grants only its model.
   - name: youtrack-clerk-eval-medium
     description: YouTrack clerk eval shadow on the medium model (EVAL and TEST only)
-    thinking: false
     model: medium
     mcp: [youtrack_eval_write]
     locked: true
@@ -104,7 +90,6 @@ _hermes_agent_profiles_core:
       advertised_toolsets: [youtrack_eval_write]
   - name: vikunja-clerk
     description: Narrow tracker agent for Vikunja task requests
-    thinking: false
     # vikunja_clerk: the router's own tier for this profile (tasks, read-only projects and labels, no delete).
     mcp: [vikunja_clerk]
     locked: true
@@ -112,15 +97,16 @@ _hermes_agent_profiles_core:
     soul_standalone_file: vikunja-clerk.soul.md
     plugins: [clerk-envelope-guard]
     memory_bank_id: "{{ hermes_agent_vikunja_memory_bank_id }}"
+    memory_enabled: false
   - name: zammad-clerk
     description: Narrow tracker agent for Zammad ticket requests
-    thinking: false
     mcp: [zammad_clerk]
     locked: true
     feature_gate: llm_router_hermes_zammad_clerk_key_enabled
     soul_standalone_file: zammad-clerk.soul.md
     plugins: [clerk-envelope-guard]
     memory_bank_id: "{{ hermes_agent_memory_bank_id ~ '-zammad-clerk' }}"
+    memory_enabled: false
   - name: semaphore-converge
     description: Narrow converge agent that previews and runs confirmed Semaphore templates
     mcp: [semaphore_write]
@@ -165,34 +151,33 @@ _hermes_agent_profiles_core:
     soul_addendum_file: soul-eval.md.j2
   - name: vikunja-clerk-workstation
     description: Handles Vikunja task requests.
-    thinking: false
     mcp: [vikunja_workstation]
     locked: true
     feature_gate: llm_router_hermes_vikunja_clerk_variants_enabled
     memory_bank_id: "{{ hermes_agent_vikunja_memory_bank_id }}"
+    memory_enabled: false
     soul_standalone_file: vikunja-clerk.soul.md
     plugins: [clerk-envelope-guard]
   - name: vikunja-clerk-hermes
     description: Handles Vikunja task requests.
-    thinking: false
     mcp: [vikunja_hermes]
     locked: true
     feature_gate: llm_router_hermes_vikunja_clerk_variants_enabled
     memory_bank_id: "{{ hermes_agent_vikunja_memory_bank_id }}"
+    memory_enabled: false
     soul_standalone_file: vikunja-clerk.soul.md
     plugins: [clerk-envelope-guard]
   - name: vikunja-clerk-pepper
     description: Handles Vikunja task requests.
-    thinking: false
     mcp: [vikunja_pepper]
     locked: true
     feature_gate: llm_router_hermes_vikunja_clerk_variants_enabled
     memory_bank_id: "{{ hermes_agent_vikunja_memory_bank_id }}"
+    memory_enabled: false
     soul_standalone_file: vikunja-clerk.soul.md
     plugins: [clerk-envelope-guard]
   - name: vikunja-clerk-untrusted
     description: Handles Vikunja task requests.
-    thinking: false
     mcp: [vikunja_untrusted]
     locked: true
     feature_gate: llm_router_hermes_vikunja_clerk_variants_enabled
@@ -200,7 +185,6 @@ _hermes_agent_profiles_core:
     plugins: [clerk-envelope-guard]
   - name: vikunja-clerk-openhands
     description: Handles Vikunja task requests.
-    thinking: false
     mcp: [vikunja_openhands]
     locked: true
     feature_gate: llm_router_hermes_vikunja_clerk_variants_enabled
@@ -208,16 +192,15 @@ _hermes_agent_profiles_core:
     plugins: [clerk-envelope-guard]
   - name: vikunja-clerk-jobs
     description: Handles Vikunja task requests.
-    thinking: false
     mcp: [vikunja_jobs]
     locked: true
     feature_gate: llm_router_hermes_vikunja_clerk_variants_enabled
     memory_bank_id: "{{ hermes_agent_vikunja_memory_bank_id }}"
+    memory_enabled: false
     soul_standalone_file: vikunja-clerk.soul.md
     plugins: [clerk-envelope-guard]
   - name: vikunja-clerk-inbox
     description: Handles Vikunja task requests.
-    thinking: false
     mcp: [vikunja_inbox]
     locked: true
     feature_gate: llm_router_hermes_vikunja_clerk_variants_enabled
@@ -241,15 +224,14 @@ _hermes_agent_profiles_core:
     soul_standalone_file: vikunja-nightly.soul.md
   - name: vikunja-windows
     description: Handles Vikunja tasks during Windows checks.
-    thinking: false
     mcp: [vikunja_windows]
     locked: true
     feature_gate: llm_router_hermes_vikunja_clerk_variants_enabled
     memory_bank_id: "{{ hermes_agent_vikunja_memory_bank_id }}"
     soul_standalone_file: vikunja-windows.soul.md
+    plugins: [clerk-envelope-guard]
   - name: vikunja-clerk-acceptance
     description: Handles Vikunja task requests during acceptance checks.
-    thinking: false
     mcp: [vikunja_acceptance]
     locked: true
     feature_gate: llm_router_hermes_vikunja_clerk_variants_enabled
@@ -271,11 +253,11 @@ _hermes_agent_profiles_core:
     soul_standalone_file: vikunja-nightly.soul.md
   - name: vikunja-windows-acceptance
     description: Handles Vikunja tasks during Windows acceptance checks.
-    thinking: false
     mcp: [vikunja_acceptance]
     locked: true
     feature_gate: llm_router_hermes_vikunja_clerk_variants_enabled
     soul_standalone_file: vikunja-windows.soul.md
+    plugins: [clerk-envelope-guard]
 
 hermes_agent_profiles: >-
   {{ _hermes_agent_profiles_core + _hermes_agent_tracker_profiles

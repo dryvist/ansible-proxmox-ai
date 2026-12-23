@@ -47,7 +47,7 @@ def test_youtrack_clerk_disables_external_memory() -> None:
 
 def test_another_locked_profile_keeps_external_memory_by_default() -> None:
     """The default keeps a banked locked profile on the fleet provider."""
-    memory = _profile_memory(_profile("vikunja-clerk"), "hindsight")
+    memory = _profile_memory(_profile("vikunja-triage"), "hindsight")
     assert memory == {"provider": "hindsight", **SWITCHES_OFF}
 
 

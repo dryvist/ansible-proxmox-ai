@@ -5,7 +5,7 @@ from __future__ import annotations
 from _role_files import role_defaults
 from test_profile_contract import ROLE_ROOT
 
-PER_JOB = {"name", "schedule", "prompt_tail"}
+PER_JOB = {"name", "schedule", "prompt_tail", "hermes_home", "enabled"}
 
 
 def _jobs() -> list[dict]:
@@ -18,12 +18,19 @@ def test_jobs_have_no_shell() -> None:
 
 
 def test_jobs_differ_only_in_their_run_specific_fields() -> None:
-    first, second = _jobs()
-    shared = lambda job: {key: value for key, value in job.items() if key not in PER_JOB}  # noqa: E731
-    assert shared(first) == shared(second)
-    assert first["prompt_tail"] != second["prompt_tail"]
+    jobs = _jobs()
+    shared = [{key: value for key, value in job.items() if key not in PER_JOB} for job in jobs]
+    assert all(fields == shared[0] for fields in shared)
+    assert len({job["prompt_tail"] for job in jobs}) == len(jobs)
 
 
-def test_the_profile_searches_run_data_and_files_through_the_triage_tier() -> None:
-    profile = next(p for p in role_defaults(ROLE_ROOT)["_hermes_agent_profiles_core"] if p["name"] == "ansible-code")
-    assert (profile["system"], profile["mcp"], profile["env"]) == ("splunk", ["splunk", "vikunja_triage"], ["splunk"])
+def test_every_job_names_the_repository_for_its_task() -> None:
+    assert all("fix_repo" in job["prompt_tail"] for job in _jobs())
+
+
+def test_each_profile_searches_splunk_and_files_through_the_triage_tier() -> None:
+    profiles = {profile["name"]: profile for profile in role_defaults(ROLE_ROOT)["_hermes_agent_profiles_core"]}
+    for job in _jobs():
+        profile = profiles[job["hermes_home"].rsplit("/", 1)[-1]]
+        assert (profile["system"], profile["env"]) == ("splunk", ["splunk"])
+        assert {"splunk", "vikunja_triage"} <= set(profile["mcp"])

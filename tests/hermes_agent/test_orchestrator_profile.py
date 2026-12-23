@@ -25,7 +25,7 @@ def test_orchestrator_is_the_only_profile_with_vikunja_and_has_a_bounded_soul() 
     assert orchestrator["env"] == ["vikunja"]
     assert orchestrator["skills"] == ["hermes_agent/github-issues-api"]
     readers = {profile["name"] for profile in profiles if "vikunja" in profile["mcp"]}
-    assert readers == {"orchestrator", "tracker-reporter"}
+    assert readers == {"orchestrator"}
     assert defaults["hermes_agent_kanban_orchestrator_profile"] == "orchestrator"
     assert defaults["hermes_agent_kanban_eligible_label"] == "hermes-eligible"
 
@@ -99,6 +99,7 @@ def test_card_crons_get_kanban_only_through_their_per_job_toolsets() -> None:
         "{{ hermes_agent_ai_news_cron_name }}",
         "{{ hermes_agent_daily_innovation_cron_name }}",
         "{{ hermes_agent_docs_study_cron_name }}",
+        "{{ hermes_agent_fleet_health_cron_name }}",
     }
     assert {job["name"] for job in card_jobs if "hermes_home" not in job} == root_home_jobs
     for job in card_jobs:
@@ -121,37 +122,3 @@ def test_card_crons_get_kanban_only_through_their_per_job_toolsets() -> None:
     assert "item.hermes_home | default(hermes_agent_hermes_home)" in reconciler
     assert "from tools.cronjob_tools import cronjob" in reconciler
     assert "enabled_toolsets: \"{{ item.enabled_toolsets | default([]) }}\"" in reconciler
-
-
-def test_fabric_status_gets_kanban_at_the_job_scope_and_keeps_its_delivery() -> None:
-    defaults = _defaults()
-    env = _jinja_env()
-    status_name = defaults["hermes_agent_daily_status_cron_name"]
-    status_jobs = [
-        job for job in defaults["hermes_agent_direct_cron_jobs"]
-        if job["name"] == "{{ hermes_agent_daily_status_cron_name }}"
-    ]
-    assert len(status_jobs) == 1
-    status_job = status_jobs[0]
-    assert status_name == "homelab-ai-fabric-status"
-    assert status_job["prompt_var"] == "hermes_agent_daily_status_cron_prompt"
-
-    cron_toolsets = yaml.safe_load(env.from_string(
-        str(defaults["hermes_agent_cron_toolsets"])
-    ).render(hermes_agent_api_server_toolsets=defaults["hermes_agent_api_server_toolsets"]))
-    status_toolsets = yaml.safe_load(env.from_string(
-        str(status_job["enabled_toolsets"])
-    ).render(hermes_agent_cron_toolsets=cron_toolsets))
-    assert status_toolsets == cron_toolsets + ["kanban"]
-    assert "hermes_home" not in status_job  # The report stays on the existing default profile.
-    assert status_job["deliver"] == "slack:{{ hermes_agent_slack_hermes_all_channel }}"
-    assert "channel_when_healthy" not in status_job
-
-    blocked_job = next(
-        job for job in defaults["hermes_agent_direct_cron_jobs"]
-        if job["name"] == "{{ hermes_agent_blocked_parent_triage_digest_cron_name }}"
-    )
-    blocked_toolsets = yaml.safe_load(env.from_string(
-        str(blocked_job.get("enabled_toolsets", []))
-    ).render(hermes_agent_cron_toolsets=cron_toolsets))
-    assert blocked_toolsets == []

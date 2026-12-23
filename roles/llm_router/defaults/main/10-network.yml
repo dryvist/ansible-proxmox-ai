@@ -114,13 +114,10 @@ llm_router_llm_vllm_accelerator: >-
      if (groups['llm_vllm_group'] | default([]) | length > 0
          and groups['llm_vllm_group'][0] in groups.get('llm_gpu_legacy_group', []))
      else llm_gpu_accelerator_primary }}
-# shortcut: mirrors laya_systemone_port's role default; move both to a tofu service_ports constant when one exists.
-llm_router_classifier_port: 8000
+# The decision model answers on its own path beside the same server's chat path.
 llm_router_classifier_url: >-
-  {{ 'http://' ~ groups['llm_classify'][0] ~ '.' ~ llm_router_apex_domain ~ ':'
-     ~ (hostvars[groups['llm_classify'][0]].laya_systemone_port | default(llm_router_classifier_port) | string)
-     ~ '/v1/systemone'
-     if (groups['llm_classify'] | default([]) | length > 0) else '' }}
+  {{ llm_router_llm_vllm_base_url ~ '/systemone'
+     if llm_router_llm_vllm_base_url | length > 0 and llm_router_decision_model | length > 0 else '' }}
 # Agent-quota pass-through route (general-settings.yaml.j2): the router
 # forwards /agent-quota to the upstream quota API. Templated host on the
 # subdomain, like the llm-fast/llm-light URLs above; the bearer env name and

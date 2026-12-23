@@ -43,7 +43,7 @@ hermes_agent_repo_scorecard_cron_prompt_file: hermes-repo-scorecard.md
 # token carries the contents:read needed to scan source, the short-lived GitHub
 # identity carries issue write. The prompt itself also refuses to run without the read token
 # rather than scanning nothing and reporting a clean estate. Daily 05:31 sits
-# clear of the */6 sweeps (:26, :43) and the hourly fabric status (:04).
+# clear of the */6 sweeps (:26, :43).
 # Unchanged in the 2026-08 stagger pass — it was docs-study
 # (140-work-supply-cards-a.yml), only 12 minutes behind this one, that moved
 # to clear a full 45-minute gap; see that job's comment.
@@ -52,17 +52,6 @@ hermes_agent_secrets_audit_cron_name: secrets-policy-audit
 hermes_agent_secrets_audit_cron_schedule: "31 5 * * *"
 hermes_agent_secrets_audit_cron_prompt_file: hermes-secrets-policy-audit.md
 
-# --- Daily operator summary: the home channel's ONE curated post ------------
-# 3-tier routing gives the verbose crons the firehose channel; this job is what
-# the home channel is FOR now — a once-daily, delta-only rollup across every
-# domain Hermes watches. It reads its own recent findings (memory/wiki), not
-# the world — no new queries beyond what a claim needs to be current.
-hermes_agent_summary_cron_name: daily-summary
-# 12:00 UTC — start of the operator's day; the previous 24h of findings are in.
-hermes_agent_summary_cron_schedule: "25 12 * * *"
-hermes_agent_vikunja_project_list: >-
-  40 (Inbox), 42 (nix), 43 (proxmox), 44 (ci), 45 (observability),
-  46 (network), 48 (ai), 49 (hardware), 50 (docs), 71 (secrets-security)
 # The bounded Zammad review runs with the homelab-admin reader and its
 # profile-scoped Zammad credential. Slack delivery uses the primary gateway's
 # profile_routes entry; the named profile itself intentionally has no Slack
@@ -76,7 +65,8 @@ hermes_agent_direct_cron_jobs_zammad_review:
     prompt_var: hermes_agent_zammad_review_cron_prompt
     model: "{{ llm_router_review_aliases.local }}"
     skill: dryvist/zammad-incidents
-    deliver: "{{ hermes_agent_slack_profile_deliver_targets.get('homelab-admin', '') }}"
+    # The ticket is the output; only a failure is posted.
+    deliver: local
     hermes_home: "{{ hermes_agent_hermes_home }}/profiles/homelab-admin"
     enabled: >-
       {{ hermes_agent_zammad_url | length > 0

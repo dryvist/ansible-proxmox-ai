@@ -286,7 +286,7 @@ def test_full_suite_keeps_every_router_matrix_entry() -> None:
 def test_router_shards_pack_topics_and_split_only_oversized_topics() -> None:
     paths = [f"tests/llm_router/test_alpha_{index}_contract.yml" for index in range(3)]
     paths.extend(f"tests/llm_router/test_topic{index}_contract.yml" for index in range(14))
-    shards = router_shards([[path] for path in paths])
+    shards = router_shards([[path] for path in paths], shard_target=2)
     alpha = [shard for shard in shards if "alpha " in shard["name"]]
 
     assert len(shards) <= 16

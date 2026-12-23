@@ -39,7 +39,9 @@ _llm_router_capability_names_source: >-
         | selectattr('serving_role', 'defined')
         | selectattr('serving_role', 'equalto', 'ocr')
         | map(attribute='route_group') | list -%}
-  {{ (_entries | map(attribute='route_group') | list)
+  {#- A name on the probed card is advertised only while that card's deployment renders. -#}
+  {{ (_entries | rejectattr('tier', 'equalto', 'vllm') | map(attribute='route_group') | list
+      + llm_router_vllm_models | map(attribute='route_group') | list)
      | difference(_ocr_groups | difference(_enabled_ocr_groups)
                   + llm_router_agent_only_groups) | unique | list }}
 llm_router_capability_names: "{{ _llm_router_m_capability_names }}"

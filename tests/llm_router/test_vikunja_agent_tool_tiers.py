@@ -64,6 +64,16 @@ def test_tool_lists_hold_no_delete_and_create_only_roles_only_create() -> None:
         assert tools == ROLE_TOOLS.get(role, expected)
 
 
+def test_no_bot_can_set_the_description_of_an_existing_task() -> None:
+    for row in _tiers():
+        if "tasks_update" in row["allowed_tools"]:
+            fields = row["allowed_params"]["tasks_update"]
+            assert "description" not in fields
+            assert {"task", "title", "done", "priority", "due_date", "project_id"} <= set(fields)
+        else:
+            assert row["allowed_params"] == {}
+
+
 def test_native_app_uses_http_and_the_builtin_path() -> None:
     app = ROUTER["llm_router_app_agent_apps"]["vikunja-native"]
     assert "command" not in app
@@ -140,6 +150,7 @@ def test_templates_render_one_gated_native_server() -> None:
     assert server["url"] == f"os.environ/{row['url_env_key']}"
     assert server["auth_type"] == "bearer_token"
     assert server["auth_value"] == f"os.environ/{row['token_env_key']}"
+    assert server["allowed_params"] == ROUTER["llm_router_vikunja_agent_allowed_params"]
 
     env_context = {
         **context,

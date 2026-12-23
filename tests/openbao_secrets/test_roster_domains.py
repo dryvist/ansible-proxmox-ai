@@ -91,7 +91,7 @@ def test_jarvis_domain_adds_only_the_optional_slack_vendor_path():
     (domain,) = [d for d in _static_domains() if d["name"] == "jarvis"]
 
     assert domain["paths"] == [
-        "ai/jarvis",
+        "apps/jarvis",
         {"mount": "ext-slack", "path": "jarvis/main/rw", "optional": True},
     ]
 

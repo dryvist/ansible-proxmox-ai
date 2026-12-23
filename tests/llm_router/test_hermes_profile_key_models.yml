@@ -32,7 +32,6 @@
       hermes_splunk_admin_llm_router_key: sk-fixture-hermes-splunk-admin
       hermes_homelab_admin_llm_router_key: sk-fixture-hermes-homelab-admin
       hermes_github_maint_llm_router_key: sk-fixture-hermes-github-maint
-      hermes_tracker_reporter_llm_router_key: sk-fixture-hermes-tracker-reporter
       hermes_vikunja_pm_llm_router_key: sk-fixture-hermes-vikunja-pm
       hermes_zammad_ops_llm_router_key: sk-fixture-hermes-zammad-ops
       hermes_ansible_code_llm_router_key: sk-fixture-hermes-ansible-code
@@ -57,7 +56,6 @@
     hermes_goal_judge_model: judge
     # Gates the zammad-ops profile in the loader; inventory/group_vars/all/00-core.yml sets it true.
     llm_router_hermes_zammad_ops_key_enabled: true
-    llm_router_hermes_tracker_reporter_key_enabled: true
     llm_router_hermes_ansible_code_key_enabled: true
     llm_router_hermes_vikunja_pm_key_enabled: true
     # Gates the locked youtrack-clerk profile the model-grant assertions read.
@@ -188,33 +186,24 @@
         quiet: true
         that:
           - _zammad_ops.enabled
-          - _tracker_reporter.enabled
           - >-
             _zammad_ops.models | unique | sort
             == [llm_router_primary_model, llm_router_large_model, llm_router_review_aliases.local] | unique | sort
-          - _tracker_reporter.models | unique | sort == _zammad_ops.models | unique | sort
           - _zammad_ops.allowed_classes == ['local']
-          - _tracker_reporter.allowed_classes == ['local']
           - "'&local' in _zammad_ops.tags"
-          - "'&local' in _tracker_reporter.tags"
-          - "'zammad' in _tracker_reporter.object_permission.mcp_servers"
-          - "'no-mcp-servers' not in _tracker_reporter.object_permission.mcp_servers"
           - _ansible_code.models | unique | sort == _zammad_ops.models | unique | sort
           - _ansible_code.allowed_classes == ['local']
           - llm_router_small_capability_name in _vikunja_pm.models
           - "'large' in _vikunja_pm.models"
           - _vikunja_pm.models | length > 2
         fail_msg: >-
-          zammad-ops={{ _zammad_ops.models }} tracker-reporter={{ _tracker_reporter.models }}
+          zammad-ops={{ _zammad_ops.models }}
           vikunja-pm={{ _vikunja_pm.models }}
         success_msg: "tracker profile keys={{ _zammad_ops.models }}"
       vars:
         _zammad_ops: >-
           {{ _llm_router_hermes_profile_keys
              | selectattr('alias', 'equalto', 'hermes-zammad-ops') | first }}
-        _tracker_reporter: >-
-          {{ _llm_router_hermes_profile_keys
-             | selectattr('alias', 'equalto', 'hermes-tracker-reporter') | first }}
         _ansible_code: >-
           {{ _llm_router_hermes_profile_keys
              | selectattr('alias', 'equalto', 'hermes-ansible-code') | first }}

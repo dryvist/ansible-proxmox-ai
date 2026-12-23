@@ -40,7 +40,7 @@ at the same Hindsight bank for their agent: the static `bank_id` derives from
 `hermes_agent_id`, and no profile sets
 `bank_id_template`, so `_resolve_bank_id_template` falls back to that one
 agent bank. Different Hermes agents receive distinct banks. This is
-deliberate — it is what lets `daily-summary` on the `default` profile recall a
+deliberate — it is what lets a job on the `default` profile recall a
 card's findings after its `assignee` moves. The one exception is a profile
 entry that sets `memory_bank_id`. `splunk-admin` does, so every Splunk job
 shares one Splunk bank (`hermes_agent_splunk_memory_bank_id`). `homelab-admin`,
@@ -57,12 +57,11 @@ profile.
 | Profile | Mission | Has | Must NOT have |
 | --- | --- | --- | --- |
 | `default` | Cross-domain, board-meta, write-bearing GitHub | broad tool scope; no ordinary-call Kanban | — |
-| `splunk-admin` | Read-only SIEM: SPL, alert + report | Splunk + Docs MCP, `splunk-monitor` skill | GitHub, Zammad, other MCP/skills |
+| `splunk-admin` | Read-only SIEM: alert, one task per finding | Splunk, Docs, Vikunja triage MCP; `splunk-monitor` skill | GitHub, Zammad, other MCP/skills |
 | `homelab-admin` | Incidents + fabric health | Docs MCP, `zammad-incidents` skill | Splunk, Vikunja, GitHub, other MCP/skills |
 | `github-maint` | Read-only repo review + proposals | Docs MCP, `github-issues` skill, read-only token | GitHub writes, `docs-pr`, Splunk, Zammad, other |
 | `orchestrator` | Kanban decomposition and assignment | Vikunja + Docs MCP; follow-up card creation | Operational MCP servers and credentials |
-| `tracker-reporter` | Change-only task and incident summaries | Vikunja + router incident MCP; own bank | Kanban, env, skills, other MCP |
-| `vikunja-pm` | Task filing, updates, labels, relations and comments | Router Vikunja write tier (no delete); own bank | Kanban, env, skills, other MCP |
+| `vikunja-pm` | Task filing, updates, labels, relations, comments | Vikunja triage tier; own bank | Shell, browser, jobs, Kanban, env, skills, other MCP |
 | `zammad-ops` | Ops incident lifecycle; never deletes | Zammad env, `zammad-incidents`; own bank | MCP, Splunk, GitHub, Home Assistant, Kanban |
 | `ansible-code` | Files Ansible faults in run data as coding tasks | Splunk MCP + router Vikunja triage tier; own bank | Shell in its jobs, GitHub, other MCP |
 | `youtrack-clerk` | Narrow YouTrack requests | Local model; own bank | Other plugins, skills, memory tools, outbound A2A, other MCP |
@@ -71,9 +70,7 @@ profile.
 | `semaphore-converge` | Previews and confirmed runs | One router write tier; local-only model | Native toolsets, memory, skills, plugins, A2A, other MCP |
 | `eval` | Synthetic-task evaluation | web, skills, todo, context_engine, session_search; local-only key | Memory, cron, Kanban, Slack, GitHub, MCP |
 
-The `tracker-reporter` profile and its two report jobs exist only while
-`llm_router_hermes_tracker_reporter_key_enabled` is on. The `vikunja-pm`
-profile exists only while `llm_router_hermes_vikunja_pm_key_enabled` is on.
+The `vikunja-pm` profile exists only while `llm_router_hermes_vikunja_pm_key_enabled` is on.
 The `zammad-ops` profile exists only while `llm_router_hermes_zammad_ops_key_enabled` is on.
 The `ansible-code` profile and its two jobs exist only while `llm_router_hermes_ansible_code_key_enabled` is on.
 Each clerk profile (`youtrack-clerk`, `vikunja-clerk`, `zammad-clerk`,
@@ -86,7 +83,7 @@ context mode adds no memory tools. The tracker clerks have no other memory, and
 `semaphore-converge` remains memory-free.
 `youtrack-clerk` additionally enables only the first-party `youtrack-tools`
 and `youtrack-bulk` plugins; the latter gates bulk writes on approval. Every
-tracker clerk gets the `clerk-envelope-guard` hook plugin.
+tracker clerk, and `vikunja-windows`, gets the `clerk-envelope-guard` hook plugin.
 The clerk's router key is the key that holds its tier: the router turns an
 app-agent tier on only when the tier's token is seeded and a roster entry or a
 locked profile holds a key for it. A seeded token that nothing holds stays off.
@@ -107,7 +104,8 @@ credential-bound jobs keep their own profile and receive Kanban only for that
 job.
 
 **Adding a new profile**: add an entry to `hermes_agent_profiles`
-(`mcp`/`env`/`skills`/optional `toolsets` and SOUL addendum source). A locked
+(`mcp`/`env`/`skills`/optional `toolsets` and SOUL addendum source).
+`disable_toolsets` takes toolsets away from an unlocked profile that needs none. A locked
 clerk declares its name, description, one MCP server, `locked: true`, its
 switch and its prompt. A tracker clerk names `<name>.soul.md`, which the role
 reads from the prompt pack at `v1` and checks against hashes in the manifest

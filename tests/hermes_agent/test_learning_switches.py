@@ -59,7 +59,7 @@ def test_locked_profile_keeps_skills_disabled_with_learning_defaults() -> None:
     )
 
 
-def test_every_non_locked_profile_renders_shared_learning_and_skill_settings() -> None:
+def test_every_worker_profile_holds_its_skill_changes_for_approval() -> None:
     defaults = _defaults()
     for profile in defaults["hermes_agent_profiles"]:
         if profile.get("locked", False):
@@ -67,14 +67,9 @@ def test_every_non_locked_profile_renders_shared_learning_and_skill_settings() -
 
         config = _render_profile_config(profile, "hindsight")
 
-        assert config["skills"] == {
-            "creation_nudge_interval": defaults[
-                "hermes_agent_skills_creation_nudge_interval"
-            ],
-            "write_approval": defaults["hermes_agent_skills_write_approval"],
-        }, profile["name"]
+        assert config["skills"] == {"creation_nudge_interval": 0, "write_approval": True}, profile["name"]
         assert config["memory"]["nudge_interval"] == 0, profile["name"]
-        assert config["curator"]["enabled"] is defaults["hermes_agent_curator_enabled"], profile["name"]
+        assert config["curator"]["enabled"] is False, profile["name"]
         assert config["auxiliary"]["background_review"].get("enabled", True) is True, profile["name"]
 
 

@@ -20,5 +20,5 @@ pinned by digest) as a Podman Quadlet systemd unit on a GPU guest.
 
 ## Profiles
 
-- `qwen4-35b-a3b-fp8-vllm-container`: serves Qwen4 35B-A3B FP8 with 20 slots
-  and 524,288 context tokens per slot.
+- `qwen4-35b-a3b-fp8-vllm-container`: serves Qwen4 35B-A3B FP8 with
+  automatic tool choice, prefix caching and sampled cache-residency metrics.

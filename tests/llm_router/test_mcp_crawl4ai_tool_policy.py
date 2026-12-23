@@ -19,5 +19,8 @@ def test_router_crawl4ai_entry_allows_only_md() -> None:
     ).read_text()
 
     assert allowed == ["md"]
-    assert router_defaults["llm_router_mcp_crawl4ai_allowed_tools"] == "{{ crawl4ai_mcp_allowed_tools }}"
+    # LiteLLM reads an empty list as "every tool", so the default falls back to the one reader tool.
+    assert router_defaults["llm_router_mcp_crawl4ai_allowed_tools"] == (
+        "{{ crawl4ai_mcp_allowed_tools | default(['md'], true) }}"
+    )
     assert "allowed_tools: {{ llm_router_mcp_crawl4ai_allowed_tools | to_json }}" in template

@@ -80,9 +80,10 @@
         that:
           - _catalog_models | length == llama_cpp_catalog_lookup_names | length
           - llama_cpp_parallel | int > 0
-          - llm_router_vllm_models | length == llama_cpp_models | length
-          - llm_router_vllm_models | map(attribute='client_model_id') | list
+          - _tier_entries | map(attribute='client_model_id') | list
             == llama_cpp_models | map(attribute='name') | list
+          - _tier_entries | map(attribute='max_parallel_requests') | map('int') | unique | list
+            == [llama_cpp_parallel | int]
         fail_msg: >-
           inventory/group_vars/llm_vllm_group.yml must declare the single
           process parallelism that both llama-server and the router consume.
@@ -97,7 +98,8 @@
           {%- endif -%}
           {%- endfor -%}
           {{ ns.models }}
-        _registry_members: "{{ llm_router_vllm_models }}"
+        _tier_entries: >-
+          {{ llm_router_registry_enabled | selectattr('tier', 'equalto', 'vllm') | list }}
 
     - name: Read the serving group's catalog-derived parallelism
       ansible.builtin.set_fact:

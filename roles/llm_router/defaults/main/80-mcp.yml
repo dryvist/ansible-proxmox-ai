@@ -37,8 +37,8 @@ llm_router_mcp_next_ai_drawio_allowed_tools:
   - get_shape_library
 # The Crawl4AI web-fetch server registers only while its flag is on. The URL
 # addresses the crawl4ai guest through its inventory group and the crawl4ai
-# role's published API port.
-llm_router_mcp_crawl4ai_enabled: false
+# role's published API port. Only the locked web-reader profile key holds it.
+llm_router_mcp_crawl4ai_enabled: true
 llm_router_mcp_crawl4ai_server_id: crawl4ai
 llm_router_mcp_crawl4ai_url: >-
   http://{{ hostvars[groups['crawl4ai_group'][0] | default('')].container_ip | default('') }}:{{
@@ -48,8 +48,8 @@ llm_router_mcp_crawl4ai_url: >-
 llm_router_mcp_crawl4ai_api_token: >-
   {{ (bao_apps_secrets | default({})).crawl4ai_api_token
      | default(lookup('env', 'CRAWL4AI_API_TOKEN'), true) }}
-# The direct LiteLLM entry and agentgateway route use the same tool policy.
-llm_router_mcp_crawl4ai_allowed_tools: "{{ crawl4ai_mcp_allowed_tools }}"
+# An empty list would allow every tool, so the fallback names the one reader tool.
+llm_router_mcp_crawl4ai_allowed_tools: "{{ crawl4ai_mcp_allowed_tools | default(['md'], true) }}"
 # Resolved from Slack auth.test at converge time; an empty default lets
 # template-only contract checks render without pretending to authenticate.
 llm_router_slack_team_id: ""
@@ -75,8 +75,7 @@ llm_router_mcp_default_object_permission:
     - no-mcp-servers
 llm_router_mcp_hermes_object_permission: >-
   {{ {'mcp_servers': [llm_router_mcp_zammad_server_id]
-      + ([llm_router_mcp_slack_server_id] if llm_router_mcp_slack_enabled | bool else [])
-      + ([llm_router_mcp_crawl4ai_server_id] if llm_router_mcp_crawl4ai_enabled | bool else [])} }}
+      + ([llm_router_mcp_slack_server_id] if llm_router_mcp_slack_enabled | bool else [])} }}
 
 # Match mcp-servers.yaml.j2, including credential-gated app tiers. Gateway
 # names are a separate permission plane and must not become dormant grants.
@@ -84,17 +83,19 @@ llm_router_mcp_registered_server_ids: >-
   {{ llm_router_mcp_hermes_object_permission.mcp_servers
      + ([llm_router_mcp_next_ai_drawio_server_id]
         if llm_router_mcp_next_ai_drawio_enabled | bool else [])
+     + ([llm_router_mcp_crawl4ai_server_id] if llm_router_mcp_crawl4ai_enabled | bool else [])
      + (_llm_router_app_agent_matrix | selectattr('enabled')
         | map(attribute='server_id') | list) }}
 
 # Service processes are launched by LiteLLM's systemd unit, under its service
 # account, after uvx/npx are installed by this role.
 llm_router_mcp_zammad_command: "{{ llm_router_venv }}/bin/uvx"
+# v1.1.0 by its commit: uvx looks up a tag on GitHub at every start.
 llm_router_mcp_zammad_args:
   - --with
   - "mcp<2"
   - --from
-  - git+https://github.com/basher83/Zammad-MCP.git@v1.1.0
+  - git+https://github.com/basher83/Zammad-MCP.git@7de2bfaf66dcd202d27ee9a8fb9b2ac54577aaf7
   - mcp-zammad
 llm_router_mcp_slack_command: /usr/bin/npx
 llm_router_mcp_slack_args:
