@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from ansible.parsing.dataloader import DataLoader
+from ansible.plugins.loader import init_plugin_loader
 from ansible.template import Templar, trust_as_template
 from jinja2 import Environment
 from jinja2.nativetypes import NativeEnvironment
@@ -16,6 +17,8 @@ from _role_files import role_defaults, role_tasks
 from conftest import ROLE_ROOT
 from test_a2a_config import _slack_fragment
 from test_profile_router_key_selection import _base_context, _jinja_env
+
+init_plugin_loader()  # A filter of a collection resolves only after this.
 
 
 def _resolved_empty_channel_defaults(defaults: dict, identity: str) -> tuple[str, dict]:
@@ -234,7 +237,7 @@ def test_list_channels_answer_without_a_mention_and_carry_the_list_prompt(channe
     names = ("list_ids", "channel_overrides", "free_response_channels_merged")
     templar = Templar(loader=DataLoader(), variables={
         **{f"hermes_agent_slack_{name}": trust_as_template(defaults[f"hermes_agent_slack_{name}"]) for name in names},
-        "ai_agents": {"hermes": {"slack": {"list_channels": channels} if channels else {}}},
+        "hermes_agent_bao": {"SLACK_HERMES_LIST_CHANNELS": ", ".join(channels)} if channels else {},
         "hermes_agent_id": "hermes",
         "hermes_agent_slack_list_prompt": prompt,
         "hermes_agent_slack_free_response_channels_effective": "CHOME",

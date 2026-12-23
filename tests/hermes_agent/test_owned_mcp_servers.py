@@ -178,9 +178,11 @@ def test_homeassistant_mcp_needs_url_and_token_and_keeps_them_out_of_the_config(
 
     context = _config_context("example-agent")
     template = env.get_template("config.yaml.j2")
-    assert "homeassistant" not in _mcp_servers(template.render(**context))
+    assert "smart_home" not in _mcp_servers(template.render(**context))
     context["hermes_agent_homeassistant_mcp_enabled"] = True
-    server = _mcp_servers(template.render(**context))["homeassistant"]
+    servers = _mcp_servers(template.render(**context))
+    assert not servers.keys() & set(defaults["hermes_agent_disabled_toolsets"])
+    server = servers["smart_home"]
     assert server["url"] == "${HOMEASSISTANT_MCP_URL}"
     assert server["headers"] == {"Authorization": "Bearer ${HOMEASSISTANT_MCP_TOKEN}"}
 
