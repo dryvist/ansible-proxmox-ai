@@ -99,6 +99,7 @@ def test_card_crons_get_kanban_only_through_their_per_job_toolsets() -> None:
         "{{ hermes_agent_ai_news_cron_name }}",
         "{{ hermes_agent_daily_innovation_cron_name }}",
         "{{ hermes_agent_docs_study_cron_name }}",
+        "{{ hermes_agent_fleet_health_cron_name }}",
     }
     assert {job["name"] for job in card_jobs if "hermes_home" not in job} == root_home_jobs
     for job in card_jobs:
