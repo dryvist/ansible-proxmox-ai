@@ -9,11 +9,8 @@
 - name: Point the contract at the recorded success reply
   ansible.builtin.set_fact:
     phoenix_docker_retention_current: "{{ phoenix_docker_retention_contract_fixtures.read_ok }}"
-    phoenix_docker_retention_days: 30
+    phoenix_docker_retention_days: 0
     phoenix_docker_retention_mutation: "{{ phoenix_docker_retention_contract_mutation }}"
-    # The patch body renders the stepped maxDays, so the case loop's first
-    # computed step is seeded to the value a live 30 converges to.
-    phoenix_docker_retention_next_days: 30
 
 - name: The read task accepts a recorded success reply
   vars:
@@ -46,10 +43,24 @@
     that:
       - "'UG9saWN5OmRlZmF1bHQ=' in _rendered_body"
       - "'None' not in _rendered_body"
-      - "_rendered_body is search('maxDays.: 30')"
+      - "_rendered_body is search('maxDays.: 0')"
     fail_msg: >-
       The patch body did not resolve the recorded policy id out of the
       data envelope alongside the configured days.
+
+- name: The patch runs only when the live days differ from the configured days
+  vars:
+    _render_dir: "{{ lookup('env', 'RUNNER_TEMP') | default('/tmp', true) }}/phoenix_docker_retention_contract"
+    _differs: "{{ lookup('ansible.builtin.template', _render_dir ~ '/patch_gate.j2') | trim }}"
+    _same: >-
+      {{ lookup('ansible.builtin.template', _render_dir ~ '/patch_gate.j2',
+      template_vars={'phoenix_docker_retention_days': 30}) | trim }}
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - '(_differs | bool) is true'
+      - '(_same | bool) is false'
+    fail_msg: The patch must run for a live 30 against a configured 0, and not when both match.
 
 - name: Point the contract at the recorded errors reply
   ansible.builtin.set_fact:
