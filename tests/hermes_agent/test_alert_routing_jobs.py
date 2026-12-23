@@ -55,7 +55,6 @@ PROFILE_ROUTED_JOBS = {
     ),
     "orchestrator": (
         "hermes_agent_kanban_reviewer_job",
-        "hermes_agent_fleet_health_cron_name",
     ),
 }
 
@@ -63,6 +62,7 @@ ROOT_HOME_JOBS = (
     "hermes_agent_anomaly_hunt_cron_name",
     "hermes_agent_daily_innovation_cron_name",
     "hermes_agent_docs_study_cron_name",
+    "hermes_agent_fleet_health_cron_name",
     "hermes_agent_release_watch_cron_name",
 )
 
@@ -145,8 +145,8 @@ def test_splunk_findings_and_anomaly_hunt_route_by_reader() -> None:
 
 def test_profile_cron_homes_and_delivery_targets_match_the_decision() -> None:
     ctx = _routed_context()
-    assert sum(map(len, PROFILE_ROUTED_JOBS.values())) == 10
-    assert len(ROOT_HOME_JOBS) == 4
+    assert sum(map(len, PROFILE_ROUTED_JOBS.values())) == 9
+    assert len(ROOT_HOME_JOBS) == 5
 
     for profile, cron_names in PROFILE_ROUTED_JOBS.items():
         route_target = f"slack:{PROFILE_CHANNELS[profile]}"
