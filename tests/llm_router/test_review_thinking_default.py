@@ -1,4 +1,4 @@
-"""Chat calls from the CI keys to a review role default to thinking off, and nothing else changes.
+"""Chat calls from the CI keys to a review role default to thinking off, to the blocking lane to low effort.
 Loaded from source without importing litellm (CustomLogger is stubbed), like test_ci_effort_pin.py."""
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ LOCAL, OSS, PRIVATE = (
 )
 # The capability aliases are the set's other names, registry values too, so they are read the same way.
 CAPABILITY = sorted(_NAMESPACE["_THINKING_OFF_MODELS"] - {LOCAL, OSS, PRIVATE})
-# The lane of the security review and its purpose aliases keep the model's thinking.
+# The lane of the security review and its purpose aliases think at low effort.
 BLOCKING = next(
     [lane, *aliases]
     for entry in load_registry()
@@ -135,7 +135,15 @@ def test_malformed_extra_body_template_is_replaced_by_the_default(handler, alias
     assert out["chat_template_kwargs"] == THINKING_OFF
 
 
-@pytest.mark.parametrize("model", ["m", "review", "cloud-rung-under-test", *BLOCKING])
+@pytest.mark.parametrize("alias", KEYS)
+@pytest.mark.parametrize("model", BLOCKING)
+@pytest.mark.parametrize("sent", [{}, {"reasoning_effort": "high"}])
+def test_chat_call_to_the_blocking_lane_thinks_at_low_effort(handler, alias, model, sent):
+    out = call(handler, alias, {"model": model, "messages": [], **sent})
+    assert out == {"model": model, "messages": [], "reasoning_effort": "low"}
+
+
+@pytest.mark.parametrize("model", ["m", "review", "cloud-rung-under-test"])
 @pytest.mark.parametrize("alias", KEYS)
 def test_other_models_are_untouched(handler, alias, model):
     assert call(handler, alias, {"model": model, "messages": []}) == {"model": model, "messages": []}
