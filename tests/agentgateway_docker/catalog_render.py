@@ -36,6 +36,7 @@ APP_LOGINS = yaml.safe_load((REPO_ROOT / "tests/fixtures/agent_app_logins.yml").
 CATALOG_INPUTS = {
     "agent_callers_app_logins": APP_LOGINS,
     "openbao_secrets_by_domain": {},
+    "agentgateway_docker_roster_keys": {},
     "agentgateway_docker_vikunja_url": "https://vikunja.example.com/api/v1",
     "agentgateway_docker_zammad_url": "",
     "agentgateway_docker_agentmail_key": "",
@@ -50,6 +51,7 @@ CATALOG_INPUTS = {
             "agentgateway_docker_nautobot_openapi_token_path",
             "agentgateway_docker_zammad_mcp_port",
             "agentgateway_docker_homebox_mcp_port",
+            "agentgateway_docker_victoriametrics_mcp_port",
             "agentgateway_docker_agentmail_mcp_url",
             "agentgateway_docker_agentmail_denied_tools",
         )
