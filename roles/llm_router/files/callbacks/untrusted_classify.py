@@ -61,6 +61,8 @@ _TRIAL_QUESTION = {
 _TRIAL_MAX_RUNNING = 4
 # The decision model reads one batch of 4,096 tokens. JSON full of ids and hashes has 0.8 tokens per character.
 _TRIAL_MAX_CHARS = 5000
+# The conversation only: in _TEXT_KEYS the system text and the tool definitions stand after it.
+_TRIAL_KEYS = ("messages", "input", "prompt")
 _trials = set()
 
 
@@ -281,7 +283,16 @@ async def _refusal_reason(data):
         return "error"
 
 
-async def _trial(text, alias, model, url):
+def _conversation(data, text):
+    """The same number for every turn of a conversation. Python salts hash() per process, so it reveals no text."""
+    turns = data.get("messages") or data.get("input")
+    if isinstance(turns, list):
+        first = next((turn for turn in turns if isinstance(turn, dict) and turn.get("role") == "user"), turns)
+        text = "\n".join(_strings(first))
+    return hash(text) & 0xFFFFFFFF
+
+
+async def _trial(text, alias, conversation, model, url):
     """Log the decision model's answer on the newest part of a request. The text is never logged."""
     body = {"model": model, "state": text[-_TRIAL_MAX_CHARS:], "questions": {"q": _TRIAL_QUESTION}}
     started = time.monotonic()
@@ -291,8 +302,8 @@ async def _trial(text, alias, model, url):
     except Exception as exc:
         choice, score = type(exc).__name__, -1
     _LOG.info(
-        "decision trial key=%s choice=%s sensitive=%.3f chars=%d ms=%d",
-        alias, choice, score, len(text), (time.monotonic() - started) * 1000,
+        "decision trial key=%s conversation=%08x choice=%s sensitive=%.3f chars=%d ms=%d",
+        alias, conversation, choice, score, len(text), (time.monotonic() - started) * 1000,
     )
 
 
@@ -302,12 +313,14 @@ def _start_trial(data, alias):
     if not model or len(_trials) >= _TRIAL_MAX_RUNNING:
         return
     try:
-        text = _message_text(data)
+        text = _message_text({key: data[key] for key in _TRIAL_KEYS if key in data})
+        conversation = _conversation(data, text)
     except Exception:
         # The trial must never decide whether a request passes.
         return
     if text.strip():
-        task = asyncio.create_task(_trial(text, alias, model, os.environ["LLM_ROUTER_DECISION_TRIAL_URL"]))
+        url = os.environ["LLM_ROUTER_DECISION_TRIAL_URL"]
+        task = asyncio.create_task(_trial(text, alias, conversation, model, url))
         _trials.add(task)
         task.add_done_callback(_trials.discard)
 
