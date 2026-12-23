@@ -244,11 +244,14 @@ def test_list_channels_answer_without_a_mention_and_carry_the_list_prompt() -> N
     assert merged.strip() == "CHOME,CLISTONE,CLISTTWO"
 
     prompt = "Answer: the session has it."
+    context = {"hermes_agent_slack_list_ids": channels, "hermes_agent_slack_list_prompt": prompt}
+    overrides = Templar(loader=DataLoader(), variables=context).template(
+        trust_as_template(defaults["hermes_agent_slack_channel_overrides"])
+    )
     slack = yaml.safe_load(
         _slack_fragment(
             _slack_on=True,
-            hermes_agent_slack_list_ids=channels,
-            hermes_agent_slack_list_prompt=prompt,
+            hermes_agent_slack_channel_overrides=overrides,
             hermes_agent_slack_rich_blocks=False,
             hermes_agent_slack_reaction_triggers=False,
             hermes_agent_slack_reply_in_thread=True,
