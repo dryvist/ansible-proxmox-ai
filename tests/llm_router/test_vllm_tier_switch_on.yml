@@ -73,6 +73,7 @@
             _coder | selectattr('litellm_params.output_cost_per_token', 'equalto', 0)
             | list | length == _coder | length
           - "llm_router_decision_model not in _rendered_names"
+          - _tier_groups | difference(_private_ci.models) | length == 0
         fail_msg: >-
           Enabled vLLM groups={{ _tier_groups }}, registry projection={{ _vllm_route_groups }},
           rendered small CPU member={{ _small_cpu }},
@@ -84,6 +85,7 @@
              | selectattr('route_group', 'defined')
              | map(attribute='route_group') | unique | list }}
         _rendered_names: "{{ _config.model_list | map(attribute='model_name') | unique | list }}"
+        _private_ci: "{{ llm_router_virtual_keys | selectattr('alias', 'equalto', 'github-actions') | first }}"
         _coder: >-
           {{ _config.model_list | selectattr('model_name', 'equalto', 'nanbeige4.3-3b') | list }}
         _expected_vllm_models: >-
