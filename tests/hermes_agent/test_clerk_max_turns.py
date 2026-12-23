@@ -31,3 +31,8 @@ def test_sweeping_and_open_profiles_keep_the_fleet_turn_cap() -> None:
     fleet_cap = _defaults()["hermes_agent_max_turns"]
     for name in ("vikunja-triage", "vikunja-nightly", "vikunja-windows", "splunk-admin"):
         assert _max_turns(name) == fleet_cap, name
+
+
+def test_the_web_reader_gets_one_tool_round() -> None:
+    """The page's text arrives after the only round, so it can cause no further tool call."""
+    assert _max_turns("web-reader") == 1

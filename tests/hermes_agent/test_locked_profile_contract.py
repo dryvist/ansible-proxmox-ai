@@ -60,6 +60,7 @@ def test_every_locked_profile_is_minimal_and_feature_gated(profile: dict) -> Non
         | ({"plugins"} if name.startswith(("vikunja-clerk", "vikunja-windows", "zammad-clerk")) else set())
         | ({"thinking"} if profile["name"] in NO_THINKING_PROFILE_NAMES else set())
         | ({"a2a"} if profile["name"] in A2A_SERVED_CLERKS else set())
+        | ({"max_turns"} if name == "web-reader" else set())
     )
     assert len(profile["mcp"]) == 1
     gate = (
@@ -92,7 +93,7 @@ def test_every_locked_profile_is_minimal_and_feature_gated(profile: dict) -> Non
 
 def test_the_clerk_set_is_the_declared_four() -> None:
     assert {p["name"] for p in _locked()} == {
-        "youtrack-clerk", "vikunja-clerk", "zammad-clerk", "semaphore-converge",
+        "youtrack-clerk", "vikunja-clerk", "zammad-clerk", "semaphore-converge", "web-reader",
         "vikunja-clerk-workstation", "vikunja-clerk-hermes", "vikunja-clerk-pepper",
         "vikunja-clerk-untrusted", "vikunja-clerk-openhands", "vikunja-clerk-jobs", "vikunja-clerk-inbox",
         "slack-clerk", "slack-nightly", "slack-clerk-workstation", "slack-clerk-hermes", "slack-clerk-pepper",

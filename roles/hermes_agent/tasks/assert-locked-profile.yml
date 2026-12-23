@@ -12,10 +12,11 @@
         item | dict2items | map(attribute='key')
         | difference(['name', 'description', 'model', 'mcp', 'locked', 'feature_gate',
         'soul_standalone_file', 'memory_bank_id', 'memory_enabled', 'role_facts', 'thinking', 'a2a',
-        'plugins', 'enable_toolsets', 'toolsets', 'platform_hints'])
+        'plugins', 'enable_toolsets', 'toolsets', 'platform_hints', 'max_turns'])
         | length == 0
       - item.memory_enabled is not defined or item.memory_enabled is boolean
       - item.thinking is not defined or item.thinking is boolean
+      - item.max_turns is not defined or item.max_turns is integer
       - item.a2a is not defined or item.a2a is mapping
       - >-
         item.name == 'youtrack-clerk'
@@ -42,7 +43,7 @@
     fail_msg: >-
       Locked profile {{ item.name }} accepts only name, description, model, mcp, locked, feature_gate,
       soul_standalone_file, memory_bank_id, optional boolean memory_enabled, optional non-empty
-      string role_facts, optional boolean thinking, optional mapping a2a, optional mapping
+      string role_facts, optional boolean thinking, optional integer max_turns, optional mapping a2a, optional mapping
       platform_hints, the clerk-envelope-guard plugin, and the YouTrack clerk's plugin/toolset fields;
       remove other fields or correct their type.
   when: item.locked | default(false) | bool
