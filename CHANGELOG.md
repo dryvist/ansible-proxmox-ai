@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.185.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.185.0...v2.185.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **llm_router:** let the CI thinking level see the lane's own name ([#3879](https://github.com/dryvist/ansible-proxmox-ai/issues/3879)) ([38b5997](https://github.com/dryvist/ansible-proxmox-ai/commit/38b5997a9db44611b0d103c66d726ec369f6ab30))
+
 ## [2.185.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.184.1...v2.185.0) (2026-12-23)
 
 
