@@ -76,6 +76,23 @@
           one failed result — this test's own fixture is broken, not the
           code under test.
 
+    - name: Assert the readiness probe also runs in a dry run
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _probe.check_mode is defined
+          - _probe.check_mode is false
+        fail_msg: >-
+          add_lxc_hosts.yml's SSH readiness probe is skipped under --check, so a
+          dry run would reach ssh-declared containers over another connection
+          than the real run.
+      vars:
+        _probe: >-
+          {{ lookup('ansible.builtin.file', _add_lxc_hosts_file) | from_yaml
+             | selectattr('name', 'equalto',
+                          "Probe SSH readiness for containers declaring the contract's ssh connection")
+             | first }}
+
     - name: Extract the real, committed selection expression from add_lxc_hosts.yml
       ansible.builtin.set_fact:
         _selection_expr: >-
