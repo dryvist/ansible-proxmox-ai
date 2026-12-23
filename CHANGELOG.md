@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.183.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.182.1...v2.183.0) (2026-12-23)
+
+
+### Features
+
+* **llm_router:** set low reasoning effort for the critical lane ([#3861](https://github.com/dryvist/ansible-proxmox-ai/issues/3861)) ([ad0e513](https://github.com/dryvist/ansible-proxmox-ai/commit/ad0e513daa1540f7ac9ab4967019cdf520317671))
+
 ## [2.182.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.182.0...v2.182.1) (2026-12-23)
 
 
