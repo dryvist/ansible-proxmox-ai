@@ -43,14 +43,18 @@ Generated from `llm_router_app_agent_tiers`; a test fails when this file drifts.
 - Tier: write
 - MCP server: zammad_write
 - OpenBao token field: ZAMMAD_AGENT_WRITE_TOKEN
+- Transport: HTTP
 - Allowed tools:
-  - zammad_get_current_user
-  - zammad_search_tickets
-  - zammad_get_ticket
-  - zammad_create_ticket
-  - zammad_update_ticket
-  - zammad_add_article
-  - zammad_add_ticket_tag
+  - get_current_user
+  - search_tickets
+  - get_ticket
+  - get_ticket_articles
+  - create_ticket
+  - update_ticket
+  - add_internal_note
+  - list_tags
+  - set_ticket_tags
+  - link_tickets
 
 ## zammad-clerk
 
@@ -58,14 +62,18 @@ Generated from `llm_router_app_agent_tiers`; a test fails when this file drifts.
 - Tier: write
 - MCP server: zammad_clerk
 - OpenBao token field: ZAMMAD_CLERK_TOKEN
+- Transport: HTTP
 - Allowed tools:
-  - zammad_get_current_user
-  - zammad_search_tickets
-  - zammad_get_ticket
-  - zammad_create_ticket
-  - zammad_update_ticket
-  - zammad_add_article
-  - zammad_add_ticket_tag
+  - get_current_user
+  - search_tickets
+  - get_ticket
+  - get_ticket_articles
+  - create_ticket
+  - update_ticket
+  - add_internal_note
+  - list_tags
+  - set_ticket_tags
+  - link_tickets
 
 ## youtrack-write
 
