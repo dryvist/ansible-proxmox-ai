@@ -46,8 +46,16 @@ RETIRED_FLASH_NEXT_NVFP4_PROFILES = {
 @lru_cache(maxsize=1)
 def _projected_entries() -> list[dict]:
     """Read the router registry after its production catalog projection."""
+    return project_registry({})
+
+
+def project_registry(extra_vars: dict) -> list[dict]:
     with tempfile.TemporaryDirectory(prefix="llm-router-catalog-projection-") as temp_dir:
         output = Path(temp_dir) / "gpu-registry.json"
+        vars_file = Path(temp_dir) / "extra-vars.json"
+        vars_file.write_text(
+            json.dumps({"projection_output": str(output), **extra_vars}), encoding="utf-8"
+        )
         result = subprocess.run(
             [
                 "ansible-playbook",
@@ -57,7 +65,7 @@ def _projected_entries() -> list[dict]:
                 "-c",
                 "local",
                 "--extra-vars",
-                json.dumps({"projection_output": str(output)}),
+                f"@{vars_file}",
             ],
             cwd=REPO_ROOT,
             capture_output=True,

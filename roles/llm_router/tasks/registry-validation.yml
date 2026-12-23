@@ -55,23 +55,6 @@
       Every role-map model must have a max_parallel_requests value in the
       shared catalog.
 
-- name: Project catalog concurrency onto router entries
-  ansible.builtin.set_fact:
-    llm_router_model_registry: >-
-      {%- set ns = namespace(entries=[]) -%}
-      {%- for model in llm_router_model_registry -%}
-      {%- set concurrency = llm_router_catalog_concurrency_by_id.get(model.client_model_id) -%}
-      {%- if concurrency is not none
-            and 'max_parallel_requests' not in (model.catalog_limit_overrides | default([])) -%}
-      {%- set ns.entries = ns.entries + [
-            model | combine({'max_parallel_requests': concurrency})
-          ] -%}
-      {%- else -%}
-      {%- set ns.entries = ns.entries + [model] -%}
-      {%- endif -%}
-      {%- endfor -%}
-      {{ ns.entries }}
-
 - name: Project execution and waiter admission from the catalog
   ansible.builtin.import_tasks: registry-admission.yml
 

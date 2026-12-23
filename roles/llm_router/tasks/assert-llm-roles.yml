@@ -81,11 +81,14 @@
     _llm_roles_concurrency_drift: >-
       {%- set ns = namespace(out=[]) -%}
       {%- for m in llm_roles.models.values() if m.id in _llm_roles_router_model_ids -%}
+      {%- set model = llm_model_catalog_models | selectattr('name', 'equalto', m.id) | first | default({}) -%}
+      {%- set profiles = model.profiles | default({}) -%}
       {%- for e in _llm_roles_known_entries
             if e.catalog_model_name == m.id
                and (e.max_parallel_source | default('catalog')) != 'registry'
                and (e.max_parallel_requests | default(none))
-                   != llm_router_catalog_concurrency_by_id[m.id] -%}
+                   != profiles.get(e.catalog_profile_name | default(''), {}).max_parallel_requests
+                      | default(llm_router_catalog_concurrency_by_id[m.id]) -%}
       {%- set ns.out = ns.out + [m.id] -%}
       {%- endfor -%}
       {%- endfor -%}

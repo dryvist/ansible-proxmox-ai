@@ -199,6 +199,7 @@ def test_locked_profile_renders_local_single_server_lockdown() -> None:
         "timeout": 180,
         "lazy": True,
         "connect_timeout": 20,
+        "skip_preflight": True,
         "url": "https://llm.example.com/mcp",
         "headers": {
             "Authorization": "Bearer ${HERMES_AGENT_MODEL_API_KEY}",
@@ -263,6 +264,7 @@ def test_app_agent_profile_branch_preserves_vikunja_output() -> None:
     timeout: 180
     lazy: true
     connect_timeout: 20
+    skip_preflight: true
     url: "https://router.example.invalid/mcp"
     headers:
       Authorization: "Bearer ${HERMES_AGENT_MODEL_API_KEY}"
