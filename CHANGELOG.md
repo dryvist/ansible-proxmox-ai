@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.186.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.186.0...v2.186.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **hermes_agent:** schedule the twice-daily digest for jarvis ([#3890](https://github.com/dryvist/ansible-proxmox-ai/issues/3890)) ([1cf4103](https://github.com/dryvist/ansible-proxmox-ai/commit/1cf41030bdaa3637ab04849eacc92ac779974608))
+
 ## [2.186.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.185.2...v2.186.0) (2026-12-23)
 
 
