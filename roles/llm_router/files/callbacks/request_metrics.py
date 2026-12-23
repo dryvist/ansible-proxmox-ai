@@ -179,7 +179,7 @@ class RequestMetrics(CustomLogger):
         data = apply_trace_contract(data, user_api_key_dict.metadata, getattr(user_api_key_dict, "key_alias", None))
         if stamped and call_type == "pass_through_endpoint":
             # LiteLLM forwards this body unchanged, and a strict backend rejects a field its caller never sent.
-            del data["user"]
+            data.pop("user", None)
         return data
 
     async def async_logging_hook(self, kwargs, result, call_type):
