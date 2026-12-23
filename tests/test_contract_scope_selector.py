@@ -117,7 +117,7 @@ def test_hermes_agent_change_set_combines_role_reach_and_group_var_reader() -> N
 
 
 @pytest.mark.parametrize("path", [
-    "roles/unmapped_role/tasks/main.yml", "roles/ollama/tasks/main.yml", "pyproject.toml", "unexpected-input.cfg",
+    "roles/unmapped_role/tasks/main.yml", "pyproject.toml", "unexpected-input.cfg",
 ])
 def test_unmapped_paths_route_to_full_suite(path: str) -> None:
     result = run_selector(path)

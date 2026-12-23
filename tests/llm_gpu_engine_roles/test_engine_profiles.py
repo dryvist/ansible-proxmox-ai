@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import configparser
 import json
-import os
 from pathlib import Path
 
 import jinja2
 import yaml
+
+from _collection_files import collection_file
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 NVIDIA_ROOT = REPO_ROOT / "roles/nvidia_gpu_guest"
@@ -21,9 +21,6 @@ REGISTRY_FILES = (
     REPO_ROOT / "llm-models.d/62-gpu-matrix.yml",
 )
 ARTIFACT_FILES = tuple(sorted((REPO_ROOT / "llm-models.d").glob("*artifacts*.yml")))
-MODEL_CATALOG_RELATIVE_PATH = Path(
-    "ansible_collections/dryvist/homelab/roles/llm_model_catalog/files/model-catalog.json"
-)
 
 
 def _vllm_profiles() -> dict:
@@ -55,30 +52,7 @@ def _artifacts() -> list[dict]:
 
 
 def _catalog_model(model_name: str) -> dict:
-    configured_paths = os.environ.get("ANSIBLE_COLLECTIONS_PATH") or os.environ.get(
-        "ANSIBLE_COLLECTIONS_PATHS"
-    )
-    if configured_paths is None:
-        config = configparser.ConfigParser()
-        config.read(REPO_ROOT / "ansible.cfg")
-        configured_paths = config.get("defaults", "collections_path", fallback="")
-    roots = [Path(path).expanduser() for path in configured_paths.split(os.pathsep) if path]
-    if not roots:
-        roots = [
-            Path.home() / ".ansible/collections",
-            Path("/usr/share/ansible/collections"),
-        ]
-    catalog_path = next(
-        (
-            root / MODEL_CATALOG_RELATIVE_PATH
-            for root in roots
-            if (root / MODEL_CATALOG_RELATIVE_PATH).is_file()
-        ),
-        None,
-    )
-    assert catalog_path is not None, (
-        "Install homelab-contracts before checking GPU catalog limits."
-    )
+    catalog_path = collection_file("dryvist/homelab/roles/llm_model_catalog/files/model-catalog.json")
     catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
     matches = [
         model
