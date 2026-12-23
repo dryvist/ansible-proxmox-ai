@@ -61,6 +61,8 @@ _TRIAL_QUESTION = {
 _TRIAL_MAX_RUNNING = 4
 # The decision model reads one batch of 4,096 tokens. JSON full of ids and hashes has 0.8 tokens per character.
 _TRIAL_MAX_CHARS = 5000
+# The conversation only: in _TEXT_KEYS the system text and the tool definitions stand after it.
+_TRIAL_KEYS = ("messages", "input", "prompt")
 _trials = set()
 
 
@@ -302,7 +304,7 @@ def _start_trial(data, alias):
     if not model or len(_trials) >= _TRIAL_MAX_RUNNING:
         return
     try:
-        text = _message_text(data)
+        text = _message_text({key: data[key] for key in _TRIAL_KEYS if key in data})
     except Exception:
         # The trial must never decide whether a request passes.
         return

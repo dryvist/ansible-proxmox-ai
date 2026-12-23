@@ -57,9 +57,11 @@ def test_failing_decision_trial_lets_the_request_pass(trial_ns, monkeypatch, cap
     assert "the private plan" not in caplog.text
 
 
-def test_decision_trial_sends_only_the_newest_part_of_a_long_text(trial_ns, monkeypatch):
+def test_decision_trial_sends_only_the_newest_part_of_the_conversation(trial_ns, monkeypatch):
     classifier = DecisionTrial(reply="public")
     monkeypatch.setitem(trial_ns, "_post", classifier)
     limit = trial_ns["_TRIAL_MAX_CHARS"]
-    _run_with_trial(trial_ns, _key("public"), _data("old" + "n" * limit))
+    tools = [{"type": "function", "function": {"name": "read", "description": "Read a file"}}]
+    data = {**_data("old" + "n" * limit), "system": "You are an agent.", "tools": tools}
+    _run_with_trial(trial_ns, _key("public"), data)
     assert classifier.calls[0]["body"]["state"] == "n" * limit
