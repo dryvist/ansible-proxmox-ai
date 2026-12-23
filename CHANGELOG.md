@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.184.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.183.0...v2.184.0) (2026-12-23)
+
+
+### Features
+
+* **hermes_agent:** read the list conversations from the LIST_CHANNELS setting ([#3864](https://github.com/dryvist/ansible-proxmox-ai/issues/3864)) ([36c95fa](https://github.com/dryvist/ansible-proxmox-ai/commit/36c95fab875e5ac60a82a50adb2b7a464e195029))
+
+
+### Bug Fixes
+
+* **hermes_agent:** register the Home Assistant MCP server as smart_home ([#3860](https://github.com/dryvist/ansible-proxmox-ai/issues/3860)) ([0fce717](https://github.com/dryvist/ansible-proxmox-ai/commit/0fce717121c8b9980feebc59fc18a15507eb0d73))
+
 ## [2.183.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.182.1...v2.183.0) (2026-12-23)
 
 
