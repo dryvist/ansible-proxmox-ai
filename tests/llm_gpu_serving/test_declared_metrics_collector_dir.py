@@ -87,7 +87,7 @@ def test_publish_creates_the_collector_directory_and_reports_creation_failure():
         call_name = LEGACY_PUBLISH_CALL if root == LEGACY_ROOT else PUBLISH_CALL
         call = _task(root / activation, call_name)
         assert call["ansible.builtin.include_role"] == {
-            "name": "llm_serving_declared_metrics",
+            "name": "jpe_ansible.llm_serving.llm_serving_declared_metrics",
             "tasks_from": "publish.yml",
         }
         # Each caller passes the profile selection, profile map and engine; the shared task derives the rest.

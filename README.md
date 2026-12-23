@@ -49,12 +49,13 @@ allows both to be skipped only on pushes and on pull requests into `develop`.
 
 ### LLM serving
 
-- `ollama` — Ollama model server
+- From the collection [`jpe_ansible.llm_serving`](https://github.com/jpe-ansible/ansible-collection-llm-serving):
+  `ollama` — Ollama model server; `llm_serving_declared_metrics` — declared capacity of a GPU profile as metrics;
+  `nvidia_container_toolkit` — Docker GPU access on guests tagged `llm-container-trial`, only by
+  `playbooks/llm-gpu-container-trial.yml`
 - `llama_cpp` — llama-server, direct (GPU-tier serving)
 - `llm_gpu_serving` — profile-based vLLM and llama.cpp GPU serving on `llm_gpu_group`, including the pinned guest NVIDIA userspace
 - `vllm_container_serving` — vLLM container GPU serving via Podman Quadlet on `llm_gpu_serving_vllm_container_group`
-- `nvidia_container_toolkit` — opt-in Docker GPU access (NVIDIA container toolkit, pinned) on guests
-  tagged `llm-container-trial`, converged only by `playbooks/llm-gpu-container-trial.yml`
 - `llm_router` — LiteLLM proxy, the single OpenAI-compatible front door for
   the large/light serving tiers
 - `open_webui` — Open WebUI chat frontend
