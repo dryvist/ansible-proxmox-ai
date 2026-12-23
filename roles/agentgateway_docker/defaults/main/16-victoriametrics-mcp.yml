@@ -1,0 +1,19 @@
+---
+# =============================================================================
+# VictoriaMetrics MCP sidecar: the vendor's own server, so an agent asks the
+# metrics store through /victoriametrics instead of building HTTP queries. The
+# server has read-only tools only. It holds no credential, because the metrics
+# store answers internal readers without one.
+# =============================================================================
+agentgateway_docker_victoriametrics_mcp_image: >-
+  ghcr.io/victoriametrics/mcp-victoriametrics:v1.23.0@sha256:b3a829204e7e3e900b8c10adff8d956598ecced54d13ceb5a109638c046348cc
+# Compose-network-internal only, like the other sidecar ports.
+agentgateway_docker_victoriametrics_mcp_port: 8007
+# The metrics store's address, built as clickhouse_docker builds it.
+agentgateway_docker_victoriametrics_url: >-
+  http://{{ hostvars['localhost']['tofu_data']['containers']['grafana']['hostname']
+     | mandatory('published metrics-store hostname missing') }}.{{
+       hostvars['localhost']['tofu_data']['domain']
+       | mandatory('tofu_data.domain missing') }}:{{
+       hostvars['localhost']['tofu_data']['constants']['service_ports']['victoriametrics']
+       | mandatory('tofu_data.constants.service_ports.victoriametrics missing') }}

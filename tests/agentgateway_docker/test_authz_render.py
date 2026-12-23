@@ -218,6 +218,8 @@ def test_owned_route_requires_a_key_and_allows_only_its_owner(baseline: str) -> 
     baseline_splunk = _route_for_path(baseline_routes, "/splunk")
     for path in MCP_ROUTE_PATHS:
         _route_for_path(routes, path).pop("policies")
+    # This route renders only when a caller has a key, so the baseline has no counterpart.
+    routes.remove(_route_for_path(routes, "/victoriametrics"))
 
     # A2A now authenticates these same callers; compare its keys separately.
     for route, baseline_route in zip(routes, baseline_routes):
