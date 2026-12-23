@@ -153,6 +153,7 @@ def test_lane_purpose_aliases_match_their_registry_twins_everywhere():
         "llm_router_review_private_chain": [],
         "llm_router_lane_purpose_aliases": purpose_aliases,
         "llm_router_subagent_public_enabled": False,
+        "llm_router_vllm_models": [],
         "_llm_router_m_hermes_cloud_models_credentialed": [],
         "llm_router_benchmark_only_model_names": [],
         "llm_router_sandbox_only_model_ids": [],
