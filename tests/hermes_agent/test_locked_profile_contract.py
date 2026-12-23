@@ -20,7 +20,7 @@ LOCKED_TOOLSETS = {
     "homeassistant", "spotify",
 }
 # Inventory-enabled clerks; other key gates stay off.
-ENABLED_LOCKED_PROFILES = {"semaphore-converge", "vikunja-clerk", "youtrack-clerk", "zammad-clerk"}
+ENABLED_LOCKED_PROFILES = {"semaphore-converge", "vikunja-clerk", "web-reader", "youtrack-clerk", "zammad-clerk"}
 LOCKED_PROFILE_KEYS = {
     "name", "description", "mcp", "locked", "feature_gate", "soul_standalone_file"
 }
@@ -92,7 +92,7 @@ def test_every_locked_profile_is_minimal_and_feature_gated(profile: dict) -> Non
 
 def test_the_clerk_set_is_the_declared_four() -> None:
     assert {p["name"] for p in _locked()} == {
-        "youtrack-clerk", "vikunja-clerk", "zammad-clerk", "semaphore-converge",
+        "youtrack-clerk", "vikunja-clerk", "zammad-clerk", "semaphore-converge", "web-reader",
         "vikunja-clerk-workstation", "vikunja-clerk-hermes", "vikunja-clerk-pepper",
         "vikunja-clerk-untrusted", "vikunja-clerk-openhands", "vikunja-clerk-jobs", "vikunja-clerk-inbox",
         "slack-clerk", "slack-nightly", "slack-clerk-workstation", "slack-clerk-hermes", "slack-clerk-pepper",
