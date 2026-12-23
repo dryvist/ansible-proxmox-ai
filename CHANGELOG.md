@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.184.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.184.0...v2.184.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **crawl4ai:** name the owner of the in-memory folders ([#3868](https://github.com/dryvist/ansible-proxmox-ai/issues/3868)) ([6c9a97d](https://github.com/dryvist/ansible-proxmox-ai/commit/6c9a97da624b088f66d4d99b1a8fc038d69b2fe2))
+* **llm-router:** set the CI thinking level by the requested name ([#3867](https://github.com/dryvist/ansible-proxmox-ai/issues/3867)) ([0d073da](https://github.com/dryvist/ansible-proxmox-ai/commit/0d073da48e421b95aa19d22a14416e64842fb8da))
+
 ## [2.184.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.183.0...v2.184.0) (2026-12-23)
 
 
