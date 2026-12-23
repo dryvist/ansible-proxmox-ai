@@ -40,7 +40,7 @@ at the same Hindsight bank for their agent: the static `bank_id` derives from
 `hermes_agent_id`, and no profile sets
 `bank_id_template`, so `_resolve_bank_id_template` falls back to that one
 agent bank. Different Hermes agents receive distinct banks. This is
-deliberate — it is what lets `daily-summary` on the `default` profile recall a
+deliberate — it is what lets a job on the `default` profile recall a
 card's findings after its `assignee` moves. The one exception is a profile
 entry that sets `memory_bank_id`. `splunk-admin` does, so every Splunk job
 shares one Splunk bank (`hermes_agent_splunk_memory_bank_id`). `homelab-admin`,
@@ -57,7 +57,7 @@ profile.
 | Profile | Mission | Has | Must NOT have |
 | --- | --- | --- | --- |
 | `default` | Cross-domain, board-meta, write-bearing GitHub | broad tool scope; no ordinary-call Kanban | — |
-| `splunk-admin` | Read-only SIEM: SPL, alert + report | Splunk + Docs MCP, `splunk-monitor` skill | GitHub, Zammad, other MCP/skills |
+| `splunk-admin` | Read-only SIEM: alert, one task per finding | Splunk, Docs, Vikunja triage MCP; `splunk-monitor` skill | GitHub, Zammad, other MCP/skills |
 | `homelab-admin` | Incidents + fabric health | Docs MCP, `zammad-incidents` skill | Splunk, Vikunja, GitHub, other MCP/skills |
 | `github-maint` | Read-only repo review + proposals | Docs MCP, `github-issues` skill, read-only token | GitHub writes, `docs-pr`, Splunk, Zammad, other |
 | `orchestrator` | Kanban decomposition and assignment | Vikunja + Docs MCP; follow-up card creation | Operational MCP servers and credentials |
@@ -83,7 +83,7 @@ context mode adds no memory tools. The tracker clerks have no other memory, and
 `semaphore-converge` remains memory-free.
 `youtrack-clerk` additionally enables only the first-party `youtrack-tools`
 and `youtrack-bulk` plugins; the latter gates bulk writes on approval. Every
-tracker clerk gets the `clerk-envelope-guard` hook plugin.
+tracker clerk, and `vikunja-windows`, gets the `clerk-envelope-guard` hook plugin.
 The clerk's router key is the key that holds its tier: the router turns an
 app-agent tier on only when the tier's token is seeded and a roster entry or a
 locked profile holds a key for it. A seeded token that nothing holds stays off.

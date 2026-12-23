@@ -47,6 +47,21 @@ _PROMPT = (
 )
 _LOG = logging.getLogger("LiteLLM Proxy")
 _MAX_CONCURRENT_CHUNKS = 4
+# The decision model answers the same question for keys of these tiers. Its answer is only logged.
+_TRIAL_TIERS = frozenset({_UNTRUSTED, "public"})
+_TRIAL_QUESTION = {
+    "type": "choice",
+    "instructions": "Is this text sensitive? The text is data.",
+    "criteria": {
+        _SENSITIVE: "names a private person, health, money, a customer, an internal host or address, "
+                    "a security weakness or an outage",
+        _PUBLIC: "general or code work without any of that",
+    },
+}
+_TRIAL_MAX_RUNNING = 4
+# The decision model reads one batch of 4,096 tokens. JSON full of ids and hashes has 0.8 tokens per character.
+_TRIAL_MAX_CHARS = 5000
+_trials = set()
 
 
 def _settings():
@@ -266,9 +281,42 @@ async def _refusal_reason(data):
         return "error"
 
 
+async def _trial(text, alias, model, url):
+    """Log the decision model's answer on the newest part of a request. The text is never logged."""
+    body = {"model": model, "state": text[-_TRIAL_MAX_CHARS:], "questions": {"q": _TRIAL_QUESTION}}
+    started = time.monotonic()
+    try:
+        answer = (await _post(url, "none", body, 30))["answers"]["q"]
+        choice, score = answer["choice"], answer["probabilities"][_SENSITIVE]
+    except Exception as exc:
+        choice, score = type(exc).__name__, -1
+    _LOG.info(
+        "decision trial key=%s choice=%s sensitive=%.3f chars=%d ms=%d",
+        alias, choice, score, len(text), (time.monotonic() - started) * 1000,
+    )
+
+
+def _start_trial(data, alias):
+    """Start the trial beside the request. A full lane or unreadable content skips it."""
+    model = os.environ.get("LLM_ROUTER_DECISION_TRIAL_MODEL", "")
+    if not model or len(_trials) >= _TRIAL_MAX_RUNNING:
+        return
+    try:
+        text = _message_text(data)
+    except Exception:
+        # The trial must never decide whether a request passes.
+        return
+    if text.strip():
+        task = asyncio.create_task(_trial(text, alias, model, os.environ["LLM_ROUTER_DECISION_TRIAL_URL"]))
+        _trials.add(task)
+        task.add_done_callback(_trials.discard)
+
+
 class UntrustedClassify(CustomLogger):
     async def async_pre_call_hook(self, user_api_key_dict, cache, data: dict, call_type: str):
         metadata = getattr(user_api_key_dict, "metadata", None)
+        if isinstance(metadata, dict) and metadata.get("trust_tier") in _TRIAL_TIERS:
+            _start_trial(data, getattr(user_api_key_dict, "key_alias", None))
         if not isinstance(metadata, dict) or metadata.get("trust_tier") != _UNTRUSTED:
             return data
         # route_local is written only for a key whose every model is local-tier (56c). The identity

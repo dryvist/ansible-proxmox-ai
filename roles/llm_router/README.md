@@ -257,8 +257,8 @@ The Admin UI's SSO contract and API lockout path are documented in
 
 ## Observability
 
-What this proxy records, which record may be measured against, the health
-endpoint contract, and the serving-share metric:
+What this proxy records, which record may be measured against, and the health
+endpoint contract:
 [docs/LLM_ROUTER_OBSERVABILITY.md](../../docs/LLM_ROUTER_OBSERVABILITY.md).
 
 ## Key variables (`defaults/main.yml`)

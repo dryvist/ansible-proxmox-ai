@@ -1,12 +1,10 @@
-# Router observability and the serving-share metric
+# Router observability
 
-What the router records, which record may be measured against, and how the
-local-versus-remote serving share is computed from it. Written down once so it
-is not re-derived differently each time someone asks, and split out of
-`roles/llm_router/README.md` for the reason that file's per-file token budget
-exists: a reader changing a role setting should not have to read a measurement
-definition to find it, and a reader computing the metric should not have to read
-the role.
+What the router records and which record may be measured against. Written down
+once so it is not re-derived differently each time someone asks, and split out
+of `roles/llm_router/README.md` for the reason that file's per-file token
+budget exists: a reader changing a role setting should not have to read a
+measurement definition to find it.
 
 ## Health endpoints
 
@@ -22,8 +20,7 @@ proxy writes one `LiteLLM_SpendLogs` row per request carrying `model` and
 counts, `request_duration_ms`, and `metadata.user_api_key_alias`. The row does
 not preserve the originally requested group. Until the `request_metrics`
 callback below, nothing else in this fabric recorded which deployment served a
-request without a database attached. That is why the metric below is defined
-against this table and not against traces. The settings that arm it, and the
+request without a database attached. The settings that arm it, and the
 reasoning for each, are in `roles/llm_router/defaults/main/45-database.yml`.
 
 The router uses LiteLLM's `otel` callback with `OTEL_EXPORTER=otlp_http` and the
@@ -72,74 +69,6 @@ whether `spath` parses the line directly or needs a `rex` to strip a syslog
 header first is unconfirmed here. If `spath` finds no fields, extract the
 trailing JSON object explicitly: `| rex "(?<_json>\{.*\})$" | spath
 input=_json`.
-
-## Definition
-
-> **`local_share`** = chat-completion requests answered by a deployment whose
-> `api_base` is an estate-hosted address, divided by all chat-completion
-> requests the proxy handled. Reported **weekly**.
-
-Three deliberate choices in that wording, each of which changes the number:
-
-- **Chat completions only.** `call_type` is `acompletion`/`completion`.
-  Embeddings (`aembedding`) are served locally without exception, so counting
-  them inflates the share in precisely the flattering direction.
-- **The numerator counts successes**, because a request that failed was not
-  answered by anything. The denominator counts every row, success or failure —
-  a request the fabric could not serve is a request the fabric did not serve
-  locally.
-- **`api_base`, not the model name.** A model name can be aliased, re-pointed,
-  or shared between a local and a remote deployment; the address actually
-  dialled cannot.
-
-A share alone is easy to improve dishonestly — refusing remote work raises it.
-Two companions are reported beside it and make it honest: the share each remote
-tier carried, and the rate of rate-limit responses actually **returned to a
-caller**. Retries that eventually succeeded are not in the latter; only the
-final outcome reaches the failure path that writes a row.
-
-## How the number is produced
-
-Nothing about this is run by hand. `tasks/serving-share.yml` installs a systemd
-timer on each router that runs `templates/serving-share.sql.j2` daily against the
-proxy's own database and writes **one JSON line** to the journal under the
-identifier in `llm_router_serving_share_syslog_identifier`. The estate's syslog
-forwarder ships the journal, so the line reaches the log platform with no
-shipper change. That template is the definition of the metric; this document
-explains it and does not carry a second copy of the SQL.
-
-The line carries `local_share`, `overflow_share`, `caller_429_rate`,
-`requests`, `window` and `computed_at`. Read it from the log platform, never
-from the host; a run that emits nothing is a finding about the pipeline, not
-an absence of traffic. Running the deployed query by hand for a spot check:
-
-```sh
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -A -t -f /etc/litellm/serving-share.sql
-```
-
-For an ad-hoc breakdown the timer does not emit — which tier carried the work
-in a given week — `:estate_suffix` is a bind parameter carrying the internal
-subdomain, the same value the template renders in, so the query holds no
-address; in `psql`, `\set estate_suffix ...` and write it as `:'estate_suffix'`.
-
-```sql
--- Which tier carried the work, for the week just reported. Tier is derived
--- from the address first and the provider second. Local traffic can use
--- different provider handlers (`openai` or `hosted_vllm`), so provider alone
--- splits local models across provider buckets.
-SELECT
-  CASE WHEN api_base LIKE '%' || :estate_suffix || '%' THEN 'local'
-       ELSE COALESCE(NULLIF(custom_llm_provider, ''), 'unknown') END AS tier,
-  count(*) FILTER (WHERE status = 'success') AS answered,
-  count(*) FILTER (WHERE status = 'failure') AS failed,
-  percentile_cont(0.5) WITHIN GROUP (ORDER BY request_duration_ms) AS p50_ms
-FROM "LiteLLM_SpendLogs"
-WHERE call_type IN ('acompletion', 'completion')
-  AND "startTime" >= date_trunc('week', now()) - interval '7 days'
-  AND "startTime" <  date_trunc('week', now())
-GROUP BY tier
-ORDER BY answered DESC;
-```
 
 ## Identifying a fallback: what does not work, and why
 
@@ -209,8 +138,6 @@ loggers at all. The retention test asserts the unit carries no such flag.
 
 ### What the pair makes decidable, which is the point of both
 
-This is the result, more than the serving-share number the document opens with.
-
 A request that ends in a refusal looks identical in the router's ordinary
 informational log whether it was refused on the first attempt or after a chain
 ran and exhausted every rung. The line in that log that would tell them apart
@@ -245,11 +172,11 @@ selected model group and does not preserve the originally requested group.
 
 ## Known limits of the measurement
 
-- **Caller attribution is partial, and the share does not depend on it.**
+- **Caller attribution is partial.**
   `metadata.user_api_key_alias` is populated only for callers holding a virtual
   key (`roles/llm_router/defaults/main/56-virtual-keys.yml`). Everything still
   on the master key shares one hashed `api_key` value, so those requests are
-  counted but not separated. Splitting the share *by caller* needs that closed
+  counted but not separated. Splitting metrics *by caller* needs that closed
   first.
 - **The window is bounded by retention.** Rows older than the retention period
   in `45-database.yml` are deleted by the proxy's own cleanup job, so a query

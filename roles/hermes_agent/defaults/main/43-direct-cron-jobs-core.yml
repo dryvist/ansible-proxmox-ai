@@ -5,20 +5,6 @@ hermes_agent_direct_cron_jobs_core:
   # Native cron handles recurring reports, sweeps and digests, not discrete
   # tasks (see docs/HERMES_OPS.md). Prompts retain each card's recall/delta/
   # fingerprint/[SILENT] flow; the dispatcher suppresses bare [SILENT] delivery.
-  - name: "{{ hermes_agent_daily_status_cron_name }}"
-    schedule: "{{ hermes_agent_daily_status_cron_schedule }}"
-    prompt_var: hermes_agent_daily_status_cron_prompt
-    model: large
-    skill: ""
-    enabled_toolsets: "{{ hermes_agent_cron_toolsets + ['kanban'] }}"
-    # Findings go to the agent's work channel; silent-by-default delivery
-    # suppresses routine all-clear posts. Scheduler failures use native
-    # --failure-deliver separately.
-    deliver: "slack:{{ hermes_agent_slack_hermes_all_channel }}"
-    enabled: >-
-      {{ hermes_agent_slack_bot_token | length > 0
-         and hermes_agent_slack_app_token | length > 0
-         and hermes_agent_slack_home_channel | length > 0 }}
   # Disabled because it exceeds 1800s; enabled:false stops reconciliation from
   # recreating it, and the pause task stops its guest copy.
   - name: "{{ hermes_agent_nightly_wiki_cron_name }}"
@@ -27,16 +13,6 @@ hermes_agent_direct_cron_jobs_core:
     skill: ""
     deliver: "slack:{{ hermes_agent_slack_hermes_all_channel }}"
     enabled: false
-  - name: "{{ hermes_agent_summary_cron_name }}"
-    schedule: "{{ hermes_agent_summary_cron_schedule }}"
-    wall_clock_seconds: 2399
-    prompt_var: hermes_agent_summary_cron_prompt
-    skill: ""
-    deliver: "slack:{{ hermes_agent_slack_hermes_all_channel }}"
-    enabled: >-
-      {{ hermes_agent_slack_bot_token | length > 0
-         and hermes_agent_slack_app_token | length > 0
-         and hermes_agent_slack_home_channel | length > 0 }}
   # Disabled because it exceeds 1800s; enabled:false stops reconciliation from
   # recreating it, and the pause task stops its guest copy.
   - name: "{{ hermes_agent_splunk_triage_cron_name }}"
@@ -58,19 +34,6 @@ hermes_agent_direct_cron_jobs_core:
     deliver: *splunk_deliver
     hermes_home: *splunk_home
     enabled: false
-  - name: "{{ hermes_agent_splunk_parsing_cron_name }}"
-    system: splunk
-    schedule: "{{ hermes_agent_splunk_parsing_cron_schedule }}"
-    prompt_var: hermes_agent_splunk_parsing_cron_prompt
-    skill: dryvist/splunk-monitor
-    deliver: *splunk_deliver
-    hermes_home: *splunk_home
-    enabled: &cron_splunk_gate >-
-      {{ hermes_agent_splunk_monitor_enabled | bool
-         and hermes_agent_splunk_mcp_url | length > 0
-         and hermes_agent_slack_bot_token | length > 0
-         and hermes_agent_slack_app_token | length > 0
-         and 'splunk-admin' in hermes_agent_slack_profile_deliver_targets }}
   - name: "{{ hermes_agent_splunk_deepdive_cron_name }}"
     system: splunk
     schedule: "{{ hermes_agent_splunk_deepdive_cron_schedule }}"
@@ -78,7 +41,12 @@ hermes_agent_direct_cron_jobs_core:
     skill: dryvist/splunk-monitor
     deliver: *splunk_deliver
     hermes_home: *splunk_home
-    enabled: *cron_splunk_gate
+    enabled: >-
+      {{ hermes_agent_splunk_monitor_enabled | bool
+         and hermes_agent_splunk_mcp_url | length > 0
+         and hermes_agent_slack_bot_token | length > 0
+         and hermes_agent_slack_app_token | length > 0
+         and 'splunk-admin' in hermes_agent_slack_profile_deliver_targets }}
   - name: "{{ hermes_agent_github_monitor_cron_name }}"
     schedule: "{{ hermes_agent_github_monitor_cron_schedule }}"
     prompt_var: hermes_agent_github_monitor_cron_prompt
@@ -239,10 +207,9 @@ hermes_agent_direct_cron_jobs: >-
      + hermes_agent_direct_cron_jobs_legacy_v2
      + hermes_agent_direct_cron_jobs_core
      + hermes_agent_direct_cron_jobs_zammad_review
-     + hermes_agent_direct_cron_jobs_service_pulse
+     + hermes_agent_direct_cron_jobs_splunk_health
      + hermes_agent_direct_cron_jobs_promotion_drift
      + hermes_agent_direct_cron_jobs_pr_shepherd
-     + hermes_agent_direct_cron_jobs_llm_stats
      + hermes_agent_direct_cron_jobs_self_audit
      + hermes_agent_direct_cron_jobs_digest
      + hermes_agent_direct_cron_jobs_code_findings
@@ -255,5 +222,5 @@ hermes_agent_direct_cron_jobs: >-
      + hermes_agent_direct_cron_jobs_recurring_catalog
      + hermes_agent_direct_cron_jobs_recurring_catalog_model_routing_review
      + hermes_agent_direct_cron_jobs_paused_low_value
-     + hermes_agent_direct_cron_jobs_session_followups
+     + hermes_agent_direct_cron_jobs_stale_work
      + hermes_agent_tracker_cron_jobs }}

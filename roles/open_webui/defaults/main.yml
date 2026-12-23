@@ -51,20 +51,17 @@ open_webui_secret_key: "{{ lookup('env', 'OPEN_WEBUI_SECRET_KEY') }}"
 open_webui_content_extraction_engine: docling
 open_webui_docling_server_url: "https://docling-serve.{{ lookup('env', 'PROXMOX_SUBDOMAIN') }}"
 
-# The vision model every page is converted by — the registry's `ocr`
-# serving-role entry (llm_router_ocr_model, roles/llm_router/defaults/main/
-# 55-roles.yml), never typed here: a page 404s at the router if this ever
-# drifts from what the serving host actually advertises. Purpose-built for
-# whole-document OCR with optical context compression, which is why routing
-# whole pages at it is the design and not an extravagance.
+# The model that reads every page: the registry's enabled `ocr` entry, or the
+# primary model, which reads images too, while no OCR entry is enabled. Never
+# typed here, so it can't name a model the router does not serve.
 #
 # llm_router is a different play (playbooks/llm-serving.yml), so its defaults
 # are not automatically in scope here — the "Configure Open WebUI" play in
 # playbooks/site.yml loads them via the same public include_role pattern
 # fabric_watchdog and the llm_vllm_group llama.cpp play use.
-open_webui_docling_vlm_model: "{{ llm_router_ocr_model }}"
-# The prompt the model was trained on for page parsing, quoted verbatim from
-# its model card; anything else degrades it to generic captioning.
+open_webui_docling_vlm_model: "{{ llm_router_ocr_model | default(llm_router_primary_model, true) }}"
+# The page prompt of the OCR models' own model cards; the primary model answers
+# it with the page as Markdown.
 open_webui_docling_vlm_prompt: "document parsing."
 
 # Whole-document VLM conversion, as `VlmConvertOptions` — model_spec (what the

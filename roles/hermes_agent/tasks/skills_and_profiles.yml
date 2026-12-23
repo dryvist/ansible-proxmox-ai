@@ -1,7 +1,7 @@
 ---
-# The root-run installer writes into the bundled skill tree and into every profile directory on disk,
-# which blocks the runtime user there. Ownership only: the files keep their own modes.
-- name: Return the bundled skill and profile trees to the runtime user
+# The root-run installer writes into the skill tree, every profile directory, its package cache and its
+# telemetry folder, which blocks the runtime user there. Ownership only: the files keep their own modes.
+- name: Return the trees the installer writes to the runtime user
   ansible.builtin.file:
     path: "{{ hermes_agent_hermes_home }}/{{ item }}"
     state: directory
@@ -12,6 +12,8 @@
   loop:
     - skills
     - profiles
+    - cache
+    - telemetry
 
 - name: Ensure the wiki directory exists
   ansible.builtin.file:

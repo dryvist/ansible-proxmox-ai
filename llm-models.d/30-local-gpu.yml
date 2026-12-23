@@ -31,7 +31,8 @@ _llm_registry_local_gpu:
     artifact_id: glm-ocr-q8-0
     provider: openai
     tier: vllm
-    enabled: true
+    # The card's memory goes to the two models below.
+    enabled: false
     servable: true
     serving_role: ocr
     supports_vision: true
@@ -47,3 +48,41 @@ _llm_registry_local_gpu:
       speed: moderate
       quality: routine
       best_for: ["dense-layout image text"]
+
+  # The small coder. Callers name it directly.
+  - client_model_id: nanbeige4.3-3b
+    upstream_model_id: nanbeige4.3-3b
+    artifact_id: nanbeige43-3b-q6-k
+    provider: openai
+    tier: vllm
+    enabled: true
+    servable: true
+    route_group: nanbeige4.3-3b
+    order: 1
+    input_cost_per_token: 0
+    output_cost_per_token: 0
+    probe_before_render: true
+    first_byte_timeout: 30
+    hints:
+      speed: quick
+      quality: routine
+      best_for: [coding, tool-use]
+
+  # Answers /v1/systemone questions, not chats, so it has no route_group and is
+  # no capability. The router passes that path through (llm_router_classifier_url).
+  - client_model_id: nemotron-3.5-decision-8b
+    upstream_model_id: nemotron-3.5-decision-8b
+    artifact_id: nemotron35-decision-8b-nvfp4
+    provider: openai
+    tier: vllm
+    enabled: true
+    servable: false
+    order: 1
+    input_cost_per_token: 0
+    output_cost_per_token: 0
+    # The load probe asks for a chat, which this model does not answer.
+    probe_before_render: false
+    hints:
+      speed: quick
+      quality: routine
+      best_for: [decision]

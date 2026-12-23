@@ -43,12 +43,11 @@
 
     # Mixed case on purpose: the derived serving URL must come out in its one
     # canonical lower-case form whatever case the inventory publishes.
-    - name: Add a synthetic small-lane member with its serving slot count
+    - name: Add a synthetic small-lane member
       ansible.builtin.add_host:
         name: LLM-Vllm-Fixture-4080
         groups: llm_vllm_group
         ansible_connection: local
-        llama_cpp_parallel: 2
 
     - name: Enable the optional small lane without a passing probe
       ansible.builtin.set_fact:
@@ -85,8 +84,8 @@
             | list | length == 0
       vars:
         _vllm_registry_entries: >-
-          {{ llm_router_registry_enabled
-             | selectattr('tier', 'equalto', 'vllm') | list }}
+          {{ llm_router_registry_enabled | selectattr('tier', 'equalto', 'vllm')
+             | selectattr('route_group', 'defined') | list }}
         _vllm_probe_prechecks: >-
           {{ llm_router_probe_prechecks
              | selectattr('tier', 'equalto', 'vllm') | list }}

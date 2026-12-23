@@ -120,7 +120,7 @@ PodmanArgs=--ipc=host
 Volume={model_dir}:/model:ro
 Environment=VLLM_USE_RUST_FRONTEND=1
 Environment=HF_HUB_OFFLINE=1
-Exec=/model --host 0.0.0.0 --port {port} --served-model-name {served_model_names} --trust-remote-code --enable-prefix-caching --max-model-len 524288 --max-num-seqs 16 --max-num-batched-tokens 8192 --gpu-memory-utilization 0.95 --scheduling-policy priority --kv-cache-dtype nvfp4 --attention-config.indexer_kv_dtype fp8 --tool-call-parser qwen4 --reasoning-parser qwen4 --speculative-config '{{"method":"mtp","num_speculative_tokens":2,"index_share_for_mtp_iteration":true}}'
+Exec=/model --host 0.0.0.0 --port {port} --served-model-name {served_model_names} --trust-remote-code --enable-prefix-caching --max-model-len 524288 --max-num-seqs 16 --max-num-batched-tokens 8192 --gpu-memory-utilization 0.95 --scheduling-policy priority --kv-cache-dtype nvfp4 --attention-config.indexer_kv_dtype fp8 --enable-auto-tool-choice --tool-call-parser qwen4 --reasoning-parser qwen4 --speculative-config '{{"method":"mtp","num_speculative_tokens":2,"index_share_for_mtp_iteration":true}}' --kv-cache-metrics
 
 [Service]
 Restart=on-failure

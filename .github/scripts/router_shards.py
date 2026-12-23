@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import re
 import subprocess
 from pathlib import Path
@@ -9,7 +10,7 @@ from typing import TypedDict
 
 import yaml
 
-MAX_ROUTER_SHARDS = 16
+MAX_ROUTER_SHARDS = 10
 MAX_ROUTER_SHARD_NAME = 60
 ROUTER_WEIGHTS_FILE = Path(__file__).resolve().parents[1] / "router-contract-weights.yml"
 ROUTER_CONTRACTS_FILE = Path(__file__).resolve().parents[1] / "router-contracts.yml"
@@ -117,6 +118,12 @@ def _playbook_variables(document: object) -> dict[str, str]:
     return variables
 
 
+@functools.cache
+def _document(content: str) -> object:
+    """Parse a source that several contracts share, with the faster C parser."""
+    return yaml.load(content, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+
+
 def _expand_import(target: str, playbook: str, variables: dict[str, str]) -> str:
     values = {"playbook_dir": Path(playbook).parent.as_posix(), **variables}
     for _ in range(5):
@@ -164,10 +171,7 @@ def _contract_sources(
 ) -> tuple[list[tuple[str, str]], bool]:
     root = REPO_ROOT / playbook
     try:
-        root_document = yaml.safe_load(root.read_text(encoding="utf-8"))
-        variables = _playbook_variables(root_document)
-        for name, value in list(variables.items()):
-            variables[name] = _expand_import(value, playbook, variables)
+        variables: dict[str, str] = {}
         pending = [root]
         seen: set[Path] = set()
         sources: list[tuple[str, str]] = []
@@ -179,7 +183,7 @@ def _contract_sources(
             content = path.read_text(encoding="utf-8")
             relative = path.relative_to(REPO_ROOT).as_posix()
             sources.append((relative, content))
-            document = yaml.safe_load(content)
+            document = _document(content)
             variables.update(_playbook_variables(document))
             for name, value in list(variables.items()):
                 variables[name] = _expand_import(value, playbook, variables)
@@ -408,14 +412,13 @@ def router_shards(matrix: list[list[str]], shard_target: int | None = None) -> l
             continue
         topics = ", ".join(sorted(unit[1] for unit in shard["units"]))
         name = topics[:MAX_ROUTER_SHARD_NAME - 1].rstrip() + "…" if len(topics) > MAX_ROUTER_SHARD_NAME else topics
-        if name in used_names:
-            suffix = "… 2"
-            name = name[:MAX_ROUTER_SHARD_NAME - len(suffix)] + suffix
-            suffix_index = 3
-            while name in used_names:
-                suffix = f"… {suffix_index}"
-                name = name[:MAX_ROUTER_SHARD_NAME - len(suffix)] + suffix
-                suffix_index += 1
+        base, suffix_index = name, 2
+        while name in used_names:
+            suffix = f"… {suffix_index}"
+            name = base[:MAX_ROUTER_SHARD_NAME - len(suffix)] + suffix
+            suffix_index += 1
         used_names.add(name)
-        result.append({"name": name, "playbooks": " ".join(sorted(shard["playbooks"]))})
+        # The runner starts playbooks in this order, so the longest never starts last.
+        ordered = sorted(shard["playbooks"], key=lambda path: (-router_weight(path), path))
+        result.append({"name": name, "playbooks": " ".join(ordered)})
     return sorted(result, key=lambda shard: shard["name"])

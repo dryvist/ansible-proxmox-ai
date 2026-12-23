@@ -280,9 +280,7 @@ def test_zammad_review_requires_its_reader_credentials_and_gateway_route() -> No
     assert job["hermes_home"].endswith("/profiles/homelab-admin")
     assert "zammad" in reader["env"]
     assert job["skill"] in reader["skills"]
-    assert job["deliver"] == (
-        "{{ hermes_agent_slack_profile_deliver_targets.get('homelab-admin', '') }}"
-    )
+    assert job["deliver"] == "local"
 
     enabled = Environment().from_string(str(job["enabled"]))
     ready = {
@@ -326,15 +324,16 @@ def _two_profile_jobs() -> list[tuple[dict, str]]:
 
 
 def test_two_profile_fleet_delivers_only_through_the_route_map() -> None:
-    """Every splunk-admin/homelab-admin job delivers to its profile's routed
+    """Every splunk-admin/homelab-admin job that posts delivers to its profile's routed
     channel on the primary gateway — the profile holds no Slack token (one
     Slack socket per identity), so a deliver expression naming a literal
     shared channel or an active gate without the route-membership check would
     enqueue output nothing can send.
     """
     for job, profile in _two_profile_jobs():
-        if "deliver" in job:
-            assert "hermes_agent_slack_profile_deliver_targets" in str(job["deliver"]), job["name"]
+        if job.get("deliver", "local") == "local":
+            continue
+        assert "hermes_agent_slack_profile_deliver_targets" in str(job["deliver"]), job["name"]
         enabled = job.get("enabled")
         if enabled is not None and not isinstance(enabled, bool):
             assert f"'{profile}' in hermes_agent_slack_profile_deliver_targets" in str(enabled), (

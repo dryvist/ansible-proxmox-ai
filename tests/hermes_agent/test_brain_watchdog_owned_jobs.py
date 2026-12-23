@@ -76,7 +76,7 @@ def test_each_identity_watches_only_its_own_jobs() -> None:
 def test_other_identities_jobs_stay_off_the_assistant_list() -> None:
     donna = _watched("donna")
     assert {"private-inbox-groom", "private-evening-wrap", "ai-news-hourly"}.isdisjoint(donna)
-    assert "private-inbox-groom" in _watched("hermes-private")
+    assert "assistant-pulse" in _watched("hermes-private")
 
 
 def test_seeded_digest_follows_its_owner() -> None:

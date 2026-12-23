@@ -53,21 +53,10 @@ def test_splunk_triage_prompt_regression_guard_exists() -> None:
     assert "splunk-digest-last" in tasks_text
 
 
-def test_splunk_parsing_quality_v2_is_retired_in_favour_of_the_direct_cron() -> None:
-    """Native-cron reframe: the replacement is no longer a Kanban card. It is
-    now hermes_agent_splunk_parsing_cron_name, a plain daily direct-cron job
-    (hermes_agent_direct_cron_jobs). `replaced_by_card` is gone from the
-    retired -v2 entry too — nothing reads that field any more; the pairing
-    lives only in this entry's own comment.
-    """
-    direct = _direct_crons()
-    job = direct["splunk-parsing-quality-v2"]
+def test_splunk_parsing_quality_v2_is_retired() -> None:
+    job = _direct_crons()["splunk-parsing-quality-v2"]
     assert job["enabled"] is False
     assert "replaced_by_card" not in job
-
-    assert "{{ hermes_agent_splunk_parsing_cron_name }}" in direct, (
-        "splunk-parsing must exist as its replacement direct-cron job"
-    )
 
 
 def test_fleet_health_card_exists_and_is_lifted() -> None:
@@ -112,19 +101,6 @@ def test_fleet_health_card_exists_and_is_lifted() -> None:
     # Must never prescribe touching serving infrastructure — the whole point
     # is a read-only reliability signal, not a remediation action.
     assert "restart" in prompt and "never" in prompt
-
-
-def test_daily_summary_no_longer_depends_on_the_retired_v2_job() -> None:
-    """daily-operator-summary-v2 is disabled (see 120-docs-and-review-crons.yml
-    history) and writes "daily-operator-summary-last" nowhere any more — a
-    prompt that still recalled it would silently always find nothing. The
-    Splunk ingest-volume figure this job used to defer to that job for is now
-    a single bounded query daily-summary runs itself.
-    """
-    prompt = _defaults()["hermes_agent_summary_cron_prompt"]
-    assert "daily-operator-summary-last" not in prompt
-    assert "daily-operator-summary-v2" not in prompt
-    assert "ingest volume" in prompt
 
 
 if __name__ == "__main__":

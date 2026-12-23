@@ -21,7 +21,7 @@ ROLE_ROOT = Path(__file__).resolve().parents[2] / "roles" / "hermes_agent"
 OVERRIDE_TASK = "Validate per-job aggregate cron wall-clock overrides"
 
 
-def test_per_job_limits_are_the_two_slow_daily_jobs_and_the_fast_news_job() -> None:
+def test_only_the_fast_news_job_has_its_own_limit() -> None:
     defaults = resolved_defaults()
     overrides = {
         job["name"]: job["wall_clock_seconds"]
@@ -30,8 +30,6 @@ def test_per_job_limits_are_the_two_slow_daily_jobs_and_the_fast_news_job() -> N
     }
 
     assert overrides == {
-        "{{ hermes_agent_summary_cron_name }}": 2399,
-        "{{ hermes_agent_blocked_parent_triage_digest_cron_name }}": 2399,
         "{{ hermes_agent_ai_news_hourly_cron_name }}": 420,
     }
     assert router_request_timeout_seconds() == 2400
@@ -53,7 +51,7 @@ def test_agent_run_budget_admits_the_longest_job_limit() -> None:
     ]
     budget = run_budget_seconds(defaults)
 
-    assert overrides and budget == max(overrides) > ceiling
+    assert overrides and budget == max(ceiling, *overrides)
     assert budget < router_request_timeout_seconds()
     assert budget < min_job_interval_seconds(defaults)
     for template in ("config.yaml.j2", "config-profile.yaml.j2"):

@@ -30,38 +30,17 @@ hermes_agent_direct_cron_jobs_assistant:
   # hermes_agent_direct_cron_jobs, this identity's jobs included, and fails on
   # a shared start minute or a recurring job on the board digest tick.
   - name: assistant-pulse
-    # Hourly, on an odd minute that starts no other guarded job in any hour.
-    schedule: "39 * * * *"
+    # Minute 39 starts no other guarded job.
+    schedule: "39 12,16,20,0 * * *"
     prompt_var: hermes_agent_assistant_pulse_prompt
     skill: ""
-    enabled: true
+    enabled: "{{ hermes_agent_id != 'hermes-private' }}"
     identities: [donna, hermes-private]
     deliver: "{{ hermes_agent_donna_deliver }}"
     failure_deliver: "{{ hermes_agent_donna_failure_deliver }}"
-  - name: assistant-inbox-groom
-    # Mornings, ahead of the 10:57 brief so the brief reads a groomed inbox.
-    # Minute 52 starts no other guarded job.
-    schedule: "52 10 * * *"
-    prompt_var: hermes_agent_assistant_inbox_groom_prompt
-    skill: ""
-    enabled: true
-    identities: [donna]
-    deliver: "{{ hermes_agent_donna_deliver }}"
-    failure_deliver: "{{ hermes_agent_donna_failure_deliver }}"
   - name: assistant-daily-brief
-    # Hourly at :57; local output avoids per-run Slack delivery at this cadence.
-    schedule: "57 * * * *"
+    schedule: "57 10 * * *"
     prompt_var: hermes_agent_assistant_daily_brief_prompt
-    skill: ""
-    enabled: true
-    identities: [donna]
-    deliver: local
-    failure_deliver: local
-  # Working hours only, and deliberately not hourly: a nudge that arrives
-  # constantly is noise, and noise is how a blocker list gets ignored.
-  - name: assistant-decision-nudge
-    schedule: "53 13,17,21 * * *"
-    prompt_var: hermes_agent_assistant_nudge_prompt
     skill: ""
     enabled: true
     identities: [donna]
@@ -85,26 +64,12 @@ hermes_agent_direct_cron_jobs_assistant:
     identities: [donna]
     deliver: "{{ hermes_agent_donna_deliver }}"
     failure_deliver: "{{ hermes_agent_donna_failure_deliver }}"
-  - name: assistant-nightly-inbox-groom
-    schedule: "11 7 * * *"
-    prompt_var: hermes_agent_assistant_inbox_groom_prompt
-    prompt_tail: |-
-      Do the nightly inbox groom and stale-thread close. Close only threads
-      that have no unresolved request, promise, or next action; do not delete
-      messages. Before posting, check this job's sent record. Post each finding
-      only once in a rolling 24-hour period, then update that record. If nothing
-      changed since the last run, reply exactly [SILENT].
-    skill: ""
-    enabled: true
-    identities: [donna]
-    deliver: "{{ hermes_agent_donna_deliver }}"
-    failure_deliver: "{{ hermes_agent_donna_failure_deliver }}"
   - name: assistant-task-triage
     schedule: "27 * * * *"
     prompt_var: hermes_agent_assistant_task_triage_prompt
     skill: ""
-    enabled: true
-    identities: [donna, hermes-private]
+    enabled: false
+    identities: [hermes-private]
     deliver: local
     failure_deliver: local
   - name: assistant-weekly-review
@@ -117,12 +82,13 @@ hermes_agent_direct_cron_jobs_assistant:
     failure_deliver: "{{ hermes_agent_donna_failure_deliver }}"
 
   # The private identity reuses the catalog prompts on its own odd-minute
-  # cadence and writes only to its identity-scoped local cron store.
+  # cadence and writes only to its identity-scoped local cron store. Its four
+  # jobs are off: that store has no reader.
   - name: private-inbox-groom
     schedule: "11 10 * * *"
     prompt_var: hermes_agent_assistant_inbox_groom_prompt
     skill: ""
-    enabled: true
+    enabled: false
     identities: [hermes-private]
     deliver: local
     failure_deliver: local
@@ -130,7 +96,7 @@ hermes_agent_direct_cron_jobs_assistant:
     schedule: "11 23 * * *"
     prompt_var: hermes_agent_assistant_evening_wrap_prompt
     skill: ""
-    enabled: true
+    enabled: false
     identities: [hermes-private]
     deliver: local
     failure_deliver: local

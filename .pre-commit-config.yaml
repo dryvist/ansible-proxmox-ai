@@ -58,6 +58,23 @@ repos:
         pass_filenames: true
         require_serial: true
 
+  # The two shortest playbooks of the router contract that fail when the model registry and
+  # homelab-contracts disagree. CI runs the whole contract. They use the installed collections.
+  - repo: local
+    hooks:
+      - id: router-contract
+        name: Router config fits homelab-contracts (first run `ansible-galaxy install --force -r requirements.yml`)
+        language: python
+        additional_dependencies: [ansible-core==2.22.1]
+        entry: >-
+          env LLM_ROUTER_MASTER_KEY=sk-ci-placeholder-not-a-secret
+          LLM_LARGE_BEARER_TOKEN=ci-placeholder-bearer-not-a-secret PROXMOX_SUBDOMAIN=pve.example.test
+          sh -c 'printf "tests/llm_router/test_%s.yml\n" guardrail_config_render offline_preflight_assertions |
+          xargs -n 1 -P 2 ansible-playbook -i localhost, -c local'
+        files: ^(roles/llm_router/|llm-models\.d/|tests/llm_router/|inventory/group_vars/all/02-gpu-accelerator\.yml$)
+        pass_filenames: false
+        stages: [pre-push]
+
   # markdownlint-cli2, not markdownlint-cli: the repo's canonical markdown
   # config is .markdownlint-cli2.yaml (auto-discovered; line_length 160 +
   # CHANGELOG.md in its `ignores`). The previous markdownlint-cli hook pointed

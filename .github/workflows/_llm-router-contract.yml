@@ -87,7 +87,7 @@ jobs:
       fail-fast: false
       max-parallel: 16
       matrix:
-        # Each named shard runs its playbooks through the shared loop.
+        # Each named shard runs its playbooks through the shared step.
         shard: ${{ fromJSON(inputs.playbooks) }}
         # The registry lives in .github/router-contracts.yml and the selector
         # passes its focused entries through this matrix input. Workflow edits select all.
@@ -108,16 +108,11 @@ jobs:
       - name: Run llm_router contract playbook
         env:
           PLAYBOOKS: ${{ matrix.shard.playbooks }}
+        # A playbook keeps one core busy, so GNU parallel runs one per core. It prints
+        # each log in one piece, runs every playbook, and fails when any of them fails.
         run: |
-          result=0
-          for playbook in $PLAYBOOKS; do
-            echo "::group::$playbook"
-            if ! ansible-playbook "$playbook" -i localhost, -c local; then
-              result=1
-            fi
-            echo "::endgroup::"
-          done
-          exit "$result"
+          tr ' ' '\n' <<<"$PLAYBOOKS" |
+            parallel 'echo "::group::{}"; trap "echo ::endgroup::" EXIT; ansible-playbook {} -i localhost, -c local'
 
   # Not part of the matrix above: pytest, not ansible-playbook.
   llm-router-registry-contract:
