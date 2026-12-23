@@ -217,6 +217,14 @@ hindsight_docker_mcp_stateless: true
 # OTLP/HTTP trace endpoint shared by the AI-orchestration services.
 hindsight_docker_otel_endpoint: "{{ ai_orchestration_otel_endpoint }}"
 hindsight_docker_otel_service_name: hindsight
+hindsight_docker_otel_resource_attributes: >-
+  {{ ai_telemetry_labels
+     | combine({
+         'service.name': hindsight_docker_otel_service_name,
+         'container.image.name': hindsight_docker_image | regex_replace('(:[^/@]*)?(@.*)?$', ''),
+         'langfuse.trace.tags': 'memory',
+       })
+     | dryvist.homelab.otel_resource_attributes }}
 
 # Cold-start budget for local embedding and reranker model initialization.
 # Offline mode requires model weights to be present already. LLM connection

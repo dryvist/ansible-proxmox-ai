@@ -14,6 +14,11 @@ ai_subdomain: "{{ lookup('env', 'PROXMOX_SUBDOMAIN') or undef('PROXMOX_SUBDOMAIN
 # Phoenix; metrics also go to VictoriaMetrics and Splunk. Cribl Edge remains
 # the per-guest session-log collector, not the OTLP receiver.
 ai_orchestration_otel_endpoint: "https://otel.{{ ai_subdomain }}"
+# Start labels every AI tool shares. A role adds its own and renders them with
+# dryvist.homelab.otel_resource_attributes, which owns the names and values.
+ai_telemetry_labels:
+  host.name: "{{ inventory_hostname }}"
+  deployment.environment.name: production
 
 # Resolve the serving identity from published inventory constants, then the
 # environment override. No host or address fallback is supplied. Missing

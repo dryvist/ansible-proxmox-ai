@@ -9,10 +9,12 @@ from ansible.template import Templar, trust_as_template
 from jinja2 import Environment
 from jinja2.nativetypes import NativeEnvironment
 import pytest
+import yaml
 
 from _pepper_identity_shared import _secret_path_filter
 from _role_files import role_defaults, role_tasks
 from conftest import ROLE_ROOT
+from test_a2a_config import _slack_fragment
 from test_profile_router_key_selection import _base_context, _jinja_env
 
 
@@ -223,3 +225,36 @@ def test_slack_channel_lookup_never_escalates_on_the_controller() -> None:
     assert lookup["delegate_to"] == "localhost"
     assert lookup["become"] is False
     assert lookup["vars"]["ansible_become"] is False
+
+
+def test_list_channels_answer_without_a_mention_and_carry_the_list_prompt() -> None:
+    defaults = role_defaults(ROLE_ROOT)
+    environment = NativeEnvironment()
+    environment.filters["dryvist.homelab.secret_path"] = lambda path, form: path["setting"]
+    channels = environment.from_string(defaults["hermes_agent_slack_list_ids"]).render(
+        hermes_agent_id="hermes", hermes_agent_bao={"LIST_CHANNELS": "CLISTONE, CLISTTWO"}
+    )
+    assert channels == ["CLISTONE", "CLISTTWO"]
+
+    merged = Environment().from_string(defaults["hermes_agent_slack_free_response_channels_merged"]).render(
+        hermes_agent_slack_free_response_channels_effective="CHOME",
+        hermes_agent_slack_free_response_prefix_channels={"channel_ids": [], "excluded_channel_ids": []},
+        hermes_agent_slack_list_ids=channels,
+    )
+    assert merged.strip() == "CHOME,CLISTONE,CLISTTWO"
+
+    prompt = "Answer: the session has it."
+    context = {"hermes_agent_slack_list_ids": channels, "hermes_agent_slack_list_prompt": prompt}
+    overrides = Templar(loader=DataLoader(), variables=context).template(
+        trust_as_template(defaults["hermes_agent_slack_channel_overrides"])
+    )
+    slack = yaml.safe_load(
+        _slack_fragment(
+            _slack_on=True,
+            hermes_agent_slack_channel_overrides=overrides,
+            hermes_agent_slack_rich_blocks=False,
+            hermes_agent_slack_reaction_triggers=False,
+            hermes_agent_slack_reply_in_thread=True,
+        )
+    )["platforms"]["slack"]
+    assert slack["channel_overrides"] == {channel: {"system_prompt": prompt} for channel in channels}

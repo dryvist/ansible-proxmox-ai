@@ -1,5 +1,33 @@
 # Changelog
 
+## [2.181.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.180.0...v2.181.0) (2026-12-23)
+
+
+### Features
+
+* **hermes_agent:** answer list comments and read tool lists at each start ([#3848](https://github.com/dryvist/ansible-proxmox-ai/issues/3848)) ([79e9420](https://github.com/dryvist/ansible-proxmox-ai/commit/79e9420699d41b1d5e608cb0d28ac2f358d9cff8))
+
+
+### Bug Fixes
+
+* **hindsight_docker:** label the image without tag and digest ([#3852](https://github.com/dryvist/ansible-proxmox-ai/issues/3852)) ([877a233](https://github.com/dryvist/ansible-proxmox-ai/commit/877a2339d19f3e28bfab503cb34b5e550f47cc9f))
+
+## [2.180.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.179.0...v2.180.0) (2026-12-23)
+
+
+### Features
+
+* **hindsight_docker:** set the shared telemetry labels at start ([#3844](https://github.com/dryvist/ansible-proxmox-ai/issues/3844)) ([e7703bf](https://github.com/dryvist/ansible-proxmox-ai/commit/e7703bfed7503e5956709ddc1b3dfbdd94116469))
+
+## [2.179.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.178.1...v2.179.0) (2026-12-23)
+
+
+### Features
+
+* **llm-router:** carry the text in the traces and let the critical lane reason ([#3843](https://github.com/dryvist/ansible-proxmox-ai/issues/3843)) ([0135700](https://github.com/dryvist/ansible-proxmox-ai/commit/0135700100681f3cf9f65268c1a4220234f51e21))
+* **llm-router:** use the ticket system MCP server for the ticket agents ([#3780](https://github.com/dryvist/ansible-proxmox-ai/issues/3780)) ([bf27632](https://github.com/dryvist/ansible-proxmox-ai/commit/bf2763204682773b6ae761f2436acdc0885403b5))
+* **llm-router:** use the ticket system's own MCP server for the ticket agents ([bf27632](https://github.com/dryvist/ansible-proxmox-ai/commit/bf2763204682773b6ae761f2436acdc0885403b5))
+
 ## [2.178.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.178.0...v2.178.1) (2026-12-23)
 
 
