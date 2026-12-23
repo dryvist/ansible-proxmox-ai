@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.178.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.177.1...v2.178.0) (2026-12-23)
+
+
+### Features
+
+* **hermes:** switch the web-reader profile on ([#3836](https://github.com/dryvist/ansible-proxmox-ai/issues/3836)) ([9df4a68](https://github.com/dryvist/ansible-proxmox-ai/commit/9df4a68c7b0b4bd10b5a461fbaa5cd64d960557d))
+
+
+### Bug Fixes
+
+* **langfuse_docker:** keep every blob-storage file-log row ([#3834](https://github.com/dryvist/ansible-proxmox-ai/issues/3834)) ([729323c](https://github.com/dryvist/ansible-proxmox-ai/commit/729323c93177ae47c622541025812adb6138a030))
+
 ## [2.177.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.177.0...v2.177.1) (2026-12-23)
 
 
