@@ -96,8 +96,9 @@ Every Hermes agent (except Donna, whose `assistant-daily-brief` and
 `daily-digest-evening` at `hermes_agent_digest_hours` (`[7, 17]`) and a
 host-staggered odd minute from `hermes_agent_digest_minutes`. Each uses
 `hermes-daily-digest.md` (`append_generic_footer: false`), appends `Window:
-morning` or `Window: evening` plus `hermes_agent_digest_sections_group` and
-`hermes_agent_digest_sections_agent` in `prompt_tail`, and delivers to
+morning` or `Window: evening` plus `hermes_agent_digest_sections_group`,
+`hermes_agent_digest_sections_agent` and the `digest_sections` of the agent's
+capability table in `prompt_tail`, and delivers to
 `slack:{{ hermes_agent_slack_home_channel }}` (`home_channel_digest: true`,
 the sole scheduled exemption to the main-channel rule).
 
