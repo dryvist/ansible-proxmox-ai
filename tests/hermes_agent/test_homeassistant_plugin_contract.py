@@ -84,6 +84,7 @@ def test_only_homelab_admin_lifts_the_homeassistant_toolset_and_only_while_the_g
             parsed = yaml.safe_load(template.render(hermes_agent_profile=profile, **_profile_context(gate)))
             lifted = gate and profile["name"] == PROFILE
             expected = [name for name in global_denials if not (lifted and name == "homeassistant")]
+            expected += profile.get("disable_toolsets", [])
             assert parsed["agent"]["disabled_toolsets"] == expected, (profile["name"], gate)
 
 
