@@ -14,8 +14,6 @@ from test_vikunja_agent_profile_config import _render_profile
 
 NO_THINKING_PROFILE_NAMES = frozenset(
     {
-        "vikunja-pm",
-        "zammad-ops",
         "vikunja-triage",
         "vikunja-nightly",
         "vikunja-triage-acceptance",
@@ -70,7 +68,7 @@ def test_config_templates_render_supported_reasoning_effort() -> None:
     _, no_thinking_config = _render(
         "config-profile.yaml.j2",
         limits,
-        hermes_agent_profile=profiles["zammad-ops"],
+        hermes_agent_profile=profiles["vikunja-triage"],
     )
     assert no_thinking_config["agent"]["reasoning_effort"] == "none"
 
@@ -92,7 +90,7 @@ def test_batch_tracker_profile_requests_disable_thinking_in_every_provider(profi
     }
 
 
-@pytest.mark.parametrize("profile_name", ["splunk-admin", "vikunja-clerk", "vikunja-windows"])
+@pytest.mark.parametrize("profile_name", ["splunk-admin", "vikunja-clerk", "vikunja-pm", "vikunja-windows", "zammad-ops"])
 def test_other_profiles_keep_thinking_on(profile_name: str) -> None:
     profile = _profiles_by_name()[profile_name]
     assert "thinking" not in profile
