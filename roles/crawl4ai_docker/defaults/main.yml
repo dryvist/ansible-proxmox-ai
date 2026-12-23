@@ -7,6 +7,17 @@ crawl4ai_docker_data_dir: /opt/crawl4ai
 crawl4ai_docker_port: 11235
 crawl4ai_docker_memory_limit: 4g
 crawl4ai_docker_pids_limit: 512
+# The image's `appuser` owns the in-memory folders. Docker sets their owner by itself only on
+# a container's first start, so the mount options name it for every start.
+crawl4ai_docker_uid: 999
+crawl4ai_docker_gid: 999
+crawl4ai_docker_tmpfs_paths:
+  - /tmp
+  - /var/lib/redis
+  - /var/lib/crawl4ai/outputs
+  - /home/appuser/.crawl4ai
+  - /home/appuser/.cache/url_seeder
+  - /home/appuser/.gunicorn
 crawl4ai_docker_api_token: >-
   {{ (bao_apps_secrets | default({})).crawl4ai_api_token
      | default(lookup('env', 'CRAWL4AI_API_TOKEN'), true) }}
