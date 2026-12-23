@@ -399,3 +399,22 @@ def test_unsupported_content_is_refused_without_a_call(ns, monkeypatch, kind):
     data["messages"].append({"role": "user", "content": [{"type": kind, "data": "opaque"}]})
     _refused(ns, _key("untrusted"), data)
     assert classifier.calls == []
+
+
+def test_the_classify_call_asks_the_router_to_keep_its_text_out_of_the_traces(ns, monkeypatch):
+    sent = {}
+
+    class Client:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return None
+
+        async def post(self, url, json, headers, timeout):
+            sent.update(headers)
+            return types.SimpleNamespace(status_code=200, raise_for_status=lambda: None, json=dict)
+
+    monkeypatch.setattr(sys.modules["httpx"], "AsyncClient", Client, raising=False)
+    asyncio.run(ns["_post"](URL, MASTER, {}, 1))
+    assert sent["x-litellm-enable-message-redaction"] == "true"

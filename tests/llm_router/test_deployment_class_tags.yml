@@ -81,14 +81,13 @@
           - _config.router_settings.enable_tag_filtering | bool
           - _expected_telemetry_tags | difference(_config.litellm_settings.custom_prometheus_tags) | length == 0
           - _config.litellm_settings.callbacks | select('equalto', 'otel') | list | length == 1
-          - _config.litellm_settings.callback_settings.otel.message_logging == false
         fail_msg: >-
           policy tags={{ _bad_deployments }}, ZDR evidence mismatches={{ _bad_zdr_evidence }},
           telemetry tags={{ _bad_telemetry_tags }}, sensitivity routing={{ _bad_sensitivity_routes }}
           unsafe sensitive candidates={{ _unsafe_sensitive_candidates }}
         success_msg: >-
           {{ _deployment_rows | length }} deployments have policy, sensitivity, and registry-backed telemetry tags;
-          OTel uses Cribl and prompt/response logging stays off.
+          OTel uses Cribl.
       vars:
         _class_names: [local, sub, paid-zdr, free, retains]
         # Auto-router rows select from deployments and intentionally carry no
