@@ -18,7 +18,10 @@ hermes_agent_slack_free_response_channels: >-
 
 # Comment conversations of the operator's Slack Lists. Slack posts each comment on a row there as a thread reply.
 hermes_agent_slack_list_ids: >-
-  {{ (ai_agents | default({})).get(hermes_agent_id, {}).get('slack', {}).get('list_channels') | default([], true) }}
+  {{ ((hermes_agent_bao | default({})).get(
+        {'config': true, 'service': 'slack', 'instance': hermes_agent_id, 'setting': 'LIST_CHANNELS'}
+        | dryvist.homelab.secret_path(form='field')) | default('', true)).split(',')
+     | map('trim') | reject('equalto', '') | unique | list }}
 hermes_agent_slack_channel_overrides: >-
   {{ dict.fromkeys(hermes_agent_slack_list_ids, {'system_prompt': hermes_agent_slack_list_prompt}) }}
 
