@@ -227,27 +227,25 @@ def test_slack_channel_lookup_never_escalates_on_the_controller() -> None:
     assert lookup["vars"]["ansible_become"] is False
 
 
-def test_list_channels_answer_without_a_mention_and_carry_the_list_prompt() -> None:
+@pytest.mark.parametrize("channels", [[], ["CLISTONE", "CLISTTWO"]])
+def test_list_channels_answer_without_a_mention_and_carry_the_list_prompt(channels: list) -> None:
     defaults = role_defaults(ROLE_ROOT)
-    environment = NativeEnvironment()
-    environment.filters["dryvist.homelab.secret_path"] = lambda path, form: path["setting"]
-    channels = environment.from_string(defaults["hermes_agent_slack_list_ids"]).render(
-        hermes_agent_id="hermes", hermes_agent_bao={"LIST_CHANNELS": "CLISTONE, CLISTTWO"}
-    )
-    assert channels == ["CLISTONE", "CLISTTWO"]
-
-    merged = Environment().from_string(defaults["hermes_agent_slack_free_response_channels_merged"]).render(
-        hermes_agent_slack_free_response_channels_effective="CHOME",
-        hermes_agent_slack_free_response_prefix_channels={"channel_ids": [], "excluded_channel_ids": []},
-        hermes_agent_slack_list_ids=channels,
-    )
-    assert merged.strip() == "CHOME,CLISTONE,CLISTTWO"
-
     prompt = "Answer: the session has it."
-    context = {"hermes_agent_slack_list_ids": channels, "hermes_agent_slack_list_prompt": prompt}
-    overrides = Templar(loader=DataLoader(), variables=context).template(
-        trust_as_template(defaults["hermes_agent_slack_channel_overrides"])
+    names = ("list_ids", "channel_overrides", "free_response_channels_merged")
+    templar = Templar(loader=DataLoader(), variables={
+        **{f"hermes_agent_slack_{name}": trust_as_template(defaults[f"hermes_agent_slack_{name}"]) for name in names},
+        "ai_agents": {"hermes": {"slack": {"list_channels": channels} if channels else {}}},
+        "hermes_agent_id": "hermes",
+        "hermes_agent_slack_list_prompt": prompt,
+        "hermes_agent_slack_free_response_channels_effective": "CHOME",
+        "hermes_agent_slack_free_response_prefix_channels": {"channel_ids": [], "excluded_channel_ids": []},
+    })
+    merged, overrides = (
+        templar.template(trust_as_template("{{ hermes_agent_slack_%s }}" % name))
+        for name in ("free_response_channels_merged", "channel_overrides")
     )
+    assert merged == ",".join(["CHOME", *channels])
+
     slack = yaml.safe_load(
         _slack_fragment(
             _slack_on=True,
@@ -257,4 +255,4 @@ def test_list_channels_answer_without_a_mention_and_carry_the_list_prompt() -> N
             hermes_agent_slack_reply_in_thread=True,
         )
     )["platforms"]["slack"]
-    assert slack["channel_overrides"] == {channel: {"system_prompt": prompt} for channel in channels}
+    assert slack.get("channel_overrides", {}) == {channel: {"system_prompt": prompt} for channel in channels}
