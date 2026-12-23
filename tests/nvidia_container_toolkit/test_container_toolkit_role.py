@@ -10,7 +10,7 @@ from pathlib import Path
 import jinja2
 import yaml
 
-from _role_dirs import role_dir
+from _collection_files import role_dir
 
 ROOT = Path(__file__).resolve().parents[2]
 ROLE = role_dir("nvidia_container_toolkit")

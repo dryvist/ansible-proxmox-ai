@@ -14,8 +14,8 @@ import jinja2.nativetypes
 import pytest
 import yaml
 
+from _collection_files import role_dir
 from _group_vars import group_var
-from _role_dirs import role_dir
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ROLES = REPO_ROOT / "roles"
