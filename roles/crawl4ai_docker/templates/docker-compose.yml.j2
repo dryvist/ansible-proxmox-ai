@@ -16,12 +16,9 @@ services:
       - "{{ crawl4ai_docker_port }}:11235"
     shm_size: "1gb"
     tmpfs:
-      - /tmp
-      - /var/lib/redis
-      - /var/lib/crawl4ai/outputs
-      - /home/appuser/.crawl4ai
-      - /home/appuser/.cache/url_seeder
-      - /home/appuser/.gunicorn
+{% for path in crawl4ai_docker_tmpfs_paths %}
+      - "{{ path }}:uid={{ crawl4ai_docker_uid }},gid={{ crawl4ai_docker_gid }}"
+{% endfor %}
     environment:
       CRAWL4AI_API_TOKEN: "${CRAWL4AI_API_TOKEN:?CRAWL4AI_API_TOKEN must be set}"
       CRAWL4AI_UPSTREAM_PROXY: "{{ crawl4ai_docker_proxy_url }}"
