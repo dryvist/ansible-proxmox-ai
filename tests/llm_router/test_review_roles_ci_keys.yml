@@ -120,7 +120,15 @@
           - llm_router_review_aliases.oss not in _gha.models
           - llm_router_ci_luna_groups | intersect(_gha.models) | length == 0
           - _gha.router_settings_ref == 'private'
-          - _ci_settings.private.model_group_alias == llm_router_model_group_aliases
+          # A name that is missing here reaches the callbacks as the caller typed it.
+          - >-
+            llm_router_model_group_aliases | list | difference(_ci_settings.private.model_group_alias) | sort
+            == ['critical', 'security-review']
+          - >-
+            _ci_settings.private.model_group_alias | dict2items
+            | difference(llm_router_model_group_aliases | dict2items) | length == 0
+          - llm_router_model_group_aliases.critical in _gha.models
+          - llm_router_model_group_aliases.critical in _gha_oss.models
           - llm_router_review_aliases.oss in _gha_oss.models
           - llm_router_review_aliases.private not in _gha_oss.models
           - llm_router_review_aliases.local not in _gha_oss.models
@@ -134,7 +142,7 @@
             llm_router_agent_only_groups
             | intersect(_narrow_ci_keys | map(attribute='models') | flatten) | length == 0
           - _gha_oss.router_settings_ref == 'oss'
-          - _ci_settings.oss.model_group_alias == llm_router_model_group_aliases
+          - _ci_settings.oss.model_group_alias == _ci_settings.private.model_group_alias
           - llm_router_review_private_chain | intersect(llm_router_external_paid_rungs) | length == 0
           - llm_router_review_oss_chain | intersect(llm_router_external_paid_rungs) | length > 0
 
