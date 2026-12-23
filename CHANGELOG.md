@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.178.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.178.0...v2.178.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **hermes_agent:** pin nix-hermes v0.39.1 ([#3840](https://github.com/dryvist/ansible-proxmox-ai/issues/3840)) ([0efb1ff](https://github.com/dryvist/ansible-proxmox-ai/commit/0efb1ff6154a2cc047734ae9f3185560978bb8ab))
+
 ## [2.178.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.177.1...v2.178.0) (2026-12-23)
 
 
