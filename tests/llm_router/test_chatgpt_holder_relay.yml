@@ -77,7 +77,12 @@
     - name: Refresh router projections for holder-with-login
       ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
 
-    - name: Render holder config and assert chatgpt/ deployment
+    # A fact renders the config once; a task variable renders it again at every mention.
+    - name: Render the holder config
+      ansible.builtin.set_fact:
+        _holder_config: "{{ lookup('template', _role_dir ~ '/templates/config.yaml.j2') | from_yaml }}"
+
+    - name: Assert the holder's chatgpt/ deployment
       ansible.builtin.assert:
         quiet: true
         that:
@@ -94,7 +99,6 @@
           - "'trust_caller' not in _relay_key"
         fail_msg: "holder_sub={{ _holder_sub }} relay_key={{ _relay_key }}"
       vars:
-        _holder_config: "{{ lookup('template', _role_dir ~ '/templates/config.yaml.j2') | from_yaml }}"
         _holder_sub: >-
           {{ _holder_config.model_list | selectattr('model_name', 'equalto', _sub_group) | list }}
         _relay_key: >-
@@ -109,7 +113,12 @@
     - name: Refresh router projections for relay-ready non-holder
       ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
 
-    - name: Render non-holder config and env, and assert openai/ relay deployment
+    - name: Render the non-holder config and env
+      ansible.builtin.set_fact:
+        _relay_config: "{{ lookup('template', _role_dir ~ '/templates/config.yaml.j2') | from_yaml }}"
+        _relay_env: "{{ lookup('template', _role_dir ~ '/templates/litellm.env.j2') }}"
+
+    - name: Assert the non-holder's openai/ relay deployment
       ansible.builtin.assert:
         quiet: true
         that:
@@ -124,8 +133,6 @@
           - llm_router_chatgpt_relay_key_env ~ '=sk-fixture-chatgpt-relay' in _relay_env
         fail_msg: "relay_sub={{ _relay_sub }} chatgpt={{ _chatgpt_deployments }}"
       vars:
-        _relay_config: "{{ lookup('template', _role_dir ~ '/templates/config.yaml.j2') | from_yaml }}"
-        _relay_env: "{{ lookup('template', _role_dir ~ '/templates/litellm.env.j2') }}"
         _relay_sub: "{{ _relay_config.model_list | selectattr('model_name', 'equalto', _sub_group) | list }}"
         _chatgpt_deployments: >-
           {{ _relay_config.model_list
@@ -161,6 +168,11 @@
     - name: Refresh router projections for uncredentialed fixture
       ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
 
+    - name: Render the uncredentialed config and env
+      ansible.builtin.set_fact:
+        _bare_config: "{{ lookup('template', _role_dir ~ '/templates/config.yaml.j2') | from_yaml }}"
+        _bare_env: "{{ lookup('template', _role_dir ~ '/templates/litellm.env.j2') }}"
+
     - name: Assert no subscription deployment renders without login or relay readiness
       ansible.builtin.assert:
         quiet: true
@@ -170,8 +182,6 @@
           - llm_router_chatgpt_relay_key_env ~ '=' not in _bare_env
         fail_msg: "bare_sub={{ _bare_sub }} chatgpt={{ _chatgpt_deployments }}"
       vars:
-        _bare_config: "{{ lookup('template', _role_dir ~ '/templates/config.yaml.j2') | from_yaml }}"
-        _bare_env: "{{ lookup('template', _role_dir ~ '/templates/litellm.env.j2') }}"
         _bare_sub: "{{ _bare_config.model_list | selectattr('model_name', 'equalto', _sub_group) | list }}"
         _chatgpt_deployments: >-
           {{ _bare_config.model_list
