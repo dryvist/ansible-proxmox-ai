@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.180.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.179.0...v2.180.0) (2026-12-23)
+
+
+### Features
+
+* **hindsight_docker:** set the shared telemetry labels at start ([#3844](https://github.com/dryvist/ansible-proxmox-ai/issues/3844)) ([e7703bf](https://github.com/dryvist/ansible-proxmox-ai/commit/e7703bfed7503e5956709ddc1b3dfbdd94116469))
+
 ## [2.179.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.178.1...v2.179.0) (2026-12-23)
 
 
