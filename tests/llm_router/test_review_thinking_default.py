@@ -50,9 +50,12 @@ def handler():
     return _NAMESPACE["proxy_handler_instance"]
 
 
-def call(handler, alias, data, call_type="acompletion"):
+def call(handler, alias, data, call_type="acompletion", served=None):
+    """Run the hook; `served` is the capability LiteLLM puts in place of the requested alias before it."""
     if alias in _NAMESPACE["_CI_KEY_ALIASES"]:
         data["proxy_server_request"] = {"body": dict(data)}
+    if served:
+        data["model"] = served
     key = types.SimpleNamespace(key_alias=alias)
     out = asyncio.run(handler.async_pre_call_hook(key, None, data, call_type))
     if isinstance(out, dict):
@@ -138,9 +141,10 @@ def test_malformed_extra_body_template_is_replaced_by_the_default(handler, alias
 @pytest.mark.parametrize("alias", KEYS)
 @pytest.mark.parametrize("model", BLOCKING)
 @pytest.mark.parametrize("sent", [{}, {"reasoning_effort": "high"}])
-def test_chat_call_to_the_blocking_lane_thinks_at_low_effort(handler, alias, model, sent):
-    out = call(handler, alias, {"model": model, "messages": [], **sent})
-    assert out == {"model": model, "messages": [], "reasoning_effort": "low"}
+@pytest.mark.parametrize("served", [None, *CAPABILITY])
+def test_chat_call_to_the_blocking_lane_thinks_at_low_effort(handler, alias, model, sent, served):
+    out = call(handler, alias, {"model": model, "messages": [], **sent}, served=served)
+    assert out == {"model": served or model, "messages": [], "reasoning_effort": "low"}
 
 
 @pytest.mark.parametrize("model", ["m", "review", "cloud-rung-under-test"])
