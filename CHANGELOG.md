@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.177.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.176.0...v2.177.0) (2026-12-23)
+
+
+### Features
+
+* **hermes:** add the locked web-reader profile ([#3824](https://github.com/dryvist/ansible-proxmox-ai/issues/3824)) ([999495e](https://github.com/dryvist/ansible-proxmox-ai/commit/999495ed91372a25795c0f3aac26d1d10e705660))
+
+
+### Bug Fixes
+
+* **hermes:** gate the web-reader profile until its key is seeded ([#3829](https://github.com/dryvist/ansible-proxmox-ai/issues/3829)) ([ecb671f](https://github.com/dryvist/ansible-proxmox-ai/commit/ecb671fafa86d4210d24d426f5f77211adfb76a5))
+
 ## [2.176.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.175.0...v2.176.0) (2026-12-23)
 
 
