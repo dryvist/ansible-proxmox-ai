@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from test_untrusted_classify import Classifier, _data, _key, _refused, _run, ns  # noqa: F401
+import asyncio
+from unittest.mock import MagicMock
+
+from test_untrusted_classify import MASTER, URL, Classifier, _data, _key, _refused, _run, ns  # noqa: F401
 
 
 def test_unsupported_block_logs_its_category(ns, monkeypatch, caplog):
@@ -46,3 +49,12 @@ def test_prompt_names_what_is_sensitive_and_defaults_to_sensitive(ns):
     for category in ("credential", "personal data", "internal IP address", "security weakness"):
         assert category in prompt
     assert prompt.endswith("If you are unsure, reply sensitive.")
+
+
+def test_the_classify_call_keeps_its_text_out_of_the_traces(ns):
+    client = MagicMock()
+    post = client.return_value.__aenter__.return_value.post
+    post.return_value = MagicMock(status_code=200)
+    ns["httpx"].AsyncClient = client
+    asyncio.run(ns["_post"](URL, MASTER, {}, 1))
+    assert post.await_args.kwargs["headers"]["x-litellm-enable-message-redaction"] == "true"

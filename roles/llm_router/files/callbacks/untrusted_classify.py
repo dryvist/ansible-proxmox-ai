@@ -161,9 +161,9 @@ def _saturated_wait(retry_after, attempt):
 
 async def _post(url, key, body, timeout):
     async with httpx.AsyncClient() as client:
-        response = await client.post(
-            url, json=body, headers={"Authorization": f"Bearer {key}"}, timeout=timeout
-        )
+        # The redaction header keeps the classified text out of the traces.
+        headers = {"Authorization": f"Bearer {key}", "x-litellm-enable-message-redaction": "true"}
+        response = await client.post(url, json=body, headers=headers, timeout=timeout)
     if response.status_code == 429:
         raise _Saturated(response.headers.get("Retry-After"))
     response.raise_for_status()

@@ -5,9 +5,9 @@ import logging
 from litellm.integrations.custom_logger import CustomLogger
 
 _CI_KEY_ALIASES = frozenset({"github-actions", "github-actions-oss", "github-actions-oss-interim"})
+# The critical lane (critical, security-review) answers blocking reviews, so it keeps the model's thinking.
 _THINKING_OFF_MODELS = frozenset({
-    "medium", "standard", "critical", "review-local", "review-private", "review-oss",
-    "gate-review", "security-review",
+    "medium", "standard", "review-local", "review-private", "review-oss", "gate-review",
 })
 _SERVED_CALL_TYPES = frozenset(
     {
