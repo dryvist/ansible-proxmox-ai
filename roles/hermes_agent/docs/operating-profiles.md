@@ -68,19 +68,20 @@ profile.
 | `vikunja-clerk` | Narrow Vikunja task requests | Router clerk tier; local model; own bank | Native toolsets, memory tools, skills, plugins, A2A, other MCP |
 | `zammad-clerk` | Narrow Zammad ticket requests | Router write tier; local model; own bank | Native toolsets, memory tools, skills, plugins, A2A, other MCP |
 | `semaphore-converge` | Previews and confirmed runs | One router write tier; local-only model | Native toolsets, memory, skills, plugins, A2A, other MCP |
+| `web-reader` | Reads one public page | Router page reader (`md` only); local-only model | Native toolsets, memory, skills, plugins, A2A, other MCP |
 | `eval` | Synthetic-task evaluation | web, skills, todo, context_engine, session_search; local-only key | Memory, cron, Kanban, Slack, GitHub, MCP |
 
 The `vikunja-pm` profile exists only while `llm_router_hermes_vikunja_pm_key_enabled` is on.
 The `zammad-ops` profile exists only while `llm_router_hermes_zammad_ops_key_enabled` is on.
 The `ansible-code` profile and its two jobs exist only while `llm_router_hermes_ansible_code_key_enabled` is on.
 Each clerk profile (`youtrack-clerk`, `vikunja-clerk`, `zammad-clerk`,
-`semaphore-converge`) and its router model exist only while its
+`semaphore-converge`, `web-reader`) and its router model exist only while its
 `llm_router_hermes_<name>_key_enabled` switch is on. Its own `.env` carries its API-server key, and the router serves it
 under the profile prefix with a separate bearer. A clerk uses the local review
 model, exposes one app-agent MCP server, and has built-in memory disabled. Each
 tracker clerk declares its own Hindsight bank with auto-retain and context mode;
 context mode adds no memory tools. The tracker clerks have no other memory, and
-`semaphore-converge` remains memory-free.
+`semaphore-converge` and `web-reader` remain memory-free.
 `youtrack-clerk` additionally enables only the first-party `youtrack-tools`
 and `youtrack-bulk` plugins; the latter gates bulk writes on approval. Every
 tracker clerk, and `vikunja-windows`, gets the `clerk-envelope-guard` hook plugin.
