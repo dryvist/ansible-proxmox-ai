@@ -93,7 +93,7 @@ def test_enabled_entry_without_ownership_sends_no_caller_key() -> None:
 
     assert servers["crawl4ai"] == {
         "timeout": TIMEOUT,
-        "lazy": True,
+        "lazy": False,
         "connect_timeout": 20,
         "skip_preflight": True,
         "url": URL,
@@ -104,7 +104,7 @@ def test_enabled_entry_without_ownership_sends_no_caller_key() -> None:
 def test_owner_entry_sends_the_caller_key_in_config_and_profile() -> None:
     expected = {
         "timeout": TIMEOUT,
-        "lazy": True,
+        "lazy": False,
         "connect_timeout": 20,
         "skip_preflight": True,
         "url": URL,
@@ -135,7 +135,7 @@ def test_profile_entry_needs_the_server_in_the_profile_mcp_list_and_the_flag() -
     granted = yaml.safe_load(_render_profile(PROFILE, enabled))["mcp_servers"]
     assert granted["crawl4ai"] == {
         "timeout": TIMEOUT,
-        "lazy": True,
+        "lazy": False,
         "connect_timeout": 20,
         "skip_preflight": True,
         "url": URL,

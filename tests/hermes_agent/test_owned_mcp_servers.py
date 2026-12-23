@@ -117,7 +117,7 @@ def _mcp_servers(rendered: str) -> dict:
     section = rendered.split("mcp_servers:\n", 1)[1].split("\ntimezone:", 1)[0]
     servers = yaml.safe_load("mcp_servers:\n" + section)["mcp_servers"]
     for server in servers.values():
-        assert server["lazy"] is True
+        assert server["lazy"] is False
         assert server["connect_timeout"] == 20
     return servers
 

@@ -198,7 +198,7 @@ def test_locked_profile_renders_local_single_server_lockdown() -> None:
     assert set(config["mcp_servers"]) == {"youtrack_clerk_write"}
     assert config["mcp_servers"]["youtrack_clerk_write"] == {
         "timeout": 180,
-        "lazy": True,
+        "lazy": False,
         "connect_timeout": 20,
         "skip_preflight": True,
         "url": "https://llm.example.com/mcp",
@@ -264,7 +264,7 @@ def test_app_agent_profile_branch_preserves_vikunja_output() -> None:
     rendered = _render_locked_config(profile)
     expected = """  vikunja_triage:
     timeout: 180
-    lazy: true
+    lazy: false
     connect_timeout: 20
     skip_preflight: true
     url: "https://router.example.invalid/mcp"
