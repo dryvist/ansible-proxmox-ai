@@ -16,6 +16,13 @@ hermes_agent_slack_free_response_channels: >-
          else (source | default('', true)).split(',') -%}
   {{ channels | map('trim') | reject('equalto', '') | unique | join(',') }}
 
+# Comment conversations of the operator's Slack Lists. Slack posts each comment on a row there as a thread reply.
+hermes_agent_slack_list_ids: >-
+  {{ ((hermes_agent_bao | default({})).get(
+        {'config': true, 'service': 'slack', 'instance': hermes_agent_id, 'setting': 'LIST_CHANNELS'}
+        | dryvist.homelab.secret_path(form='field')) | default('', true)).split(',')
+     | map('trim') | reject('equalto', '') | unique | list }}
+
 # Hermes accepts only: none, mentions, all. The hermes gateway carries the
 # tracker-agent profile channels. Hermes' bot loop guard bounds bot exchanges.
 hermes_agent_slack_allow_bots_defaults:
@@ -95,7 +102,8 @@ hermes_agent_slack_free_response_channels_merged: >-
   {%- set community_channel = hermes_agent_community_channel | default('', true) -%}
   {%- set excluded = hermes_agent_slack_free_response_prefix_channels.excluded_channel_ids
        + ([community_channel] if community_channel else []) -%}
-  {%- for channel_id in (hermes_agent_slack_free_response_channels_effective | default('', true)).split(',') -%}
+  {%- for channel_id in (hermes_agent_slack_free_response_channels_effective | default('', true)).split(',')
+       + hermes_agent_slack_list_ids | default([], true) -%}
   {%-   if channel_id and channel_id not in excluded -%}
   {%-     set _ = ns.channel_ids.append(channel_id) -%}
   {%-   endif -%}
