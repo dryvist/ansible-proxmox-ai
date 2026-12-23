@@ -1,0 +1,84 @@
+---
+# The skills written for one agent live in a private repository, pinned to a commit. The controller
+# mints a short-lived read token and unpacks them there; the guest receives only the files.
+- name: Report when the agent's own skills keep their installed version
+  ansible.builtin.debug:
+    msg: The agent keeps its installed own skills; a new version needs HERMES_AGENT_SKILLS_REPO.
+  when: hermes_agent_skills_repo | length == 0
+
+- name: Fetch and deploy the agent's own skills
+  when: hermes_agent_skills_repo | length > 0
+  block:
+    - name: Fetch the pinned skills on the controller
+      delegate_to: localhost
+      become: false
+      vars:
+        # See assert.yml: the ansible_become connection var outranks the keyword.
+        ansible_become: false
+      # Writes only a temporary controller directory, so a check run compares the real files.
+      check_mode: false
+      block:
+        - name: Create a temporary directory for the skills
+          ansible.builtin.tempfile:
+            state: directory
+          register: _hermes_agent_skills_tmp
+          changed_when: false
+
+        - name: Mint a read token for the skills repository
+          community.hashi_vault.vault_write:
+            url: "{{ lookup('ansible.builtin.env', 'BAO_ADDR') }}"
+            auth_method: token
+            token: "{{ lookup('ansible.builtin.env', 'BAO_TOKEN') }}"
+            path: github/token
+            data:
+              org_name: "{{ hermes_agent_skills_repo.split('/') | first }}"
+              permissions:
+                contents: read
+                metadata: read
+          register: _hermes_agent_skills_mint
+          changed_when: false
+          no_log: true
+
+        # GitHub redirects to a signed URL that rejects a second credential.
+        - name: Download the pinned skills
+          ansible.builtin.get_url:
+            url: "https://api.github.com/repos/{{ hermes_agent_skills_repo }}/tarball/{{ hermes_agent_skills_commit }}"
+            dest: "{{ _hermes_agent_skills_tmp.path }}/skills.tar.gz"
+            mode: "0600"
+            headers:
+              Authorization: >-
+                Bearer {{ (_hermes_agent_skills_mint.data.data | default(_hermes_agent_skills_mint.data)).token }}
+            unredirected_headers:
+              - Authorization
+          changed_when: false
+          no_log: true
+
+        - name: Unpack the pinned skills
+          ansible.builtin.unarchive:
+            src: "{{ _hermes_agent_skills_tmp.path }}/skills.tar.gz"
+            dest: "{{ _hermes_agent_skills_tmp.path }}"
+            remote_src: true
+            extra_opts:
+              - --strip-components=1
+          changed_when: false
+
+    - name: Deploy the agent's own skills
+      ansible.builtin.copy:
+        src: "{{ _hermes_agent_skills_tmp.path }}/agents/{{ hermes_agent_id }}/skills/"
+        dest: "{{ hermes_agent_hermes_home }}/skills/{{ hermes_agent_capabilities.own_skills_category }}/"
+        owner: "{{ hermes_agent_user }}"
+        group: "{{ hermes_agent_user }}"
+        mode: "0640"
+        directory_mode: "0750"
+  always:
+    - name: Remove the controller's copy
+      ansible.builtin.file:
+        path: "{{ _hermes_agent_skills_tmp.path }}"
+        state: absent
+      delegate_to: localhost
+      become: false
+      vars:
+        ansible_become: false
+      check_mode: false
+      changed_when: false
+      when: _hermes_agent_skills_tmp.path is defined
