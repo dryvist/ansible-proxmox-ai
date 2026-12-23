@@ -59,6 +59,7 @@ def test_jarvis_gets_his_board_his_digest_duties_and_skill_approval():
     template = (ROLE / 'templates/config.yaml.j2').read_text()
     approval = next(line for line in template.splitlines() if line.startswith('  write_approval:'))
     tail = defaults['hermes_agent_direct_cron_jobs_digest'][0]['prompt_tail']
+    assert all('jarvis' in job['identities'] for job in defaults['hermes_agent_direct_cron_jobs_digest'])
     for identity, has_them in (('jarvis', True), ('hermes', False)):
         assert ("'kanban'" in render(defaults['hermes_agent_slack_toolsets'], identity)) is has_them
         assert ('smart-home/christmas-lights' in render(tail, identity)) is has_them
