@@ -5,72 +5,15 @@
 # parent play, so every fact it already set (tofu_data,
 # _llm_cpu_pool_tags, ...) is visible here without re-resolving anything.
 
-# Safety gate for the tofu-proxmox contract's ansible_connection field
-# ONLY — the tag allowlist below (tofu_ssh_container) is unconditional and
-# never probed: those guests are already live in production over ssh
-# specifically because pct exec is broken for them, so a transient sshd
-# hiccup here must never fall them back into that bug. A container newly
-# declaring the contract field is checked for a listening sshd before its
-# connection is flipped; a caller (a test) that pre-sets
-# load_tofu_ssh_ready skips the live probe entirely.
-- name: Probe SSH readiness for containers declaring the contract's ssh connection
-  ansible.builtin.wait_for:
-    host: "{{ item.value.fqdn | default(item.value.ip, true) }}"
-    port: 22
-    timeout: 5
-    state: started
-  delegate_to: localhost
-  loop: "{{ tofu_data.containers | default({}) | dict2items }}"
-  loop_control:
-    label: "{{ item.key }}"
-  register: load_tofu_ssh_probe
-  ignore_errors: true
-  changed_when: false
-  when:
-    - load_tofu_ssh_ready is not defined
-    - tofu_data.containers is defined
-    - tofu_data.containers | length > 0
-    - item.value.ansible_connection | default('') == 'ssh'
-    - (item.value.tags | default([]))
-         | intersect(
-             ['hermes-agent', 'llm-router', 'llm-redis', 'llm-vllm', 'llm-gpu',
-              'llm-fast', 'open-webui', 'herdr', 'langfuse', 'phoenix']
-             + (_llm_cpu_pool_tags | default([]))
-           )
-         | length == 0
-
-# Ready means the probe actually ran and reported failed: false — a skipped
-# item or one with no `failed` key at all is NOT ready (fail safe).
-- name: Record which contract-declared-ssh containers actually answered
-  ansible.builtin.set_fact:
-    load_tofu_ssh_ready: >-
-      {{ load_tofu_ssh_probe.results | default([])
-         | selectattr('skipped', 'undefined')
-         | selectattr('failed', 'defined') | rejectattr('failed')
-         | map(attribute='item.key') | list }}
-  when: load_tofu_ssh_ready is not defined
-
-- name: Warn about contract-declared-ssh containers whose sshd did not answer
-  ansible.builtin.debug:
-    msg: >-
-      {{ item.key }} declares ansible_connection=ssh but port 22 on
-      {{ item.value.fqdn | default(item.value.ip, true) }} did not answer
-      within the probe timeout — falling back to
-      community.proxmox.proxmox_pct_remote for this run.
-  loop: "{{ tofu_data.containers | default({}) | dict2items }}"
-  loop_control:
-    label: "{{ item.key }}"
-  when:
-    - tofu_data.containers is defined
-    - item.value.ansible_connection | default('') == 'ssh'
-    - (item.value.tags | default([]))
-         | intersect(
-             ['hermes-agent', 'llm-router', 'llm-redis', 'llm-vllm', 'llm-gpu',
-              'llm-fast', 'open-webui', 'herdr', 'langfuse', 'phoenix']
-             + (_llm_cpu_pool_tags | default([]))
-           )
-         | length == 0
-    - item.key not in (load_tofu_ssh_ready | default([]))
+# Sets inventory_resolve_ssh_ready, the safety gate for the tofu-proxmox
+# contract's ansible_connection field ONLY. The tag allowlist
+# (tofu_ssh_container in add_lxc_host_inventory.yml) ignores it: pct exec is
+# broken for those guests, so a transient sshd hiccup must never move them
+# to pct.
+- name: Find the containers that declare the ssh connection and answer on it
+  ansible.builtin.include_role:
+    name: dryvist.homelab.inventory_resolve
+    tasks_from: container_ssh_ready
 
 - name: Resolve the selector and declared GPU engine members
   ansible.builtin.set_fact:

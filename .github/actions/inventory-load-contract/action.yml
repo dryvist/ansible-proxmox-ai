@@ -23,6 +23,10 @@ runs:
     # collection actually resolves it. `install` covers both sections of
     # requirements.yml — `collection install` and `role install` each silently
     # ignore the other section and still exit zero.
+    - name: Resolve branch-tracking requirement commits
+      id: git-refs
+      uses: ./.github/actions/galaxy-git-refs
+
     - name: Cache Ansible Galaxy content
       id: galaxy-cache
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -30,7 +34,7 @@ runs:
         path: |
           ~/.ansible/collections
           ~/.ansible/roles
-        key: ansible-galaxy-v2-${{ runner.os }}-${{ hashFiles('requirements.yml') }}
+        key: ansible-galaxy-v2-${{ runner.os }}-${{ hashFiles('requirements.yml') }}-${{ steps.git-refs.outputs.refs }}
         restore-keys: |
           ansible-galaxy-v2-${{ runner.os }}-
 
@@ -48,8 +52,6 @@ runs:
       shell: bash
       run: |
         ansible-playbook tests/inventory_load/verify_inventory.yml \
-          -i inventory/hosts.yml -c local
-        ansible-playbook tests/inventory_load/test_ssh_probe_result_selection.yml \
           -i inventory/hosts.yml -c local
       env:
         # Pin the fixture explicitly (resolution priority 1) so the test is
