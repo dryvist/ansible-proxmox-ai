@@ -115,6 +115,7 @@ DEFAULT_CONTEXT = {
     "hindsight_docker_api_key": "test-hindsight-api-key",
     "hindsight_docker_otel_endpoint": "http://localhost:4318",
     "hindsight_docker_otel_service_name": "hindsight-test",
+    "hindsight_docker_otel_resource_attributes": "service.name=hindsight-test",
 }
 
 
