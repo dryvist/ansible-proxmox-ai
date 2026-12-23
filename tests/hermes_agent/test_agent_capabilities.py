@@ -1,4 +1,5 @@
 """The per-agent capability table: shared code reads it instead of agent names."""
+import json
 import re
 
 import pytest
@@ -43,3 +44,22 @@ def test_operational_profiles_rule_empties_the_profile_list(identity, isolated, 
     env.filters['bool'] = boolean
     rule = env.compile_expression(guard['when'])
     assert rule(hermes_agent_capabilities=table.get(identity, {}), hermes_agent_isolated=isolated) is profiles_emptied
+
+
+def test_jarvis_gets_his_board_his_digest_duties_and_skill_approval():
+    defaults = role_defaults(ROLE)
+    env = Environment(undefined=StrictUndefined)
+    env.filters.update(bool=boolean, to_json=json.dumps)
+
+    def render(name_or_text, identity):
+        capabilities = defaults['hermes_agent_capabilities_by_identity'].get(identity, {})
+        return env.from_string(name_or_text).render(
+            {**defaults, 'hermes_agent_capabilities': capabilities, 'hermes_agent_a2a_peers': []})
+
+    template = (ROLE / 'templates/config.yaml.j2').read_text()
+    approval = next(line for line in template.splitlines() if line.startswith('  write_approval:'))
+    tail = defaults['hermes_agent_direct_cron_jobs_digest'][0]['prompt_tail']
+    for identity, has_them in (('jarvis', True), ('hermes', False)):
+        assert ("'kanban'" in render(defaults['hermes_agent_slack_toolsets'], identity)) is has_them
+        assert ('smart-home/christmas-lights' in render(tail, identity)) is has_them
+        assert yaml.safe_load(render(approval, identity)) == {'write_approval': has_them}

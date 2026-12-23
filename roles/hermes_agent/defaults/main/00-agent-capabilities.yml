@@ -4,7 +4,9 @@
 # An agent with no entry gets the standard behavior of every key below.
 #   bundle_output: nix-hermes bundle output this agent builds (default: hermes-bundle).
 #   hermes_agent_owned_system_bundles: owning a system builds its specialist bundle when it sets no bundle_output.
+#   digest_sections: extra sections of this agent's twice-daily digest (default none).
 #   evidence_vault: the agent mirrors its evidence vault repository (default false).
+#   kanban: the agent may file cards on its own board from Slack (default false).
 #   local_output_crons: direct crons reconcile without Slack, for local-output jobs (default false).
 #   memory_gateway: the agent reads its Hindsight caller key (default true).
 #   operational_profiles: the agent runs the shared operating profiles (default true).
@@ -12,6 +14,7 @@
 #   shared_github: the agent gets the shared GitHub org read tokens when it is not a reviewer (default true).
 #   own_view_mcp: shared MCP client fields come from the agent's own view, not local-llm (default false).
 #   own_view_slack: Slack fields come from the agent's own view by path-derived and shared names (default false).
+#   skills_write_approval: a person approves the agent's skill changes (default: hermes_agent_skills_write_approval).
 # Named Hermes identities that use their own Slack app and identity-scoped credentials.
 hermes_agent_secondary_identities: [donna, jarvis]
 
@@ -20,8 +23,21 @@ hermes_agent_capabilities_by_identity:
     operational_profiles: false
     own_view_slack: true
   jarvis:
+    bundle_output: jarvis-bundle
+    # Each section names the skill that holds its procedure.
+    digest_sections:
+      - >-
+        Home: follow the digest procedure of the skill smart-home/home-status.
+      - >-
+        Christmas lights: follow the check in the skill smart-home/christmas-lights.
+      - >-
+        3D prints: follow the reminder in the skill smart-home/printing-3d.
+      - >-
+        Devices, only in the Monday morning window: follow the weekly review in the skill smart-home/device-care.
+    kanban: true
     operational_profiles: false
     own_view_slack: true
+    skills_write_approval: true
   hermes:
     own_view_mcp: true
   hermes-private:
