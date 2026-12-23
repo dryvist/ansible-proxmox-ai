@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.182.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.182.0...v2.182.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **hermes_agent:** read the list conversations from the agent's inventory entry ([96d68fb](https://github.com/dryvist/ansible-proxmox-ai/commit/96d68fb774f6c69eb93a242f08e192d0734712bd))
+* **hermes_agent:** read the list conversations from the inventory entry ([#3857](https://github.com/dryvist/ansible-proxmox-ai/issues/3857)) ([96d68fb](https://github.com/dryvist/ansible-proxmox-ai/commit/96d68fb774f6c69eb93a242f08e192d0734712bd))
+
 ## [2.182.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.181.0...v2.182.0) (2026-12-23)
 
 
