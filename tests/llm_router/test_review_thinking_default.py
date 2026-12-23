@@ -126,7 +126,7 @@ def test_malformed_extra_body_template_is_replaced_by_the_default(handler, alias
     assert out["chat_template_kwargs"] == THINKING_OFF
 
 
-@pytest.mark.parametrize("model", ["m", "review", "cloud-rung-under-test"])
+@pytest.mark.parametrize("model", ["m", "review", "cloud-rung-under-test", "critical", "security-review"])
 @pytest.mark.parametrize("alias", KEYS)
 def test_other_models_are_untouched(handler, alias, model):
     assert call(handler, alias, {"model": model, "messages": []}) == {"model": model, "messages": []}
