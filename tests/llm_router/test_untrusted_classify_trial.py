@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 
 import pytest
 
@@ -65,3 +66,14 @@ def test_decision_trial_sends_only_the_newest_part_of_the_conversation(trial_ns,
     data = {**_data("old" + "n" * limit), "system": "You are an agent.", "tools": tools}
     _run_with_trial(trial_ns, _key("public"), data)
     assert classifier.calls[0]["body"]["state"] == "n" * limit
+
+
+def test_decision_trial_marks_the_turns_of_one_conversation(trial_ns, monkeypatch, caplog):
+    monkeypatch.setitem(trial_ns, "_post", DecisionTrial(reply="public"))
+    first, answer = {"role": "user", "content": "Fix the test"}, {"role": "assistant", "content": "Done"}
+    other = {"role": "user", "content": "Write the page"}
+    with caplog.at_level("INFO", logger="LiteLLM Proxy"):
+        for messages in ([first], [first, answer, other], [other]):
+            _run_with_trial(trial_ns, _key("public"), {"messages": messages})
+    marks = re.findall(r"conversation=(\w{8})", caplog.text)
+    assert marks[0] == marks[1] != marks[2]
