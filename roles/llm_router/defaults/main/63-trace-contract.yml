@@ -3,6 +3,14 @@
 # Native enforced_params is Enterprise in LiteLLM 1.104.0, so the existing
 # request_metrics pre-call hook validates benchmark variables instead.
 llm_router_trace_environment: production
+# Start labels on every span of the router; the shared filter owns the names and values.
+llm_router_otel_resource_attributes: >-
+  {{ {
+       'service.name': 'litellm',
+       'host.name': inventory_hostname,
+       'deployment.environment.name': llm_router_trace_environment,
+       'langfuse.trace.tags': 'operations',
+     } | dryvist.homelab.otel_resource_attributes }}
 llm_router_benchmark_trace_fields:
   - engine
   - profile

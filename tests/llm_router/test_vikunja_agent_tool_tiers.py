@@ -175,6 +175,7 @@ def test_templates_render_one_gated_native_server() -> None:
         "llm_router_hermes_job_tag_map": {},
         "ai_orchestration_otel_endpoint": "",
         "llm_router_trace_environment": "",
+        "llm_router_otel_resource_attributes": "",
         "llm_router_log_level": "INFO",
         "llm_router_llm_large_standby_base_url": "",
     }
