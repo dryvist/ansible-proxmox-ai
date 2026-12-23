@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.185.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.185.1...v2.185.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **llm_router:** keep prompt and response text out of the traces ([#3884](https://github.com/dryvist/ansible-proxmox-ai/issues/3884)) ([d3a1959](https://github.com/dryvist/ansible-proxmox-ai/commit/d3a19599d14c98bf3a97939db0569f148dacd5f9))
+
+
+### Performance
+
+* **inventory:** use the shared SSH readiness scan ([#3881](https://github.com/dryvist/ansible-proxmox-ai/issues/3881)) ([6f4eda9](https://github.com/dryvist/ansible-proxmox-ai/commit/6f4eda94aeb36415d0e2da142fc18672cdeeb92f))
+
 ## [2.185.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.185.0...v2.185.1) (2026-12-23)
 
 
