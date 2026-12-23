@@ -296,11 +296,10 @@ jobs:
     if: inputs.full_suite || inputs.pytest_targets != '[]'
     permissions:
       contents: read
-    # Two jobs share the slow hermes_agent files.
     strategy:
       fail-fast: false
       matrix:
-        group: [hermes_agent 1, hermes_agent 2, other]
+        group: [hermes 1, hermes 2, hermes 3, hermes 4, hermes 5, other]
 
     # The same CI placeholders as in syntax-check.
     env:
@@ -319,7 +318,7 @@ jobs:
       - name: Install cached Ansible dependencies
         uses: ./.github/actions/router-deps
 
-      # llm_router/ runs in _llm-router-contract.yml; qdrant_llamaindex/ needs live services.
+      # qdrant_llamaindex/ needs live services.
       - name: Run role self-checks
         env:
           PYTEST_TARGETS: ${{ inputs.pytest_targets }}
@@ -335,12 +334,12 @@ jobs:
           # A named file is collected despite --ignore, and its conftest then shadows another directory's.
           if part:
               files = sorted(map(str, pathlib.Path(hermes).rglob('test_*.py')))
-              targets = [f for f in files if f.startswith(tuple(targets))][int(part) - 1::2]
+              targets = [f for f in files if f.startswith(tuple(targets))][int(part) - 1::5]
           else:
               targets = [t for t in targets if not t.startswith(skipped)]
           print('Targets:', targets, flush=True)
           if targets:
-              subprocess.run(['python', '-m', 'pytest', *targets, '-q', '-n', 'auto',
+              subprocess.run(['python', '-m', 'pytest', *targets, '-qn', 'auto', '--dist=worksteal', '--durations=10',
                               *(f'--ignore={path}' for path in skipped)], check=True)
           PY
 

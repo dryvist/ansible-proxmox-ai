@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 import yaml
-from test_authz_render import ENV, ROLE_DEFAULTS
+from test_authz_render import AGENTS, ENV, KEYS, ROLE_DEFAULTS, _render, _route_for_path, _routes
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 COMPOSE_TEMPLATE = REPO_ROOT / "roles/agentgateway_docker/templates/docker-compose.yml.j2"
@@ -61,6 +61,7 @@ EXAMPLE_VALUES: dict[str, Any] = {
     "agentgateway_docker_vikunja_clerk_api_token_file": "/run/secrets/vikunja-api-token",
     "agentgateway_docker_vikunja_clerk_http_token_file": "/run/secrets/mcp-http-token",
     "agentgateway_docker_vikunja_clerk_config_file": "/etc/vikunja-mcp/config.json",
+    "agentgateway_docker_victoriametrics_url": "http://metrics.example.com:8428",
 }
 
 
@@ -98,6 +99,23 @@ def test_every_third_party_import_is_installed(service: str, script: str) -> Non
     assert third_party, f"{script} has no third-party imports, so the check would pass vacuously"
     installed = {_package(spec) for spec in _with_specs(_services()[service]["command"])}
     assert not third_party - installed, f"{service} does not install {sorted(third_party - installed)}"
+
+
+def test_victoriametrics_route_needs_a_caller_key_and_dials_the_sidecar_where_it_listens() -> None:
+    route = _route_for_path(_routes(_render(agents=AGENTS, keys=KEYS)), "/victoriametrics")
+    sidecar = _services({"agentgateway_docker_roster_keys": KEYS})["mcp-victoriametrics"]
+
+    assert route["policies"]["apiKey"]["mode"] == "strict"
+    assert route["policies"]["apiKey"]["keys"]
+    assert route["backends"][0]["mcp"]["targets"][0]["mcp"]["host"] == (
+        f"http://{sidecar['container_name']}{sidecar['environment']['MCP_LISTEN_ADDR']}/mcp"
+    )
+    assert not sidecar.get("ports")
+
+
+def test_victoriametrics_is_absent_without_caller_keys() -> None:
+    assert "/victoriametrics" not in _render()
+    assert "mcp-victoriametrics" not in _services({"agentgateway_docker_roster_keys": {}})
 
 
 def test_vikunja_clerk_uses_native_http_and_file_backed_credentials() -> None:

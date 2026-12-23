@@ -265,6 +265,26 @@ binds:
           targets:
           - {{ agentgateway_docker_mcp_catalog_by_name['homebox'].target | to_json }}
 {% endif %}
+{% if 'victoriametrics' in agentgateway_docker_mcp_catalog_by_name %}
+{# Metrics store (capability route /victoriametrics): the vendor's read-only
+   sidecar (see the catalog). Every caller needs its own gateway key. #}
+    - matches:
+      - path:
+          exact: /victoriametrics
+      policies:
+        apiKey:
+          mode: strict
+          location:
+            header:
+              name: X-Agent-Key
+{{ agentgateway_docker_api_key_block }}
+        requestHeaderModifier:
+          remove: {{ agentgateway_docker_caller_credential_headers | to_json }}
+      backends:
+      - mcp:
+          targets:
+          - {{ agentgateway_docker_mcp_catalog_by_name['victoriametrics'].target | to_json }}
+{% endif %}
 {% for target in agentgateway_docker_a2a_targets | default([]) + agentgateway_docker_roster_a2a_targets %}
     - matches:
       - path:

@@ -85,7 +85,7 @@ def test_changed_default_used_by_sibling_default_selects_full_router_suite(
     full = json.loads(run_selector("--full").stdout)
 
     assert selection == full
-    assert "tests/llm_router/test_ladder_keys.yml" in router_paths(selection["llm_router_playbooks"])
+    assert "tests/llm_router/test_ladder_keys_order.yml" in router_paths(selection["llm_router_playbooks"])
 
 
 def test_router_default_referenced_in_role_tasks_selects_everything(
@@ -235,10 +235,6 @@ def test_registered_router_playbook_selects_its_own_entry(playbook: str) -> None
 
 
 @pytest.mark.parametrize(("imported", "importer"), [
-    ("tests/llm_router/test_ladder_keys_order.yml", "tests/llm_router/test_ladder_keys.yml"),
-    ("tests/llm_router/test_ladder_keys_consumers.yml", "tests/llm_router/test_ladder_keys.yml"),
-    ("tests/llm_router/test_ladder_keys_consumers_permissions.yml", "tests/llm_router/test_ladder_keys.yml"),
-    ("tests/llm_router/test_ladder_keys_zdr.yml", "tests/llm_router/test_ladder_keys.yml"),
     ("tests/llm_router/test_gpu_pro6000_inactive_render.yml",
      "tests/llm_router/test_gpu_pro6000_render.yml"),
 ])

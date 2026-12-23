@@ -181,6 +181,21 @@ services:
     volumes:
       - "{{ agentgateway_docker_data_dir }}/mcp_homebox_server.py:/app/mcp_homebox_server.py:ro"
 {% endif %}
+{% if agentgateway_docker_roster_keys | length > 0 %}
+
+  # Metrics-store MCP sidecar (see defaults): the vendor's read-only server.
+  # Reached only by the gateway over the compose network; no host port.
+  mcp-victoriametrics:
+    image: {{ agentgateway_docker_victoriametrics_mcp_image }}
+    container_name: mcp-victoriametrics
+    restart: {{ agentgateway_docker_restart_policy }}
+    logging: *agentgateway_docker_logging
+    environment:
+      MCP_SERVER_MODE: http
+      MCP_LISTEN_ADDR: ":{{ agentgateway_docker_victoriametrics_mcp_port }}"
+      VM_INSTANCE_ENTRYPOINT: "{{ agentgateway_docker_victoriametrics_url }}"
+      VM_INSTANCE_TYPE: single
+{% endif %}
 {% if agentgateway_docker_qdrant_mcp_enabled | bool
       and agentgateway_docker_qdrant_memory_mcp_api_key | length > 0 %}
 

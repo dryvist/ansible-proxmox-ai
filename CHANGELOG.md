@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.186.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.185.2...v2.186.0) (2026-12-23)
+
+
+### Features
+
+* **agentgateway_docker:** serve the metrics store read-only tools ([#3887](https://github.com/dryvist/ansible-proxmox-ai/issues/3887)) ([8bc47f9](https://github.com/dryvist/ansible-proxmox-ai/commit/8bc47f9726b45a827782cbd19390d3ddbd3c6300))
+* **agentgateway_docker:** serve the metrics store's read-only tools ([8bc47f9](https://github.com/dryvist/ansible-proxmox-ai/commit/8bc47f9726b45a827782cbd19390d3ddbd3c6300))
+
+
+### Performance
+
+* **ci:** spread the contract tests over more runners and all cores ([#3874](https://github.com/dryvist/ansible-proxmox-ai/issues/3874)) ([302cb5b](https://github.com/dryvist/ansible-proxmox-ai/commit/302cb5b2ba05eb21f8063c493ade086b0bedc882))
+
 ## [2.185.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.185.1...v2.185.2) (2026-12-23)
 
 

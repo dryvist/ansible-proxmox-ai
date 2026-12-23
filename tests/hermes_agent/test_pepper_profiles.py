@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 import pytest
 import yaml
@@ -29,7 +30,8 @@ def _run_guard(tmp_path, identity, isolated, state, tags):
     playbook.write_text(yaml.safe_dump([dict(
         name='Verify inherited profile isolation', hosts='localhost', gather_facts=False,
         vars=dict(hermes_agent_identity=identity, hermes_agent_isolated=isolated,
-                  hermes_agent_hermes_home=str(profiles.parent)),
+                  hermes_agent_hermes_home=str(profiles.parent),
+                  ansible_python_interpreter=sys.executable),
         tasks=[entry])]))
     result = subprocess.run(
         ['ansible-playbook', str(playbook), '-i', 'localhost,', '-c', 'local', '--tags', tags],
