@@ -20,7 +20,7 @@ LOCKED_TOOLSETS = {
     "homeassistant", "spotify",
 }
 # Inventory-enabled clerks; other key gates stay off.
-ENABLED_LOCKED_PROFILES = {"semaphore-converge", "vikunja-clerk", "web-reader", "youtrack-clerk", "zammad-clerk"}
+ENABLED_LOCKED_PROFILES = {"semaphore-converge", "vikunja-clerk", "youtrack-clerk", "zammad-clerk"}
 LOCKED_PROFILE_KEYS = {
     "name", "description", "mcp", "locked", "feature_gate", "soul_standalone_file"
 }
