@@ -157,8 +157,7 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
             if path == "tests/fixtures/llm-router-target-output.yml":
                 role_scope("llm_router")
                 continue
-            if path in {"tests/inventory_load/tofu_inventory.json", "tests/inventory_load/verify_inventory.yml",
-                        "tests/inventory_load/test_ssh_probe_result_selection.yml"}:
+            if path in {"tests/inventory_load/tofu_inventory.json", "tests/inventory_load/verify_inventory.yml"}:
                 run_inventory = True
                 continue
             if owner in TEST_SCOPES and (removed or "fixtures" in parts or "tasks" in parts
