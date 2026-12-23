@@ -190,15 +190,9 @@
     state: absent
   loop: "{{ hermes_agent_profiles | map(attribute='name') | list }}"
 
-# No daily backfill safety net any more: it existed to re-create a slot-keyed
-# Kanban card a missed fire would otherwise drop forever. Recurring work is a
-# cron job now (native [SILENT] delivery suppression already handles "nothing
-# new to report"), and docs-sync's per-run key means a missed fire is simply a
-# card that never got created that week — nothing to backfill.
-
 # The script-fed Splunk status digest: a --no-agent --script cron whose stdout
 # (real numbers the script gathered itself) is delivered verbatim to Slack. No
-# LLM in the fact path — nothing to poison. Replaces the LLM digest paths.
+# LLM in the fact path — nothing to poison.
 - name: Reconcile the script-fed Splunk status-digest cron
   ansible.builtin.include_tasks:
     file: reconcile_enqueuer_cron.yml
@@ -264,8 +258,6 @@
   changed_when: false
   check_mode: false
   when: not (ansible_check_mode and (hermes_agent_install.changed | default(false)))
-  # Always needed now: pausing the three now-superseded *-v2 crons below
-  # (zammad/github/summary) is unconditional, not a staged-rollout toggle.
 
 - name: Pause retired Hermes direct crons
   ansible.builtin.include_tasks:
@@ -274,7 +266,6 @@
       tags: hermes_crons
   tags: hermes_crons
 
-# The 3 *-v2 crons the reframe duplicates under a bare name.
 - name: Pause the direct crons the reframe replaced 1-for-1
   ansible.builtin.command: >-
     {{ hermes_agent_bin }} {{ hermes_agent_cli_profile_args | join(' ') }}
@@ -349,8 +340,6 @@
 # itself) — otherwise this would fail on every converge purely because no
 # Slack issues channel is configured, which is a supported, intentional
 # state, not drift.
-# Gives unmanaged cron jobs the profile's failure target before the coverage
-# check below.
 - name: Adopt unmanaged cron jobs into the profile failure routing
   ansible.builtin.include_tasks:
     file: cron_unmanaged_failure_deliver.yml
