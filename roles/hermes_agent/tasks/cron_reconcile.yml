@@ -28,6 +28,31 @@
   tags: hermes_crons
   when: hermes_agent_source_guard_enabled | bool
 
+# Hermes has no prune. The marker proves the role created the job, so a
+# marker without a row is a withdrawn job; a job made by hand has no marker.
+- name: Direct cron | Withdraw every job whose row is gone
+  ansible.builtin.include_tasks:
+    file: reconcile_direct_cron_withdraw.yml
+    apply:
+      tags: hermes_crons
+  tags: hermes_crons
+  vars:
+    item:
+      name: "{{ hermes_agent_rowless.0 }}"
+      hermes_home: "{{ hermes_agent_rowless.1 }}"
+    hermes_agent_direct_wanted: false
+    hermes_agent_direct_cron_list:
+      stdout: "{{ hermes_agent_direct_cron_lists[hermes_agent_rowless.1] }}"
+  loop: >-
+    {{ hermes_agent_direct_markers.keys() | difference(hermes_agent_managed_cron_names)
+       | product(hermes_agent_direct_cron_lists.keys()) | list }}
+  loop_control:
+    loop_var: hermes_agent_rowless
+    label: "{{ hermes_agent_rowless.0 }} in {{ hermes_agent_rowless.1 | basename }}"
+  when: >-
+    hermes_agent_direct_cron_lists[hermes_agent_rowless.1]
+    is search('(?m)^[ \\t]*Name:[ \\t]*' ~ (hermes_agent_rowless.0 | regex_escape) ~ '[ \\t]*$')
+
 # Only an existing profile home gets a scripts directory: creating the home here
 # would mask a missing profile from the direct-batch preflight.
 - name: Create the scripts directory of each profile home that runs a script job
