@@ -2,9 +2,8 @@
 litellm_settings:
   default_key_generate_params: {{ llm_router_default_key_generate_params | to_json }}
   # Send OTel through the shared collector so Cribl owns the trace fan-out.
-  # Traces carry the prompt and response text, except for a request with the
-  # x-litellm-enable-message-redaction header. The OTel path does not read a
-  # role's turn_off_message_logging. Prometheus counters use the same registry-backed
+  # message_logging is off: traces carry request metadata and usage, no prompt
+  # or response text. Prometheus counters use the same registry-backed
   # deployment tags below and flow through Cribl remote_write.
   #
   # "prometheus" is NOT a second tracing sink. It is the only shipped consumer
@@ -45,7 +44,7 @@ litellm_settings:
        | to_json }}
   callback_settings:
     otel:
-      message_logging: true
+      message_logging: false
       mapper_names: [genai, openinference]
       baggage_metadata_keys: {{ llm_router_trace_span_metadata_keys | to_json }}
   drop_params: true

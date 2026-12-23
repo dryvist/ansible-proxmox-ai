@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.182.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.181.0...v2.182.0) (2026-12-23)
+
+
+### Features
+
+* **llm-router:** set the shared start labels on the traces ([#3847](https://github.com/dryvist/ansible-proxmox-ai/issues/3847)) ([2bb8637](https://github.com/dryvist/ansible-proxmox-ai/commit/2bb863770176d30bc64f90fd288effebdfca5472))
+
+
+### Bug Fixes
+
+* **llm-router:** keep prompt text out of the traces ([#3851](https://github.com/dryvist/ansible-proxmox-ai/issues/3851)) ([24c8dc0](https://github.com/dryvist/ansible-proxmox-ai/commit/24c8dc04187da2536de4de7875d8879665d3fda6))
+
 ## [2.181.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.180.0...v2.181.0) (2026-12-23)
 
 
