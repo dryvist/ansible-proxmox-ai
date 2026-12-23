@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.177.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.177.0...v2.177.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **hermes:** read the Slack channel list in check mode ([#3831](https://github.com/dryvist/ansible-proxmox-ai/issues/3831)) ([5bb6ae0](https://github.com/dryvist/ansible-proxmox-ai/commit/5bb6ae0323f076c56704cb814fea1e9b82038dd3))
+
 ## [2.177.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.176.0...v2.177.0) (2026-12-23)
 
 
