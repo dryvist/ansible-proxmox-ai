@@ -60,6 +60,7 @@ def test_every_locked_profile_is_minimal_and_feature_gated(profile: dict) -> Non
         | ({"plugins"} if name.startswith(("vikunja-clerk", "vikunja-windows", "zammad-clerk")) else set())
         | ({"thinking"} if profile["name"] in NO_THINKING_PROFILE_NAMES else set())
         | ({"a2a"} if profile["name"] in A2A_SERVED_CLERKS else set())
+        | ({"max_turns"} if name == "web-reader" else set())
     )
     assert len(profile["mcp"]) == 1
     gate = (
