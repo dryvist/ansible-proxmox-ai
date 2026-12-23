@@ -25,8 +25,15 @@ reasoning for each, are in `roles/llm_router/defaults/main/45-database.yml`.
 
 The router uses LiteLLM's `otel` callback with `OTEL_EXPORTER=otlp_http` and the
 configured `ai_orchestration_otel_endpoint`. The collector routes traces to its
-configured destinations. `callback_settings.otel.message_logging` is false,
-so prompts and completions are not attached to traces. The Prometheus callback
+configured destinations. `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=span_only`
+and `callback_settings.otel.message_logging: true` attach prompts and
+completions to the spans. A request with the header
+`x-litellm-enable-message-redaction: true` keeps its text out of them, and every
+caller of the `recorder` and `recorder-medium` roles must send it: the OTel path
+does not read the `turn_off_message_logging` those roles set. The untrusted-text
+classifier sends it. Each question is stored under several attribute names, so a
+span holds the text several times. `langfuse.observation.input` is the complete
+one: it holds the system prompt for every call type. The Prometheus callback
 remains a separate path for routing counters.
 
 LiteLLM Prometheus counters carry registry-derived tier and billing-class

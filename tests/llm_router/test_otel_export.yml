@@ -1,5 +1,5 @@
 ---
-# LiteLLM traces use the shared OTLP collector; request and response bodies stay off.
+# LiteLLM traces use the shared OTLP collector and carry request and response text.
 # Langfuse keys in the secrets domain change nothing: there is no direct export.
 #
 # Run (from the REPO ROOT):
@@ -54,11 +54,12 @@
           - _config.litellm_settings.callbacks | select('equalto', 'otel') | list | length == 1
           - "'langfuse' not in _config.litellm_settings.callbacks"
           - "'langfuse_otel' not in _config.litellm_settings.callbacks"
-          - _config.litellm_settings.callback_settings.otel.message_logging == false
+          - _config.litellm_settings.callback_settings.otel.message_logging == true
+          - "'langfuse' in _config.litellm_settings.callback_settings.otel.mapper_names"
           - "'prometheus' in _config.litellm_settings.callbacks"
           - "'request_metrics.proxy_handler_instance' in _config.litellm_settings.callbacks"
           - _env is search('(?m)^LITELLM_OTEL_V2=true$')
-          - _env is search('(?m)^OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=no_content$')
+          - _env is search('(?m)^OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=span_only$')
           - _env is search('(?m)^OTEL_RESOURCE_ATTRIBUTES=.*\\bhost\\.name=' ~ inventory_hostname ~ ',')
           - _env is search('(?m)^OTEL_EXPORTER=otlp_http$')
           - _env is search('(?m)^OTEL_ENDPOINT=http://otel\\.example\\.test:4318$')
