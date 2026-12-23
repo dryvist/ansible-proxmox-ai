@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ast
+import itertools
 import re
 from pathlib import Path
 
@@ -20,9 +21,14 @@ ENV = Environment()
 ENV.filters["bool"] = lambda v: v if isinstance(v, bool) else str(v).lower() in ("true", "yes", "1")
 ENV.filters["regex_escape"] = re.escape
 ENV.filters["regex_search"] = lambda value, pattern: re.search(pattern, value)
+ENV.tests["search"] = lambda value, pattern: re.search(pattern, value) is not None
+ENV.filters["difference"] = lambda items, other: [i for i in items if i not in other]
+ENV.filters["product"] = lambda items, other: list(itertools.product(items, other))
+ENV.filters["dirname"] = lambda path: path.rsplit("/", 1)[0]
 ENV.filters["basename"] = lambda path: path.rsplit("/", 1)[-1]
 # Ansible's map(attribute=..., default=...) over the dict items these tasks use.
-ENV.filters["map"] = lambda items, attribute, default=None: [i.get(attribute, default) for i in items]
+ENV.filters["map"] = lambda items, name=None, attribute=None, default=None: (
+    [ENV.filters[name](i) for i in items] if name else [i.get(attribute, default) for i in items])
 WANTED = yaml.safe_load(
     (ROLE / "defaults" / "main" / "30-cron-identities.yml").read_text()
 )["hermes_agent_direct_job_wanted"]
@@ -83,6 +89,8 @@ def _batch_facts(jobs: list[dict], *, host: str, existing: set[str]):
     context = {
         "hermes_agent_hermes_home": HOME,
         "hermes_agent_direct_cron_jobs": jobs,
+        "hermes_agent_direct_profile_stores": {"files": [
+            {"path": f"{home}/cron/jobs.json"} for home in sorted(existing - {HOME})]},
         "ansible_check_mode": False,
         "hermes_agent_install": {"changed": False},
     }
@@ -242,6 +250,22 @@ def test_gated_off_job_on_an_existing_profile_home_stays_listed_so_it_can_be_wit
     listed, failing, _ = _batch_facts([job], host="hermes", existing={HOME, SPLUNK_ADMIN})
     assert SPLUNK_ADMIN in listed
     assert failing == []
+
+
+def test_a_job_whose_row_is_gone_is_withdrawn_by_its_marker():
+    listed, _, _ = _batch_facts([], host="hermes", existing={HOME, SPLUNK_ADMIN})
+    assert SPLUNK_ADMIN in listed, "a profile without any row left is still listed"
+    task = _named(_load("cron_reconcile.yml"), "Direct cron | Withdraw every job whose row is gone")
+    assert include_file(task) == "reconcile_direct_cron_withdraw.yml"
+    context = {
+        "hermes_agent_managed_cron_names": ["kept"],
+        "hermes_agent_direct_markers": {"kept": "a", "gone": "b", "gone-long": "c"},
+        "hermes_agent_direct_cron_lists": {
+            HOME: "  Name:  kept\n  Name:  by-hand\n", SPLUNK_ADMIN: "  Name:  gone\n"},
+    }
+    withdrawn = [pair for pair in _value(task["loop"], **context)
+                 if ENV.compile_expression(task["when"])(hermes_agent_rowless=pair, **context)]
+    assert withdrawn == [("gone", SPLUNK_ADMIN)]
 
 
 def test_enabled_job_on_an_existing_profile_home_is_listed_and_reconciled():

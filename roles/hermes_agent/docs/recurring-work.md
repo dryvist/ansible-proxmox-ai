@@ -4,6 +4,10 @@ Maintenance runs daily 06:00-07:00 UTC (long jobs use 04:00-10:00 UTC).
 The script-fed Splunk digests run once daily after 07:00 UTC and post only new
 findings. Every job has a named reader; a job without one is removed.
 
+To withdraw a job, delete its row from the job table: the next converge removes the
+installed job and names it. The role recognises its own jobs by the marker file it
+writes for each one, so a job made by hand on the guest stays.
+
 Every recurring workload — the Splunk fleet above, `github-triage`, the nightly wiki
 pass, the 8h `review`, and (as of this reframe) `docs-sync` — is a
 **direct-deliver cron job** (`hermes_agent_direct_cron_jobs`,

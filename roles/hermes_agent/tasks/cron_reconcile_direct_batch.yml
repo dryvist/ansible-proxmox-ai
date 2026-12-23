@@ -5,12 +5,26 @@
 # on Slack: the repo-crawl reconcile below reads the same facts.
 - name: Read the installed cron jobs and desired-state markers once
   block:
+    # A profile whose last row is gone still holds its installed jobs.
+    - name: Direct cron | Find every profile that has an installed job
+      ansible.builtin.find:
+        paths: "{{ hermes_agent_hermes_home }}/profiles"
+        patterns: jobs.json
+        contains: '.*"name":'
+        recurse: true
+        depth: 3
+      become: true
+      become_user: "{{ hermes_agent_user }}"
+      register: hermes_agent_direct_profile_stores
+
     - name: Direct cron | Collect every declared job home
       ansible.builtin.set_fact:
         hermes_agent_direct_declared_homes: >-
           {{ ([hermes_agent_hermes_home]
               + (hermes_agent_direct_cron_jobs
-                 | map(attribute='hermes_home', default=hermes_agent_hermes_home) | list))
+                 | map(attribute='hermes_home', default=hermes_agent_hermes_home) | list)
+              + (hermes_agent_direct_profile_stores.files | map(attribute='path')
+                 | map('dirname') | map('dirname') | list))
              | unique | list }}
       changed_when: false
 
