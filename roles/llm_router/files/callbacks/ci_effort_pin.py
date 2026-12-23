@@ -276,7 +276,8 @@ def pin_request(data, call_type, body, alias):
     return data
 
 
-def default_thinking(data, call_type, model):
+def default_thinking(data, call_type):
+    model = data.get("model")
     if _ROUTE_FAMILIES.get(call_type) != "chat" or not isinstance(model, str):
         return
     if model in _LOW_EFFORT_MODELS:
@@ -316,8 +317,7 @@ class CiEffortPin(CustomLogger):
             if model is not None and (not isinstance(model, str) or "," in model):
                 return "The CI key must select one model per request."
         pinned = pin_request(data, call_type, body, alias)
-        # The requested name: LiteLLM has already replaced data["model"] with the target of the key's alias.
-        default_thinking(pinned, call_type, body.get("model"))
+        default_thinking(pinned, call_type)
         return pinned
 
 

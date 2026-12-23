@@ -215,9 +215,14 @@ llm_router_review_key_fallbacks: >-
 # Context-window escapes target wider cloud rungs (37-context-window-escape.yml),
 # so the private key overrides them with an empty list. Its own fallbacks list
 # also replaces the router's '*' default_fallbacks entry.
+# LiteLLM applies a key's alias list at login and shows callbacks only the target.
+# The critical lane is left out: ci_effort_pin.py needs its name, and the
+# router-wide alias list resolves it after the callbacks.
 llm_router_review_key_router_settings: >-
   {%- set _fallbacks = llm_router_review_key_fallbacks -%}
-  {%- set _aliases = llm_router_model_group_aliases -%}
+  {%- set _critical_names = dict(critical='').keys() | list + llm_router_lane_purpose_aliases.critical -%}
+  {%- set _aliases = llm_router_model_group_aliases | dict2items
+        | rejectattr('key', 'in', _critical_names) | items2dict -%}
   {{ {
     'private': {'model_group_alias': _aliases, 'fallbacks': _fallbacks.private,
                 'context_window_fallbacks': []},
