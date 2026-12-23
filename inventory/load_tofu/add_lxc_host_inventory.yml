@@ -42,12 +42,12 @@
     #    contract's own per-container field (dryvist/tofu-proxmox#1188),
     #    set once an operator flips a specific container in
     #    deployment.json — the "real fix" path 1's comment refers to.
-    #    Gated on a controller-side port-22 probe (load_tofu_ssh_ready,
-    #    set above) before the flip takes effect: an operator can declare
-    #    the field before sshd is actually ready in the guest, and this
-    #    run falls back to pct_remote with a warning rather than handing
-    #    Ansible a connection nothing answers. Path 1 above is NEVER
-    #    probed or gated this way.
+    #    Gated on a controller-side SSH host key scan
+    #    (inventory_resolve_ssh_ready, set in add_lxc_hosts.yml) before
+    #    the flip takes effect: an operator can declare the field before
+    #    sshd is actually ready in the guest, and this run falls back to
+    #    pct_remote with a warning rather than handing Ansible a
+    #    connection nothing answers. Path 1 above is NEVER gated this way.
     #
     # Either path prefers the contract's stable `fqdn` over `ip`; the
     # default keeps a pre-contract inventory without `fqdn` working.
@@ -154,13 +154,12 @@
              + (_llm_cpu_pool_tags | default([]))
            )
          | length > 0 }}
-    # Contract path (2 above), gated on the probe recorded in
-    # load_tofu_ssh_ready — never on tofu_ssh_container guests, which
-    # take path 1 unconditionally regardless of probe outcome.
+    # Contract path (2 above), gated on the scan recorded in
+    # inventory_resolve_ssh_ready — never on tofu_ssh_container guests,
+    # which take path 1 unconditionally regardless of the scan's outcome.
     _contract_ssh: >-
       {{ (not tofu_ssh_container)
-         and item.value.ansible_connection == 'ssh'
-         and item.key in (load_tofu_ssh_ready | default([])) }}
+         and item.key in inventory_resolve_ssh_ready }}
     # The two activation paths described above, OR'd together.
     container_ssh: "{{ tofu_ssh_container or _contract_ssh }}"
   loop: "{{ tofu_data.containers | dict2items }}"
