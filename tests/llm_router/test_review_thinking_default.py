@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 
+from test_lane_fallback_chains import load_registry
+
 SOURCE = Path(__file__).resolve().parents[2] / "roles/llm_router/files/callbacks/ci_effort_pin.py"
 THINKING_OFF = {"enable_thinking": False}
 
@@ -34,6 +36,13 @@ LOCAL, OSS, PRIVATE = (
 )
 # The capability aliases are the set's other names, registry values too, so they are read the same way.
 CAPABILITY = sorted(_NAMESPACE["_THINKING_OFF_MODELS"] - {LOCAL, OSS, PRIVATE})
+# The lane of the security review and its purpose aliases keep the model's thinking.
+BLOCKING = next(
+    [lane, *aliases]
+    for entry in load_registry()
+    for lane, aliases in (entry.get("lane_purpose_aliases") or {}).items()
+    if any(alias.startswith("security") for alias in aliases)
+)
 
 
 @pytest.fixture(scope="module")
@@ -126,7 +135,7 @@ def test_malformed_extra_body_template_is_replaced_by_the_default(handler, alias
     assert out["chat_template_kwargs"] == THINKING_OFF
 
 
-@pytest.mark.parametrize("model", ["m", "review", "cloud-rung-under-test", "critical", "security-review"])
+@pytest.mark.parametrize("model", ["m", "review", "cloud-rung-under-test", *BLOCKING])
 @pytest.mark.parametrize("alias", KEYS)
 def test_other_models_are_untouched(handler, alias, model):
     assert call(handler, alias, {"model": model, "messages": []}) == {"model": model, "messages": []}
