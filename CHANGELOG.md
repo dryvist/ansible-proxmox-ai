@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.181.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.180.0...v2.181.0) (2026-12-23)
+
+
+### Features
+
+* **hermes_agent:** answer list comments and read tool lists at each start ([#3848](https://github.com/dryvist/ansible-proxmox-ai/issues/3848)) ([79e9420](https://github.com/dryvist/ansible-proxmox-ai/commit/79e9420699d41b1d5e608cb0d28ac2f358d9cff8))
+
+
+### Bug Fixes
+
+* **hindsight_docker:** label the image without tag and digest ([#3852](https://github.com/dryvist/ansible-proxmox-ai/issues/3852)) ([877a233](https://github.com/dryvist/ansible-proxmox-ai/commit/877a2339d19f3e28bfab503cb34b5e550f47cc9f))
+
 ## [2.180.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.179.0...v2.180.0) (2026-12-23)
 
 
