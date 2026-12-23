@@ -186,12 +186,13 @@ a2a_agents:
 platforms:
 {% if _slack_on %}
   # Ordinary replies follow this policy. The shared managed config pins the
-  # cron delivery surface once for the default gateway and every profile.
-  # These are bridged from platforms.<p> by gateway/config.py; Slack enablement
-  # still comes from the SLACK_* tokens in .env, so this block only tunes behavior.
+  # cron delivery surface once for every gateway and profile.
+  # The SLACK_* tokens in .env enable Slack.
   slack:
     reply_in_thread: {{ hermes_agent_slack_reply_in_thread | to_json }}
     gateway_restart_notification: {{ hermes_agent_slack_gateway_restart_notification | default(false) | to_json }}
+{% if hermes_agent_slack_channel_overrides %}    channel_overrides: {{ hermes_agent_slack_channel_overrides | to_json }}
+{% endif %}
     extra:
       allow_bots: {{ hermes_agent_slack_allow_bots | default('none') | to_json }}
 {% if hermes_agent_slack_reaction_triggers | bool %}      reaction_triggers: true

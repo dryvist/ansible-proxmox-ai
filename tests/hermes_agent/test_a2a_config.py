@@ -19,9 +19,8 @@ CONFIG_TEMPLATE = (ROLE_ROOT / "templates" / "config.yaml.j2").read_text()
 ENV_TEMPLATE = (ROLE_ROOT / "templates" / "hermes-env.j2").read_text()
 LEGACY_SLACK_CONFIG = """platforms:
   # Ordinary replies follow this policy. The shared managed config pins the
-  # cron delivery surface once for the default gateway and every profile.
-  # These are bridged from platforms.<p> by gateway/config.py; Slack enablement
-  # still comes from the SLACK_* tokens in .env, so this block only tunes behavior.
+  # cron delivery surface once for every gateway and profile.
+  # The SLACK_* tokens in .env enable Slack.
   slack:
     reply_in_thread: true
     gateway_restart_notification: false
