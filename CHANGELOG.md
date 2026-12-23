@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.185.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.184.1...v2.185.0) (2026-12-23)
+
+
+### Features
+
+* **hermes_agent:** deploy an agent's own skills from a private repository ([#3875](https://github.com/dryvist/ansible-proxmox-ai/issues/3875)) ([1917245](https://github.com/dryvist/ansible-proxmox-ai/commit/1917245424178c4979765bc8052fde28fe2d8a07))
+* **llm_router:** record prompt text and the system prompt in traces ([#3877](https://github.com/dryvist/ansible-proxmox-ai/issues/3877)) ([2dc49ba](https://github.com/dryvist/ansible-proxmox-ai/commit/2dc49bafe7401efd48c564d4b4cccbb86040dd5d))
+
+
+### Bug Fixes
+
+* **llm_router:** pin filelock 4.6.1 ([#3876](https://github.com/dryvist/ansible-proxmox-ai/issues/3876)) ([baddca6](https://github.com/dryvist/ansible-proxmox-ai/commit/baddca60857b10b93f9ebdf0db7267bd4edd88b4))
+
+
+### Performance
+
+* **hermes_agent:** purge the unused identity in one process per profile ([#3871](https://github.com/dryvist/ansible-proxmox-ai/issues/3871)) ([3edc723](https://github.com/dryvist/ansible-proxmox-ai/commit/3edc72308337b044dccf529d65808c7b57bf5a78))
+
 ## [2.184.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.184.0...v2.184.1) (2026-12-23)
 
 
