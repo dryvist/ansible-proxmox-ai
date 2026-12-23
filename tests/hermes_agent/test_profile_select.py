@@ -136,9 +136,7 @@ def test_profile_env_loops_use_the_selected_profiles_or_documented_exceptions() 
         # The guard record is rewritten from this list, so it must keep every profile's checksums.
         ("source_guard_check.yml", "Add every named profile writer to the source guard"),
         # The Nous identity purge is an operator policy applied to every stored profile.
-        ("nous_identity_purge.yml", "Log out the Nous provider for each Hermes profile"),
-        ("nous_identity_purge.yml", "Remove a stored Nous guest through Hermes for each profile"),
-        ("nous_identity_purge.yml", "Read each Hermes profile and shared Nous state after cleanup"),
+        ("nous_identity_purge.yml", "Remove every Nous identity from each Hermes profile"),
     }
     full_profile_loops: set[tuple[str, str]] = set()
     for filename, task, tags in _tagged_tasks("main.yml"):

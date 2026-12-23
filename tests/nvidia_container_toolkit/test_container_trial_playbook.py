@@ -30,7 +30,7 @@ def test_play_applies_docker_then_the_toolkit_role():
         for task in _play()["tasks"]
         if "ansible.builtin.include_role" in task
     ]
-    assert roles == ["llamacpp_release", "docker_engine", "nvidia_container_toolkit"]
+    assert roles == ["llamacpp_release", "docker_engine", "jpe_ansible.llm_serving.nvidia_container_toolkit"]
 
 
 def test_docker_install_runs_through_the_artifact_cache_proxy():

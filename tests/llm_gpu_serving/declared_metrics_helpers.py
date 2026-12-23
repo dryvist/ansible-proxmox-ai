@@ -14,11 +14,12 @@ import jinja2.nativetypes
 import pytest
 import yaml
 
+from _collection_files import role_dir
 from _group_vars import group_var
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ROLES = REPO_ROOT / "roles"
-SHARED_ROOT = ROLES / "llm_serving_declared_metrics"
+SHARED_ROOT = role_dir("llm_serving_declared_metrics")
 VLLM_ROOT = ROLES / "vllm_serving"
 SGLANG_ROOT = ROLES / "sglang_serving"
 LEGACY_ROOT = ROLES / "llm_gpu_serving"

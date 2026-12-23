@@ -1,7 +1,6 @@
 """Shared inventory expression resolver for offline Pepper identity tests."""
 import ast
 import importlib.util
-import os
 import re
 from pathlib import Path
 
@@ -9,6 +8,7 @@ import yaml
 from ansible.plugins.filter.core import FilterModule
 from jinja2 import Environment, StrictUndefined
 
+from _collection_files import collection_file
 from _role_files import role_defaults
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -17,15 +17,11 @@ ROLE = ROOT / 'roles/hermes_agent'
 
 def _secret_path_filter():
     """The dryvist.homelab.secret_path filter from the installed collection (requirements.yml)."""
-    roots = os.environ.get('ANSIBLE_COLLECTIONS_PATH', '').split(os.pathsep)
-    for root in [*filter(None, roots), str(Path.home() / '.ansible/collections')]:
-        source = Path(root) / 'ansible_collections/dryvist/homelab/plugins/filter/secret_path.py'
-        if source.exists():
-            spec = importlib.util.spec_from_file_location('dryvist_homelab_secret_path', source)
-            module = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(module)
-            return module.secret_path
-    raise LookupError('dryvist.homelab is not installed: run ansible-galaxy install -r requirements.yml')
+    source = collection_file('dryvist/homelab/plugins/filter/secret_path.py')
+    spec = importlib.util.spec_from_file_location('dryvist_homelab_secret_path', source)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.secret_path
 
 
 def resolve(name, context):

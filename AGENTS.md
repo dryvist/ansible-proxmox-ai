@@ -17,7 +17,7 @@ remains in `ansible-proxmox-apps`' git log (`git log --follow <path>`).
 
 ### LLM serving
 
-- `ollama` — Ollama model server
+- From the collection `jpe_ansible.llm_serving`: `ollama`, `nvidia_container_toolkit`, `llm_serving_declared_metrics`
 - `llama_cpp` — llama-server, direct (GPU-tier serving)
 - `llm_router` — LiteLLM proxy, the single OpenAI-compatible front door for
   the large/light serving tiers.

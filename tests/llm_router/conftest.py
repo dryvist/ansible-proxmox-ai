@@ -1,46 +1,15 @@
 from __future__ import annotations
 
-import configparser
 import json
-import os
-from pathlib import Path
 
 import pytest
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-LANES_RELATIVE_PATH = Path(
-    "ansible_collections/dryvist/homelab/roles/llm_roles/files/lanes.json"
-)
-MODEL_CATALOG_RELATIVE_PATH = Path(
-    "ansible_collections/dryvist/homelab/roles/llm_model_catalog/files/model-catalog.json"
-)
-INSTALL_HINT = "Run `ansible-galaxy install -r requirements.yml`."
-
-
-def _collections_paths() -> list[Path]:
-    configured_paths = os.environ.get("ANSIBLE_COLLECTIONS_PATH") or os.environ.get(
-        "ANSIBLE_COLLECTIONS_PATHS"
-    )
-    if configured_paths is None:
-        config = configparser.ConfigParser()
-        config.read(REPO_ROOT / "ansible.cfg")
-        configured_paths = config.get("defaults", "collections_path", fallback="")
-    paths = [Path(path).expanduser() for path in configured_paths.split(os.pathsep) if path]
-    if paths:
-        return paths
-    return [Path.home() / ".ansible/collections", Path("/usr/share/ansible/collections")]
+from _collection_files import INSTALL_HINT, collection_file
 
 
 @pytest.fixture(scope="session")
 def llm_lane_contract() -> dict[str, list[str]]:
-    candidates = [root / LANES_RELATIVE_PATH for root in _collections_paths()]
-    lanes_path = next((path for path in candidates if path.is_file()), None)
-    if lanes_path is None:
-        searched = ", ".join(str(path) for path in candidates)
-        pytest.fail(
-            f"Could not find homelab-contracts lanes.json at {searched}. {INSTALL_HINT}",
-            pytrace=False,
-        )
+    lanes_path = collection_file("dryvist/homelab/roles/llm_roles/files/lanes.json")
 
     try:
         lanes = json.loads(lanes_path.read_text(encoding="utf-8"))
@@ -64,15 +33,7 @@ def llm_lane_contract() -> dict[str, list[str]]:
 
 @pytest.fixture(scope="session")
 def llm_model_catalog() -> list[dict]:
-    candidates = [root / MODEL_CATALOG_RELATIVE_PATH for root in _collections_paths()]
-    catalog_path = next((path for path in candidates if path.is_file()), None)
-    if catalog_path is None:
-        searched = ", ".join(str(path) for path in candidates)
-        pytest.fail(
-            "Could not find homelab-contracts model-catalog.json at "
-            f"{searched}. {INSTALL_HINT}",
-            pytrace=False,
-        )
+    catalog_path = collection_file("dryvist/homelab/roles/llm_model_catalog/files/model-catalog.json")
 
     try:
         catalog = json.loads(catalog_path.read_text(encoding="utf-8"))

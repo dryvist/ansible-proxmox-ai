@@ -26,6 +26,7 @@ from pathlib import Path
 
 import yaml
 
+from _collection_files import role_dir
 from _role_files import (
     _task_items,
     include_file,
@@ -132,21 +133,11 @@ def _runs_under(tags: tuple[str, ...], tag: str) -> bool:
 
 
 def _resolve_role_root(name: str) -> Path | None:
-    """Where a role's content lives: this repo's roles/ first, then the
-    installed collections (requirements.yml), the same lookup Ansible does."""
-    direct = REPO / "roles" / name
-    if direct.is_dir():
-        return direct
-    parts = name.split(".")
-    if len(parts) == 3:  # FQCN: namespace.collection.role
-        installed = (
-            Path.home()
-            / ".ansible/collections/ansible_collections"
-            / parts[0] / parts[1] / "roles" / parts[2]
-        )
-        if installed.is_dir():
-            return installed
-    return None
+    """A role's folder, or None for a role that is not installed."""
+    try:
+        return role_dir(name)
+    except LookupError:
+        return None
 
 
 def _merged_keys(path: Path) -> list[str]:
