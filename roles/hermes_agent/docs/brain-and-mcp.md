@@ -39,6 +39,9 @@ with it.
 
 ## Home Assistant MCP
 
+The server is registered as `smart_home`, because a server name is also a toolset
+name and `homeassistant` is in `hermes_agent_disabled_toolsets`.
+
 The agent's own view receives `HOMEASSISTANT_MCP_RW_URL` and
 `HOMEASSISTANT_MCP_RW_API_TOKEN` from its own leaf. The URL is Home Assistant's
 `/api/mcp/assist`, which reads and controls only the entities exposed to voice
