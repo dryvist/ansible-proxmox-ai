@@ -55,7 +55,7 @@ def test_every_locked_profile_is_minimal_and_feature_gated(profile: dict) -> Non
     assert set(profile) == (
         LOCKED_PROFILE_KEYS
         | ({"memory_bank_id"} if banked else set())
-        | ({"memory_enabled"} if name == "youtrack-clerk" else set())
+        | ({"memory_enabled"} if "-clerk" in name and "memory_bank_id" in profile and not name.startswith("slack-") else set())
         | (YOU_TRACK_PLUGIN_KEYS if name == "youtrack-clerk" else set())
         | ({"plugins"} if name.startswith(("vikunja-clerk", "vikunja-windows", "zammad-clerk")) else set())
         | ({"thinking"} if profile["name"] in NO_THINKING_PROFILE_NAMES else set())
@@ -209,11 +209,12 @@ def test_locked_profile_renders_local_single_server_lockdown() -> None:
     assert "allowed_tools" not in config["mcp_servers"]["youtrack_clerk_write"]
 
 
-def test_other_tracker_clerks_keep_external_memory_enabled_by_default() -> None:
-    for name in ("vikunja-clerk", "zammad-clerk"):
-        profile = next(p for p in _defaults()["hermes_agent_profiles"] if p["name"] == name)
-        assert "memory_enabled" not in profile
-        assert _render_config(profile, "hindsight")["memory"]["provider"] == "hindsight"
+def test_a_tracker_clerk_answers_without_external_memory() -> None:
+    """A clerk serves one request at a time, so it must not wait for a memory lookup."""
+    clerks = [p for p in _locked() if p["name"].startswith(("vikunja-clerk", "youtrack-clerk", "zammad-clerk"))]
+    assert clerks
+    for profile in clerks:
+        assert _render_config(profile, "hindsight")["memory"]["provider"] == "builtin", profile["name"]
 
 
 @pytest.mark.parametrize("profile", _locked(), ids=lambda p: p["name"])
