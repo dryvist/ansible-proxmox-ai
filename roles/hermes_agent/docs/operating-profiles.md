@@ -61,7 +61,7 @@ profile.
 | `homelab-admin` | Incidents + fabric health | Docs MCP, `zammad-incidents` skill | Splunk, Vikunja, GitHub, other MCP/skills |
 | `github-maint` | Read-only repo review + proposals | Docs MCP, `github-issues` skill, read-only token | GitHub writes, `docs-pr`, Splunk, Zammad, other |
 | `orchestrator` | Kanban decomposition and assignment | Vikunja + Docs MCP; follow-up card creation | Operational MCP servers and credentials |
-| `vikunja-pm` | Task filing, updates, labels, relations and comments | Router Vikunja write tier (no delete); own bank | Kanban, env, skills, other MCP |
+| `vikunja-pm` | Task filing, updates, labels, relations, comments | Vikunja triage tier; own bank | Shell, browser, jobs, Kanban, env, skills, other MCP |
 | `zammad-ops` | Ops incident lifecycle; never deletes | Zammad env, `zammad-incidents`; own bank | MCP, Splunk, GitHub, Home Assistant, Kanban |
 | `ansible-code` | Files Ansible faults in run data as coding tasks | Splunk MCP + router Vikunja triage tier; own bank | Shell in its jobs, GitHub, other MCP |
 | `youtrack-clerk` | Narrow YouTrack requests | Local model; own bank | Other plugins, skills, memory tools, outbound A2A, other MCP |
@@ -104,7 +104,8 @@ credential-bound jobs keep their own profile and receive Kanban only for that
 job.
 
 **Adding a new profile**: add an entry to `hermes_agent_profiles`
-(`mcp`/`env`/`skills`/optional `toolsets` and SOUL addendum source). A locked
+(`mcp`/`env`/`skills`/optional `toolsets` and SOUL addendum source).
+`disable_toolsets` takes toolsets away from an unlocked profile that needs none. A locked
 clerk declares its name, description, one MCP server, `locked: true`, its
 switch and its prompt. A tracker clerk names `<name>.soul.md`, which the role
 reads from the prompt pack at `v1` and checks against hashes in the manifest
