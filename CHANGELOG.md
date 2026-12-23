@@ -1,5 +1,51 @@
 # Changelog
 
+## [2.176.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.175.0...v2.176.0) (2026-12-23)
+
+
+### Features
+
+* **ci:** check the router against the shared contracts before a push ([#3796](https://github.com/dryvist/ansible-proxmox-ai/issues/3796)) ([666358d](https://github.com/dryvist/ansible-proxmox-ai/commit/666358d140750f172f6c14e67e19e5ad88330501))
+* **hermes_agent:** file one task for Splunk's most frequent own errors ([#3802](https://github.com/dryvist/ansible-proxmox-ai/issues/3802)) ([d3089c7](https://github.com/dryvist/ansible-proxmox-ai/commit/d3089c7030695d2eaaa05cc451e29b5d1206fe78))
+* **hermes:** connect jarvis to bambuddy ([#3799](https://github.com/dryvist/ansible-proxmox-ai/issues/3799)) ([af5fec4](https://github.com/dryvist/ansible-proxmox-ai/commit/af5fec4f58520dfa769eedb35443d23c8d7a64cf))
+* **hermes:** connect jarvis to home assistant ([#3781](https://github.com/dryvist/ansible-proxmox-ai/issues/3781)) ([72b720a](https://github.com/dryvist/ansible-proxmox-ai/commit/72b720af0d53bbd34607f63af3cc71739baf5f98))
+* **hermes:** give Jarvis his bundle, digest duties, board and skill approval ([#3820](https://github.com/dryvist/ansible-proxmox-ai/issues/3820)) ([adb36f8](https://github.com/dryvist/ansible-proxmox-ai/commit/adb36f868503bb8ea6215a95a8e04074186b8d41))
+* **llm-router:** keep task descriptions out of the tracker agents' updates ([#3794](https://github.com/dryvist/ansible-proxmox-ai/issues/3794)) ([6a49193](https://github.com/dryvist/ansible-proxmox-ai/commit/6a4919392c488386781ccfbc03251e98927d6470))
+* **llm-router:** serve the crawl4ai reader to the web-reader profile ([#3756](https://github.com/dryvist/ansible-proxmox-ai/issues/3756)) ([b794218](https://github.com/dryvist/ansible-proxmox-ai/commit/b794218f6720e0a74fdc829c41c20a55b8e87f32))
+* **llm-serving:** serve a decision model and a small coder on the smaller GPU ([#3811](https://github.com/dryvist/ansible-proxmox-ai/issues/3811)) ([3bb1c02](https://github.com/dryvist/ansible-proxmox-ai/commit/3bb1c0241bc61db228c0582831d37174260a2953))
+* **phoenix_docker:** keep every trace ([#3825](https://github.com/dryvist/ansible-proxmox-ai/issues/3825)) ([248585b](https://github.com/dryvist/ansible-proxmox-ai/commit/248585b1e2a321d7c8df874f0947e6fb45741a78))
+
+
+### Bug Fixes
+
+* **agent_guest:** use the current GitHub login in the repository allowlist ([#3801](https://github.com/dryvist/ansible-proxmox-ai/issues/3801)) ([210e0d8](https://github.com/dryvist/ansible-proxmox-ai/commit/210e0d801cdcadde81ff444fc4d91b3ec3530d07))
+* **hermes_agent:** check the maintenance-window agent's replies ([#3804](https://github.com/dryvist/ansible-proxmox-ai/issues/3804)) ([0382721](https://github.com/dryvist/ansible-proxmox-ai/commit/038272145be1eb1996923a5cd55b1cabdbf22c7a))
+* **hermes_agent:** install the mobile connector from the official plugin repository ([#3812](https://github.com/dryvist/ansible-proxmox-ai/issues/3812)) ([b0ad1d1](https://github.com/dryvist/ansible-proxmox-ai/commit/b0ad1d17b0310f9737cc39fe4413796021d70bdc))
+* **hermes_agent:** leave the posting rules out of the window sweep ([#3805](https://github.com/dryvist/ansible-proxmox-ai/issues/3805)) ([3d2ac30](https://github.com/dryvist/ansible-proxmox-ai/commit/3d2ac30b6d6c97480641f4ac8e68357df837c120))
+* **hermes_agent:** pin nix-hermes v0.38.1 ([#3803](https://github.com/dryvist/ansible-proxmox-ai/issues/3803)) ([25b1174](https://github.com/dryvist/ansible-proxmox-ai/commit/25b117471a566afac2613ab372a15a4bd31d4c74))
+* **hermes:** give the address checks a true or false result ([#3808](https://github.com/dryvist/ansible-proxmox-ai/issues/3808)) ([fc3e35c](https://github.com/dryvist/ansible-proxmox-ai/commit/fc3e35c548c457c2518fa4da3dc687d9f063ef01))
+* **hermes:** give the task expert only the tools it uses ([#3819](https://github.com/dryvist/ansible-proxmox-ai/issues/3819)) ([d940522](https://github.com/dryvist/ansible-proxmox-ai/commit/d940522de7eb78d661a9f713254901e8a26b27cc))
+* **hermes:** let the task expert and the incident responder think ([#3817](https://github.com/dryvist/ansible-proxmox-ai/issues/3817)) ([02ec252](https://github.com/dryvist/ansible-proxmox-ai/commit/02ec252b832fad34babe82635f510614c607c6f7))
+* **hermes:** let the tracker clerks and the windows agent think ([#3814](https://github.com/dryvist/ansible-proxmox-ai/issues/3814)) ([8d9622d](https://github.com/dryvist/ansible-proxmox-ai/commit/8d9622d52a19756030b2a385f9781f5ea470652f))
+* **hermes:** let the tracker clerks answer without external memory ([#3826](https://github.com/dryvist/ansible-proxmox-ai/issues/3826)) ([2fd315d](https://github.com/dryvist/ansible-proxmox-ai/commit/2fd315d199bdef2f7f286df29096013460203fe3))
+* **hermes:** return the installer cache and telemetry to the runtime user ([#3815](https://github.com/dryvist/ansible-proxmox-ai/issues/3815)) ([a37def1](https://github.com/dryvist/ansible-proxmox-ai/commit/a37def14d8b55a9e70b13bfbcbbe5c79b1591c86))
+* **hermes:** return the installer's cache and telemetry to the runtime user ([a37def1](https://github.com/dryvist/ansible-proxmox-ai/commit/a37def14d8b55a9e70b13bfbcbbe5c79b1591c86))
+* **hermes:** schedule fleet-health in the agent's own home ([#3822](https://github.com/dryvist/ansible-proxmox-ai/issues/3822)) ([72e6029](https://github.com/dryvist/ansible-proxmox-ai/commit/72e602915ac1d74f9cad7262853ba957da387cda))
+* **hermes:** withdraw a scheduled job when its row is deleted ([#3821](https://github.com/dryvist/ansible-proxmox-ai/issues/3821)) ([38e4017](https://github.com/dryvist/ansible-proxmox-ai/commit/38e401718553ffc8e19ee2e88ee0cdcd755b18ee))
+* **llm_router:** reach the decision model and the coder through the router ([#3823](https://github.com/dryvist/ansible-proxmox-ai/issues/3823)) ([daba332](https://github.com/dryvist/ansible-proxmox-ai/commit/daba332de6ef54b885bea0e5cd7780a3f3677972))
+* **llm_router:** send only the conversation to the decision trial ([#3818](https://github.com/dryvist/ansible-proxmox-ai/issues/3818)) ([ad75695](https://github.com/dryvist/ansible-proxmox-ai/commit/ad75695210592da41b37bced8f67d3862166d7ed))
+* **llm-router:** keep each tool server's list instead of starting it again ([#3790](https://github.com/dryvist/ansible-proxmox-ai/issues/3790)) ([fe0224c](https://github.com/dryvist/ansible-proxmox-ai/commit/fe0224cd7d4becb84c991894933bd6bae87c9c6a))
+* **llm-router:** use the parallel limit of a model's catalog profile ([#3798](https://github.com/dryvist/ansible-proxmox-ai/issues/3798)) ([fb7bb51](https://github.com/dryvist/ansible-proxmox-ai/commit/fb7bb512721ed890f8c1c86ef88362cc87a79b62))
+* **vllm-container:** render automatic tool choice and cache-residency metrics ([#3813](https://github.com/dryvist/ansible-proxmox-ai/issues/3813)) ([b298f90](https://github.com/dryvist/ansible-proxmox-ai/commit/b298f9017bf7ff075b425ce46b5f219fd18750b7))
+
+
+### Performance
+
+* **ci:** finish the role self-checks inside their time limit ([#3807](https://github.com/dryvist/ansible-proxmox-ai/issues/3807)) ([0706558](https://github.com/dryvist/ansible-proxmox-ai/commit/07065581f42cac3d144d75c2c6b1aae174d733cb))
+* **ci:** run the router contracts one per core ([#3806](https://github.com/dryvist/ansible-proxmox-ai/issues/3806)) ([80401d4](https://github.com/dryvist/ansible-proxmox-ai/commit/80401d45cee2eadd192df3516694a62588ae3fa3))
+* **ci:** share the hermes_agent self-checks between two jobs ([#3810](https://github.com/dryvist/ansible-proxmox-ai/issues/3810)) ([fde2e1e](https://github.com/dryvist/ansible-proxmox-ai/commit/fde2e1ec3d1cc931d9c87ffce819b3c84ad8e710))
+* **ci:** weigh the router contract jobs by measured seconds ([#3809](https://github.com/dryvist/ansible-proxmox-ai/issues/3809)) ([72acaa2](https://github.com/dryvist/ansible-proxmox-ai/commit/72acaa27eb98f43d2cb8e35f205ebe8e296efd02))
+
 ## [2.175.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.174.0...v2.175.0) (2026-12-22)
 
 
