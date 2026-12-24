@@ -120,7 +120,6 @@ ROLE_TESTS = {
     "llm_model_trial": {"tests/llm_model_trial/"},
     "phoenix_docker": set(),
     "llamaindex": set(),
-    "qdrant_docker": {"tests/qdrant_docker/"},
     "crawl4ai_docker": {"tests/crawl4ai_docker/"},
     "searxng_docker": {"tests/searxng_docker/"},
     "agent_guest": set(),
