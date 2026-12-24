@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import ipaddress
 import os
 import subprocess
 from pathlib import Path
@@ -84,11 +83,11 @@ def test_inventory_tag_targets_the_privileged_role_play() -> None:
     assert "name: crawl4ai_docker" in orchestration
 
 
-def test_public_web_profile_renders_its_boundary() -> None:
+def test_docker_daemon_config_follows_the_proxy() -> None:
     subprocess.run(
         [
             "ansible-playbook",
-            "tests/crawl4ai_docker/test_public_web_egress.yml",
+            "tests/crawl4ai_docker/test_docker_daemon_proxy.yml",
             "-i",
             "localhost,",
             "-c",
@@ -97,22 +96,3 @@ def test_public_web_profile_renders_its_boundary() -> None:
         cwd=REPO_ROOT,
         check=True,
     )
-
-
-def test_denied_destinations_cover_every_non_public_address() -> None:
-    defaults = yaml.safe_load((REPO_ROOT / "roles/squid/defaults/main.yml").read_text(encoding="utf-8"))
-    networks = [ipaddress.ip_network(entry) for entry in defaults["squid_non_public_destinations"]]
-
-    def denied(address: str) -> bool:
-        return any(ipaddress.ip_address(address) in network for network in networks)
-
-    # One address from every IPv4 /16 the standard library does not call global.
-    every_block = (ipaddress.ip_address(start + 1) for start in range(0, 2**32, 2**16))
-    non_public = [str(address) for address in every_block if not address.is_global] + [
-        "224.0.0.251", "255.255.255.255", "::", "::1", "64:ff9b::a00:1", "2002:a00:1::", "fd00::1", "fe80::1", "ff02::1",
-        "2001:2::1", "2001:20::1", "2001:db8::1", "3fff::1",
-    ]
-    public = ["1.1.1.1", "93.184.215.14", "2606:4700:4700::1111"]
-    assert len(non_public) > 256
-    assert [address for address in non_public if not denied(address)] == []
-    assert [address for address in public if denied(address)] == []

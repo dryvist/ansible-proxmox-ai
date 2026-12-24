@@ -20,19 +20,16 @@ on:
         required: true
         type: string
 
-# The called workflow's jobs request exactly these scopes (fix commit, pull
-# request comment through the issues API, run logs); a caller that grants
-# less fails at graph validation.
+# The called workflow requests exactly these scopes: it reads the code and mints
+# its own write token. A caller that grants less fails at graph validation.
 permissions:
-  actions: read
-  contents: write
-  issues: write
-  pull-requests: write
+  contents: read
+  id-token: write
 
 jobs:
   ci-fix:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'failure'
-    uses: JacobPEvans/.github-ai/.github/workflows/cc-ci-fix.yml@v2
+    uses: JacobPEvans/.github-ai/.github/workflows/cc-ci-fix.yml@v4
     secrets:
       LLM_ROUTER_BASE_URL: ${{ secrets.LLM_ROUTER_BASE_URL }}
       LLM_ROUTER_API_KEY: ${{ secrets.LLM_ROUTER_API_KEY }}

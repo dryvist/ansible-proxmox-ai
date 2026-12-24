@@ -107,9 +107,8 @@ place, and `bao agent` env_template renders environment variables, not files.
 ## Egress
 
 The guest has **no direct WAN rule**. Its only path off the estate is CONNECT
-through the [`squid`](../squid/README.md) proxy, where the domain allowlist
-lives — so `roles/squid` must have converged before this role can install a
-single package, which is why `site.yml` orders that play first.
+through the `squid` proxy, where the domain allowlist lives. The proxy must
+allow this guest before the role can install a single package.
 
 `tasks/proxy.yml` runs before the toolchain and writes four things: an
 `apt.conf.d` drop-in, `/etc/profile.d/agent-guest-proxy.sh`, a
