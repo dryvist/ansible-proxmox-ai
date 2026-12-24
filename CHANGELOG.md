@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.187.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.187.0...v2.187.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **clickhouse:** stop ClickHouse logging itself ([#3899](https://github.com/dryvist/ansible-proxmox-ai/issues/3899)) ([5bcf0d4](https://github.com/dryvist/ansible-proxmox-ai/commit/5bcf0d4191a0d80b6ba80f1a4c91bbcc27b3e7fb))
+
 ## [2.187.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.186.1...v2.187.0) (2026-12-24)
 
 
