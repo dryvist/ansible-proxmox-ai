@@ -28,11 +28,10 @@ def _render_override() -> ET.Element:
     return ET.fromstring(rendered)
 
 
-def test_logger_and_text_log_level_is_information():
+def test_logger_level_is_information():
     root = _render_override()
 
     assert root.findtext("logger/level") == "information"
-    assert root.findtext("text_log/level") == "information"
 
 
 def test_each_system_log_is_declared_once():
@@ -42,22 +41,23 @@ def test_each_system_log_is_declared_once():
     assert len(tags) == len(set(tags)), tags
 
 
-def test_system_logs_expire_after_30_days():
+def test_kept_system_logs_expire_after_14_days():
     root = _render_override()
 
-    for table in ("text_log", "query_log", "trace_log", "part_log",
-                  "metric_log", "asynchronous_metric_log"):
+    for table in ("query_log", "part_log"):
         assert root.findtext(f"{table}/ttl") == (
-            "event_date + INTERVAL 30 DAY DELETE"
+            "event_date + INTERVAL 14 DAY DELETE"
         ), table
 
 
-def test_span_log_collection_is_removed_without_redefining_the_table():
-    span_log = _render_override().find("opentelemetry_span_log")
+def test_other_system_logs_are_removed_without_redefining_the_tables():
+    root = _render_override()
 
-    assert span_log is not None
-    assert span_log.get("remove") == "1"
-    assert len(list(span_log)) == 0
+    for table in ("trace_log", "metric_log", "asynchronous_metric_log",
+                  "processors_profile_log", "text_log", "opentelemetry_span_log"):
+        log = root.find(table)
+        assert log is not None and log.get("remove") == "1", table
+        assert len(list(log)) == 0, table
 
 
 def test_compose_mounts_the_override_into_config_d_read_only():

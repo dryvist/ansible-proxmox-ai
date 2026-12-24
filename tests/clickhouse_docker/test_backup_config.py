@@ -9,13 +9,14 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 CLICKHOUSE_ROLE = ROOT / "roles/clickhouse_docker"
 LANGFUSE_ROLE = ROOT / "roles/langfuse_docker"
-SYSTEM_LOG_TABLES = (
-    "text_log",
-    "query_log",
+SYSTEM_LOG_TABLES = ("query_log", "part_log")
+REMOVED_LOG_TABLES = (
     "trace_log",
-    "part_log",
     "metric_log",
     "asynchronous_metric_log",
+    "processors_profile_log",
+    "text_log",
+    "opentelemetry_span_log",
 )
 
 
@@ -41,7 +42,7 @@ def test_both_roles_allow_backup_files_under_clickhouse_data():
         assert root.findtext("backups/allowed_path") == ("/var/lib/clickhouse/backups/")
 
 
-def test_dedicated_clickhouse_system_logs_use_information_and_30_day_ttl():
+def test_dedicated_clickhouse_system_logs_keep_two_tables_for_14_days():
     defaults = _defaults(CLICKHOUSE_ROLE)
     root = _render(CLICKHOUSE_ROLE, "config.d/system-logs.xml.j2", defaults)
 
@@ -49,9 +50,10 @@ def test_dedicated_clickhouse_system_logs_use_information_and_30_day_ttl():
         SYSTEM_LOG_TABLES
     )
     assert root.findtext("logger/level") == "information"
-    assert root.findtext("text_log/level") == "information"
     for table in SYSTEM_LOG_TABLES:
-        assert root.findtext(f"{table}/ttl") == ("event_date + INTERVAL 30 DAY DELETE")
+        assert root.findtext(f"{table}/ttl") == ("event_date + INTERVAL 14 DAY DELETE")
+    for table in REMOVED_LOG_TABLES:
+        assert root.find(table).get("remove") == "1"
 
 
 def test_database_defaults_to_default_and_read_grants_follow_the_variable():
