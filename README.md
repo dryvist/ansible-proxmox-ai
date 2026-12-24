@@ -36,7 +36,6 @@ ansible-lint roles/
 
 # Test a single scenario end to end (needs Docker)
 molecule test -s llamaindex
-molecule test -s qdrant
 ```
 
 Pull requests into `develop` run the scenarios matched by the shared
@@ -63,7 +62,6 @@ allows both to be skipped only on pushes and on pull requests into `develop`.
 ### RAG (retrieval-augmented generation)
 
 - `llamaindex` — Python + Ollama CPU-only embeddings pipeline
-- [`qdrant_docker`](roles/qdrant_docker/README.md) — Qdrant vector database (Docker in LXC)
 
 ### Agents
 

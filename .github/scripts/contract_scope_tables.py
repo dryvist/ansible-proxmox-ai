@@ -119,7 +119,6 @@ ROLE_TESTS = {
     "llm_model_trial": {"tests/llm_model_trial/"},
     "phoenix_docker": set(),
     "llamaindex": set(),
-    "qdrant_docker": {"tests/qdrant_docker/"},
     "crawl4ai_docker": {"tests/crawl4ai_docker/"},
     "searxng_docker": {"tests/searxng_docker/"},
     "clickhouse_docker": {"tests/clickhouse_docker/", "tests/langfuse_docker/test_clickhouse_contract.py"},
