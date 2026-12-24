@@ -182,7 +182,7 @@ def test_recent_activity_refreshes_every_minute_and_never_returns_content():
     outer = statement.split("FROM\n(")[0]
 
     assert (
-        "REFRESH EVERY 1 MINUTE\n(\n    ts DateTime,\n    source String,\n    model String,\n"
+        "REFRESH EVERY 5 MINUTE\n(\n    ts DateTime,\n    source String,\n    model String,\n"
         "    role String,\n    chars UInt32,\n    input_tokens UInt32,\n    output_tokens UInt32\n)"
     ) in statement
     assert "content" not in outer
