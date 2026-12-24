@@ -145,7 +145,7 @@ def test_stopwords_table_is_rebuilt_from_every_default_word_through_the_tokenise
 def test_word_cloud_refreshes_hourly_over_every_harness_and_keeps_top_words_per_source():
     statement = _statement(WORD_CLOUD)
 
-    assert "REFRESH EVERY 1 HOUR\n(\n    source String,\n    word String,\n    n UInt64\n)" in statement
+    assert "REFRESH EVERY 6 HOUR\n(\n    source String,\n    word String,\n    n UInt64\n)" in statement
     assert statement.count("UNION ALL") == len(WALL_TABLES) - 1
     for table in WALL_TABLES:
         assert f"FROM llm.{table} FINAL" in statement
