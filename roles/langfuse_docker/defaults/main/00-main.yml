@@ -77,21 +77,16 @@ langfuse_docker_clickhouse_config_dir: "{{ langfuse_docker_data_dir }}/clickhous
 langfuse_docker_clickhouse_backups_dir: "{{ langfuse_docker_clickhouse_data_dir }}/backups"
 langfuse_docker_redis_data_dir: "{{ langfuse_docker_data_dir }}/redis"
 
-# Level for the ClickHouse server logger and system.text_log. The image's stock
-# config sets trace, and nearly every text_log row was Trace or Debug.
+# Level for the ClickHouse server logger. The image's stock config sets trace.
 langfuse_docker_clickhouse_log_level: information
 
 # ClickHouse's own system log tables, not Langfuse data, which keeps no TTL.
 # A changed TTL makes ClickHouse rename the old table to <name>_0 at startup
 # and create a new one; the renamed table is dropped by hand.
-langfuse_docker_clickhouse_system_log_ttl_days: 30
+langfuse_docker_clickhouse_system_log_ttl_days: 14
 langfuse_docker_clickhouse_system_log_ttl_tables:
-  - text_log
   - query_log
-  - trace_log
   - part_log
-  - metric_log
-  - asynchronous_metric_log
 
 # ClickHouse runs as uid/gid 101 (the image's `clickhouse` user). Because the
 # service pins `user: 101:101`, the bind-mounted host dirs must be pre-owned by

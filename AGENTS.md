@@ -53,7 +53,6 @@ remains in `ansible-proxmox-apps`' git log (`git log --follow <path>`).
 ### RAG (retrieval-augmented generation)
 
 - `llamaindex` — Python + Ollama CPU-only embeddings pipeline
-- `qdrant_docker` — Qdrant vector database (Docker in LXC)
 
 ### Agents
 
@@ -251,7 +250,7 @@ Renovate-managed engine pins live in `roles/llamacpp_release/defaults/main/00-re
 | Ansible lint | `ansible-lint` | pre-commit, every PR |
 | Playbook syntax | `ansible-playbook playbooks/site.yml --syntax-check` | every PR (CI) |
 | Inventory load | see below | every PR (CI) |
-| Molecule (per scenario) | `molecule test -s llamaindex` / `-s qdrant` | CI |
+| Molecule (per scenario) | `molecule test -s llamaindex` | CI |
 
 CI uses the shared Ansible workflow: pull requests into `develop` run mapped
 changed-role scenarios; promotion pull requests into `main` run the full
@@ -274,12 +273,11 @@ ansible-galaxy install -r requirements.yml --force
 
 # Run one scenario's full test cycle (create -> converge -> idempotence -> verify -> destroy)
 molecule test -s llamaindex
-molecule test -s qdrant
 
 # Or step through individually for debugging
-molecule converge -s qdrant
-molecule verify -s qdrant
-molecule destroy -s qdrant
+molecule converge -s llamaindex
+molecule verify -s llamaindex
+molecule destroy -s llamaindex
 ```
 
 ## Dev Environment
