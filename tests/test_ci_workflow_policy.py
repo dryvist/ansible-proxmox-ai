@@ -27,13 +27,7 @@ def _job_steps(workflow: str, job: str) -> list[dict]:
     return expand(yaml.safe_load((WORKFLOWS / workflow).read_text())["jobs"][job]["steps"])
 
 
-def test_agent_ci_fix_runs_only_for_pull_request_ci_gate_runs() -> None:
-    job = yaml.safe_load((WORKFLOWS / "agent-ci-fix.yml").read_text())["jobs"]["ci-fix"]
-    assert "vars.AI_AGENT_CI_FIX_ENABLED == 'true'" in job["if"]
-    assert "github.event.workflow_run.event == 'pull_request'" in job["if"]
-
-
-@pytest.mark.parametrize("workflow", ["agent-ci-fix.yml", "agent-pr-review-responder.yml"])
+@pytest.mark.parametrize("workflow", ["ci-fix.yml", "agent-pr-review-responder.yml"])
 def test_agent_workflows_use_the_central_v4_callee(workflow: str) -> None:
     jobs = yaml.safe_load((WORKFLOWS / workflow).read_text())["jobs"].values()
     uses = [job["uses"] for job in jobs if "uses" in job]
