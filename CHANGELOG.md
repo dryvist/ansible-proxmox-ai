@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.187.0](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.186.1...v2.187.0) (2026-12-24)
+
+
+### Features
+
+* **ci:** call the shared agent workflows at v4 ([#3895](https://github.com/dryvist/ansible-proxmox-ai/issues/3895)) ([6f40c3f](https://github.com/dryvist/ansible-proxmox-ai/commit/6f40c3fbaaa60485824d6368a56a171ec2332305))
+
 ## [2.186.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.186.0...v2.186.1) (2026-12-23)
 
 
