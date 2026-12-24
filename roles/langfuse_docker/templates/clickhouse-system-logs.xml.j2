@@ -7,12 +7,14 @@
     </logger>
 {% for table in langfuse_docker_clickhouse_system_log_ttl_tables %}
     <{{ table }}>
-{% if table == 'text_log' %}
-        <level>{{ langfuse_docker_clickhouse_log_level }}</level>
-{% endif %}
         <ttl>event_date + INTERVAL {{ langfuse_docker_clickhouse_system_log_ttl_days }} DAY DELETE</ttl>
     </{{ table }}>
 {% endfor %}
-    <!-- Collection stops here. The existing table is kept, not dropped. -->
+    <!-- Metrics come from the Prometheus endpoint. Existing tables are kept, not dropped. -->
+    <trace_log remove="1"/>
+    <metric_log remove="1"/>
+    <asynchronous_metric_log remove="1"/>
+    <processors_profile_log remove="1"/>
+    <text_log remove="1"/>
     <opentelemetry_span_log remove="1"/>
 </clickhouse>
