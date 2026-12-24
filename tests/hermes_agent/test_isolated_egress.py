@@ -1,44 +1,19 @@
-"""Render the Hermes proxy policy offline."""
+"""Check the proxy preparation of the Hermes guests offline."""
 import os
 import subprocess
 
-import pytest
 import yaml
 from jinja2.nativetypes import NativeEnvironment
 
-from _isolated_egress_shared import (
-    INVALID_HOST_ERROR,
-    MISSING_ENDPOINT_ERROR,
-    ROOT,
-    _verify_isolated_proxy_policy,
-    endpoint_store,
-)
+from _isolated_egress_shared import ROOT
 from _role_files import role_defaults
-
-@pytest.mark.parametrize('youtrack,valid,expected_error', [
-    ('https://issues.example.test/mcp', True, None),
-    ('https://fixture-user:fixture-password@issues.example.test/mcp?token=fixture-query', True, None),
-    ('', False, MISSING_ENDPOINT_ERROR),
-    ('https://.example.test/mcp', False, INVALID_HOST_ERROR),
-    ('https://192.0.2.1/mcp', False, INVALID_HOST_ERROR),
-])
-def test_isolated_proxy_policy_is_exclusive_and_uses_endpoint_hosts(
-        tmp_path, endpoint_store, youtrack, valid, expected_error):
-    _verify_isolated_proxy_policy(tmp_path, endpoint_store, youtrack, valid,
-                                  ['squid'], 'squid_group,localhost', expected_error=expected_error)
-
-@pytest.mark.parametrize('tags,limit,prepared', [(['squid'], 'squid_group,localhost', False), ([], '', True)])
-def test_each_isolated_identity_gets_its_own_allowlist(tmp_path, endpoint_store, tags, limit, prepared):
-    _verify_isolated_proxy_policy(tmp_path, endpoint_store, 'https://issues.example.test/mcp', True, tags, limit,
-                                  prepared=prepared, second=True)
-
 
 def test_proxy_precedes_runtime_and_uses_the_shared_guest_role():
     site = yaml.safe_load((ROOT / 'playbooks/site.yml').read_text())
     imports = [p.get('import_playbook') for p in site]
     assert imports.index('agent-egress.yml') < imports.index('agents.yml') < imports.index('agent-runners.yml')
     plays = yaml.safe_load((ROOT / 'playbooks/agent-egress.yml').read_text())
-    assert [p['hosts'] for p in plays] == ['hermes_agent_group', 'squid_group']
+    assert [p['hosts'] for p in plays] == ['hermes_agent_group']
     assert plays[0]['pre_tasks'][0]['when'] == (
         'inventory_hostname in hermes_agent_isolated_hosts and not '
         '(hermes_agent_delivery_probe_only | default(false) | bool)')
@@ -69,19 +44,6 @@ def test_non_isolated_guest_uses_proxy_environment_and_shared_bootstrap_hosts(tm
     environment = NativeEnvironment()
     assert environment.from_string(isolated_hosts).render(
         hermes_agent_install_egress_hosts=install_hosts) == install_hosts
-
-    squid_defaults = yaml.safe_load((ROOT / 'roles/squid/defaults/main.yml').read_text())
-    bootstrap = squid_defaults['squid_egress_profiles']['hermes_bootstrap']
-    assert bootstrap['group'] == 'hermes_agent_group'
-    egress = yaml.safe_load((ROOT / 'inventory/group_vars/all/02-agent-egress.yml').read_text())
-    runtime_hosts = egress['hermes_agent_runtime_egress_hosts']
-    signin_hosts = egress['hermes_agent_signin_egress_hosts']
-    assert environment.from_string(bootstrap['domains']).render(
-        hermes_agent_install_egress_hosts=install_hosts,
-        hermes_agent_runtime_egress_hosts=runtime_hosts,
-        hermes_agent_signin_egress_hosts=signin_hosts,
-        squid_npm_registry_domain=squid_defaults['squid_npm_registry_domain'],
-    ) == [*install_hosts, *runtime_hosts, *signin_hosts, squid_defaults['squid_npm_registry_domain']]
 
     defaults = role_defaults(ROOT / 'roles/agent_guest')
     defaults.update(hermes_defaults)

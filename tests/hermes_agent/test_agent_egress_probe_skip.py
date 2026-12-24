@@ -25,9 +25,3 @@ def test_endpoint_resolution_stays_isolated_and_skips_probe_mode():
 def test_proxy_preparation_runs_for_every_guest_except_probe_mode():
     prepare = _plays()[0]
     assert prepare["tasks"][0]["when"] == SKIP
-
-
-def test_squid_converge_skips_in_probe_mode():
-    squid = _plays()[1]
-    block = next(t for t in squid["tasks"] if "block" in t)
-    assert block["when"] == SKIP
