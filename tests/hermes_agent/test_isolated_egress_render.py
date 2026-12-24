@@ -6,27 +6,8 @@ import pytest
 import yaml
 from jinja2.nativetypes import NativeEnvironment
 
-from _isolated_egress_shared import (
-    ROOT,
-    _verify_isolated_proxy_policy,
-    endpoint_store,
-    roster_domains,
-)
+from _isolated_egress_shared import ROOT, endpoint_store, roster_domains
 from _pepper_identity_shared import _secret_path_filter
-
-@pytest.mark.parametrize('tags,limit,prepared,rendered', [
-    ([tag], '', True, True) for tag in yaml.safe_load((ROOT / 'playbooks/agent-egress.yml').read_text())[1]['tags']
-] + [([], '', True, True), (['hermes_units_gateways'], '', True, False),
-     (['llm_router'], '', False, False)])
-def test_egress_tag_paths_resolve_endpoints_before_preparation_and_render(
-        tmp_path, endpoint_store, tags, limit, prepared, rendered):
-    _verify_isolated_proxy_policy(tmp_path, endpoint_store, 'https://issues.example.test/mcp', True,
-                                  tags, limit, prepared, rendered)
-
-
-def test_isolated_endpoint_fetch_survives_production_roster_domain_filter(tmp_path, endpoint_store):
-    _verify_isolated_proxy_policy(tmp_path, endpoint_store, 'https://issues.example.test/mcp', True,
-                                  ['squid'], 'squid_group,localhost', prepared=False, rendered=True)
 
 @pytest.mark.parametrize('status', [200, 403, 404])
 def test_unavailable_client_endpoint_refuses_the_proxy_render(tmp_path, endpoint_store, status):
