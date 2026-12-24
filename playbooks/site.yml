@@ -88,8 +88,6 @@
         bao_local_llm_secrets: "{{ openbao_secrets_by_domain['local-llm'] | default({}) }}"
         bao_apps_secrets: "{{ openbao_secrets_by_domain['apps'] | default({}) }}"
         bao_ai_public_secrets: "{{ openbao_secrets_by_domain['ai-public'] | default({}) }}"
-        # agent_guest reads the ai-runner OpenBao domain.
-        bao_agent_guest_secrets: "{{ openbao_secrets_by_domain['ai-runner'] | default({}) }}"
         bao_hermes_secrets: "{{ openbao_secrets_by_domain['hermes'] | default({}) }}"
         bao_clickhouse_secrets: "{{ openbao_secrets_by_domain['clickhouse'] | default({}) }}"
         # The whole map, so an identity-keyed consumer can select its OWN
@@ -290,12 +288,6 @@
 
 - name: Configure AI orchestration platforms and observability
   import_playbook: ai-orchestration.yml
-
-# Phase 7: the headless agent execution plane (job runners, egress proxy,
-# pooled agent guests, pool return). Split out to keep this file within its
-# token budget; the proxy-before-guests ordering lives in that file's headers.
-- name: Configure the headless agent execution plane
-  import_playbook: agent-runners.yml
 
 # Secrets and deployment inventory are ready before a campaign can use them;
 # the never tag keeps it opt-in during normal site convergence.

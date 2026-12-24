@@ -235,14 +235,14 @@ _openbao_secrets_static_domains_fleet:
       - ai/public/brain  # active_model — the runtime fabric-brain override;
                           #   see inventory/group_vars/all/ (ai_default_model)
                           #   and roles/hermes_agent + roles/open_webui brain-sync.
-  # AI runner domain — the pooled agent guests (agent_guest role).
+  # AI runner domain — the pooled agent-runner guests' read set.
   # Own least-privilege AppRole, CIDR-bound to the runner guest's fixed IP (the
   # secret_id is bound to that guest's reservation). Reads only the queue token
   # + the third-party model-provider keys the runner needs — NOT local-llm's
   # broad ai/* grant. Needs a matching CIDR-bound AppRole + read-only policy on
   # these paths in ansible-proxmox-apps' roles/openbao (openbao_approles/
   # openbao_policies) before it resolves live; until then it no-ops (role_id/
-  # secret_id envs unset) and the role falls back to env secrets.
+  # secret_id envs unset) and consumers fall back to env secrets.
   - name: ai-runner
     paths:
       - ai/vikunja          # VIKUNJA_API_TOKEN — the dispatch-queue credential

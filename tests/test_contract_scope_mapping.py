@@ -300,7 +300,6 @@ def test_otel_mapping_is_inert_while_the_test_file_is_absent(tmp_path: Path) -> 
 
 
 @pytest.mark.parametrize(("role_path", "consumer"), [
-    ("roles/agent_guest/tasks/main.yml", "tests/hermes_agent/test_isolated_egress.py"),
     ("roles/dify_docker/tasks/main.yml", "tests/openbao_secrets/test_converge_writer_wiring.py"),
     ("roles/llm_gpu_serving/tasks/main.yml", "tests/test_engine_prefix_cache.py"),
 ])

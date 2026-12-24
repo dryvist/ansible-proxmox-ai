@@ -14,7 +14,6 @@ ANSIBLE_TESTS = {
     "tests/hindsight_docker/test_model_var_confined_to_key_scope.yml",
     "tests/dify_docker/test_db_password.yml",
     "tests/dify_docker/test_admin_password_reset.yml",
-    "tests/agent_guest/test_residual_deny_contract.yml",
     "tests/nvidia_gpu_guest/test_floor_required_for_servable.yml",
     "tests/nvidia_gpu_guest/test_cache_only_sync.yml",
     "tests/llamacpp_release/verify_inventory_proxy.yml",
@@ -123,7 +122,6 @@ ROLE_TESTS = {
     "qdrant_docker": {"tests/qdrant_docker/"},
     "crawl4ai_docker": {"tests/crawl4ai_docker/"},
     "searxng_docker": {"tests/searxng_docker/"},
-    "agent_guest": set(),
     "clickhouse_docker": {"tests/clickhouse_docker/", "tests/langfuse_docker/test_clickhouse_contract.py"},
     "herdr_server": set(),
     "herdr_remote": set(),
@@ -132,4 +130,4 @@ ROLE_TESTS = {
 TEST_SCOPES = {target.removeprefix("tests/").rstrip("/")
                for targets in ROLE_TESTS.values() for target in targets if target.endswith("/")}
 TEST_SCOPES.update({"llm_router", "llm_model_campaign", "inventory_load", "repo_guards",
-                    "dify_docker", "phoenix_docker", "openbao_secrets", "llamaindex", "agent_guest"})
+                    "dify_docker", "phoenix_docker", "openbao_secrets", "llamaindex"})

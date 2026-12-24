@@ -30,8 +30,7 @@ molecule test -s <scenario>
 ```
 
 Step through individual phases (`molecule converge` / `molecule verify` / `molecule destroy`) as the Testing
-section of AGENTS.md documents. Scenario directories live under `molecule/`; the `agent_guest` scenario
-evaluates a NixOS flake and needs Nix on the controller.
+section of AGENTS.md documents. Scenario directories live under `molecule/`.
 
 ## Cheapest fix first
 
