@@ -161,16 +161,16 @@ _llm_registry_large:
     enabled: false
     standby: true
 
-  - client_model_id: mlx-community/Unlimited-OCR-bf16
-    upstream_model_id: mlx-community/Unlimited-OCR-bf16
+  # The Mac model server loads this model on demand. Send the picture without
+  # text: the server adds the model's own prompt.
+  - client_model_id: mlx-community/GLM-OCR-bf16
+    # oMLX serves Hugging Face cache models under the directory id (org--name).
+    upstream_model_id: mlx-community--GLM-OCR-bf16
     provider: openai
     tier: local-large
-    # Unserved: nix-darwin lib/checks/studio-lane.nix loads only the Qwen lane model.
     enabled: false
-    servable: false
-    # Mirrors this host's effectiveConcurrency (nix-ai) as of 2026-09-02:
-    # every resident large-tier worker runs --decode-concurrency 1
-    # --prompt-concurrency 1 (roles/llm_router/defaults/main/60-ops.yml).
+    servable: true
+    supports_vision: true
     serving_role: ocr
     route_group: ocr
     order: 1
