@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.187.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.187.1...v2.187.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **clickhouse:** refresh the wall's activity views less often ([#3902](https://github.com/dryvist/ansible-proxmox-ai/issues/3902)) ([2e1e6a8](https://github.com/dryvist/ansible-proxmox-ai/commit/2e1e6a8c31d54e6f15e5cf68ed62448c7ac4beb3))
+
 ## [2.187.1](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.187.0...v2.187.1) (2026-12-24)
 
 
