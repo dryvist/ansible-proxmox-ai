@@ -220,3 +220,29 @@
                TO {{ clickhouse_docker_wall_reader_user }};"
   changed_when: false
   no_log: true
+
+# Agent sessions can read only the LLM database; omit HOST to keep the
+# ClickHouse role default.
+- name: Skip agent reader provisioning when its credential is absent
+  ansible.builtin.debug:
+    msg: Skipping agent_reader provisioning because CLICKHOUSE_AGENT_RO_PASSWORD is absent.
+  when: clickhouse_docker_agent_reader_password | length == 0
+
+- name: Provision the agent read-only ClickHouse user
+  ansible.builtin.command:
+    cmd: >-
+      docker compose -f {{ clickhouse_docker_data_dir }}/docker-compose.yml
+      exec -T {{ clickhouse_docker_service }}
+      clickhouse-client --user {{ clickhouse_docker_app_user }}
+      --password {{ clickhouse_docker_app_password }}
+      --multiquery
+      --query "CREATE USER IF NOT EXISTS {{ clickhouse_docker_agent_reader_user }}
+               IDENTIFIED WITH sha256_password BY '{{ clickhouse_docker_agent_reader_password }}';
+               ALTER USER {{ clickhouse_docker_agent_reader_user }}
+               IDENTIFIED WITH sha256_password BY '{{ clickhouse_docker_agent_reader_password }}'
+               SETTINGS {{ clickhouse_docker_agent_reader_settings.items() | map('join', ' = ') | join(', ') }};
+               GRANT SELECT ON {{ clickhouse_docker_llm_database }}.*
+               TO {{ clickhouse_docker_agent_reader_user }} WITH REPLACE OPTION;"
+  changed_when: false
+  no_log: true
+  when: clickhouse_docker_agent_reader_password | length > 0
