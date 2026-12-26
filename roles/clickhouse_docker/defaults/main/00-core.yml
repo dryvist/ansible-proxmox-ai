@@ -295,6 +295,17 @@ clickhouse_docker_wall_reader_password: >-
   {{ (bao_clickhouse_wall_secrets | default({})).WALL_READER_PASSWORD
      | mandatory('WALL_READER_PASSWORD must be set in the environment') }}
 
+# Agent sessions read the LLM database only; wait for the optional credential.
+clickhouse_docker_agent_reader_user: agent_reader
+clickhouse_docker_agent_reader_settings:
+  readonly: 1
+  max_result_rows: 5000
+  max_execution_time: 5
+  max_memory_usage: 268435456
+clickhouse_docker_agent_reader_password: >-
+  {{ (bao_clickhouse_secrets | default({})).CLICKHOUSE_AGENT_RO_PASSWORD
+     | default('', true) }}
+
 # Word-cloud stopwords, loaded into llm.stopwords on every converge. Each
 # entry goes through the same tokeniser as the text, so a contraction such as
 # "doesn't" removes the tokens it splits into.
