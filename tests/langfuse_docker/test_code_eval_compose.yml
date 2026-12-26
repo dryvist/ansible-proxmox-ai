@@ -74,6 +74,9 @@
       ansible.builtin.assert:
         quiet: true
         that:
+          - langfuse_docker_postgres_max_connections | int == 200
+          - langfuse_docker_web_db_connection_limit | int == 20
+          - langfuse_docker_worker_db_connection_limit | int == 130
           - >-
             _rendered_off.services['postgres'].command
             == 'postgres -c max_connections=' ~ langfuse_docker_postgres_max_connections
@@ -205,12 +208,12 @@
         fail_msg: "{{ item }} must carry the object-storage socket limits."
       loop: [langfuse-worker, langfuse-web]
 
-    - name: The worker processes 20 ingestion and 5 OTel jobs at once
+    - name: The worker processes 60 ingestion and 40 OTel jobs at once
       ansible.builtin.assert:
         quiet: true
         that:
-          - _worker_env.LANGFUSE_INGESTION_QUEUE_PROCESSING_CONCURRENCY == '20'
-          - _worker_env.LANGFUSE_OTEL_INGESTION_QUEUE_PROCESSING_CONCURRENCY == '5'
+          - _worker_env.LANGFUSE_INGESTION_QUEUE_PROCESSING_CONCURRENCY == '60'
+          - _worker_env.LANGFUSE_OTEL_INGESTION_QUEUE_PROCESSING_CONCURRENCY == '40'
           - _worker_env.LANGFUSE_ENABLE_REDIS_SEEN_EVENT_CACHE == 'true'
         fail_msg: The worker must carry the queue concurrency settings.
       vars:
