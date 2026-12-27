@@ -81,7 +81,6 @@ remains in `ansible-proxmox-apps`' git log (`git log --follow <path>`).
 
 - `dify_docker` — Dify LLM app platform
 - `langflow_docker` — LangFlow visual LLM workflow builder
-- `langgraph_docker` — LangGraph agent orchestration runtime
 - `langfuse_docker` — Langfuse LLM observability/tracing
 - `prompt_guard_docker` — Prompt Guard 2 prompt-injection classifier on the
   Hugging Face Text Embeddings Inference CPU image; disabled by default.

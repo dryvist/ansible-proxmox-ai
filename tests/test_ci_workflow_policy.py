@@ -148,7 +148,6 @@ def test_every_runner_job_takes_the_promotion_timeout(path: Path) -> None:
                 ("_llm-router-contract.yml", "llm-router-contract"): ROUTER_TIMEOUT,
                 ("_data-contract.yml", "role-self-checks"): ROLE_SELF_CHECKS_TIMEOUT,
                 ("ci-gate.yml", "gate"): GATE_TIMEOUT,
-                ("chat-ui-image.yml", name): GATE_TIMEOUT,
                 ("gateway-falsifier.yml", name): GATE_TIMEOUT,
             }.get((path.name, name))
             allowed = {allowed} if allowed else {PROMOTION_TIMEOUT, "${{ inputs.timeout_minutes }}"}
