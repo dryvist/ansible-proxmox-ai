@@ -13,11 +13,11 @@ triggers:
 
 ## What it checks
 
-Three `ci-gate.yml` jobs run Molecule on pull requests:
+Two `ci-gate.yml` jobs run Molecule on pull requests:
 
-- **Select Molecule runner groups** (the `molecule-select` job, local `_molecule-select.yml`) — partitions
-  the selected scenarios between the two runners.
-- **Molecule on ubuntu-latest** and **Molecule hermes_ui runner** — both call the shared `JacobPEvans/.github` workflow
+- **Select Molecule runner groups** (the `molecule-select` job, local `_molecule-select.yml`) — lists
+  the selected scenarios.
+- **Molecule on ubuntu-latest** — calls the shared `JacobPEvans/.github` workflow
   `_molecule.yml@v1`: a "Select Molecule scenarios" job discovers scenarios, then one "Molecule (scenario)" matrix job runs per scenario.
 
 A PR into develop runs only the scenarios mapped to its changed paths (the `molecule_scenario_filters` map in `ci-gate.yml`); PRs into main run all.

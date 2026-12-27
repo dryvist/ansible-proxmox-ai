@@ -108,39 +108,6 @@
           tags: always
 
 # =============================================================================
-# Phase 3b: hermes-ui — the companion web guest (hermes-workspace chat UI +
-# mission-control dashboard, two independent Compose services on one LXC).
-# Ordered AFTER hermes_agent: hermes-workspace dials the gateway's job API, so
-# converging it first would leave the UI pointed at a front door that is not
-# serving yet. One guest, so no serial/pool gate — the role's own port and
-# /api/status health checks are the gate.
-# =============================================================================
-
-- name: Configure hermes-ui companion web guest
-  hosts: hermes_ui_group
-  become: true
-  gather_facts: false
-  tags:
-    - hermes_ui_docker
-    - agent
-    - ai
-    # Same rationale as the hermes_agent play: `--tags llm` covers the fleet.
-    - llm
-  tasks:
-    - name: Converge hermes_ui_docker (isolated — failure does not abort downstream plays)
-      block:
-        - name: Gather facts
-          ansible.builtin.include_tasks: tasks/gather_facts.yml
-        - name: Include hermes_ui_docker role
-          ansible.builtin.include_role:
-            name: hermes_ui_docker
-      rescue:
-        - name: Record isolated failure and continue
-          ansible.builtin.include_tasks: tasks/record_isolated_failure.yml
-          vars:
-            _isolated_play_name: hermes_ui_docker
-
-# =============================================================================
 # Phase 3c: herdr — the agent multiplexer the coding CLIs run inside.
 #
 # Two NixOS guests, unlike everything else in this repo. The rule that nix
