@@ -4,6 +4,7 @@ from __future__ import annotations
 
 ANSIBLE_TESTS = {
     "tests/repo_guards/test_env_guards_actually_fire.yml",
+    "tests/crawl4ai_docker/test_docker_daemon_proxy.yml",
     "tests/openbao_secrets/test_optional_paths_are_gated.yml",
     "tests/openbao_secrets/test_freellmapi_optional_providers.yml",
     "tests/openbao_secrets/test_gpu_profile_inventory_gate.yml",
@@ -120,7 +121,6 @@ ROLE_TESTS = {
     "llm_model_trial": {"tests/llm_model_trial/"},
     "phoenix_docker": set(),
     "llamaindex": set(),
-    "crawl4ai_docker": {"tests/crawl4ai_docker/"},
     "searxng_docker": {"tests/searxng_docker/"},
     "agent_guest": set(),
     "clickhouse_docker": {"tests/clickhouse_docker/", "tests/langfuse_docker/test_clickhouse_contract.py"},
