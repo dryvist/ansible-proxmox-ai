@@ -17,7 +17,7 @@ def test_registry_capabilities_and_transitional_aliases_are_single_sourced() -> 
     ]
     # The decision model has no route group: it answers no chat.
     capabilities = {entry["route_group"] for entry in local_entries if "route_group" in entry}
-    assert capabilities == {"embed", "nanbeige4.3-3b", "medium", "small"}, capabilities
+    assert capabilities == {"embed", "nanbeige4.3-3b", "medium", "ocr", "small"}, capabilities
 
     enabled_alias_entries = [
         entry for entry in registry
