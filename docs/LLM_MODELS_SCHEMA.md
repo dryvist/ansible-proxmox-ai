@@ -34,9 +34,9 @@ Required on every entry:
   provider          LiteLLM provider prefix — `hosted_vllm` (vLLM-compatible
                     GPU backends), `openai` (other local OpenAI-compatible
                     backends, and the provider's own API), `auto_router`,
-                    `dashscope`, `gemini`, `openrouter`, or `chatgpt` (the
-                    subscription over OAuth; no key field resolves for it —
-                    a per-node login file credentials it).
+                    `anthropic`, `dashscope`, `gemini`, `openrouter`,
+                    or `chatgpt` (the subscription over OAuth; no key field
+                    resolves for it — a per-node login file credentials it).
   tier              `local-large` | `light` | `cpu-moe` | `cpu-9b` | `vllm` |
                     `opencode` | `hermes-router` | `hermes-cloud` |
                     `openrouter` | `freellmapi` | `auto-router`. Selects
@@ -94,6 +94,9 @@ Optional:
                       ladders and every virtual-key model scope. It remains
                       available to the router administrator for an explicit
                       benchmark call.
+  tags                claude-setup-only marks a route for the claude-setup
+                      key only; other keys, shared key scopes and fallback
+                      ladders exclude it.
   route_rank          Integer order within a `hermes-cloud` route group.
                       Required with `price_class`; use gaps of ten for
                       insertions. The existing `order` field orders deployments
@@ -106,6 +109,12 @@ Optional:
   reasoning_effort    Forwarded as litellm_params.reasoning_effort (hermes-cloud
                       tier); the Responses path accepts none|minimal|low|
                       medium|high|xhigh.
+  cache_control_injection_points
+                      Optional list forwarded to hermes-cloud litellm_params.
+                      Each entry targets a message by role or index and
+                      injects Anthropic cache control; LiteLLM 1.114.1 accepts
+                      location: message with role: system or index: -1 for
+                      the trailing message.
   litellm_model_name  Explicit override for `litellm_params.model`. Omitted
                       everywhere today because the value is STRUCTURALLY
                       composed as `<provider>/<upstream_model_id>` — it is a

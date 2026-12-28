@@ -20,6 +20,15 @@
     _default_team: >-
       {{ llm_router_default_team_settings | selectattr('team_id', 'equalto', llm_router_default_team_id) | list }}
 
+# LiteLLM reads an empty model list as every model, and an untrusted caller loses this key's only route.
+- name: Assert the claude-setup key renders only with its route
+  ansible.builtin.assert:
+    quiet: true
+    that: >-
+      _llm_router_virtual_keys_without_values | selectattr('alias', 'equalto', 'claude-setup')
+      | selectattr('models', 'equalto', []) | list | length == 0
+    fail_msg: The claude-setup key has no model. Its caller must stay trusted and its route enabled.
+
 # FreeLLMAPI-only ids belong to the freellmapi key alone. Skipped when the
 # registry exposes none.
 - name: Assert FreeLLMAPI-only model ids stay on the freellmapi key

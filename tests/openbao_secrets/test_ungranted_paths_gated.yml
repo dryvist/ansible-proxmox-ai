@@ -121,6 +121,22 @@
               + _apps | selectattr('enabled', 'defined') | selectattr('enabled') | list)
              | map(attribute='path') | list }}
 
+    - name: One flag gates both Claude setup paths
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _claude_paths | length == 2
+          - _claude_paths | map(attribute='enabled') | map('bool') | unique | list == [item]
+        fail_msg: "flag={{ item }} paths={{ _claude_paths }}"
+      vars:
+        llm_router_claude_setup_key_enabled: "{{ item }}"
+        _all_paths: "{{ openbao_secrets_domains | map(attribute='paths') | flatten | select('mapping') | list }}"
+        _claude_paths: >-
+          {{ _all_paths | selectattr('path', 'defined') | selectattr('path', 'equalto', 'claude/router/rw') | list
+             + _all_paths | selectattr('instance', 'defined')
+               | selectattr('instance', 'equalto', 'claude-setup') | list }}
+      loop: [false, true]
+
     - name: The sandbox tracker path is never declared for any limit; the router key path is optional
       ansible.builtin.assert:
         quiet: true

@@ -1,0 +1,207 @@
+---
+- name: Verify Claude setup route isolation, cache points, and daily budget
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - ../../inventory/group_vars/all/00-core.yml
+    - ../../inventory/group_vars/all/02-gpu-accelerator.yml
+  vars:
+    _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
+    tofu_data:
+      constants:
+        service_ports:
+          llm_router_api: 4000
+          llm_fast_api: 10434
+          ollama_api: 11434
+          otel_traces_http: 4318
+          redis_default: 6379
+    bao_local_llm_secrets: {}
+    ai_default_model: "{{ llm_router_primary_model }}"
+    ai_router_request_timeout_seconds: 2400
+    ai_stream_read_timeout_seconds: 1800
+    ai_router_retry_after_seconds: 2
+    ai_ingress_response_header_timeout_seconds: 120
+    hindsight_retain_model: "{{ llm_router_small_model }}"
+    _credentialed_render_extra_secrets:
+      ANTHROPIC_API_KEY: fixture-anthropic
+    # Compares a fresh render with the credentialed one in _config.
+    _only_claude_route_missing: >-
+      {{ (lookup('template', _role_dir ~ '/templates/config.yaml.j2') | from_yaml).model_list
+         | map(attribute='model_name') | list
+         == _config.model_list | map(attribute='model_name') | reject('equalto', _claude_name) | list }}
+  tasks:
+    - name: Load the credentialed router render fixture
+      ansible.builtin.import_tasks: tasks/credentialed_render_setup.yml
+
+    - name: Supply the setup key value
+      ansible.builtin.set_fact:
+        bao_apps_secrets:
+          claude_setup_llm_router_key: fixture-claude-setup
+        agent_callers_tiers: [trusted, public, untrusted]
+        agent_callers_default_tier: untrusted
+        ai_callers:
+          donna:
+            trust_tier: trusted
+
+    - name: Refresh the router key projections
+      ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
+
+    - name: Require the privacy class for the data-retaining grant
+      ansible.builtin.import_tasks: "{{ _role_dir }}/tasks/assert-privacy-grants.yml"
+
+    - name: Render and parse the router config
+      ansible.builtin.set_fact:
+        _config: "{{ lookup('template', _role_dir ~ '/templates/config.yaml.j2') | from_yaml }}"
+
+    - name: Resolve the only route that carries the setup tag
+      ansible.builtin.set_fact:
+        _claude_routes: >-
+          {{ llm_router_hermes_cloud_models_credentialed
+             | selectattr('tags', 'defined')
+             | selectattr('tags', 'contains', 'claude-setup-only') | list }}
+
+    - name: Resolve the setup key and the rendered deployment
+      vars:
+        _name: "{{ _claude_routes[0].client_model_id }}"
+      ansible.builtin.set_fact:
+        _claude_route: "{{ _claude_routes[0] }}"
+        _claude_name: "{{ _name }}"
+        _claude_key_without_database: >-
+          {{ llm_router_virtual_keys | selectattr('alias', 'equalto', 'claude-setup') | first }}
+        _claude_deployment: >-
+          {{ _config.model_list
+             | selectattr('model_name', 'equalto', _name) | first }}
+        _other_keys_with_route: >-
+          {{ llm_router_virtual_keys
+             | rejectattr('alias', 'equalto', 'claude-setup')
+             | selectattr('models', 'contains', _name)
+             | map(attribute='alias') | list }}
+        _fallback_references: >-
+          {%- set ns = namespace(names=[]) -%}
+          {%- for _name, _targets in (llm_router_fallback_map | default({})).items() -%}
+          {%- set ns.names = ns.names + [_name] + _targets -%}
+          {%- endfor -%}
+          {{ ns.names }}
+
+    - name: Verify the route and key are single-model, isolated, and cached
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _claude_routes | length == 1
+          - _claude_route.provider == 'anthropic'
+          - _claude_route.monthly_budget | int == 200
+          - _claude_key_without_database.models == [_claude_name]
+          - _claude_key_without_database.daily_budget | float == 0
+          - _claude_key_without_database.object_permission.mcp_servers == []
+          - _claude_key_without_database.object_permission.agents == []
+          - _other_keys_with_route == []
+          - _claude_name not in _llm_router_key_scope_all
+          - _claude_name not in _llm_router_key_scope_chat_without_judge
+          - _claude_name not in llm_router_sandbox_only_model_ids
+          - _claude_name not in llm_router_agent_only_groups
+          - _claude_name not in llm_router_hermes_cloud_api_key_groups
+          - _claude_key_without_database.sensitivity_tag == '&sensitivity:public'
+          - _claude_name not in _llm_router_m_hermes_cloud_fallback_groups
+          - _claude_name not in _fallback_references
+          - >-
+            _claude_deployment.litellm_params.cache_control_injection_points
+            == [{'location': 'message', 'role': 'system'},
+                {'location': 'message', 'index': -1}]
+        fail_msg: >-
+          Claude route scope, fallback exclusion, budget, or cache points did
+          not match the dedicated-key contract.
+        success_msg: >-
+          Only claude-setup can reach the route; it has no fallback and the
+          system and trailing-message cache points render.
+
+    - name: Enable the router database fixture for the dedicated daily budget
+      ansible.builtin.set_fact:
+        llm_router_db_host: fixture-db-configured
+
+    - name: Refresh the router key projections with the database present
+      ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
+
+    - name: Verify the dedicated daily budget becomes 13 USD
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - >-
+            (llm_router_virtual_keys
+             | selectattr('alias', 'equalto', 'claude-setup') | first).daily_budget | float == 13
+        fail_msg: The dedicated Claude setup key must receive its daily budget when the router database exists.
+
+    - name: Drop the trust of the key's caller
+      ansible.builtin.set_fact:
+        ai_callers: {}
+
+    - name: Refresh the key projections without that trust
+      ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
+
+    - name: Require the privacy gate to refuse the emptied key
+      block:
+        - name: Run the privacy gate
+          ansible.builtin.import_tasks: "{{ _role_dir }}/tasks/assert-privacy-grants.yml"
+
+        - name: Fail because the gate admitted a key with no model
+          ansible.builtin.fail:
+            msg: The emptied key passed the gate.
+      rescue:
+        - name: Confirm the gate named the emptied key
+          ansible.builtin.assert:
+            quiet: true
+            that: "'claude-setup' in ansible_failed_result.msg and 'passed the gate' not in ansible_failed_result.msg"
+
+    - name: Restore that trust and remove only the provider key
+      ansible.builtin.set_fact:
+        ai_callers: {donna: {trust_tier: trusted}}
+        bao_local_llm_secrets: >-
+          {{ bao_local_llm_secrets | dict2items
+             | rejectattr('key', 'equalto', 'ANTHROPIC_API_KEY') | items2dict }}
+
+    - name: Re-evaluate the cloud projections without the provider key
+      ansible.builtin.include_vars:
+        file: "{{ _role_dir }}/defaults/main/35-hermes-cloud.yml"
+
+    - name: Refresh the key projections without the provider key
+      ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
+
+    - name: Pass the privacy gate without the provider key
+      ansible.builtin.import_tasks: "{{ _role_dir }}/tasks/assert-privacy-grants.yml"
+
+    - name: Verify a missing provider key drops only the Claude route and widens no key
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - _only_claude_route_missing | bool
+          - >-
+            (llm_router_virtual_keys
+             | selectattr('alias', 'equalto', 'claude-setup') | first).models == [_claude_name]
+        fail_msg: Without the provider key the setup key must stay on its one route and every other route must stay.
+
+    - name: Remove the optional Claude setup key value
+      ansible.builtin.set_fact:
+        bao_apps_secrets: >-
+          {{ bao_apps_secrets | dict2items
+             | rejectattr('key', 'equalto', 'claude_setup_llm_router_key')
+             | items2dict }}
+
+    - name: Refresh projections without the optional Claude setup key
+      ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
+
+    - name: Verify an absent optional value leaves no seeded key
+      ansible.builtin.assert:
+        quiet: true
+        that:
+          - >-
+            llm_router_virtual_keys
+            | selectattr('alias', 'equalto', 'claude-setup') | list | length == 0
+        fail_msg: An absent optional Claude setup key value must leave no virtual key.
+
+    - name: Pass the privacy gate with both keys absent
+      ansible.builtin.import_tasks: "{{ _role_dir }}/tasks/assert-privacy-grants.yml"
+
+    - name: Verify a converge with both keys absent keeps every other route
+      ansible.builtin.assert:
+        quiet: true
+        that: _only_claude_route_missing | bool
+        fail_msg: Without its keys only the Claude route may leave the rendered config.

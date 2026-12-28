@@ -22,7 +22,7 @@ llm_router_d1_paid_groups_by_class: >-
        | selectattr('price_class', 'in', ['paid', 'subscription']) -%}
   {%- if not (m.benchmark_only | default(false) | bool) -%}
   {%- set _class = _llm_router_m_deployment_class_by_model[m.client_model_id] -%}
-  {%- if _class in ['paid-zdr', 'retains'] -%}
+  {%- if _class in ['paid-zdr', 'retains'] and (m.ladder | default(true) | bool) -%}
   {%- set group = m.fallback_group | default(m.route_group) -%}
   {%- set target = ns.paid_zdr if _class == 'paid-zdr' else ns.retains -%}
   {%- if group not in target -%}

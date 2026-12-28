@@ -102,11 +102,7 @@ model_list:
       tags: {{ deployment_tags(m, priority_tier=priority_tier) }}
       api_base: {{ llm_router_llm_large_standby_base_url }}
       api_key: os.environ/LLM_LARGE_STANDBY_BEARER_TOKEN
-      # /v1/responses -> /chat/completions bridge. None of these backends serve
-      # a Responses endpoint, and without this a Responses-only client (Codex
-      # and anything else speaking that wire protocol) reaches a 404 on an
-      # otherwise healthy deployment. LiteLLM treats this as an internal control
-      # flag and never forwards it in the upstream request body.
+      # The same Responses bridge as the primary deployment above.
       use_chat_completions_api: true
       # Preserve the primary deployment's OWN admission cap on failover —
       # same entry, same host, so the same per-model value.
@@ -211,6 +207,9 @@ model_list:
       num_retries: {{ llm_router_cloud_group_retries if m.route_group in llm_router_multi_member_cloud_groups else 0 }}
 {% if m.reasoning_effort is defined and not _is_chatgpt_relay %}
       reasoning_effort: {{ m.reasoning_effort }}
+{% endif %}
+{% if m.cache_control_injection_points is defined %}
+      cache_control_injection_points: {{ m.cache_control_injection_points | to_json }}
 {% endif %}
       order: 1
 {% if m.max_budget is defined %}
