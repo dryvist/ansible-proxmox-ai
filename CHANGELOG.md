@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.187.3](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.187.2...v2.187.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* **llm-models:** keep the model list equal to ansible-llm ([#3915](https://github.com/dryvist/ansible-proxmox-ai/issues/3915)) ([6accfff](https://github.com/dryvist/ansible-proxmox-ai/commit/6accfff55abcee7dbd99d74288d28cc559a4fc4f))
+
 ## [2.187.2](https://github.com/dryvist/ansible-proxmox-ai/compare/v2.187.1...v2.187.2) (2026-12-24)
 
 
