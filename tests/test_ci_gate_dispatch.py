@@ -65,8 +65,7 @@ def test_full_suite_covers_default_production_pushes_and_promotion_prs() -> None
     selector_workflow = (CI_GATE.parents[0] / "_molecule-select.yml").read_text()
     assert "inputs.full_suite" in selector_workflow
     assert ".github/scripts/discover-molecule-scenarios.sh" in selector_workflow
-    for name in ("molecule-hosted", "molecule-hermes-ui"):
-        assert jobs[name]["uses"] == "JacobPEvans/.github/.github/workflows/_molecule.yml@v1"
+    assert jobs["molecule-hosted"]["uses"] == "JacobPEvans/.github/.github/workflows/_molecule.yml@v1"
     matrix_edit = json.loads(run_selector(".github/workflows/_llm-router-contract.yml").stdout)
     full = json.loads(run_selector("--full").stdout)
     assert matrix_edit["run_selector_checks"]
@@ -172,7 +171,7 @@ def test_actual_gate_policy_allows_skips_only_for_focused_and_push_runs(
     })
     assert isinstance(allowed, str)
     allowed_set = {name.strip() for name in allowed.split(",") if name.strip()}
-    required = {"data-contract", "molecule-select", "molecule-hosted", "molecule-hermes-ui"}
+    required = {"data-contract", "molecule-select", "molecule-hosted"}
     assert "changes" in gate["needs"]
     assert required <= set(gate["needs"])
     assert (required <= allowed_set) is allows_skips

@@ -1,7 +1,7 @@
 ---
-# The router and the serving role must derive the GPU models' limits from the
-# same catalog rows. This fixture supplies a host value derived from those rows
-# so the serving-side guard and rendered router values can be compared.
+# The router must derive the GPU models' limits from the shared catalog rows.
+# This fixture supplies a host value derived from those rows to compare with the
+# rendered router values. The serving role checks its own side in its repository.
 #
 # Run (from the REPO ROOT — the registry load resolves the llm_router role
 # through ansible.cfg's cwd-relative roles_path):
@@ -67,12 +67,6 @@
 
     - name: Refresh cached router projections after fixture input changes [gpu-rung-admission-matches-backend-1]
       ansible.builtin.import_tasks: tasks/materialize_router_inputs.yml
-
-    - name: Run the serving role's catalog and preset guards
-      ansible.builtin.include_role:
-        name: llama_cpp
-        tasks_from: guards.yml
-      when: llama_cpp_models | length > 0
 
     - name: The serving process parallelism is an inventory setting
       ansible.builtin.assert:

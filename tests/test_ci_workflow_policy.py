@@ -146,7 +146,6 @@ def test_every_runner_job_takes_the_promotion_timeout(path: Path) -> None:
                 ("_llm-router-contract.yml", "llm-router-contract"): ROUTER_TIMEOUT,
                 ("_data-contract.yml", "role-self-checks"): ROLE_SELF_CHECKS_TIMEOUT,
                 ("ci-gate.yml", "gate"): GATE_TIMEOUT,
-                ("chat-ui-image.yml", name): GATE_TIMEOUT,
                 ("gateway-falsifier.yml", name): GATE_TIMEOUT,
             }.get((path.name, name))
             allowed = {allowed} if allowed else {PROMOTION_TIMEOUT, "${{ inputs.timeout_minutes }}"}
@@ -164,11 +163,8 @@ def test_reusable_calls_forward_the_timeout_input() -> None:
     )
     hosted_timeout = " ".join(jobs["molecule-hosted"]["with"]["pull_request_timeout_minutes"].split())
     assert hosted_timeout == molecule_timeout_15
-    hermes_timeout = " ".join(jobs["molecule-hermes-ui"]["with"]["pull_request_timeout_minutes"].split())
-    assert hermes_timeout == molecule_timeout_15.replace("|| 15", "|| 25")
-    for name in ("molecule-hosted", "molecule-hermes-ui"):
-        timeout = " ".join(jobs[name]["with"]["pull_request_discover_timeout_minutes"].split())
-        assert timeout == molecule_timeout_15
+    timeout = " ".join(jobs["molecule-hosted"]["with"]["pull_request_discover_timeout_minutes"].split())
+    assert timeout == molecule_timeout_15
     nested = yaml.safe_load((WORKFLOWS / "_data-contract.yml").read_text())["jobs"]["llm-router-contract"]
     assert nested["with"]["timeout_minutes"] == "${{ inputs.timeout_minutes }}"
 
@@ -206,17 +202,16 @@ def test_galaxy_install_skips_exact_cache_hits(workflow: str, job: str) -> None:
 
 def test_molecule_callers_preserve_roles_and_galaxy_settings() -> None:
     jobs = yaml.safe_load(CI_GATE.read_text())["jobs"]
-    for name in ("molecule-hosted", "molecule-hermes-ui"):
-        inputs = jobs[name]["with"]
-        assert inputs["molecule_roles_path"] == "roles"
-        assert "galaxy_cache_prefix" not in inputs
-        assert "galaxy_force_install" not in inputs
-        assert inputs["galaxy_retry_attempts"] == 4
-        assert inputs["galaxy_step_timeout_minutes"] == 10
-        assert inputs["galaxy_refresh_contracts_v5"] == "never"
-        assert inputs["docker_timeout_seconds"] == 180
-        assert "doppler_enabled" not in inputs
-        assert "DOPPLER_TOKEN" not in jobs[name].get("secrets", {})
+    inputs = jobs["molecule-hosted"]["with"]
+    assert inputs["molecule_roles_path"] == "roles"
+    assert "galaxy_cache_prefix" not in inputs
+    assert "galaxy_force_install" not in inputs
+    assert inputs["galaxy_retry_attempts"] == 4
+    assert inputs["galaxy_step_timeout_minutes"] == 10
+    assert inputs["galaxy_refresh_contracts_v5"] == "never"
+    assert inputs["docker_timeout_seconds"] == 180
+    assert "doppler_enabled" not in inputs
+    assert "DOPPLER_TOKEN" not in jobs["molecule-hosted"].get("secrets", {})
 
 
 @pytest.mark.parametrize("job", [

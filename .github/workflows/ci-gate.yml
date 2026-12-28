@@ -40,33 +40,10 @@ jobs:
         agent_guest:
           - 'roles/agent_guest/**'
           - 'molecule/agent_guest/**'
-        herdr_remote:
-          - 'roles/herdr_remote/**'
-          - 'roles/nixos_deploy/**'
-          - 'roles/herdr_server/**'
-          - 'molecule/herdr_remote/**'
         herdr_server:
           - 'roles/herdr_server/**'
           - 'roles/nixos_deploy/**'
           - 'molecule/herdr_server/**'
-        hermes_ui:
-          - 'roles/hermes_ui_docker/**'
-          - 'roles/docker_engine/**'
-          - 'inventory/group_vars/all/**'
-          - 'molecule/hermes_ui/**'
-          - '.github/workflows/ci-gate.yml'
-          - '.github/workflows/_molecule-select.yml'
-        hindsight:
-          - 'roles/hindsight_docker/**'
-          - 'roles/docker_engine/**'
-          - 'inventory/group_vars/all/**'
-          - 'molecule/hindsight/**'
-          - 'tests/hindsight_docker/**'
-        llama_cpp_backend:
-          - 'roles/llama_cpp/**'
-          - 'roles/llamacpp_release/**'
-          - 'molecule/llama_cpp_backend/**'
-          - 'tests/llama_cpp/**'
         llm_gpu_serving:
           - 'roles/llm_gpu_serving/**'
           - 'roles/llamacpp_serving/**'
@@ -76,9 +53,6 @@ jobs:
           - '.github/workflows/ci-gate.yml'
           - '.github/workflows/_molecule-select.yml'
           - 'tests/nvidia_gpu_guest/**'
-        llamaindex:
-          - 'roles/llamaindex/**'
-          - 'molecule/llamaindex/**'
         nixos_deploy:
           - 'roles/nixos_deploy/**'
           - 'molecule/nixos_deploy/**'
@@ -91,7 +65,6 @@ jobs:
           - 'tests/llm_router/**'
           - 'tests/fabric_watchdog/**'
           - 'tests/otel/**'
-          - 'tests/hermes_ui_docker/**'
           - 'tests/fixtures/llm-router-target-output.yml'
           - 'tests/llm_model_campaign/**'
           - 'tests/llm_model_trial/**'
@@ -102,7 +75,6 @@ jobs:
           - 'tests/test_ci_gate_dispatch.py'
           - 'roles/fabric_watchdog/**'
           - 'roles/dify_docker/**'
-          - 'roles/searxng_docker/**'
           - 'roles/langflow_docker/**'
           - 'roles/clickhouse_docker/**'
           - 'roles/langfuse_docker/**'
@@ -112,7 +84,6 @@ jobs:
           - 'roles/nvidia_gpu_guest/**'
           - 'tests/agent_concurrency/**'
           - 'tests/dify_docker/**'
-          - 'tests/searxng_docker/**'
           - 'tests/clickhouse_docker/**'
           - 'tests/langfuse_docker/**'
           - 'tests/langflow_docker/**'
@@ -294,25 +265,6 @@ jobs:
       pull_request_timeout_minutes: *molecule_pr_discover_timeout
       nix_scenarios: '["agent_guest"]'
 
-  molecule-hermes-ui:
-    name: Molecule hermes_ui runner
-    needs: molecule-select
-    if: ${{ needs.molecule-select.outputs.hermes_ui_scenarios != '[]' }}
-    uses: JacobPEvans/.github/.github/workflows/_molecule.yml@v1
-    with:
-      scenario_require_molecule_yml: true
-      molecule_roles_path: roles
-      pull_request_discover_timeout_minutes: *molecule_pr_discover_timeout
-      galaxy_retry_attempts: 4
-      galaxy_step_timeout_minutes: 10
-      galaxy_refresh_contracts_v5: never
-      docker_timeout_seconds: 180
-      scenarios: ${{ needs.molecule-select.outputs.hermes_ui_scenarios }}
-      runner_label: ubuntu-latest
-      pull_request_timeout_minutes: >-
-        ${{ (github.base_ref == 'main' && github.head_ref == 'develop' &&
-        github.event.pull_request.head.repo.full_name == github.repository) && 60 || 25 }}
-
   # Always verify installer pin and checksum pairs, regardless of changed paths.
   installer-sha:
     name: Installer checksums
@@ -344,7 +296,6 @@ jobs:
       - lane-alias-parity
       - molecule-select
       - molecule-hosted
-      - molecule-hermes-ui
       - installer-sha
     if: ${{ always() }}
     runs-on: ubuntu-latest
@@ -371,5 +322,5 @@ jobs:
             ${{ ((github.event_name == 'pull_request' &&
             github.event.pull_request.base.ref != 'main') ||
             github.event_name == 'push') &&
-            'data-contract, molecule-select, molecule-hosted, molecule-hermes-ui' || '' }}
+            'data-contract, molecule-select, molecule-hosted' || '' }}
         run: node .gh-shared/scripts/ci-gate-aggregate.mts
