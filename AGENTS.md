@@ -47,22 +47,16 @@ remains in `ansible-proxmox-apps`' git log (`git log --follow <path>`).
   is not registered.**
 - `open_webui` — Open WebUI chat frontend
 
-### RAG (retrieval-augmented generation)
-
-- `llamaindex` — Python + Ollama CPU-only embeddings pipeline
-
 ### Agents
 
-- `herdr_server` / `herdr_remote` — herdr, the agent multiplexer the coding
-  CLIs run inside: the runtime and its web/phone dashboard
-  (`herdr-remote`), one guest each. The Slack bridge (`herdr-hail`) gets no
-  guest of its own: it is a herdr PLUGIN that reads the runtime's control
-  socket, so it runs as a companion unit beside it and `herdr_server` supplies
-  its tokens.
-  **Both guests are NixOS**, unlike everything else this repo
-  converges. The rule that nix runs on the CONTROLLER and never on the guest
-  still holds, and is what makes that workable: the roles install nothing.
-  They call the shared `nixos_deploy` role, which runs
+- `herdr_server` — herdr, the agent multiplexer the coding CLIs run inside.
+  The Slack bridge (`herdr-hail`) gets no guest of its own: it is a herdr
+  PLUGIN that reads the runtime's control socket, so it runs as a companion
+  unit beside it and `herdr_server` supplies its tokens.
+  **The guest is NixOS**, unlike everything else this repo converges. The rule
+  that nix runs on the CONTROLLER and never on the guest still holds, and is
+  what makes that workable: the role installs nothing. It calls the shared
+  `nixos_deploy` role, which runs
   `nixos-rebuild --target-host` on the controller and copies the closure over
   SSH, reusing the certificate `scripts/run-ansible.sh` already mints. Ansible
   stays the orchestrator; the config lives in
@@ -81,8 +75,6 @@ remains in `ansible-proxmox-apps`' git log (`git log --follow <path>`).
 - `dify_docker` — Dify LLM app platform
 - `langflow_docker` — LangFlow visual LLM workflow builder
 - `langfuse_docker` — Langfuse LLM observability/tracing
-- `prompt_guard_docker` — Prompt Guard 2 prompt-injection classifier on the
-  Hugging Face Text Embeddings Inference CPU image; disabled by default.
 - `phoenix_docker` — Arize Phoenix LLM tracing/evals/experiments. An OTLP
   sink fed by Cribl Stream, peer of Langfuse: producers never point at it
   directly (see `ai_orchestration_otel_endpoint` in `inventory/group_vars/all/`).
@@ -242,7 +234,6 @@ Renovate-managed engine pins live in `roles/llamacpp_release/defaults/main/00-re
 | Ansible lint | `ansible-lint` | every push, every PR |
 | Playbook syntax | `ansible-playbook playbooks/site.yml --syntax-check` | every PR (CI) |
 | Inventory load | see below | every PR (CI) |
-| Molecule (per scenario) | `molecule test -s llamaindex` | CI |
 
 CI uses the shared Ansible workflow: pull requests into `develop` run mapped
 changed-role scenarios; promotion pull requests into `main` run the full
@@ -263,13 +254,6 @@ TOFU_INVENTORY_PATH=$PWD/tests/inventory_load/tofu_inventory.json \
 # Install Ansible Galaxy dependencies (once)
 ansible-galaxy install -r requirements.yml --force
 
-# Run one scenario's full test cycle (create -> converge -> idempotence -> verify -> destroy)
-molecule test -s llamaindex
-
-# Or step through individually for debugging
-molecule converge -s llamaindex
-molecule verify -s llamaindex
-molecule destroy -s llamaindex
 ```
 
 ## Dev Environment

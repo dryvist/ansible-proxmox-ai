@@ -1,15 +1,10 @@
-"""What the readers of the vector store take from it.
-
-LlamaIndex and the gateway's document search read the one admin key. The
-gateway's memory sidecar gets a token for one collection instead.
-"""
+"""What the gateway's vector store readers take from it."""
 
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Any
 
-import pytest
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -38,20 +33,13 @@ def _local_llm_paths() -> list[Any]:
     return next(d for d in domains["_openbao_secrets_static_domains_identities"] if d["name"] == "local-llm")["paths"]
 
 
-@pytest.mark.parametrize(
-    ("role", "variable"),
-    [
-        ("llamaindex", "llamaindex_qdrant_api_key"),
-        ("agentgateway_docker", "agentgateway_docker_qdrant_api_key"),
-    ],
-)
-def test_key_consumer_reads_the_one_secret_field(role: str, variable: str) -> None:
-    expression = _defaults(role)[variable]
+def test_key_consumer_reads_the_one_secret_field() -> None:
+    expression = _defaults("agentgateway_docker")["agentgateway_docker_qdrant_api_key"]
     assert isinstance(expression, str)
     expression = expression.replace('"', "'")
     assert "bao_local_llm_secrets" in expression
     assert "['QDRANT_API_KEY']" in expression
-    assert "lookup(" not in expression, f"{role}.{variable} must not read a second source"
+    assert "lookup(" not in expression
 
 
 def test_the_one_secret_field_is_fetched_exactly_once() -> None:

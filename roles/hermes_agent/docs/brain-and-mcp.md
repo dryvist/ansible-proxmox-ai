@@ -66,9 +66,9 @@ every job the agent queues until a person starts it.
 
 Registers the shared agentgateway `/docs` route (`mcp_servers.docs`) — a
 read-only `search_docs` tool over the `homelab_docs` Qdrant collection, which
-the `llamaindex` role rebuilds nightly from `docs.jacobpevans.com`,
+the LlamaIndex service rebuilds nightly from `docs.jacobpevans.com`,
 `docs.dryvist.com`, and the tofu service registry (see
-`llamaindex_sources`/`llamaindex_index_on_calendar` in that role's defaults).
+`llamaindex_sources`/`llamaindex_index_on_calendar` in the service defaults).
 Keyless for the caller — the gateway's `mcp-docs` sidecar (`agentgateway_docker`
 role) holds the LLM-router credential used to embed each query. Defaults ON in
 both the default profile's `config.yaml` and every named profile that lists

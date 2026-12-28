@@ -5,7 +5,7 @@ contract: the literal env-var name must appear nowhere in the tree except
 inside roles/llm_router itself.
 
 This is the regression guard for a real incident: agentgateway_docker,
-dify_docker, langfuse_docker, llamaindex and herdr_server
+dify_docker, langfuse_docker and herdr_server
 all read this value directly or through inventory/group_vars/all/'s
 now-deleted ai_orchestration_model_api_key, so every consumer's spend was
 unattributable and revoking one tool meant rotating everyone.

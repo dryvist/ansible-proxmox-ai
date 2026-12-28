@@ -18,8 +18,6 @@ ANSIBLE_TESTS = {
     "tests/nvidia_gpu_guest/test_floor_required_for_servable.yml",
     "tests/nvidia_gpu_guest/test_cache_only_sync.yml",
     "tests/llamacpp_release/verify_inventory_proxy.yml",
-    "tests/llamaindex/test_hardening.yml",
-    "tests/llamaindex/test_unit_ordering.yml",
     "tests/llm_gpu_legacy/test_render_host_contract.yml",
     "tests/llm_gpu_legacy/test_render_host_contract_all.yml",
     "tests/langfuse_docker/test_stage0_evaluation.yml",
@@ -115,14 +113,12 @@ ROLE_TESTS = {
     "llm_gpu_serving": GPU_PYTEST,
     "llm_model_trial": {"tests/llm_model_trial/"},
     "phoenix_docker": set(),
-    "llamaindex": set(),
     "agent_guest": set(),
     "clickhouse_docker": {"tests/clickhouse_docker/", "tests/langfuse_docker/test_clickhouse_contract.py"},
     "herdr_server": set(),
-    "herdr_remote": set(),
     "nixos_deploy": set(),
 }
 TEST_SCOPES = {target.removeprefix("tests/").rstrip("/")
                for targets in ROLE_TESTS.values() for target in targets if target.endswith("/")}
 TEST_SCOPES.update({"llm_router", "llm_model_campaign", "inventory_load", "repo_guards",
-                    "dify_docker", "phoenix_docker", "openbao_secrets", "llamaindex", "agent_guest"})
+                    "dify_docker", "phoenix_docker", "openbao_secrets", "agent_guest"})

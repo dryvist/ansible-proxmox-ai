@@ -139,7 +139,6 @@ def test_clickhouse_role_selects_its_existing_contracts() -> None:
 def test_nix_ai_pin_roles_are_mapped_without_contracts() -> None:
     result = run_selector(
         "roles/herdr_server/defaults/main.yml",
-        "roles/herdr_remote/defaults/main.yml",
         "roles/nixos_deploy/defaults/main.yml",
     )
 
