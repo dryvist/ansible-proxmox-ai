@@ -40,3 +40,12 @@
       The trial is fixed to the single GPU guest and its private port;
       the existing serving cache and Hugging Face CLI must be available.
     quiet: true
+
+- name: Require a declared writable model cache mount before trial downloads
+  ansible.builtin.assert:
+    that:
+      - container_models_cache_mount_path | default('', true) | string | trim | length > 0
+    fail_msg: >-
+      Model trial downloads require the container record field
+      models_cache_mount_path to declare a writable cache mount.
+    quiet: true
