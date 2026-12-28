@@ -243,7 +243,7 @@ Renovate-managed engine pins live in `roles/llamacpp_release/defaults/main/00-re
 
 | Check | Command | When |
 | --- | --- | --- |
-| Ansible lint | `ansible-lint` | pre-commit, every PR |
+| Ansible lint | `ansible-lint` | every push, every PR |
 | Playbook syntax | `ansible-playbook playbooks/site.yml --syntax-check` | every PR (CI) |
 | Inventory load | see below | every PR (CI) |
 | Molecule (per scenario) | `molecule test -s llamaindex` | CI |
