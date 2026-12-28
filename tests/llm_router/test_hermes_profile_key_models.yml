@@ -10,6 +10,7 @@
   hosts: localhost
   gather_facts: false
   vars_files:
+    - ../collection_paths.yml
     - policy_fixture.yml
     - ../../inventory/group_vars/all/02-gpu-accelerator.yml
   vars:
@@ -70,11 +71,11 @@
     - name: Load the Hermes profile names the router consumer defaults use
       ansible.builtin.import_tasks: "{{ playbook_dir }}/../../playbooks/tasks/load_hermes_profiles.yml"
       vars:
-        _llm_router_group_vars_dir: "{{ playbook_dir }}/../../inventory/group_vars/llm_router_group"
+        _hermes_agent_role_dir: "{{ hermes_agent_role_dir }}"
 
     - name: Load the cron model role defaults
       ansible.builtin.include_vars:
-        file: "{{ playbook_dir }}/../../inventory/group_vars/llm_router_group/30-cron-identities.yml"
+        file: "{{ hermes_agent_defaults_dir }}/30-cron-identities.yml"
         name: _hermes_cron_role_defaults
 
     - name: Load the role defaults as they ship
@@ -165,7 +166,7 @@
                 if _hermes_cron_test_model | length > 0 else []) }}
         _hermes_cron_reconcile_source: >-
           {{ lookup('ansible.builtin.file',
-                    playbook_dir ~ '/fixtures/reconcile_direct_cron_plan.yml') }}
+                    hermes_agent_role_dir ~ '/tasks/reconcile_direct_cron_plan.yml') }}
 
     - name: Assert a model-less direct cron renders the inventory model and the reconcile uses it
       ansible.builtin.assert:

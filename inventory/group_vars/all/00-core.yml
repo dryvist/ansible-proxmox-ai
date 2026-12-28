@@ -5,6 +5,12 @@
 ansible_become: true
 ansible_become_method: sudo
 
+# Where Ansible finds installed collections; some plays read a role's defaults by path.
+llm_collections_dir: >-
+  {{ lookup('ansible.builtin.config', 'COLLECTIONS_PATHS')
+     | product(['/ansible_collections/jacobpevans/llm_router']) | map('join')
+     | select('ansible.builtin.directory') | first | dirname | dirname }}
+
 # Shared Cribl Stream OTLP/HTTP receiver — every OTEL-emitting component points
 # here, so this is global rather than scoped to ai_orchestration_group.yml
 # (roles outside that group, e.g. hermes_agent/open_webui, reference it too).

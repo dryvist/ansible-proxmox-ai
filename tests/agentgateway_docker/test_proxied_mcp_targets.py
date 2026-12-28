@@ -15,7 +15,7 @@ from test_authz_render import ENV, FACADE_DEFAULTS, ROLE_DEFAULTS, _render, _rou
 ROOT = Path(__file__).resolve().parents[2]
 TASKS = ROOT / "roles/agentgateway_docker/tasks/proxied_mcp.yml"
 MAIN_TASKS = ROOT / "roles/agentgateway_docker/tasks/main.yml"
-GROUP_VARS = ROOT / "inventory/group_vars/agentgateway_group/00-agentgateway.yml"
+GROUP_VARS = ROOT / "inventory/group_vars/agentgateway_group.yml"
 INBOUND = "i" * 40
 TARGET = {
     "name": "example-mcp",

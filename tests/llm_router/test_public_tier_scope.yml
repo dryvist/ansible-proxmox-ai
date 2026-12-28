@@ -3,6 +3,7 @@
   hosts: localhost
   gather_facts: false
   vars_files:
+    - ../collection_paths.yml
     - ../../inventory/group_vars/all/02-gpu-accelerator.yml
   vars:
     _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
@@ -167,7 +168,7 @@
 
     # Trusted-only grants use the literal tier "trusted", not the set of tiers
     # that lifts the key clamp. Hermes A2A checks this at
-    # inventory/group_vars/agentgateway_group/95-a2a.yml. App-agent grants
+    # The Hermes collection's 95-a2a.yml. App-agent grants
     # select write/admin rows in roles/llm_router/defaults/main/81-app-agents.yml:53-54
     # and compare the roster tier in roles/llm_router/tasks/assert-app-agents.yml:26.
     # Agent Gateway's literal is inventory/group_vars/all/01-agent-roster.yml:32;
@@ -176,7 +177,7 @@
       ansible.builtin.include_vars:
         file: "{{ item }}"
       loop:
-        - "{{ playbook_dir }}/../../inventory/group_vars/agentgateway_group/95-a2a.yml"
+        - "{{ hermes_agent_defaults_dir }}/95-a2a.yml"
         - "{{ playbook_dir }}/../../roles/agentgateway_docker/defaults/main/06-agent-routes.yml"
 
     - name: Public tier fails every trusted-only grant

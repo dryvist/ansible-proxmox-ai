@@ -114,7 +114,7 @@ def test_inventory_and_playbook_edits_route_to_full_suite(path: str) -> None:
 
 
 def test_general_inventory_edit_selects_every_router_contract() -> None:
-    result = run_selector("inventory/group_vars/llm_router_group/zz-router-group.yml")
+    result = run_selector("inventory/group_vars/llm_router_group.yml")
 
     assert result.returncode == 0, result.stderr
     selected = router_paths(json.loads(result.stdout)["llm_router_playbooks"])

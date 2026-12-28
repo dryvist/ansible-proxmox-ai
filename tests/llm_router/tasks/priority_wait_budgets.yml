@@ -76,11 +76,15 @@
 
 - name: Load Hermes client policy defaults
   ansible.builtin.include_vars:
-    dir: "{{ playbook_dir }}/fixtures/hermes/defaults"
+    file: "{{ llm_router_hermes_agent_defaults_dir }}/20-brain-and-slack.yml"
+
+- name: Load Hermes client priority defaults
+  ansible.builtin.include_vars:
+    file: "{{ llm_router_hermes_agent_defaults_dir }}/21-client-priority.yml"
 
 - name: Load Hermes profile names from the router defaults
   ansible.builtin.include_vars:
-    file: "{{ playbook_dir }}/../../inventory/group_vars/llm_router_group/150-fleet-health-profiles.yml"
+    file: "{{ llm_router_hermes_agent_defaults_dir }}/150-fleet-health-profiles.yml"
 
 - name: Supply a background gateway with independently tiered profiles
   ansible.builtin.set_fact:
@@ -106,7 +110,8 @@
       - _env is search('(?m)^HERMES_API_CALL_STALE_TIMEOUT=' ~ ai_tier_2_client_timeout_seconds ~ '$')
   vars:
     _env: >-
-      {{ lookup('template', playbook_dir ~ '/fixtures/hermes-env-operational.j2') }}
+      {{ lookup('template', (llm_router_hermes_agent_defaults_dir | dirname | dirname)
+                ~ '/templates/hermes-env-operational.j2') }}
 
 - name: Override a derived consumer to the interactive tier
   ansible.builtin.set_fact:
@@ -127,4 +132,5 @@
     hermes_agent_profile: {name: eval}
     _key: "{{ _llm_router_virtual_keys_source | first }}"
     _env: >-
-      {{ lookup('template', playbook_dir ~ '/fixtures/hermes-env-operational.j2') }}
+      {{ lookup('template', (llm_router_hermes_agent_defaults_dir | dirname | dirname)
+                ~ '/templates/hermes-env-operational.j2') }}

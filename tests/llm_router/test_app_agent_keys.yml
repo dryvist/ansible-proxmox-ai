@@ -3,12 +3,13 @@
   hosts: localhost
   gather_facts: false
   vars_files:
+    - ../collection_paths.yml
     - ladder_keys_fixture.yml
   vars:
     _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
     _app_agent_read_allowlist_ids: [64]
     _app_agent_forbidden_project_id: >-
-      {{ (lookup('file', playbook_dir ~ '/../../inventory/group_vars/llm_router_group/zz-router-group.yml')
+      {{ (lookup('file', playbook_dir ~ '/../../inventory/group_vars/llm_router_group.yml')
          | from_yaml).llm_router_app_agent_probe_vikunja_forbidden_project_id }}
     llm_router_subdomain: pve.example.test
     ai_orchestration_otel_endpoint: "http://otel.example.test:4318"
@@ -109,13 +110,12 @@
             | map(attribute='mcp') | first == ['zammad_clerk']
         fail_msg: The Zammad clerk profile must hold its dedicated app-agent tier.
       vars:
-        _router_group_vars_dir: "{{ playbook_dir }}/../../inventory/group_vars/llm_router_group"
         _hermes_profile_source: >-
-          {{ (lookup('file', _router_group_vars_dir ~ '/150-fleet-health-profiles.yml')
+          {{ (lookup('file', hermes_agent_defaults_dir ~ '/150-fleet-health-profiles.yml')
               | from_yaml)['_hermes_agent_profiles_core']
-             + (lookup('file', _router_group_vars_dir ~ '/154-tracker-profiles.yml')
+             + (lookup('file', hermes_agent_defaults_dir ~ '/154-tracker-profiles.yml')
                 | from_yaml)['_hermes_agent_tracker_profiles']
-             + (lookup('file', _router_group_vars_dir ~ '/151-slack-clerk-profiles.yml')
+             + (lookup('file', hermes_agent_defaults_dir ~ '/151-slack-clerk-profiles.yml')
                 | from_yaml)['_hermes_agent_slack_clerk_profiles'] }}
 
     - name: Ensure clerk callers receive only the agent model grant

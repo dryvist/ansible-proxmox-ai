@@ -1,8 +1,11 @@
 ---
-- name: Load the Hermes memory client pin fixture
+- name: Load the Hermes memory client pin from the installed collection
   ansible.builtin.include_vars:
-    file: "{{ playbook_dir }}/fixtures/hermes-memory-defaults.yml"
-    name: hindsight_fixture_hermes_memory_defaults
+    file: >-
+      {{ (lookup('ansible.builtin.config', 'COLLECTIONS_PATHS')
+          | product(['/ansible_collections/jacobpevans/hermes/roles/hermes_agent/defaults/main'])
+          | map('join') | select('ansible.builtin.directory') | first) }}/70-memory.yml
+    name: hermes_agent_memory_defaults
 
 - name: Install the Debian test runner for the disposable guest
   ansible.builtin.apt:
@@ -11,7 +14,7 @@
 
 - name: Install the exact deployed Hindsight client into a guest venv with system pytest
   ansible.builtin.pip:
-    name: "hindsight-client=={{ hindsight_fixture_hermes_memory_defaults.hermes_agent_hindsight_client_version }}"
+    name: "hindsight-client=={{ hermes_agent_memory_defaults.hermes_agent_hindsight_client_version }}"
     virtualenv: /opt/hindsight-client-compat-venv
     virtualenv_command: /usr/bin/python3 -m venv
     virtualenv_site_packages: true
@@ -35,7 +38,7 @@
   environment:
     PYTHONDONTWRITEBYTECODE: "1"
     HINDSIGHT_FIXTURE_EXPECTED_CLIENT_VERSION: >-
-      {{ hindsight_fixture_hermes_memory_defaults.hermes_agent_hindsight_client_version }}
+      {{ hermes_agent_memory_defaults.hermes_agent_hindsight_client_version }}
   changed_when: false
 
 - name: Exercise the actual stateless MCP protocol
