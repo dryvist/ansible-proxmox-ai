@@ -101,7 +101,12 @@
           - _studio_candidates | length > 0
           - _studio_candidates | difference(llm_router_hermes_local_fallback_models) | length == 0
           - _studio_deployments | length > 0
-          - _studio_deployments | map(attribute='litellm_params.max_parallel_requests') | unique | list == [1]
+          - >-
+            _studio_deployments | rejectattr('model_name', 'equalto', 'ocr')
+            | map(attribute='litellm_params.max_parallel_requests') | unique | list == [1]
+          - >-
+            _studio_deployments | selectattr('model_name', 'equalto', 'ocr')
+            | map(attribute='litellm_params.max_parallel_requests') | unique | list == [2]
           - llm_router_vllm_models | length == 0
       vars:
         _studio_candidates: >-
