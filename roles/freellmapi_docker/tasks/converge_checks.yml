@@ -1,7 +1,7 @@
 ---
 # End-of-role checks against the converged stack, included after the handler
 # flush: the gateway must answer on its published port, its egress must leave
-# through the Gluetun tunnel with an exit IP different from the guest's own
+# through the VPN tunnel with an exit IP different from the guest's own
 # public IP, the kill switch must block egress while the tunnel is stopped
 # (and the tunnel must come back), and the provider set enabled in the
 # SQLite database must equal the declarative config's allowlist with no
@@ -12,8 +12,8 @@
     - name: Build the node egress probe the checks reuse
       ansible.builtin.set_fact:
         # HTTPS GET of a plain-text IP echo service with a short timeout,
-        # run inside the shared Gluetun namespace: the freellmapi image
-        # ships node but no curl or wget, and a fresh process per probe
+        # run inside the shared VPN namespace: the gateway image ships node
+        # but no curl or wget, and a fresh process per probe
         # never reuses a cached resolver answer.
         freellmapi_docker_egress_probe_script: >-
           (async()=>{try{
@@ -54,7 +54,7 @@
       changed_when: false
       no_log: true
 
-    - name: Read the tunnel exit IP from inside the Gluetun namespace
+    - name: Read the tunnel exit IP inside the VPN namespace
       ansible.builtin.command:
         argv:
           - docker
@@ -82,19 +82,19 @@
             != (freellmapi_docker_host_ip_probe.content | trim)
         fail_msg: >-
           The freellmapi container's exit IP is empty or equals the guest's
-          own public IP — traffic is leaving outside the Gluetun tunnel, so
+          own public IP — traffic is leaving outside the VPN tunnel, so
           the gateway is not contained.
         quiet: true
 
     # --- The kill switch blocks egress without the tunnel ---
 
-    - name: Trip the Gluetun kill switch and restore the tunnel afterwards
+    - name: Trip the VPN kill switch and restore the tunnel afterwards
       when: freellmapi_docker_killswitch_check | bool
       block:
-        - name: Stop the VPN tunnel through the Gluetun control server
-          # Gluetun v3.41.3 always serves its control server on :8000 inside
-          # its own network namespace under the default public role (no auth
-          # config, no published port), and the freellmapi container shares
+        - name: Stop the VPN tunnel through the control server
+          # The VPN sidecar (v3.41.3) always serves its control server on :8000
+          # inside its own network namespace under the default public role (no
+          # auth config, no published port), and the gateway container shares
           # that namespace — so node reaches the VPN status route on the
           # namespace's loopback.
           ansible.builtin.command:
@@ -137,12 +137,12 @@
         - name: Report the kill switch check failure
           ansible.builtin.fail:
             msg: >-
-              The Gluetun kill switch check failed: the control server
+              The VPN kill switch check failed: the control server
               refused the tunnel stop, or an outbound request kept working
               without the tunnel. The tunnel restore below still runs before
               the converge stops.
       always:
-        - name: Start the VPN tunnel again through the Gluetun control server
+        - name: Start the VPN tunnel again through the control server
           ansible.builtin.command:
             argv:
               - docker
