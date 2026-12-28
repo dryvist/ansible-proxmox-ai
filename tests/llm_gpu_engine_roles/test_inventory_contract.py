@@ -158,13 +158,22 @@ def test_medium_gpu_host_selects_qwen4_vllm_container_without_a_co_resident_prof
     assert "llm_gpu_serving_co_resident_profiles" not in host_vars
 
 
-def test_shared_llamacpp_group_uses_inventory_cache_or_existing_root_cache():
+def test_shared_llamacpp_group_uses_declared_cache_for_data_and_shared_profiles():
     group_vars = _load(REPO_ROOT / "inventory/group_vars/llm_gpu_serving_llama_cpp_group.yml")
-    cache_path = group_vars["llm_gpu_serving_model_cache_mount_path"]
-    template = jinja2.Environment().from_string(cache_path)
+    data_dir = jinja2.Environment().from_string(group_vars["llama_cpp_data_dir"])
+    shared_defaults = _load(REPO_ROOT / "roles/llm_gpu_serving/defaults/main/00-core.yml")
+    shared_cache = jinja2.Environment().from_string(
+        shared_defaults["llm_gpu_serving_model_cache_mount_path"]
+    )
 
-    assert template.render(container_models_cache_mount_path="") == "/var/cache"
-    assert template.render(container_models_cache_mount_path="/mnt/model-cache") == "/mnt/model-cache"
+    assert "llm_gpu_serving_model_cache_mount_path" not in group_vars
+    assert data_dir.render(container_models_cache_mount_path="/mnt/model-cache") == (
+        "/mnt/model-cache/llama-cpp"
+    )
+    assert shared_cache.render(container_models_cache_mount_path="") == ""
+    assert shared_cache.render(container_models_cache_mount_path="/mnt/model-cache") == (
+        "/mnt/model-cache"
+    )
 
 
 def test_inventory_loader_assigns_selected_router_membership_and_retains_engine_identities():

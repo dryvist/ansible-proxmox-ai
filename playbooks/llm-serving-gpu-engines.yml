@@ -61,6 +61,14 @@
     - llm
     - ai
   pre_tasks:
+    - name: Require a declared model cache mount before llama.cpp serving
+      ansible.builtin.assert:
+        that:
+          - container_models_cache_mount_path | default('', true) | length > 0
+        fail_msg: >-
+          Declare models_cache_mount_path in the container record before
+          converging llama.cpp serving.
+        quiet: true
     - name: Require the llama.cpp GPU serving host to be in nvidia_gpu_group
       ansible.builtin.assert:
         that:

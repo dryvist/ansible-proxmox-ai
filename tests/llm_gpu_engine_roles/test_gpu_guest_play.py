@@ -272,7 +272,14 @@ def test_engine_host_outside_nvidia_gpu_group_fails_its_play(tmp_path: Path, eng
         },
     }), encoding="utf-8")
     result = subprocess.run(
-        ["ansible-playbook", "-i", str(inventory), "-e", "ansible_become=false", str(GPU_ENGINE_PLAYBOOK)],
+        [
+            "ansible-playbook",
+            "-i",
+            str(inventory),
+            "-e",
+            "ansible_become=false container_models_cache_mount_path=/mnt/model-cache",
+            str(GPU_ENGINE_PLAYBOOK),
+        ],
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
