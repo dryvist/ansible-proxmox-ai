@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from ansible import constants
 from ansible.plugins.filter.core import FilterModule
 from jinja2 import ChainableUndefined, Environment, StrictUndefined
 
@@ -68,7 +69,9 @@ def defaults_of(role: str) -> dict[str, Any]:
     Read, never rendered: a value that needs a lookup or hostvars stays a Jinja
     string, and a test that depends on it overrides it explicitly.
     """
-    base = ROLES / role / "defaults"
+    installed = (path for root in constants.COLLECTIONS_PATHS
+                 for path in Path(root).glob(f"ansible_collections/*/*/roles/{role}"))
+    base = next(path for path in (ROLES / role, *installed) if path.is_dir()) / "defaults"
     if (base / "main.yml").exists():
         return yaml.safe_load((base / "main.yml").read_text()) or {}
     merged: dict[str, Any] = {}

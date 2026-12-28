@@ -9,7 +9,6 @@ ANSIBLE_TESTS = {
     "tests/openbao_secrets/test_freellmapi_optional_providers.yml",
     "tests/openbao_secrets/test_gpu_profile_inventory_gate.yml",
     "tests/openbao_secrets/test_ungranted_paths_gated.yml",
-    "tests/openbao_secrets/test_hermes_domain_view.yml",
     "tests/openbao_secrets/verify_hermes_api_key_seed.yml",
     "tests/phoenix_docker/test_compose_render.yml",
     "tests/hindsight_docker/test_model_var_confined_to_key_scope.yml",
