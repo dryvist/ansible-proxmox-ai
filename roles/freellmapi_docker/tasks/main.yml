@@ -1,11 +1,6 @@
 ---
-# Gluetun is the egress control for the freellmapi guest: the gateway joins
-# Gluetun's network namespace, so every upstream request leaves only through
-# the ProtonVPN WireGuard tunnel and Gluetun's kill-switch firewall. Do not
-# reach for freellmapi's own PROXY_URL/PROXY_MODE — Gluetun is the egress
-# control for this guest.
 
-- name: Validate the ProtonVPN WireGuard inputs
+- name: Validate the WireGuard inputs
   ansible.builtin.assert:
     that:
       - freellmapi_docker_proton_wg_iface_private_key | length > 0
@@ -15,11 +10,11 @@
       - (freellmapi_docker_proton_wg_address | ansible.utils.ipaddr('ipv4')) is truthy
       - (freellmapi_docker_proton_wg_endpoint_ip | ansible.utils.ipaddr('ipv4')) is truthy
     fail_msg: >-
-      The ProtonVPN WireGuard inputs are incomplete or malformed. The peer
-      endpoint must be a literal IPv4 address and port (ip:port) — Gluetun's
-      WIREGUARD_ENDPOINT_IP does not accept hostnames — and the interface
-      address must carry an IPv4 half (an IPv6 half of a comma-separated
-      value is dropped; IPv6 is off on this tunnel).
+      The WireGuard inputs are incomplete or malformed. The peer endpoint
+      must be a literal IPv4 address and port (ip:port) — the endpoint
+      variable does not accept hostnames — and the interface address must
+      carry an IPv4 half (an IPv6 half of a comma-separated value is dropped;
+      IPv6 is off on this tunnel).
     quiet: true
 
 # =============================================================================
