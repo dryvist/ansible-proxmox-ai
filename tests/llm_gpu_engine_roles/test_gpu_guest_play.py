@@ -107,7 +107,7 @@ def test_site_reaches_the_serving_playbook_without_a_tag_filter() -> None:
 def test_profile_comes_from_the_shared_selector_not_a_new_variable() -> None:
     text = "\n".join(
         path.read_text(encoding="utf-8")
-        for path in (SERVING_PLAYBOOK, GPU_ENGINE_PLAYBOOK)
+        for path in (SERVING_PLAYBOOK, LLAMACPP_PLAYBOOK, GPU_ENGINE_PLAYBOOK)
     )
     all_vars = load_group_vars_all()
     selector_expression = all_vars["llm_active_profile"]
