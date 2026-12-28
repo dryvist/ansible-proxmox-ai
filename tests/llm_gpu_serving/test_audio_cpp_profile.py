@@ -122,14 +122,16 @@ def test_unknown_gpu_engine_is_rejected_by_profile_validation():
     assert rendered == "False"
 
 
-def test_nvidia_llama_cpp_play_converges_co_resident_speech_only_when_selected():
+def test_nvidia_co_resident_play_converges_speech_only_when_selected():
     plays = _load("playbooks/llm-serving-llama-cpp.yml")
     play = next(item for item in plays if item["hosts"] == "llm_vllm_group")
     task = next(item for item in play["tasks"] if "co-resident" in item["name"])
     includes = [step["ansible.builtin.include_role"] for step in task["block"] if "ansible.builtin.include_role" in step]
+    include = next(step for step in task["block"] if "ansible.builtin.include_role" in step)
 
     assert task["when"] == "llm_gpu_serving_co_resident_profiles | default([]) | length > 0"
     assert includes == [{"name": "llm_gpu_serving", "tasks_from": "co-resident.yml"}]
+    assert include["vars"]["llm_gpu_serving_cache_sync_tolerated_compute_apps"] == ["llama-server"]
     assert task["rescue"][0]["vars"]["_isolated_play_name"] == "llm_gpu_serving_co_resident"
 
 

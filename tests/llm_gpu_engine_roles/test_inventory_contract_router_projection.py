@@ -18,7 +18,6 @@ def test_every_gpu_serving_play_is_engine_specific_and_before_the_router():
         for play in plays
         if play.get("hosts") in {
             "llm_gpu_legacy_group",
-            "llm_gpu_serving_llama_cpp_group",
             "llm_gpu_serving_vllm_group",
             "llm_gpu_serving_vllm_container_group",
             "llm_gpu_serving_sglang_group",
@@ -26,7 +25,7 @@ def test_every_gpu_serving_play_is_engine_specific_and_before_the_router():
         }
     ]
 
-    assert len(gpu_plays) == 6
+    assert len(gpu_plays) == 5
     assert all(hosts.index(play["hosts"]) < router for play in gpu_plays)
     assert all("docker_engine" not in yaml.safe_dump(play) for play in gpu_plays)
 

@@ -85,14 +85,13 @@ def test_shared_download_uses_the_pinned_checksum_and_requires_apt_proxy():
     assert download[-1]["environment"] == "{{ llamacpp_release_proxy_environment }}"
 
 
-def test_all_three_installers_use_markers_and_never_query_release_api():
+def test_remaining_installers_use_markers_and_never_query_release_api():
     cases = (
         (
             "roles/llm_gpu_serving/tasks/install-llamacpp-release.yml",
             "llm_gpu_serving_llamacpp_asset_marker",
         ),
         ("roles/llamacpp_serving/tasks/install.yml", "llamacpp_serving_asset_marker"),
-        ("roles/llama_cpp/tasks/install-release.yml", "llama_cpp_llamacpp_asset_marker"),
     )
     for relative_path, marker in cases:
         text = (ROOT / relative_path).read_text(encoding="utf-8")
@@ -109,13 +108,6 @@ def test_all_three_installers_use_markers_and_never_query_release_api():
             "llamacpp_release_cuda_sha256",
             "llamacpp_release_cuda_runtime_sha256",
         ),
-        "roles/llama_cpp/defaults/main/00-core.yml": (
-            "llamacpp_release_rocm_sha256",
-            "llamacpp_release_vulkan_sha256",
-            "llamacpp_release_cpu_sha256",
-            "llama_cpp_llamacpp_asset_sha256",
-        ),
-        "roles/llama_cpp/tasks/install-release.yml": ("llama_cpp_llamacpp_asset_sha256",),
     }
     for relative_path, checksums in installers.items():
         text = (ROOT / relative_path).read_text(encoding="utf-8")
@@ -131,7 +123,6 @@ def test_package_and_model_fetch_tasks_use_the_shared_proxy():
         "roles/nvidia_gpu_guest/tasks/install-cuda-toolkit.yml",
         "roles/nvidia_gpu_guest/tasks/install-nvidia-userspace.yml",
         "roles/nvidia_gpu_guest/tasks/cache-sync.yml",
-        "roles/llama_cpp/tasks/main.yml",
     )
     for relative_path in paths:
         text = (ROOT / relative_path).read_text(encoding="utf-8")

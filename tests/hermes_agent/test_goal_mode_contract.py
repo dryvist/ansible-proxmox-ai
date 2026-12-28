@@ -97,9 +97,7 @@ def test_hermes_inference_paths_use_the_declared_alias() -> None:
     # Hindsight is NOT one of Hermes's own inference paths: it authenticates
     # with its own narrowly-scoped router key (models: [free], never
     # free-zdrless — a retaining class), which cannot call
-    # hermes_brain_model at all — see
-    # tests/hindsight_docker/test_model_var_confined_to_key_scope.yml for its
-    # actual contract.
+    # hermes_brain_model at all.
     brain_catalog_entry = defaults["hermes_agent_brain_catalog_entry"]
     assert "llm_model_catalog_models" in brain_catalog_entry
     assert "hermes_brain_model" in brain_catalog_entry

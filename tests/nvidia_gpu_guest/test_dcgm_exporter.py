@@ -122,24 +122,6 @@ def test_exporter_collectors_keep_upstream_defaults_and_add_fan_speed():
     }.issubset(fields)
 
 
-def test_legacy_vulkan_path_installs_dcgm_exporter_when_nvidia_is_exposed():
-    tasks = _load(ROOT / "roles/llama_cpp/tasks/gpu_access.yml")
-    install = next(
-        task
-        for task in tasks
-        if task.get("name") == "Install the DCGM exporter on NVIDIA Vulkan guests"
-    )
-
-    assert install["ansible.builtin.include_role"] == {
-        "name": "nvidia_gpu_guest",
-        "tasks_from": "install-dcgm-exporter.yml",
-    }
-    assert "llama_cpp_gpu_backend == 'vulkan'" in install["when"]
-    assert "llama_cpp_nvidia_exposure.results[0].stat.exists" in install["when"][1]
-    assert len(install["when"]) == 2
-    assert not any("distribution" in item for item in install["when"])
-
-
 def test_dcgm_exporter_installs_on_every_distribution_from_the_role_main():
     main = _load(ROLE / "tasks/main.yml")
     install = next(

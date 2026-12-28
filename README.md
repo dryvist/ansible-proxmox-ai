@@ -34,8 +34,6 @@ nix develop "github:JacobPEvans/nix-devenv#ansible-apps"
 # Lint every role
 ansible-lint roles/
 
-# Test a single scenario end to end (needs Docker)
-molecule test -s llamaindex
 ```
 
 Pull requests into `develop` run the scenarios matched by the shared
@@ -52,16 +50,11 @@ allows both to be skipped only on pushes and on pull requests into `develop`.
   `ollama` — Ollama model server; `llm_serving_declared_metrics` — declared capacity of a GPU profile as metrics;
   `nvidia_container_toolkit` — Docker GPU access on guests tagged `llm-container-trial`, only by
   `playbooks/llm-gpu-container-trial.yml`
-- `llama_cpp` — llama-server, direct (GPU-tier serving)
 - `llm_gpu_serving` — profile-based vLLM and llama.cpp GPU serving on `llm_gpu_group`, including the pinned guest NVIDIA userspace
 - `vllm_container_serving` — vLLM container GPU serving via Podman Quadlet on `llm_gpu_serving_vllm_container_group`
 - `llm_router` — LiteLLM proxy, the single OpenAI-compatible front door for
   the large/light serving tiers
 - `open_webui` — Open WebUI chat frontend
-
-### RAG (retrieval-augmented generation)
-
-- `llamaindex` — Python + Ollama CPU-only embeddings pipeline
 
 ### Agents
 

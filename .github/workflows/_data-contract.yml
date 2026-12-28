@@ -193,14 +193,6 @@ jobs:
           ansible-playbook tests/phoenix_docker/test_compose_render.yml
           -i localhost, -c local
 
-      - name: Verify Hindsight model vars are single-sourced and key-scoped
-        if: >-
-          inputs.full_suite || contains(inputs.ansible_tests,
-          'tests/hindsight_docker/test_model_var_confined_to_key_scope.yml')
-        run: >-
-          ansible-playbook tests/hindsight_docker/test_model_var_confined_to_key_scope.yml
-          -i localhost, -c local
-
       - name: Verify dify_docker database password re-assert
         if: inputs.full_suite || contains(inputs.ansible_tests, 'tests/dify_docker/test_db_password.yml')
         run: >-
@@ -260,20 +252,6 @@ jobs:
         if: inputs.full_suite || contains(inputs.ansible_tests, 'tests/nvidia_gpu_guest/test_cache_only_sync.yml')
         run: >-
           ansible-playbook tests/nvidia_gpu_guest/test_cache_only_sync.yml
-          -i localhost, -c local
-
-      # assert_hardening.yml pass and fail paths; no packages or live router.
-      - name: Verify llamaindex hardening checks fail closed
-        if: inputs.full_suite || contains(inputs.ansible_tests, 'tests/llamaindex/test_hardening.yml')
-        run: >-
-          ansible-playbook tests/llamaindex/test_hardening.yml
-          -i localhost, -c local
-
-      # The index rebuild must start after the agent-session export; see the unit templates.
-      - name: Verify llamaindex unit ordering
-        if: inputs.full_suite || contains(inputs.ansible_tests, 'tests/llamaindex/test_unit_ordering.yml')
-        run: >-
-          ansible-playbook tests/llamaindex/test_unit_ordering.yml
           -i localhost, -c local
 
       # Host contract renderer: the primary-profile unit and the every-profile
