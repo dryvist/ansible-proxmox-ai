@@ -18,12 +18,6 @@ def _assert_task(path: str, name: str) -> dict:
     return task["ansible.builtin.assert"]
 
 
-def test_llama_cpp_cache_reuse_default_is_positive_and_asserted() -> None:
-    assert _load("roles/llama_cpp/defaults/main/10-cache-specdecode.yml")["llama_cpp_cache_reuse"] > 0
-    check = _assert_task("roles/llama_cpp/tasks/guards.yml", "Assert prompt prefix cache reuse is on")
-    assert check["that"] == ["llama_cpp_cache_reuse | int > 0"]
-
-
 def test_vllm_prefix_caching_default_is_on_and_asserted() -> None:
     defaults = _load("roles/llm_gpu_serving/defaults/main/00-core.yml")
     assert defaults["llm_gpu_serving_vllm_prefix_caching_enabled"] is True

@@ -147,13 +147,6 @@
           vars:
             _isolated_play_name: freellmapi_docker
 
-# Phase 1b/1c: Hindsight agent-memory service, its worker-decommission
-# sweep, and its logical DR. Split out to keep this file within its token
-# budget (.token-limits.yaml) — same reason as agents.yml and
-# llm-serving.yml below.
-- name: Configure Hindsight (agent-memory service + logical DR)
-  import_playbook: hindsight.yml
-
 # =============================================================================
 # Phase 2: Local LLM — Ollama inference (AMD ROCm) + Open WebUI chat
 # Ollama serves models on the ai VLAN; Open WebUI is the chat front-end,
@@ -207,9 +200,8 @@
           vars:
             _isolated_play_name: open_webui
 
-# Phase 3: the interactive agent plane (Hermes, its companion UI, herdr).
-# Split out to keep this file within its token budget — it converges here,
-# after Hindsight and before the serving fabric, exactly as before.
+# Phase 3: the interactive agent plane (Hermes and herdr). Split out to keep
+# this file within its token budget.
 - name: Prepare the agent-plane egress policy
   import_playbook: agent-egress.yml
 

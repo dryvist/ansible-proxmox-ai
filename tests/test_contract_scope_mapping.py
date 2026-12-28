@@ -37,7 +37,6 @@ def router_paths(shards: list[dict[str, str]]) -> list[str]:
     ("roles/vllm_serving/tasks/install.yml", "tests/vllm_serving/"),
     ("roles/strata_serving/tasks/main.yml", "tests/llm_gpu_engine_roles/"),
     ("roles/llm_model_trial/tasks/serve.yml", "tests/llm_model_trial/"),
-    ("roles/llama_cpp/tasks/main.yml", "tests/llama_cpp/"),
     ("roles/llamacpp_release/tasks/load.yml", "tests/llamacpp_release/"),
     ("roles/langflow_docker/templates/docker-compose.yml.j2", "tests/agent_concurrency/"),
     ("roles/langflow_docker/tasks/main.yml", "tests/langflow_docker/"),
@@ -74,7 +73,6 @@ def test_secret_seeding_roles_select_controller_become_contract(role: str) -> No
     "tests/llm_model_campaign/fixtures/runner-missing-uv.yml",
     "tests/fixtures/llm-router-target-output.yml",
     "tests/inventory_load/tofu_inventory.json",
-    "molecule/hindsight/verify.yml",
     "renovate.json",
 ])
 def test_contract_inputs_select_owner_coverage(path: str) -> None:
@@ -223,11 +221,8 @@ def test_changed_router_shards_are_sorted_independently_of_path_order() -> None:
 
 
 @pytest.mark.parametrize(("scenario", "role"), [
-    ("llama_cpp_backend", "llamacpp_release"),
     ("llm_gpu_serving", "llamacpp_release"),
     ("llm_gpu_serving", "nvidia_gpu_guest"),
-    ("hindsight", "openbao_secrets"),
-    ("hindsight", "hindsight_docker"),
 ])
 def test_molecule_filters_cover_every_role_the_scenario_loads(scenario: str, role: str) -> None:
     filters = yaml.safe_load(CI_GATE.read_text())["jobs"]["ci"]["with"]["molecule_scenario_filters"]
@@ -241,7 +236,6 @@ def test_roles_consumed_by_molecule_scenarios_are_not_contract_only() -> None:
     filters = yaml.safe_load(CI_GATE.read_text())["jobs"]["ci"]["with"]["molecule_contract_filters"]
     contract_only = yaml.safe_load(filters)["contract_only"]
     for path in ("roles/llamacpp_release/defaults/main/00-release.yml",
-                 "roles/hindsight_docker/tasks/main.yml",
                  "inventory/group_vars/all/openbao_secrets/10-domains.yml"):
         assert not any(fnmatch.fnmatchcase(path, pattern) for pattern in contract_only)
 
@@ -274,7 +268,7 @@ OTEL_TEST = "tests/hermes_agent/test_otel_endpoint_consumers.py"
 
 
 @pytest.mark.parametrize("role", [
-    "llm_router", "agent_exec", "dify_docker", "hindsight_docker",
+    "llm_router", "agent_exec", "dify_docker",
     "hermes_agent", "open_webui", "agentgateway_docker",
 ])
 def test_otel_consumer_edits_select_the_otel_test(tmp_path: Path, role: str) -> None:

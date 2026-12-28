@@ -42,7 +42,7 @@ def test_download_guard_tolerates_only_named_processes(lines: list[str], tolerat
     assert rendered == allowed
 
 
-def test_role_default_keeps_the_gpu_idle_and_the_llama_cpp_play_tolerates_its_server() -> None:
+def test_role_default_keeps_the_gpu_idle_and_the_co_resident_play_tolerates_its_server() -> None:
     core = yaml.safe_load((REPO_ROOT / "roles/llm_gpu_serving/defaults/main/00-core.yml").read_text(encoding="utf-8"))
     plays = yaml.safe_load((REPO_ROOT / "playbooks/llm-serving-llama-cpp.yml").read_text(encoding="utf-8"))
     play = next(item for item in plays if item["hosts"] == "llm_vllm_group")

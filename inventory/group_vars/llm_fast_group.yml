@@ -12,10 +12,9 @@ llama_cpp_parallel: >-
       | selectattr('name', 'in', llama_cpp_catalog_lookup_names)
       | map(attribute='max_parallel_requests') | map('int') | min) }}
 
-# Which llm-models.d/ tier this guest serves — read by roles/llama_cpp/tasks/
-# guards.yml to check llama_cpp_models against the registry in BOTH directions
-# without hardcoding a group-name-to-tier map there. A host declares its own
-# tier once, here, rather than the guard inferring it from group membership.
+# Which llm-models.d/ tier this guest serves. The serving role checks
+# llama_cpp_models against the registry in BOTH directions without hardcoding
+# a group-name-to-tier map. A host declares its tier once here.
 llama_cpp_registry_tier: light
 
 # Resident-model cap for router mode. This group declares four models, and
@@ -39,7 +38,7 @@ syslog_forwarder_program_routes:
 # Same one-base-var derivation as llm_vllm_group.yml's embedding/reranker
 # entries, and for the same reason: the registry's context_window is the
 # single source both this CPU-failover rung and the GPU rung (and, once
-# wired, roles/hindsight_docker's HINDSIGHT_API_EMBEDDINGS_MAX_INPUT_TOKENS)
+# wired, Hindsight's HINDSIGHT_API_EMBEDDINGS_MAX_INPUT_TOKENS)
 # read, so the families can never drift to different numbers. SAME
 # client_model_id as the vllm-tier entries on purpose — one model, one
 # client name, failover expressed as order within that shared name

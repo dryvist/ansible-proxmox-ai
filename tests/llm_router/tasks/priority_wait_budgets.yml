@@ -61,19 +61,6 @@
   vars:
     _lane: "{{ llm_router_model_registry | selectattr('tier', 'equalto', 'vllm') | first }}"
 
-- name: Load the tier 2 service's native client budgets
-  ansible.builtin.include_vars:
-    file: "{{ playbook_dir }}/../../inventory/group_vars/hindsight_group.yml"
-
-- name: The tier 2 client and worker allow waiting plus execution
-  ansible.builtin.assert:
-    quiet: true
-    that:
-      - hindsight_docker_retain_llm_timeout == ai_tier_2_client_timeout_seconds
-      - hindsight_docker_consolidation_llm_timeout == ai_tier_2_client_timeout_seconds
-      - hindsight_docker_retain_wall_timeout == ai_tier_2_router_request_timeout_seconds
-      - hindsight_docker_consolidation_wall_timeout == ai_tier_2_router_request_timeout_seconds
-
 - name: Load Hermes client policy defaults
   ansible.builtin.include_vars:
     dir: "{{ playbook_dir }}/../../roles/hermes_agent/defaults/main"

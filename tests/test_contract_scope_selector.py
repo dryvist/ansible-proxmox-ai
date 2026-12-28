@@ -37,22 +37,12 @@ def test_component_test_mapping_preserves_exact_pytest_coverage(tmp_path: Path, 
     assert selection["llm_router_playbooks"] == []
 
 
-def test_component_test_and_known_role_preserve_both_contract_families() -> None:
-    path = "tests/langflow_docker/test_langflow_router_contract.py"
-    result = run_selector(path, "roles/hindsight_docker/tasks/main.yml")
-    assert result.returncode == 0, result.stderr
-    selection = json.loads(result.stdout)
-    assert {path, "tests/hindsight_docker/"} <= set(selection["pytest_targets"])
-    assert "tests/" not in selection["pytest_targets"]
-    assert "tests/hindsight_docker/test_model_var_confined_to_key_scope.yml" in selection["ansible_tests"]
-
-
 @pytest.mark.parametrize("path", [
     "roles/unmapped_role/tasks/main.yml",
     "requirements.yml",
 ])
 def test_component_test_does_not_weaken_full_contract_fallback(path: str) -> None:
-    result = run_selector("tests/hindsight_docker/test_containment.py", path)
+    result = run_selector("tests/hermes_agent/test_profile_contract.py", path)
     assert result.returncode == 0, result.stderr
     selection = json.loads(result.stdout)
     full = json.loads(run_selector("--full").stdout)

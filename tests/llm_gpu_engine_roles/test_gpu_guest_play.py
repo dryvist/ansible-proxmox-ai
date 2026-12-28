@@ -47,7 +47,6 @@ def _host_group(play: dict) -> str:
 
 def _engine_plays() -> dict[str, dict]:
     hosts = {
-        "llm_gpu_serving_llama_cpp_group": "llamacpp_serving",
         "llm_gpu_serving_vllm_group": "vllm_serving",
         "llm_gpu_serving_sglang_group": "sglang_serving",
         "llm_gpu_serving_strata_group": "strata_serving",
@@ -57,7 +56,7 @@ def _engine_plays() -> dict[str, dict]:
         for play in _serving_plays()
         if _host_group(play) in hosts
     }
-    assert set(plays) == set(hosts), "both engine-specific plays must exist"
+    assert set(plays) == set(hosts)
     return plays
 
 
@@ -73,7 +72,6 @@ def _walk(node):
 
 def test_serving_plays_apply_the_selected_engine_role_to_one_guest_at_a_time() -> None:
     expected_roles = {
-        "llm_gpu_serving_llama_cpp_group": ["llama_cpp", "llm_gpu_serving", "llamacpp_serving"],
         "llm_gpu_serving_vllm_group": ["vllm_serving"],
         "llm_gpu_serving_sglang_group": ["sglang_serving"],
         "llm_gpu_serving_strata_group": ["strata_serving"],
@@ -89,28 +87,6 @@ def test_serving_plays_apply_the_selected_engine_role_to_one_guest_at_a_time() -
             if "ansible.builtin.include_role" in task
         ]
         assert included == expected_roles[host_group]
-        if host_group == "llm_gpu_serving_llama_cpp_group":
-            assert "llama_cpp" in play["tags"]
-            bolt = next(
-                task for task in play["tasks"]
-                if task["name"] == "Converge shared llama.cpp profiles through the selector"
-            )
-            specialized = next(
-                task for task in play["tasks"]
-                if task["name"].startswith("Converge llamacpp_serving")
-            )
-            shared_profiles = "llm_gpu_shared_llamacpp_profiles"
-            assert play["vars"][shared_profiles] == [
-                "nemotron-bolt-64k-16",
-                "nemotron-bolt-256k-24",
-                "qwen4-35b-a3b-ud-q6-k-xl",
-                "moe1-qwen36-n14-s1",
-                "moe1-qwen36-n16-s2",
-                "moe1-bolt-n38-s1",
-                "moe1-bolt-n40-s2",
-            ]
-            assert bolt["when"] == f"llm_active_profile in {shared_profiles}"
-            assert specialized["when"] == f"llm_active_profile not in {shared_profiles}"
 
 
 def test_serving_play_precedes_the_router_pool() -> None:
@@ -131,7 +107,7 @@ def test_site_reaches_the_serving_playbook_without_a_tag_filter() -> None:
 def test_profile_comes_from_the_shared_selector_not_a_new_variable() -> None:
     text = "\n".join(
         path.read_text(encoding="utf-8")
-        for path in (SERVING_PLAYBOOK, LLAMACPP_PLAYBOOK, GPU_ENGINE_PLAYBOOK)
+        for path in (SERVING_PLAYBOOK, GPU_ENGINE_PLAYBOOK)
     )
     all_vars = load_group_vars_all()
     selector_expression = all_vars["llm_active_profile"]
@@ -257,7 +233,6 @@ def test_campaign_tools_are_linked_onto_the_default_path_after_install() -> None
     "engine_group",
     [
         "llm_gpu_legacy_group",
-        "llm_gpu_serving_llama_cpp_group",
         "llm_gpu_serving_vllm_group",
     ],
 )

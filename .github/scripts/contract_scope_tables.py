@@ -12,7 +12,6 @@ ANSIBLE_TESTS = {
     "tests/openbao_secrets/test_hermes_domain_view.yml",
     "tests/openbao_secrets/verify_hermes_api_key_seed.yml",
     "tests/phoenix_docker/test_compose_render.yml",
-    "tests/hindsight_docker/test_model_var_confined_to_key_scope.yml",
     "tests/dify_docker/test_db_password.yml",
     "tests/dify_docker/test_admin_password_reset.yml",
     "tests/agent_guest/test_residual_deny_contract.yml",
@@ -48,7 +47,6 @@ PYTEST_SHARED_PATH_TARGETS = {
         "tests/agent_concurrency/test_runner_compose_caps.py",
         "tests/agentgateway_docker/",
         "tests/hermes_agent/",
-        "tests/hindsight_docker/",
         "tests/llm_gpu_engine_roles/",
         "tests/llm_gpu_serving/",
         "tests/llm_router/",
@@ -85,7 +83,7 @@ ROLE_READER_POLICY_TESTS = {
 # Select OTEL test only when checkout contains it
 OTEL_CONSUMER_TEST = "tests/hermes_agent/test_otel_endpoint_consumers.py"
 OTEL_CONSUMER_ROLES = {
-    "llm_router", "agent_exec", "dify_docker", "hindsight_docker",
+    "llm_router", "agent_exec", "dify_docker",
     "hermes_agent", "open_webui", "agentgateway_docker",
 }
 
@@ -109,9 +107,6 @@ ROLE_TESTS = {
     },
     "langflow_docker": {"tests/agent_concurrency/", "tests/langflow_docker/"},
     "langfuse_docker": {"tests/langfuse_docker/"},
-    "hindsight_docker": {"tests/hindsight_docker/"},
-    "hindsight_bank_dr": {"tests/hindsight_bank_dr/"},
-    "llama_cpp": {"tests/llama_cpp/"},
     "llamacpp_release": {"tests/llamacpp_release/", "tests/llamacpp_serving/"},
     "llamacpp_serving": GPU_PYTEST,
     "vllm_serving": GPU_PYTEST,
@@ -121,7 +116,6 @@ ROLE_TESTS = {
     "llm_model_trial": {"tests/llm_model_trial/"},
     "phoenix_docker": set(),
     "llamaindex": set(),
-    "searxng_docker": {"tests/searxng_docker/"},
     "agent_guest": set(),
     "clickhouse_docker": {"tests/clickhouse_docker/", "tests/langfuse_docker/test_clickhouse_contract.py"},
     "herdr_server": set(),

@@ -16,7 +16,6 @@ remains in `ansible-proxmox-apps`' git log (`git log --follow <path>`).
 ### LLM serving
 
 - From the collection `jpe_ansible.llm_serving`: `ollama`, `nvidia_container_toolkit`, `llm_serving_declared_metrics`
-- `llama_cpp` — llama-server, direct (GPU-tier serving)
 - `llm_router` — LiteLLM proxy, the single OpenAI-compatible front door for
   the large/light serving tiers.
   **Registry rule (hard): every model name, alias, tier and enabled/servable
@@ -84,8 +83,6 @@ remains in `ansible-proxmox-apps`' git log (`git log --follow <path>`).
 - `langfuse_docker` — Langfuse LLM observability/tracing
 - `prompt_guard_docker` — Prompt Guard 2 prompt-injection classifier on the
   Hugging Face Text Embeddings Inference CPU image; disabled by default.
-- `searxng_docker` — SearXNG self-hosted web search API for agents, using the
-  upstream Docker image and Compose configuration, disabled by default.
 - `phoenix_docker` — Arize Phoenix LLM tracing/evals/experiments. An OTLP
   sink fed by Cribl Stream, peer of Langfuse: producers never point at it
   directly (see `ai_orchestration_otel_endpoint` in `inventory/group_vars/all/`).
@@ -213,7 +210,7 @@ The pattern is four lines plus the shared gate — copy it, do not re-invent it:
 The role supplies the health gate itself: end the role with a local liveness
 check after `meta: flush_handlers`, so the member is verified serving inside
 its own rolling window before the next one is touched. Both current pooled
-roles already do this (`llm_router` liveness, `hindsight_docker` /health).
+roles already do this (`llm_router` liveness, Hindsight /health).
 
 Outcomes, by design:
 

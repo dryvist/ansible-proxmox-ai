@@ -76,50 +76,6 @@ def test_each_engine_profile_and_router_alias_follow_the_single_tofu_selector():
     assert profile(None, set()) == profiles_by_engine["vllm"]
 
 
-def test_shared_llama_cpp_profiles_use_the_shared_serving_role_and_selector():
-    plays = _load(GPU_ENGINE_PLAYBOOK)
-    llamacpp_play = next(
-        play for play in plays
-        if play.get("hosts") == "llm_gpu_serving_llama_cpp_group"
-    )
-    tasks = llamacpp_play["tasks"]
-    shared = next(
-        task for task in tasks
-        if task["name"] == "Converge shared llama.cpp profiles through the selector"
-    )
-    specialized = next(
-        task for task in tasks
-        if task["name"].startswith("Converge llamacpp_serving")
-    )
-
-    shared_roles = [
-        task["ansible.builtin.include_role"]
-        for task in shared["block"]
-        if "ansible.builtin.include_role" in task
-    ]
-    assert shared_roles == [
-        {"name": "llama_cpp", "tasks_from": "retire-legacy-llama-swap.yml"},
-        {"name": "llm_gpu_serving"},
-    ]
-    legacy_main = _load(REPO_ROOT / "roles/llama_cpp/tasks/main.yml")
-    assert any(
-        task.get("ansible.builtin.include_tasks") == "retire-legacy-llama-swap.yml"
-        for task in legacy_main
-    )
-    shared_profiles = "llm_gpu_shared_llamacpp_profiles"
-    assert llamacpp_play["vars"][shared_profiles] == [
-        "nemotron-bolt-64k-16",
-        "nemotron-bolt-256k-24",
-        "qwen4-35b-a3b-ud-q6-k-xl",
-        "moe1-qwen36-n14-s1",
-        "moe1-qwen36-n16-s2",
-        "moe1-bolt-n38-s1",
-        "moe1-bolt-n40-s2",
-    ]
-    assert shared["when"] == f"llm_active_profile in {shared_profiles}"
-    assert specialized["when"] == f"llm_active_profile not in {shared_profiles}"
-
-
 def test_small_guest_profile_overrides_the_global_selection_by_inventory_hostname():
     host_vars = _load(REPO_ROOT / "inventory/host_vars/llm-blackwell-7-96GB-small.yml")
     inventory_tasks = _load(REPO_ROOT / "inventory/load_tofu/add_lxc_host_inventory.yml")
