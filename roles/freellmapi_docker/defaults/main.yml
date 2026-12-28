@@ -2,6 +2,8 @@
 # =============================================================================
 # Container pins
 # =============================================================================
+# The VPN sidecar: released tag plus manifest-index digest. The VPN provider
+# WireGuard environment names below were verified against this tag's source
 # (internal/configuration/settings/). freellmapi: release tag whose upstream
 # commit the declarative-config and settings-table behavior was verified
 # against (v0.16.70 == upstream commit 2599abcc77b7). Never :latest — converge
@@ -28,19 +30,33 @@ freellmapi_docker_data_volume_name: "{{ freellmapi_docker_data_dir | basename }}
 freellmapi_docker_database_path: /app/server/data/freeapi.db
 freellmapi_docker_seed_marker_path: "{{ freellmapi_docker_data_dir }}/settings-seeded"
 freellmapi_docker_catalog_sync_disabled: false
+# freellmapi's fixed upstream port; published on the LXC through the VPN
+# sidecar's namespace (the gateway service has no network stack of its own).
 freellmapi_docker_port: 3001
 
+# =============================================================================
+# The VPN provider WireGuard inputs (local-llm OpenBao domain)
+# =============================================================================
+# The four fields come from the gateway's VPN provider read-write secret (see
+# inventory/group_vars/all/openbao_secrets/); the same names are accepted as
+# converge environment variables as a fallback. The VPN sidecar's native
+# provider cannot take the raw peer endpoint this store holds, so the role
+# uses the custom-provider form; the endpoint determines the exit region and
+# must name a US VPN provider server. VPN account details stay in the store —
+# never in committed text.
 freellmapi_docker_proton_wg_iface_private_key: >-
   {{ (bao_local_llm_secrets | default({})).PROTON_WG_IFACE_PRIVATE_KEY
      | default(lookup('env', 'PROTON_WG_IFACE_PRIVATE_KEY'), true) }}
+# May hold an IPv4 and an IPv6 address separated by a comma; IPv6 is off, so
+# only the IPv4 half reaches the VPN sidecar (freellmapi_docker_proton_wg_address).
 freellmapi_docker_proton_wg_iface_address: >-
   {{ (bao_local_llm_secrets | default({})).PROTON_WG_IFACE_ADDRESS
      | default(lookup('env', 'PROTON_WG_IFACE_ADDRESS'), true) }}
 freellmapi_docker_proton_wg_peer_public_key: >-
   {{ (bao_local_llm_secrets | default({})).PROTON_WG_PEER_PUBLIC_KEY
      | default(lookup('env', 'PROTON_WG_PEER_PUBLIC_KEY'), true) }}
-# Literal IPv4 address and port (ip:port) — WIREGUARD_ENDPOINT_IP
-# does not accept hostnames.
+# Literal IPv4 address and port (ip:port) — the VPN sidecar's
+# WIREGUARD_ENDPOINT_IP does not accept hostnames.
 freellmapi_docker_proton_wg_peer_endpoint: >-
   {{ (bao_local_llm_secrets | default({})).PROTON_WG_PEER_ENDPOINT
      | default(lookup('env', 'PROTON_WG_PEER_ENDPOINT'), true) }}
@@ -115,6 +131,13 @@ freellmapi_docker_encryption_key_path: "{{ freellmapi_docker_data_dir }}/encrypt
 # =============================================================================
 # Converge checks
 # =============================================================================
+# Trip-and-restore test of the VPN sidecar's kill switch: the check stops the
+# tunnel over its control server, requires the gateway container's outbound
+# HTTPS to fail, then restores the tunnel in an always block and waits for it
+# to serve again. The control server (v3.41.3) always answers on :8000 inside
+# its own network namespace under the default public role — no published port
+# and no auth config — and the gateway container reaches it through the shared
+# namespace, so disabling this only skips the trip itself.
 freellmapi_docker_killswitch_check: true
 
 # Platforms that must never be enabled on this gateway, as freellmapi
