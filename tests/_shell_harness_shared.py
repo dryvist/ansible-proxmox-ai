@@ -71,7 +71,9 @@ def defaults_of(role: str) -> dict[str, Any]:
     """
     installed = (path for root in constants.COLLECTIONS_PATHS
                  for path in Path(root).glob(f"ansible_collections/*/*/roles/{role}"))
-    base = next(path for path in (ROLES / role, *installed) if path.is_dir()) / "defaults"
+    found = next((path for path in (ROLES / role, *installed) if path.is_dir()), None)
+    assert found, f"role {role!r} is neither in {ROLES} nor in an installed collection"
+    base = found / "defaults"
     if (base / "main.yml").exists():
         return yaml.safe_load((base / "main.yml").read_text()) or {}
     merged: dict[str, Any] = {}
