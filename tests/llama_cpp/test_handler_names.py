@@ -5,7 +5,7 @@ written as a named block is not addressable by `notify` — the play fails at th
 first notifying task with "The requested handler ... was not found in either
 the main handlers list nor in the listening handlers list". The addressable
 form for a shared handler name is `listen:` on top-level tasks (the pattern
-roles/hermes_agent and roles/llm_router already use).
+roles/llm_router already uses).
 
 These assertions pin the wiring, not the wording: a notify value no top-level
 handler name or listen group provides fails here instead of at the first

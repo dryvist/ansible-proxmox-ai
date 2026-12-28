@@ -14,7 +14,6 @@ triggers:
 The `installer-sha` job ("Installer checksums") in `.github/workflows/ci-gate.yml` runs `.github/scripts/check-installer-sha.sh`
 on every pull request, recomputing each checksum-verified pin against the role defaults:
 
-- the hermes-agent installer script sha256 and the hindsight plugin archive sha256 in `roles/hermes_agent/defaults/main/`;
 - the pinned llama.cpp release tag and its declared release-asset digests in `roles/llamacpp_release/defaults/main/00-release.yml`.
 
 Renovate bumps versions but cannot compute checksums, so a version bump beside a stale sha is the expected failure.

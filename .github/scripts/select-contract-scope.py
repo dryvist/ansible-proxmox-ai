@@ -127,8 +127,8 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
         if role in {"llamacpp_serving", "vllm_serving", "strata_serving", "nvidia_gpu_guest", "llm_gpu_serving"}:
             ansible_tests.update(GPU_ANSIBLE)
         if role == "llm_router":
-            # hermes_agent tests read router defaults, so router changes select them
-            pytest_targets.update({"tests/llm_gpu_engine_roles/", "tests/hermes_agent/"})
+            # These contracts exercise the router's shared roles and consumers.
+            pytest_targets.update({"tests/llm_gpu_engine_roles/", "tests/fabric_watchdog/"})
             if include_router_contracts:
                 router_tests.update(" ".join(entry) for entry in matrix)
 
@@ -247,7 +247,7 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
         elif path.startswith("llm-models.d/"):
             role_scope("llm_router")
             pytest_targets.update(pytest_role_readers("llm_router"))
-            pytest_targets.update(GPU_PYTEST | {"tests/llm_model_campaign/", "tests/hermes_agent/"})
+            pytest_targets.update(GPU_PYTEST | {"tests/llm_model_campaign/", "tests/fabric_watchdog/"})
             ansible_tests.update(GPU_ANSIBLE)
             run_selector_checks = True
         elif path.startswith("molecule/") and Path(path).parts[1] in {
@@ -259,13 +259,11 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
             run_selector_checks = True
         elif path == "scripts/run-ansible.sh":
             pytest_targets.add("tests/test_run_ansible_runner.py")
-        elif path == "scripts/verify-pinned-patches.py":
-            role_scope("hermes_agent")
         elif path == "renovate.json":
             # Contract tests read the dependency-bot config: tests/llm_router
             # the litellm hold, tests/llamacpp_release the llama.cpp rule,
             # tests/load the prompt-catalog custom manager, and the CI policy
-            # test the Hermes compatibility group.
+            # tests the remaining workflow rules.
             run_selector_checks = True
             role_scope("llm_router")
             role_scope("llamacpp_release")
@@ -273,24 +271,6 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
                 "tests/load/test_tier2_burst.py",
                 "tests/test_ci_workflow_policy.py",
             })
-        elif path.startswith("inventory/group_vars/hermes_agent_group/"):
-            # Hermes-only vars: role, inventory load, and tests loading the file
-            role_scope("hermes_agent")
-            run_inventory = True
-            for reader in sorted(test.as_posix() for test in Path("tests").rglob("*")
-                                 if test.suffix in {".py", ".yml", ".yaml"}
-                                 and not test.name.startswith("test_contract_scope")
-                                 and Path(path).name in test.read_text(errors="ignore")):
-                if reader in matrix_by_test:
-                    router_tests.add(" ".join(matrix_by_test[reader]))
-                elif reader.endswith(".py"):
-                    pytest_targets.add(reader)
-                elif reader in ANSIBLE_TESTS:
-                    ansible_tests.add(reader)
-                else:
-                    warn_unmapped(reader)
-                    # Router contracts can load the reader, or the vars through it
-                    full_paths += [path, reader]
         elif path.startswith(("inventory/", "group_vars/", "host_vars/", "playbooks/")) or path == "requirements.yml":
             full_paths.append(path)
         elif path == ".github/workflows/_llm-router-contract.yml":

@@ -90,19 +90,8 @@
     # Omitted when the guest declares none, so the group default applies; set here, it is a
     # host variable and outranks the group value.
     llm_gpu_accelerator: "{{ item.value.llm_gpu_accelerator | default(omit) }}"
-    # Which Hermes agent this guest runs. The deployment.json tag is the
-    # single source of truth; roles/hermes_agent/defaults derives
-    # hermes_agent_id from this, and every shared-service handle (Slack app
-    # + channels, OpenBao domain, Vikunja project, memory bank, OTel name)
-    # derives from that in turn.
-    #
-    # Deliberately a SEPARATE name from hermes_agent_id, and this indirection
-    # is load-bearing: recover-hermes-queue pulls the seeded-cron list by
-    # loading the whole role defaults file through `vars_files`, and play
-    # vars_files OUTRANKS inventory host/group vars. Setting the identity
-    # under its own name — one the defaults file never defines — is what
-    # keeps those plays from silently reverting every guest to the first
-    # agent and reconciling it with the first agent's credentials.
+    # Which Hermes identity this guest represents. The deployment tag is the
+    # single source of truth; shared-service handles derive from this value.
     hermes_agent_identity: >-
       {%- set selection = namespace(identity='', precedence=0) -%}
       {%- set fallback = namespace(identity='') -%}

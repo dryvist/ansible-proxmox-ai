@@ -63,59 +63,6 @@ def test_component_test_does_not_weaken_full_contract_fallback(path: str) -> Non
     assert selection["run_selector_checks"]
 
 
-def test_hermes_agent_role_selects_its_role_tests() -> None:
-    path = "roles/hermes_agent/defaults/main/10-installer-and-bundles.yml"
-    result = run_selector(path)
-
-    assert result.returncode == 0, result.stderr
-    selection = json.loads(result.stdout)
-    assert "tests/hermes_agent/" in selection["pytest_targets"]
-    expected = router_path_entries([path], GENERATED_MATRIX)
-    assert _selected_router_paths(selection) == sorted(path for entry in expected for path in entry)
-
-
-def test_hermes_agent_group_vars_select_only_the_tests_that_read_them() -> None:
-    result = run_selector("inventory/group_vars/hermes_agent_group/00-agent-settings.yml")
-
-    assert result.returncode == 0, result.stderr
-    selection = json.loads(result.stdout)
-    assert "tests/" not in selection["pytest_targets"]
-    assert {"tests/hermes_agent/", "tests/openbao_secrets/test_roster_domains.py"} <= set(selection["pytest_targets"])
-    assert selection["ansible_tests"] == ["tests/openbao_secrets/test_hermes_domain_view.yml"]
-    assert selection["llm_router_playbooks"] == [{"name": "hermes", "playbooks": "tests/llm_router/test_hermes_agents.yml"}]
-    assert selection["run_inventory"]
-    assert not selection["run_selector_checks"]
-
-
-def test_hermes_agent_change_set_combines_role_reach_and_group_var_reader() -> None:
-    group_vars = "inventory/group_vars/hermes_agent_group/00-agent-settings.yml"
-    role_paths = [
-        "roles/hermes_agent/defaults/main/100-splunk.yml",
-        "roles/hermes_agent/templates/config-profile.yaml.j2",
-        "roles/hermes_agent/templates/config.yaml.j2",
-        "roles/hermes_agent/templates/hermes-env-profile.j2",
-        "roles/hermes_agent/templates/hermes-env.j2",
-    ]
-    result = run_selector(
-        group_vars,
-        *role_paths,
-        "tests/hermes_agent/test_owned_mcp_servers.py",
-        "tests/hermes_agent/test_profile_contract.py",
-        "tests/openbao_secrets/test_hermes_domain_view.yml",
-    )
-
-    assert result.returncode == 0, result.stderr
-    selection = json.loads(result.stdout)
-    assert "tests/" not in selection["pytest_targets"]
-    assert "tests/hermes_agent/" in selection["pytest_targets"]
-    assert "tests/openbao_secrets/test_roster_domains.py" in selection["pytest_targets"]
-    assert selection["ansible_tests"] == ["tests/openbao_secrets/test_hermes_domain_view.yml"]
-    expected_paths = {path for entry in router_path_entries(role_paths, GENERATED_MATRIX) for path in entry}
-    expected_paths.add("tests/llm_router/test_hermes_agents.yml")
-    assert _selected_router_paths(selection) == sorted(expected_paths)
-    assert selection["run_inventory"]
-
-
 @pytest.mark.parametrize("path", [
     "roles/unmapped_role/tasks/main.yml", "pyproject.toml", "unexpected-input.cfg",
 ])
@@ -180,7 +127,6 @@ def test_unmapped_yaml_contract_routes_to_full_suite(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("path", [
-    "tests/hermes_agent/test_removed_contract.py",
     "tests/test_removed_contract.py",
     "tests/langfuse_docker/test_code_eval_dispatcher.yml",
 ])
@@ -201,8 +147,6 @@ def test_changed_python_test_selects_only_that_file() -> None:
 
 
 @pytest.mark.parametrize(("path", "target"), [
-    ("tests/_group_vars.py", "tests/hermes_agent/"),
-    ("tests/config_walk_support.py", "tests/hermes_agent/test_remote_connectors_denied.py"),
     ("tests/test_contract_scope_mapping.py", "tests/test_contract_scope_selector.py"),
 ])
 def test_shared_pytest_inputs_select_their_known_consumers(path: str, target: str) -> None:

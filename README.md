@@ -65,7 +65,6 @@ allows both to be skipped only on pushes and on pull requests into `develop`.
 
 ### Agents
 
-- `hermes_agent` — the autonomous NousResearch agent gateway
 - `agent_exec` — sandboxed agent execution
 - `agentgateway_docker` — agent gateway (Docker)
 
@@ -82,9 +81,8 @@ allows both to be skipped only on pushes and on pull requests into `develop`.
 
 ### Ops
 
-- `fabric_watchdog` — 2-minute systemd timer on the Hermes guest probing the
-  MCP fabric + LLM front door from Hermes's own network path; alerts once per
-  up/down transition to the shared ntfy alert hub.
+- `fabric_watchdog` — probes the MCP fabric and LLM front door, then alerts on
+  each up/down transition.
 
 ## Deploy orchestration
 

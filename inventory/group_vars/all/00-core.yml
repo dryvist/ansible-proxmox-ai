@@ -84,21 +84,16 @@ hindsight_service_enabled: >-
 # canonical one) belongs on the cheap tier, because the deliberate model buys
 # nothing there and takes a slot the real work wants; and no timeout may be
 # widened without a measurement (see the judge timeout in
-# roles/hermes_agent/defaults/main/60-kanban-dispatcher.yml). Deliberate where
-# it pays, cheap where it does not.
+# docs/LLM_MODELS_REGISTRY_NOTES.md). Deliberate where it pays, cheap where it does not.
 #
 # AI serving timeout chain (client-is-decider). Each OUTER layer must OUTLIVE the
 # inner one, so no intermediate guard kills a still-healthy generation and the
 # CLIENT alone decides when to give up:
-#   nix-darwin MLX model server guard 3600s (external to this repo)
+#   model server guard (external to this repo)
 #     > llm_router per-attempt timeout  (ai_router_request_timeout_seconds)
-#       > Hermes client stream read     (ai_stream_read_timeout_seconds)
-# The two in-repo layers are named ONCE here (not as bare literals in each role)
-# so the ordering invariant is a single source of truth AND the hermes_agent
-# Layer-1 assert can verify `read < router` across two roles that never share a
-# play — see roles/hermes_agent/tasks/assert.yml. Consumers:
-# hermes_agent_stream_read_timeout and llm_router_request_timeout_seconds resolve
-# to these, so the rendered configs stay byte-identical to the prior literals.
+#       > client stream read             (ai_stream_read_timeout_seconds)
+# The two in-repo layers are named once here so the ordering invariant has one
+# source of truth. Router and client consumers resolve to these values.
 ai_stream_read_timeout_seconds: 1800
 ai_router_request_timeout_seconds: 2400
 
@@ -108,11 +103,8 @@ ai_tier_2_router_request_timeout_seconds: >-
   {{ (ai_tier_2_wait_timeout_seconds | int) + (ai_router_request_timeout_seconds | int) }}
 ai_tier_2_client_timeout_seconds: >-
   {{ (ai_tier_2_wait_timeout_seconds | int) + (ai_stream_read_timeout_seconds | int) }}
-# Router minimum backoff before a retry. Named here for the same reason as
-# the two above: the brain watchdog's probe deadline must OUTLIVE one backoff
-# or no retry can complete inside a probe, and that assert lives in
-# roles/hermes_agent while the value is consumed by roles/llm_router — two
-# roles that never share a play. Consumer: llm_router_retry_after_seconds.
+# Router minimum backoff before a retry. The fabric watchdog's probe deadline
+# must outlive one backoff. Consumer: llm_router_retry_after_seconds.
 #
 # 2, was 40 (2026-09-19 admission rule, roles/llm_router 40-routing.yml): a
 # 429 is no longer retried on the same rung at all, so this is only the
@@ -215,14 +207,10 @@ hermes_agent_homeassistant_token_bao_enabled: true
 #
 # The fallback is a migration shim, NOT a second definition: it is the same
 # value the constant publishes, it disappears from every render the moment the
-# artifact carries the key, and the notice in roles/hermes_agent/tasks/assert_curriculum_and_policy.yml
-# reports which path was taken so the shim cannot go quietly permanent. Delete
-# the `| default` and that assert together after the first apply that
-# republishes the inventory.
+# artifact carries the key.
 ai_llm_concurrency: >-
   {{ (tofu_data.constants.serving | default({})).llm_concurrency | default(16) }}
-# True only while the shim above is load-bearing. Consumed by the converge-time
-# notice in roles/hermes_agent/tasks/assert_curriculum_and_policy.yml.
+# True only while the shim above is load-bearing.
 ai_llm_concurrency_from_fallback: >-
   {{ (tofu_data.constants.serving | default({})).llm_concurrency is not defined }}
 

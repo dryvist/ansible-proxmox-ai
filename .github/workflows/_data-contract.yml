@@ -299,7 +299,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [hermes 1, hermes 2, hermes 3, hermes 4, hermes 5, other]
+        group: [other]
 
     # The same CI placeholders as in syntax-check.
     env:
@@ -325,18 +325,13 @@ jobs:
           PYTEST_GROUP: ${{ matrix.group }}
         run: |
           python - <<'PY'
-          import json, os, pathlib, subprocess
+          import json, os, subprocess
           targets = json.loads(os.environ['PYTEST_TARGETS'])
           if not targets:
               raise SystemExit('focused pytest selection is empty')
-          part, hermes = os.environ['PYTEST_GROUP'].partition(' ')[2], 'tests/hermes_agent/'
-          skipped = 'tests/llm_router', 'tests/qdrant_llamaindex', hermes
+          skipped = 'tests/llm_router', 'tests/qdrant_llamaindex'
           # A named file is collected despite --ignore, and its conftest then shadows another directory's.
-          if part:
-              files = sorted(map(str, pathlib.Path(hermes).rglob('test_*.py')))
-              targets = [f for f in files if f.startswith(tuple(targets))][int(part) - 1::5]
-          else:
-              targets = [t for t in targets if not t.startswith(skipped)]
+          targets = [t for t in targets if not t.startswith(skipped)]
           print('Targets:', targets, flush=True)
           if targets:
               subprocess.run(['python', '-m', 'pytest', *targets, '-qn', 'auto', '--dist=worksteal', '--durations=10',

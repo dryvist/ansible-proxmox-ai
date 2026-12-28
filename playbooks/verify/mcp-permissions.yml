@@ -22,11 +22,15 @@
       ansible.builtin.include_vars:
         dir: "{{ playbook_dir }}/../../roles/llm_router/defaults/main"
 
+    - name: Load the production router group vars
+      ansible.builtin.include_vars:
+        dir: "{{ playbook_dir }}/../../inventory/group_vars/llm_router_group"
+
     # A locked profile can hold an app-agent tier, so the tier matrix needs the profile list.
     - name: Load Hermes' operating-profile list
       ansible.builtin.import_tasks: ../tasks/load_hermes_profiles.yml
       vars:
-        _hermes_agent_role_dir: "{{ playbook_dir }}/../../roles/hermes_agent"
+        _llm_router_group_vars_dir: "{{ playbook_dir }}/../../inventory/group_vars/llm_router_group"
 
     - name: Load the repository package pin
       ansible.builtin.import_tasks: ../../roles/llm_router/tasks/load-app-agent-package-pin.yml

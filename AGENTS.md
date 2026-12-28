@@ -73,7 +73,6 @@ remains in `ansible-proxmox-apps`' git log (`git log --follow <path>`).
   at 0600, never the world-readable Nix store.
 - `nixos_deploy` — generic controller-side NixOS converge (flake ref + host
   attribute). Reusable; nothing herdr-specific in it.
-- `hermes_agent` — the autonomous NousResearch agent gateway
 - `agent_exec` — sandboxed agent execution
 - `agentgateway_docker` — agent gateway (Docker)
 

@@ -1,6 +1,6 @@
 ---
-# The interactive agent plane: Hermes (the autonomous agent), its companion
-# web guest, and the herdr runtime + dashboard the coding CLIs run inside.
+# The interactive agent companion web guest and herdr runtime + dashboard the
+# coding CLIs run inside.
 #
 # Split out of site.yml as one unit, the way llm-serving.yml was, to keep that
 # file within its token budget. These plays are LLM CONSUMERS, not the serving
@@ -10,67 +10,22 @@
 # pooled agent guests) is agent-runners.yml, imported at the end of site.yml.
 #
 # Scoped runs work unchanged (--limit MUST include localhost, see AGENTS.md):
-#   ansible-playbook playbooks/site.yml --tags hermes_agent --limit hermes_agent_group,localhost
-
-# =============================================================================
-# Phase 3: Hermes Agent — the NousResearch autonomous agent (NOT the serving
-# stack above). Headless `hermes gateway` daemon; brain = the fabric router;
-# memory = Hindsight; HERMES_HOME on a persisted ZFS volume.
-# =============================================================================
-
-- name: Configure Hermes Agent (autonomous agent)
+- name: Configure fabric watchdog
   hosts: hermes_agent_group
   become: true
   gather_facts: false
   tags:
-    - hermes_agent
+    - fabric_watchdog
     - agent
     - ai
-    # The Hermes fleet is an LLM consumer converged alongside the serving
-    # fabric: a scoped `--tags llm` run of the whole LLM estate must reach it.
     - llm
   pre_tasks:
-    # First, before any apt task: an egress-locked guest reaches packages only
-    # through the internal apt caches.
-    - name: Point apt at the internal apt caches
-      ansible.builtin.import_role:
-        name: dryvist.homelab.apt_cache_client
-      tags:
-        - apt_cache_client
-        - hermes_runtime_install
-    # Registry-backed defaults resolve in Hermes config, the runtime-install
-    # brain assertions, and the cron/env/verify templates of the other
-    # components; both loaders carry every tag those run under. The catalog
-    # loader alone also carries hermes_patches: the goal-judge timeout the
-    # patch tasks render and verify resolves through the catalog, and nothing
-    # in the patches component reads the fabric registry.
     - name: Load the shared model catalog
       ansible.builtin.import_tasks: tasks/load_model_catalog.yml
-      tags:
-        - hermes_runtime_install
-        - hermes_patches
-        - hermes_content_scripts
-        - hermes_config
-        - hermes_profiles_env
-        - hermes_crons
-        - hermes_units_gateways
-        - hermes_cron_doctor
-        - hermes_soul_drill
-    # hermes_brain_model (inventory/group_vars/all/) resolves an
-    # llm_router selector once GPU profiles are enabled.
     - name: Load the fabric model registry
       ansible.builtin.import_tasks: tasks/load_fabric_registry.yml
-      tags:
-        - hermes_runtime_install
-        - hermes_content_scripts
-        - hermes_config
-        - hermes_profiles_env
-        - hermes_crons
-        - hermes_units_gateways
-        - hermes_cron_doctor
-        - hermes_soul_drill
   tasks:
-    - name: Converge hermes_agent + fabric_watchdog (isolated — failure does not abort downstream plays)
+    - name: Converge fabric_watchdog (isolated — failure does not abort downstream plays)
       block:
         - name: Gather facts
           ansible.builtin.include_tasks:
@@ -78,17 +33,6 @@
             apply:
               tags: always
           tags: always
-        - name: Include hermes_agent role
-          ansible.builtin.import_role:
-            name: hermes_agent
-          when: >-
-            hermes_agent_identity | default('') != 'pepper'
-            or openbao_secrets_agent_runtime_selected | bool
-        # Minutes-level MCP-fabric / LLM-front-door outage detection with Slack
-        # transition alerts — runs here so probes traverse exactly Hermes' path.
-        # `tags` selects the include itself and `apply` carries the tag into
-        # the role's tasks, so `--tags fabric_watchdog` converges just the
-        # watchdog; an untagged run is unchanged.
         - name: Include fabric_watchdog role
           ansible.builtin.include_role:
             name: fabric_watchdog
@@ -98,21 +42,19 @@
           tags:
             - fabric_watchdog
       rescue:
-        - name: Record isolated failure and continue
+        - name: Record isolated watchdog failure and continue
           ansible.builtin.include_tasks:
             file: tasks/record_isolated_failure.yml
             apply:
               tags: always
           vars:
-            _isolated_play_name: hermes_agent
+            _isolated_play_name: fabric_watchdog
           tags: always
 
 # =============================================================================
 # Phase 3b: hermes-ui — the companion web guest (hermes-workspace chat UI +
 # mission-control dashboard, two independent Compose services on one LXC).
-# Ordered AFTER hermes_agent: hermes-workspace dials the gateway's job API, so
-# converging it first would leave the UI pointed at a front door that is not
-# serving yet. One guest, so no serial/pool gate — the role's own port and
+# One guest, so no serial/pool gate — the role's own port and
 # /api/status health checks are the gate.
 # =============================================================================
 
@@ -124,7 +66,7 @@
     - hermes_ui_docker
     - agent
     - ai
-    # Same rationale as the hermes_agent play: `--tags llm` covers the fleet.
+    # `--tags llm` covers the fleet.
     - llm
   tasks:
     - name: Converge hermes_ui_docker (isolated — failure does not abort downstream plays)
