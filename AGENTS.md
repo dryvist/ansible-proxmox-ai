@@ -11,8 +11,6 @@ observability roles that stay in `ansible-proxmox-apps`. This repo starts from
 a single squashed genesis commit; granular pre-split history for every role
 remains in `ansible-proxmox-apps`' git log (`git log --follow <path>`).
 
-> **Crawl4AI role:** `crawl4ai_docker`.
-
 ## This Repo Owns
 
 ### LLM serving
@@ -85,8 +83,6 @@ remains in `ansible-proxmox-apps`' git log (`git log --follow <path>`).
 - `langflow_docker` — LangFlow visual LLM workflow builder
 - `langgraph_docker` — LangGraph agent orchestration runtime
 - `langfuse_docker` — Langfuse LLM observability/tracing
-- `crawl4ai_docker` — Crawl4AI self-hosted web crawling API, using the upstream
-  Docker image and Compose configuration.
 - `prompt_guard_docker` — Prompt Guard 2 prompt-injection classifier on the
   Hugging Face Text Embeddings Inference CPU image; disabled by default.
 - `searxng_docker` — SearXNG self-hosted web search API for agents, using the
