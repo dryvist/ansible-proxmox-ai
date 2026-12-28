@@ -49,11 +49,10 @@ def test_component_test_and_known_role_preserve_both_contract_families() -> None
 
 @pytest.mark.parametrize("path", [
     "roles/unmapped_role/tasks/main.yml",
-    "roles/hermes_ui_docker/tasks/main.yml",
     "requirements.yml",
 ])
 def test_component_test_does_not_weaken_full_contract_fallback(path: str) -> None:
-    result = run_selector("tests/hermes_ui_docker/test_fleet_board.py", path)
+    result = run_selector("tests/hindsight_docker/test_containment.py", path)
     assert result.returncode == 0, result.stderr
     selection = json.loads(result.stdout)
     full = json.loads(run_selector("--full").stdout)

@@ -27,9 +27,6 @@ CONSUMERS = [
     pytest.param("agent_exec", "otel_bootstrap.py.j2", None, id="agent_exec"),
     pytest.param("dify_docker", "docker-compose.yml.j2", "dify_docker_otel_endpoint", id="dify_docker"),
     pytest.param(
-        "langgraph_docker", "otel_bootstrap.py.j2", "langgraph_docker_otel_endpoint", id="langgraph_docker"
-    ),
-    pytest.param(
         "hindsight_docker", "docker-compose.yml.j2", "hindsight_docker_otel_endpoint", id="hindsight_docker"
     ),
     pytest.param("open_webui", "open-webui.env.j2", "open_webui_otel_endpoint", id="open_webui"),

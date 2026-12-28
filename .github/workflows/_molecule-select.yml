@@ -13,8 +13,6 @@ on:
     outputs:
       hosted_scenarios:
         value: ${{ jobs.select.outputs.hosted_scenarios }}
-      hermes_ui_scenarios:
-        value: ${{ jobs.select.outputs.hermes_ui_scenarios }}
 
 permissions:
   contents: read
@@ -26,7 +24,6 @@ jobs:
     timeout-minutes: 5
     outputs:
       hosted_scenarios: ${{ steps.partition.outputs.hosted_scenarios }}
-      hermes_ui_scenarios: ${{ steps.partition.outputs.hermes_ui_scenarios }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -42,7 +39,4 @@ jobs:
           else
             scenarios="$SELECTED_SCENARIOS"
           fi
-          hosted_scenarios="$(jq -c '[.[] | select(. != "hermes_ui")]' <<< "$scenarios")"
-          hermes_ui_scenarios="$(jq -c '[.[] | select(. == "hermes_ui")]' <<< "$scenarios")"
-          printf 'hosted_scenarios=%s\n' "$hosted_scenarios" >> "$GITHUB_OUTPUT"
-          printf 'hermes_ui_scenarios=%s\n' "$hermes_ui_scenarios" >> "$GITHUB_OUTPUT"
+          printf 'hosted_scenarios=%s\n' "$scenarios" >> "$GITHUB_OUTPUT"

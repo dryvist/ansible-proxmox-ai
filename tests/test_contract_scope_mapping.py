@@ -137,8 +137,6 @@ def test_docker_engine_proxy_contract_remains_selected() -> None:
     "tests/inventory_load/tofu_inventory.json",
     "tests/langflow_docker/test_langflow_router_contract.py",
     "tests/langflow_docker/fixtures/nested/response.json",
-    "tests/hermes_ui_docker/test_fleet_board.py",
-    "tests/hermes_ui_docker/fixtures/nested/response.json",
 ])
 def test_caller_contract_mapping_covers_registered_production_inputs(path: str) -> None:
     filters = yaml.safe_load(CI_GATE.read_text())["jobs"]["ci"]["with"]["molecule_contract_filters"]
@@ -229,9 +227,6 @@ def test_changed_router_shards_are_sorted_independently_of_path_order() -> None:
     ("llm_gpu_serving", "llamacpp_release"),
     ("llm_gpu_serving", "nvidia_gpu_guest"),
     ("hindsight", "openbao_secrets"),
-    ("hermes_ui", "openbao_secrets"),
-    ("hermes_ui", "hermes_ui_docker"),
-    ("hermes_ui", "docker_engine"),
     ("hindsight", "hindsight_docker"),
 ])
 def test_molecule_filters_cover_every_role_the_scenario_loads(scenario: str, role: str) -> None:
@@ -246,7 +241,6 @@ def test_roles_consumed_by_molecule_scenarios_are_not_contract_only() -> None:
     filters = yaml.safe_load(CI_GATE.read_text())["jobs"]["ci"]["with"]["molecule_contract_filters"]
     contract_only = yaml.safe_load(filters)["contract_only"]
     for path in ("roles/llamacpp_release/defaults/main/00-release.yml",
-                 "roles/hermes_ui_docker/tasks/main.yml",
                  "roles/hindsight_docker/tasks/main.yml",
                  "inventory/group_vars/all/openbao_secrets/10-domains.yml"):
         assert not any(fnmatch.fnmatchcase(path, pattern) for pattern in contract_only)
@@ -280,7 +274,7 @@ OTEL_TEST = "tests/hermes_agent/test_otel_endpoint_consumers.py"
 
 
 @pytest.mark.parametrize("role", [
-    "llm_router", "agent_exec", "dify_docker", "langgraph_docker", "hindsight_docker",
+    "llm_router", "agent_exec", "dify_docker", "hindsight_docker",
     "hermes_agent", "open_webui", "agentgateway_docker",
 ])
 def test_otel_consumer_edits_select_the_otel_test(tmp_path: Path, role: str) -> None:

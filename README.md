@@ -73,7 +73,6 @@ allows both to be skipped only on pushes and on pull requests into `develop`.
 
 - `dify_docker` — Dify LLM app platform
 - `langflow_docker` — LangFlow visual LLM workflow builder
-- `langgraph_docker` — LangGraph agent orchestration runtime
 - `langfuse_docker` — Langfuse LLM observability/tracing
 - `phoenix_docker` — Arize Phoenix LLM tracing/evals/experiments. An OTLP
   sink fed by Cribl Stream, peer of Langfuse: producers never point at it

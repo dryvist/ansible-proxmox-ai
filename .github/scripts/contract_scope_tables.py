@@ -85,7 +85,7 @@ ROLE_READER_POLICY_TESTS = {
 # Select OTEL test only when checkout contains it
 OTEL_CONSUMER_TEST = "tests/hermes_agent/test_otel_endpoint_consumers.py"
 OTEL_CONSUMER_ROLES = {
-    "llm_router", "agent_exec", "dify_docker", "langgraph_docker", "hindsight_docker",
+    "llm_router", "agent_exec", "dify_docker", "hindsight_docker",
     "hermes_agent", "open_webui", "agentgateway_docker",
 }
 
