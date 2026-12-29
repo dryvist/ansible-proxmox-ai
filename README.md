@@ -47,11 +47,7 @@ allows both to be skipped only on pushes and on pull requests into `develop`.
 ### LLM serving
 
 - From the collection [`jpe_ansible.llm_serving`](https://github.com/jpe-ansible/ansible-collection-llm-serving):
-  `ollama` — Ollama model server; `llm_serving_declared_metrics` — declared capacity of a GPU profile as metrics;
-  `nvidia_container_toolkit` — Docker GPU access on guests tagged `llm-container-trial`, only by
-  `playbooks/llm-gpu-container-trial.yml`
-- `llm_gpu_serving` — profile-based vLLM and llama.cpp GPU serving on `llm_gpu_group`, including the pinned guest NVIDIA userspace
-- `vllm_container_serving` — vLLM container GPU serving via Podman Quadlet on `llm_gpu_serving_vllm_container_group`
+  `ollama` — Ollama model server; `llm_serving_declared_metrics` — declared capacity of a GPU profile as metrics
 - `llm_router` — LiteLLM proxy, the single OpenAI-compatible front door for
   the large/light serving tiers
 - `open_webui` — Open WebUI chat frontend
@@ -64,7 +60,6 @@ allows both to be skipped only on pushes and on pull requests into `develop`.
 ### LLM app platforms
 
 - `dify_docker` — Dify LLM app platform
-- `langflow_docker` — LangFlow visual LLM workflow builder
 - `langfuse_docker` — Langfuse LLM observability/tracing
 - `phoenix_docker` — Arize Phoenix LLM tracing/evals/experiments. An OTLP
   sink fed by Cribl Stream, peer of Langfuse: producers never point at it
@@ -82,21 +77,13 @@ The Docker-based roles still depend on the local `docker_engine` bootstrap copy
 
 ### Model admission
 
-Model trials and enabled router entries use `model-policy.json` from the
+Enabled router entries use `model-policy.json` from the
 installed `dryvist.homelab` collection's `llm_model_catalog/files/` directory.
 The policy records model IDs, upstream IDs and creation dates, dossiers,
 an evaluation date, a maximum age of 365 days, and denied IDs.
 The controller's current UTC date enforces model age.
 
-The `llm_model_trial_policy` role input supplies the same schema when the
-installed collection has no policy file. Its default is empty and admits no
-models. Tests supply synthetic evidence through fixtures. An installed policy
-takes precedence over the role input.
-
-Trial preflight reads `cardData.base_model` recursively with the native Hub
-CLI. Derived models inherit their oldest upstream creation date. Trial facts
-record that date, upstream ID, and dossier. Router projections exclude old,
-denied, undated, and unlisted models.
+Router projections exclude old, denied, undated, and unlisted models.
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/).
 This repo uses the git-flow branching model: open pull requests against
@@ -118,13 +105,12 @@ Apache License 2.0 — see [LICENSE](LICENSE) for details.
 Pull requests into `develop` use changed-role Molecule selection with lint,
 syntax, and contract checks. Pull requests into `main` run the full matrix.
 Pushes to `main` and `develop` skip Molecule and the Data Contract job.
-CI-harness and GPU contract-fixture changes select the `llm_gpu_serving` smoke
-scenario; other unclassified paths widen to the full matrix. The Data Contract
-selector sends unmapped roles and unrecognized paths to the full contract
-suite and fails on an unmapped test playbook; a removed test file selects its
-owner's scope, if any. Runner jobs cap at ten minutes, or at sixty on pull
-requests from `develop` into `main` in this repository; the Renovate checksum
-fix job caps at five. Required validation is aggregated by `Merge Gate`.
+Unclassified paths widen to the full matrix. The Data Contract selector sends
+unmapped roles and unrecognized paths to the full contract suite and fails on
+an unmapped test playbook; a removed test file selects its owner's scope, if
+any. Runner jobs cap at ten minutes, or at sixty on pull requests from
+`develop` into `main` in this repository. Required validation is aggregated by
+`Merge Gate`.
 Public pull-request CI stays on GitHub-hosted runners.
 
 See the canonical policy in the `JacobPEvans/.github` README, “Ansible CI policy.”

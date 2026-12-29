@@ -218,43 +218,6 @@ jobs:
           ansible-playbook tests/langfuse_docker/test_code_eval_compose.yml
           -i localhost, -c local
 
-      # A servable GPU profile entry must carry a complete serving floor.
-      - name: Verify the GPU serving floor contract
-        if: >-
-          inputs.full_suite || contains(inputs.ansible_tests,
-          'tests/nvidia_gpu_guest/test_floor_required_for_servable.yml')
-        run: >-
-          ansible-playbook tests/nvidia_gpu_guest/test_floor_required_for_servable.yml
-          -i localhost, -c local
-
-      # Shared release downloads derive their proxy from published inventory.
-      - name: Verify release proxy endpoints from published inventory
-        if: >-
-          inputs.full_suite || contains(inputs.ansible_tests,
-          'tests/llamacpp_release/verify_inventory_proxy.yml')
-        run: >-
-          ansible-playbook tests/llamacpp_release/verify_inventory_proxy.yml
-          -i localhost, -c local
-
-      # Cache sync with and without a declared model origin; stand-in binaries.
-      - name: Verify GPU serving cache sync without a model origin
-        if: inputs.full_suite || contains(inputs.ansible_tests, 'tests/nvidia_gpu_guest/test_cache_only_sync.yml')
-        run: >-
-          ansible-playbook tests/nvidia_gpu_guest/test_cache_only_sync.yml
-          -i localhost, -c local
-
-      # Host contract renderer: the primary-profile unit and the every-profile
-      # contract (one unit per enabled profile, only the active one started).
-      - name: Verify GPU serving host contract rendering
-        if: >-
-          inputs.full_suite ||
-          contains(inputs.ansible_tests, 'tests/llm_gpu_legacy/test_render_host_contract.yml') ||
-          contains(inputs.ansible_tests, 'tests/llm_gpu_legacy/test_render_host_contract_all.yml')
-        run: >-
-          ansible-playbook tests/llm_gpu_legacy/test_render_host_contract.yml
-          tests/llm_gpu_legacy/test_render_host_contract_all.yml
-          -i localhost, -c local
-
   # The broad pytest pass. Its result reaches the Merge Gate through this workflow.
   role-self-checks:
     name: Role Self-Checks

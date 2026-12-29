@@ -72,7 +72,6 @@ remains in `ansible-proxmox-apps`' git log (`git log --follow <path>`).
 ### LLM app platforms
 
 - `dify_docker` — Dify LLM app platform
-- `langflow_docker` — LangFlow visual LLM workflow builder
 - `langfuse_docker` — Langfuse LLM observability/tracing
 - `phoenix_docker` — Arize Phoenix LLM tracing/evals/experiments. An OTLP
   sink fed by Cribl Stream, peer of Langfuse: producers never point at it
@@ -207,19 +206,6 @@ Outcomes, by design:
 Do not add these keywords to a single-node play — the gate would turn a down
 host into a silent skip. Adopt them in the same change that adds the 2nd node.
 
-## Versions
-
-New benchmark batches use the latest stable engine release published by the
-batch timestamp; stable means the upstream release is not marked prerelease.
-Rows record the engine, release version, build or commit when available, and
-release date, latest stable release at run time, and whether the row used that
-release. Older-version rows remain valid.
-
-Renovate-managed engine pins live in `roles/llamacpp_release/defaults/main/00-release.yml`,
-`roles/vllm_serving/defaults/main/00-engine.yml`,
-`roles/sglang_serving/defaults/main/00-engine.yml`, and
-`roles/llm_gpu_serving/defaults/main/00-core.yml`.
-
 ## Testing
 
 | Check | Command | When |
@@ -281,13 +267,12 @@ Pull requests into `develop` use changed-role Molecule selection with lint,
 syntax, and contract checks. Pull requests into `main` run the full matrix.
 Pushes to `develop` skip Molecule and run the full Data Contract suite. Pushes
 to `main` start no CI Gate run, because the promotion pull request ran the full
-suite on the same tree. CI-harness and GPU contract-fixture changes select the `llm_gpu_serving`
-smoke scenario; other unclassified paths widen to the full matrix. The Data
+suite on the same tree. Unclassified paths widen to the full matrix. The Data
 Contract selector sends any path its mapping does not cover, including an
 unmapped test playbook, to the full contract suite; it does not fail the run.
 A removed test file selects its owner's scope, if any. Runner jobs cap at ten
 minutes (Molecule and the data contract at fifteen), or at sixty on pull requests from `develop` into
-`main` in this repository; the Renovate checksum fix job caps at five, and `Merge Gate` caps at five on
+`main` in this repository; `Merge Gate` caps at five on
 pull requests. Required validation is
 aggregated by `Merge Gate`.
 Public pull-request CI stays on GitHub-hosted runners.

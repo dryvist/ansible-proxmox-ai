@@ -212,9 +212,6 @@
            | select('number') | select('gt', 0) | list | length | string }}
 
 # Virtual keys, their budgets, and caller-facing roles (seed-consumers.yml)
-# are NOT imported here: they write to the pool's SHARED database, so
-# running them once per serial:1 member repeated the same writes three
-# times. playbooks/llm-serving.yml runs seed-consumers.yml as its own
-# run_once play over the whole pool, right after this rolling converge —
-# same reason the journal forwarding route (10-llm-router-syslog.yml) is not
-# imported here either: a failure in either one never stops the rollout.
+# are NOT imported here: they write to the pool's SHARED database, so a caller
+# that runs them once per member would repeat the same writes. The same
+# isolation keeps a syslog forwarding failure from stopping router liveness.

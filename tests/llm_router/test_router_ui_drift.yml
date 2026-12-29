@@ -163,24 +163,22 @@
           A clean UI and key fixture must produce no messages, got
           {{ _llm_router_drift_messages | map(attribute='item') | list }}.
 
-- name: The router check reads router and UI state and notifies only through the existing alert URL
+- name: The router check reads router and UI state and notifies through the existing alert URL
   hosts: localhost
   gather_facts: false
   vars:
     _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
-    _playbook: "{{ playbook_dir }}/../../playbooks/llm-serving.yml"
   tasks:
-    - name: Read the drift task and playbook wiring
+    - name: Read the router drift task wiring
       ansible.builtin.slurp:
         src: "{{ item }}"
       loop:
         - "{{ _role_dir }}/tasks/drift-check.yml"
-        - "{{ _playbook }}"
         - "{{ _role_dir }}/tasks/drift-live-settings.yml"
         - "{{ _role_dir }}/tasks/drift-expected-keys.yml"
       register: _sources
 
-    - name: Pin the safe read paths, notification route, and end-of-seeding placement
+    - name: Pin the safe read paths and notification route
       ansible.builtin.assert:
         quiet: true
         that:
@@ -197,18 +195,8 @@
           - "'/key/update' not in _drift_text"
           - "'/config/update' not in _drift_text"
           - "'/update/ui_settings' not in _drift_text"
-          - _seed_offset != -1
-          - _drift_offset > _seed_offset
-          - "'run_once: true' in _playbook_text[_drift_offset - 150:_drift_offset]"
         fail_msg: >-
-          Drift checking must be a final per-pool read after key/role seeding and may post only
-          to the existing alert URL.
+          Drift checking must use safe reads and may post only to the existing alert URL.
       vars:
         _drift_text: >-
-          {{ _sources.results | rejectattr('item', 'equalto', _playbook)
-             | map(attribute='content') | map('b64decode') | join('\n') }}
-        _playbook_text: >-
-          {{ _sources.results | selectattr('item', 'equalto', _playbook)
-             | map(attribute='content') | first | b64decode }}
-        _seed_offset: "{{ _playbook_text.find('tasks_from: seed-consumers.yml') }}"
-        _drift_offset: "{{ _playbook_text.find('tasks_from: drift-check.yml') }}"
+          {{ _sources.results | map(attribute='content') | map('b64decode') | join('\n') }}

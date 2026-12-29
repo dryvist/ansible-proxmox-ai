@@ -37,13 +37,6 @@ def _render_compose(role: str) -> dict:
             dify_docker_workflow_schedule_poller_enabled=True,
             dify_docker_trigger_provider_refresh_enabled=True,
         )
-    if role == "langflow_docker":
-        context.update(
-            langflow_docker_db_service="postgres",
-            langflow_docker_redis_service="redis",
-            langflow_docker_app_service="langflow",
-            langflow_docker_redis_port=6379,
-        )
     return yaml.safe_load(env.from_string(source).render(**context))
 
 
@@ -55,15 +48,3 @@ def test_dify_worker_pool_uses_the_shared_fixed_cap() -> None:
     assert worker_env["CELERY_WORKER_AMOUNT"] == str(AGENT_CAP)
     assert worker_env["CELERY_AUTO_SCALE"] == "false"
     assert worker_env["GRAPH_ENGINE_MAX_WORKERS"] == str(AGENT_CAP)
-
-
-def test_langflow_worker_pool_uses_the_shared_cap_with_redis_queue() -> None:
-    compose = _render_compose("langflow_docker")
-    app = compose["services"]["langflow"]
-
-    assert app["environment"]["LANGFLOW_WORKERS"] == str(AGENT_CAP)
-    assert app["environment"]["LANGFLOW_GUNICORN_PRELOAD"] == "false"
-    assert app["environment"]["LANGFLOW_JOB_QUEUE_TYPE"] == "redis"
-    assert app["environment"]["LANGFLOW_REDIS_QUEUE_URL"] == "redis://redis:6379/1"
-    assert app["depends_on"]["redis"]["condition"] == "service_healthy"
-    assert "healthcheck" in compose["services"]["redis"]

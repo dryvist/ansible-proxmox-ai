@@ -31,15 +31,6 @@ def router_paths(shards: list[dict[str, str]]) -> list[str]:
 
 
 @pytest.mark.parametrize(("path", "target"), [
-    ("roles/nvidia_gpu_guest/tasks/cache-sync.yml", "tests/nvidia_gpu_guest/"),
-    ("roles/llm_gpu_serving/tasks/main.yml", "tests/llm_gpu_engine_roles/"),
-    ("roles/llamacpp_serving/tasks/install.yml", "tests/llamacpp_serving/"),
-    ("roles/vllm_serving/tasks/install.yml", "tests/vllm_serving/"),
-    ("roles/strata_serving/tasks/main.yml", "tests/llm_gpu_engine_roles/"),
-    ("roles/llm_model_trial/tasks/serve.yml", "tests/llm_model_trial/"),
-    ("roles/llamacpp_release/tasks/load.yml", "tests/llamacpp_release/"),
-    ("roles/langflow_docker/templates/docker-compose.yml.j2", "tests/agent_concurrency/"),
-    ("roles/langflow_docker/tasks/main.yml", "tests/langflow_docker/"),
     ("roles/langfuse_docker/tasks/reconcile-stage0-evaluation.yml", "tests/langfuse_docker/"),
     ("roles/clickhouse_docker/tasks/otelcol.yml", "tests/clickhouse_docker/"),
     ("roles/dify_docker/tasks/import_agent_dsl_variables.yml", "tests/dify_docker/test_declared_variable_checks.py"),
@@ -57,7 +48,7 @@ def test_production_role_selects_its_existing_contract_family(path: str, target:
     assert "tests/" not in selection["pytest_targets"]
 
 
-@pytest.mark.parametrize("role", ["dify_docker", "langflow_docker", "phoenix_docker"])
+@pytest.mark.parametrize("role", ["dify_docker", "phoenix_docker"])
 def test_secret_seeding_roles_select_controller_become_contract(role: str) -> None:
     result = run_selector(f"roles/{role}/tasks/main.yml")
     assert result.returncode == 0, result.stderr
@@ -66,11 +57,9 @@ def test_secret_seeding_roles_select_controller_become_contract(role: str) -> No
 
 @pytest.mark.parametrize("path", [
     "tests/langfuse_docker/fixtures/api-response-shapes.json",
-    "tests/llm_gpu_engine_roles/fixtures/pro6000-target/nvidia-smi-query.csv",
     "tests/llm_router/fixtures/seed-key-response-shape.json",
     "tests/llm_router/tasks/parity_setup.yml",
     "tests/llm_router/tasks/openrouter_allowlist_zdr.yml",
-    "tests/llm_model_campaign/fixtures/runner-missing-uv.yml",
     "tests/fixtures/llm-router-target-output.yml",
     "tests/inventory_load/tofu_inventory.json",
     "renovate.json",
@@ -88,12 +77,11 @@ def test_registry_selects_all_consumers_without_global_pytest() -> None:
     assert result.returncode == 0, result.stderr
     selection = json.loads(result.stdout)
     assert selection["run_selector_checks"]
-    assert {"tests/nvidia_gpu_guest/", "tests/llm_model_campaign/"} <= set(
+    assert {"tests/otel/test_otel_endpoint_consumers.py", "tests/test_prompt_cache_prefix.py"} <= set(
         selection["pytest_targets"])
     assert len(selection["llm_router_playbooks"]) <= 16
     assert sorted(router_paths(selection["llm_router_playbooks"])) == sorted(
         path for entry in GENERATED_MATRIX for path in entry)
-    assert "tests/nvidia_gpu_guest/test_cache_only_sync.yml" in selection["ansible_tests"]
 
 
 @pytest.mark.parametrize("path", [
@@ -128,13 +116,8 @@ def test_docker_engine_proxy_contract_remains_selected() -> None:
 @pytest.mark.parametrize("path", [
     "roles/langfuse_docker/tasks/main.yml",
     "tests/clickhouse_docker/test_otelcol_config.py",
-    "roles/llamacpp_serving/tasks/install.yml", "roles/nvidia_gpu_guest/tasks/cache-sync.yml",
-    "roles/vllm_serving/tasks/install.yml",
     "tests/langfuse_docker/fixtures/api-response-shapes.json",
-    "tests/llm_gpu_engine_roles/fixtures/pro6000-target/nvidia-smi-query.csv",
     "tests/inventory_load/tofu_inventory.json",
-    "tests/langflow_docker/test_langflow_router_contract.py",
-    "tests/langflow_docker/fixtures/nested/response.json",
 ])
 def test_caller_contract_mapping_covers_registered_production_inputs(path: str) -> None:
     filters = yaml.safe_load(CI_GATE.read_text())["jobs"]["ci"]["with"]["molecule_contract_filters"]
@@ -149,19 +132,14 @@ def test_caller_contract_mapping_retains_unknown_role_rejection() -> None:
 
 @pytest.mark.parametrize("path", [
     "roles/dify_docker/templates/docker-compose.yml.j2",
-    "roles/langflow_docker/defaults/main.yml",
-    "roles/langflow_docker/templates/docker-compose.yml.j2",
 ])
 def test_compose_path_adds_python_contract_and_preserves_role_scope(path: str) -> None:
     result = run_selector(path)
     assert result.returncode == 0, result.stderr
     selection = json.loads(result.stdout)
     assert "tests/agent_concurrency/test_runner_compose_caps.py" in selection["pytest_targets"]
-    if path.startswith("roles/dify_docker/"):
-        assert {"tests/dify_docker/test_db_password.yml",
-                "tests/dify_docker/test_admin_password_reset.yml"} <= set(selection["ansible_tests"])
-    else:
-        assert "tests/agent_concurrency/" in selection["pytest_targets"]
+    assert {"tests/dify_docker/test_db_password.yml",
+            "tests/dify_docker/test_admin_password_reset.yml"} <= set(selection["ansible_tests"])
 
 
 def test_seed_fixture_adds_python_guard_and_preserves_full_router_scope() -> None:
@@ -169,7 +147,6 @@ def test_seed_fixture_adds_python_guard_and_preserves_full_router_scope() -> Non
     assert result.returncode == 0, result.stderr
     selection = json.loads(result.stdout)
     assert "tests/llm_router/test_seed_key_sensitivity_guard.py" in selection["pytest_targets"]
-    assert "tests/llm_gpu_engine_roles/" in selection["pytest_targets"]
     full = subprocess.run([sys.executable, str(SELECTOR), "--full"],
                           check=False, capture_output=True, text=True)
     assert full.returncode == 0, full.stderr
@@ -208,29 +185,7 @@ def test_changed_router_shards_are_sorted_independently_of_path_order() -> None:
     assert sorted(router_paths(selected)) == sorted(expected_paths)
 
 
-@pytest.mark.parametrize(("scenario", "role"), [
-    ("llm_gpu_serving", "llamacpp_release"),
-    ("llm_gpu_serving", "nvidia_gpu_guest"),
-])
-def test_molecule_filters_cover_every_role_the_scenario_loads(scenario: str, role: str) -> None:
-    filters = yaml.safe_load(CI_GATE.read_text())["jobs"]["ci"]["with"]["molecule_scenario_filters"]
-    # openbao_secrets is a collection role; the repo-owned input the scenario reads is its catalog.
-    pattern = ("inventory/group_vars/all/**" if role == "openbao_secrets"
-               else f"roles/{role}/**")
-    assert pattern in yaml.safe_load(filters)[scenario]
-
-
-def test_roles_consumed_by_molecule_scenarios_are_not_contract_only() -> None:
-    filters = yaml.safe_load(CI_GATE.read_text())["jobs"]["ci"]["with"]["molecule_contract_filters"]
-    contract_only = yaml.safe_load(filters)["contract_only"]
-    for path in ("roles/llamacpp_release/defaults/main/00-release.yml",
-                 "inventory/group_vars/all/openbao_secrets/10-domains.yml"):
-        assert not any(fnmatch.fnmatchcase(path, pattern) for pattern in contract_only)
-
-
 @pytest.mark.parametrize(("path", "guard"), [
-    (".github/scripts/check-installer-sha.sh", "tests/llamacpp_release/test_checksum_gate.py"),
-    (".github/workflows/fix-installer-sha.yml", "tests/repo_guards/test_release_checksum_workflow_race.py"),
     (".github/workflows/_llm-router-contract.yml", "tests/repo_guards/test_router_contract_batches.py"),
 ])
 def test_ci_contract_edits_select_their_guard_test(path: str, guard: str) -> None:
@@ -280,7 +235,6 @@ def test_otel_mapping_is_inert_while_the_test_file_is_absent(tmp_path: Path) -> 
 
 @pytest.mark.parametrize(("role_path", "consumer"), [
     ("roles/dify_docker/tasks/main.yml", "tests/openbao_secrets/test_converge_writer_wiring.py"),
-    ("roles/llm_gpu_serving/tasks/main.yml", "tests/test_engine_prefix_cache.py"),
 ])
 def test_role_changes_select_audited_cross_role_pytest_readers(role_path: str, consumer: str) -> None:
     result = run_selector(role_path)

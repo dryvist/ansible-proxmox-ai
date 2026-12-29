@@ -21,7 +21,6 @@ VLLM_DEFAULTS = REPO_ROOT / "roles/vllm_serving/defaults/main/10-profiles.yml"
 LLAMACPP_DEFAULTS = REPO_ROOT / "roles/llamacpp_serving/defaults/main/10-profiles.yml"
 SGLANG_DEFAULTS = REPO_ROOT / "roles/sglang_serving/defaults/main/10-profiles.yml"
 VLLM_CONTAINER_DEFAULTS = REPO_ROOT / "roles/vllm_container_serving/defaults/main/10-profiles.yml"
-VLLM_CORE_DEFAULTS = REPO_ROOT / "roles/vllm_serving/defaults/main/00-engine.yml"
 
 
 def _entries() -> list[dict]:
@@ -34,7 +33,6 @@ def _entries() -> list[dict]:
     ]
 
 
-GPU_CORE_DEFAULTS = REPO_ROOT / "roles/llm_gpu_serving/defaults/main/00-core.yml"
 LEGACY_DEFAULTS = REPO_ROOT / "roles/llm_gpu_serving/defaults/main/10-profiles.yml"
 
 
@@ -71,8 +69,6 @@ def test_pro6000_profiles_are_guarded_and_free(llm_model_catalog: list[dict]) ->
     artifacts_by_id = {artifact["artifact_id"]: artifact for artifact in artifacts}
     defaults = yaml.safe_load(REGISTRY_DEFAULTS.read_text(encoding="utf-8"))
     serving_profiles = _serving_profiles()
-    serving_core = yaml.safe_load(VLLM_CORE_DEFAULTS.read_text(encoding="utf-8"))
-    gpu_core = yaml.safe_load(GPU_CORE_DEFAULTS.read_text(encoding="utf-8"))
 
     profiles = [entry["profile"] for entry in entries]
     assert profiles
@@ -256,9 +252,6 @@ def test_pro6000_profiles_are_guarded_and_free(llm_model_catalog: list[dict]) ->
                     + projected_entry["max_output_tokens"]
                     <= model_window
                 )
-
-    assert serving_core["vllm_serving_version"] == gpu_core["llm_gpu_serving_vllm_version"]
-    assert serving_core["vllm_serving_b12x_version"] == gpu_core["llm_gpu_serving_b12x_version"]
 
     for entry in entries:
         profile = serving_profiles[entry["profile"]]
