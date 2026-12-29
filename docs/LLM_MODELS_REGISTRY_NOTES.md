@@ -56,11 +56,8 @@ judge". Measured live against the deployed serving host and it is false — the
 deployed llama-swap config (nix-ai `modules/mlx/llama-swap-topology.nix`) pins
 the warm models resident (ttl=0) and holds THIS model as the evictable
 swap-class member (ttl=900), the opposite of what was claimed. Measured
-cold-load after eviction: ~79s, which exceeds
-`hermes_agent_kanban_goal_judge_timeout_seconds` at its former 60s value — see
-the goal-judge comment in `roles/hermes_agent/defaults/main/60-kanban-dispatcher.yml`
-for the full incident and the precondition for using this model as the judge
-target again.
+cold-load after eviction: ~79s, which exceeds the former judge timeout. See
+the registry schema's timeout guidance before selecting a judge target.
 
 ## OptiQ-4bit (`mlx-community/Qwen3.6-35B-A3B-OptiQ-4bit`)
 

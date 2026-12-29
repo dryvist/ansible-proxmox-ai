@@ -20,10 +20,9 @@ openbao_app_agent_tier_reader_domains: >-
   {{ readers }}
 
 _openbao_secrets_static_domains_identities:
-  # Hermes' own least-privilege AppRole (policy `hermes`, exact paths — NOT
-  # local-llm's ai/* grant). Every field hermes_agent reads from OpenBao lives
-  # on these paths; once this domain resolves, hermes_agent_group.yml drops the
-  # local-llm layer for Hermes.
+  # Hermes' least-privilege AppRole (policy `hermes`, exact paths — NOT
+  # local-llm's ai/* grant). Once this domain resolves, the Hermes inventory
+  # group drops the local-llm layer for that identity.
   - name: hermes
     paths:
       - ai/hermes      # HERMES_VIKUNJA_API_TOKEN, HERMES_API_SERVER_KEY,
@@ -41,7 +40,7 @@ _openbao_secrets_static_domains_identities:
   # a fallback onto local-llm's ai/* grant: that grant can read ai/hermes, so
   # falling back would hand this agent the FIRST agent's Slack, Vikunja and
   # GitHub credentials. Absent creds resolve empty and each feature stays off
-  # (see roles/hermes_agent/defaults, every integration is presence-gated).
+  # (each integration remains presence-gated).
   - name: donna
     paths:
       - ai/donna

@@ -14,24 +14,6 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": [
-        "Bump the nix-hermes content-bundle pin (hermes_agent role) on each nix-hermes release.",
-        "A bespoke manager rather than a `# renovate:` annotation because the version is EMBEDDED in a flake URL. The shared annotation manager captures everything after the colon as currentValue, which for this var would be the whole flake URL — not a version any datasource can resolve.",
-        "The file pattern covers both role-defaults layouts (`defaults/main.yml` and `defaults/main/*.yml`). Matching only the file form leaves this pin untracked with no warning the moment the role is split."
-      ],
-      "managerFilePatterns": [
-        "/^roles/hermes_agent/defaults/main\\.yml$/",
-        "/^roles/hermes_agent/defaults/main/.+\\.ya?ml$/"
-      ],
-      "matchStrings": [
-        "github.com/jpe-nix/nix-hermes\\?ref=nix-hermes-v(?<currentValue>[0-9.]+)&rev=(?<currentDigest>[0-9a-f]{40})"
-      ],
-      "datasourceTemplate": "github-releases",
-      "depNameTemplate": "jpe-nix/nix-hermes",
-      "extractVersionTemplate": "^nix-hermes-v(?<version>.+)$"
-    },
-    {
-      "customType": "regex",
       "description": "Track nix-ai release versions in role flake references while preserving each SHA pin.",
       "managerFilePatterns": [
         "/^roles/.+/defaults/main\\.ya?ml$/",
@@ -44,68 +26,7 @@
   ],
   "packageRules": [
     {
-      "description": [
-        "Restore the nix-hermes bundle pin's own extractVersion.",
-        "The shared preset carries a packageRule matching custom.regex + github-releases that force-sets extractVersion to ^v(?<version>.+)$. That is correct for upstreams whose tags are plain vX.Y.Z, and it silently breaks any whose tags are not: it OVERRIDES the extractVersionTemplate the manager declares, so nix-hermes tags (nix-hermes-vX.Y.Z) match nothing and every release is discarded before comparison. The datasource returns a populated mostRecentTimestamp alongside an EMPTY releases array, and the pin never proposes an update.",
-        "Reproduced by flattening the whole preset chain into one config and running a lookup dry-run: updates [] under the full chain, 0.12.0 under config:recommended plus this manager alone. Repo config merges after the preset, so re-stating extractVersion here wins without touching an org-wide rule other repos depend on."
-      ],
-      "matchDatasources": [
-        "github-releases"
-      ],
-      "matchPackageNames": [
-        "jpe-nix/nix-hermes"
-      ],
-      "extractVersion": "^nix-hermes-v(?<version>.+)$"
-    },
-    {
-      "description": "Hermes Agent updates are proposed for weekly manual compatibility review; keep its patch verification and plugin pins aligned.",
-      "matchDatasources": [
-        "github-releases"
-      ],
-      "matchPackageNames": [
-        "NousResearch/hermes-agent"
-      ],
-      "groupName": "Hermes memory plugin compatibility",
-      "automerge": false,
-      "addLabels": [
-        "dep:review"
-      ],
-      "prBodyNotes": [
-        "Before merge: read the upstream release notes for upgrade or migration steps; compare `_config_version` and the state `SCHEMA_VERSION` between the old and new tags; compare the extras pins in upstream pyproject.toml with the role's OTLP SDK and Slack pins; keep every Hermes pin on the same version."
-      ]
-    },
-    {
-      "description": "Keep ordinary Hindsight client updates below 1 until the plugin declares and passes compatibility with SDK 1.x; review vulnerability fixes manually for compatibility.",
-      "matchFileNames": [
-        "roles/hermes_agent/defaults/main/70-memory.yml"
-      ],
-      "matchDepNames": [
-        "hindsight-client",
-        "hindsight-embed"
-      ],
-      "allowedVersions": "<1.0.0",
-      "groupName": "Hermes memory plugin compatibility",
-      "automerge": false,
-      "addLabels": [
-        "dep:review"
-      ]
-    },
-    {
-      "description": "Disable ordinary SDK major proposals; vulnerability fixes can still propose major versions and require manual compatibility review.",
-      "matchFileNames": [
-        "roles/hermes_agent/defaults/main/70-memory.yml"
-      ],
-      "matchDepNames": [
-        "hindsight-client",
-        "hindsight-embed"
-      ],
-      "matchUpdateTypes": [
-        "major"
-      ],
-      "enabled": false
-    },
-    {
-      "description": "Keep a digest on the Hindsight service image and manually review its tag with the compatible Hermes plugin/runtime pins. GHCR does not provide the release timestamp Renovate needs for minimumReleaseAge, so retain the inherited weekly schedule but allow the update to be proposed immediately for review.",
+      "description": "Keep a digest on the Hindsight service image and manually review its tag. GHCR does not provide the release timestamp Renovate needs for minimumReleaseAge, so retain the inherited weekly schedule but allow the update to be proposed immediately for review.",
       "matchDatasources": [
         "docker"
       ],
@@ -114,7 +35,7 @@
       ],
       "pinDigests": true,
       "minimumReleaseAge": "0 days",
-      "groupName": "Hermes memory plugin compatibility",
+      "groupName": "Hindsight service compatibility",
       "automerge": false,
       "addLabels": [
         "dep:review"
@@ -126,21 +47,6 @@
         "clickhouse/clickhouse-server"
       ],
       "allowedVersions": "<26"
-    },
-    {
-      "description": "Hindsight plugin release tags need a manual Hermes compatibility review.",
-      "matchDatasources": [
-        "github-tags"
-      ],
-      "matchPackageNames": [
-        "vectorize-io/hindsight"
-      ],
-      "extractVersion": "^integrations/hermes/v(?<version>.+)$",
-      "groupName": "Hermes memory plugin compatibility",
-      "automerge": false,
-      "addLabels": [
-        "dep:review"
-      ]
     },
     {
       "description": "Track llama.cpp stable semantic-version releases and map the release to its binary build ID in role defaults.",
@@ -269,7 +175,6 @@
       ],
       "matchPackageNames": [
         "viniciussaporto/community.proxmox",
-        "jpe-ansible/ansible-ai-agents",
         "dryvist/nix-ai",
         "dryvist/mlx-benchmarks",
         "vectorize-io/hindsight"

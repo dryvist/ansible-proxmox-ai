@@ -16,6 +16,12 @@
 # needs these vars (tests, CI) loads the same dir; nothing re-types a model id.
 llm_router_registry_dir: "{{ role_path | dirname | dirname }}/llm-models.d"
 
+# This repository's router role is local; resolve Hermes from the installed collections path.
+llm_router_hermes_agent_defaults_dir: >-
+  {{ (lookup('ansible.builtin.config', 'COLLECTIONS_PATHS')
+      | product(['/ansible_collections/jacobpevans/hermes/roles/hermes_agent/defaults/main'])
+      | map('join') | select('ansible.builtin.directory') | first) }}
+
 # One fail-closed switch for the Pro6000 profiles; false here for every
 # consumer. inventory/group_vars/all/ turns it on when a host belongs to
 # llm_gpu_group, so both the router and secret-prefetch play see the switch.

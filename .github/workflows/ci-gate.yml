@@ -62,9 +62,8 @@ jobs:
           - 'llm-models.d/**'
           - 'roles/llm_model_trial/**'
           - 'roles/llm_router/**'
-          - 'roles/hermes_agent/**'
           - 'tests/llm_router/**'
-          - 'tests/hermes_agent/**'
+          - 'tests/otel/**'
           - 'tests/fixtures/llm-router-target-output.yml'
           - 'tests/llm_model_campaign/**'
           - 'tests/llm_model_trial/**'
@@ -73,7 +72,6 @@ jobs:
           - 'tests/test_contract_scope_mapping.py'
           - 'tests/test_ci_workflow_policy.py'
           - 'tests/test_ci_gate_dispatch.py'
-          - 'roles/fabric_watchdog/**'
           - 'roles/dify_docker/**'
           - 'roles/langflow_docker/**'
           - 'roles/clickhouse_docker/**'
@@ -191,12 +189,6 @@ jobs:
           SELECT_RESULT: ${{ steps.select.outcome }}
         run: python .github/scripts/select-contract-scope.py --report
 
-  # Hermes source patches must still apply to the tagged upstream release.
-  hermes-upstream-compat:
-    name: Hermes upstream patch compatibility
-    if: github.event_name == 'pull_request'
-    uses: ./.github/workflows/_hermes-upstream-compat.yml
-
   # Default/production branch pushes and promotion PRs run full contract validation;
   # pull requests into develop run the focused selection.
   data-contract:
@@ -299,7 +291,6 @@ jobs:
       - changes
       - contract-scope
       - data-contract
-      - hermes-upstream-compat
       - lane-alias-parity
       - molecule-select
       - molecule-hosted
@@ -329,5 +320,5 @@ jobs:
             ${{ ((github.event_name == 'pull_request' &&
             github.event.pull_request.base.ref != 'main') ||
             github.event_name == 'push') &&
-            'data-contract, hermes-upstream-compat, molecule-select, molecule-hosted' || '' }}
+            'data-contract, molecule-select, molecule-hosted' || '' }}
         run: node .gh-shared/scripts/ci-gate-aggregate.mts

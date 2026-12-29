@@ -58,7 +58,6 @@ allows both to be skipped only on pushes and on pull requests into `develop`.
 
 ### Agents
 
-- `hermes_agent` — the autonomous NousResearch agent gateway
 - `agent_exec` — sandboxed agent execution
 - `agentgateway_docker` — agent gateway (Docker)
 
@@ -71,12 +70,6 @@ allows both to be skipped only on pushes and on pull requests into `develop`.
   sink fed by Cribl Stream, peer of Langfuse: producers never point at it
   directly (see `ai_orchestration_otel_endpoint` in `inventory/group_vars/all/`).
   Elastic License 2.0 — unlimited for internal use, no license key.
-
-### Ops
-
-- `fabric_watchdog` — 2-minute systemd timer on the Hermes guest probing the
-  MCP fabric + LLM front door from Hermes's own network path; alerts once per
-  up/down transition to the shared ntfy alert hub.
 
 ## Deploy orchestration
 

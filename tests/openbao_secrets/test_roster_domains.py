@@ -12,7 +12,6 @@ DOMAIN_DEFAULTS = REPO_ROOT / "inventory/group_vars/all/openbao_secrets/10-domai
 ROSTER_DEFAULTS = REPO_ROOT / "inventory/group_vars/all/openbao_secrets/11-roster-domains.yml"
 AGENT_ROSTER_DEFAULTS = REPO_ROOT / "inventory/group_vars/all/01-agent-roster.yml"
 IDENTITY_DEFAULTS = REPO_ROOT / "inventory/group_vars/all/openbao_secrets/10-domains-identities.yml"
-AGENT_DEFAULTS = REPO_ROOT / "inventory/group_vars/hermes_agent_group/00-agent-settings.yml"
 ROSTER = {"splunk-heimdall": {"container": "splunk-heimdall", "owns": ["splunk"]}}
 TWO_AGENT_ROSTER = {"a-x": {"owns": []}, "b-y": {"owns": []}}
 READER_DOMAIN_NAMES = {"llm-router-agent-keys", "agentgateway-agent-keys"}
@@ -241,22 +240,6 @@ def test_reader_domains_cover_each_roster_key_family_and_are_optional():
     ]
     assert READER_DOMAIN_NAMES <= set(optional_domains)
     assert {"a-x", "b-y"}.isdisjoint(optional_domains)
-
-
-def test_roster_domain_is_selected_by_the_container_identity():
-    domains = _render_domains(ROSTER)
-    domain_values = {domain["name"]: {"selected": domain["name"]} for domain in domains}
-    agent_vars = yaml.safe_load(AGENT_DEFAULTS.read_text(encoding="utf-8"))
-    environment = NativeEnvironment()
-    environment.filters["combine"] = lambda left, right: {**left, **right}
-    selected = environment.from_string(agent_vars["hermes_agent_bao"]).render(
-        hermes_agent_identity="splunk-heimdall",
-        hermes_agent_bao_local_llm_layer=True,
-        bao_local_llm_secrets={"unrelated": "local-llm"},
-        openbao_secrets_by_domain=domain_values,
-    )
-
-    assert selected == {"selected": "splunk-heimdall"}
 
 
 def test_each_hermes_identity_reads_only_its_own_optional_gateway_leaf():

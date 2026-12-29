@@ -140,8 +140,7 @@ Optional:
                       Both halves are load-bearing — a servable entry with no
                       role is a model nothing can name, and a role with no
                       `servable` is a selector pointing at a 404.
-                      tests/hermes_agent/test_goal_mode_contract.py enforces
-                      it.
+                      the LLM Router registry contracts enforce it.
   stable_aliases      Consumer-facing role names for this entry, rendered into
                       `router_settings.model_group_alias`. HARD RULE (AGENTS.md):
                       an alias carries ZERO deployment configuration and never
@@ -178,8 +177,7 @@ Optional:
                       there is no per-tier default to fall back on, so an
                       entry missing either fails the render rather than
                       inheriting another tier's key.
-                      tests/hermes_agent/test_goal_mode_contract.py enforces
-                      the requirement.
+                      the LLM Router registry contracts enforce the requirement.
   key_field           Provider-level field in the provider's OpenBao KV path.
                       Multiple models for one provider deliberately share it;
                       model access is constrained by model_list and policy.

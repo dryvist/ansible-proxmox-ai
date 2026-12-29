@@ -93,7 +93,6 @@
         bao_hermes_secrets: "{{ openbao_secrets_by_domain['hermes'] | default({}) }}"
         bao_clickhouse_secrets: "{{ openbao_secrets_by_domain['clickhouse'] | default({}) }}"
         # The whole map, so an identity-keyed consumer can select its OWN
-        # domain by name (hermes_agent_bao, keyed on hermes_agent_id) instead
         # of needing a new binding line here per agent. Written from the
         # controller expression rather than the vars: entry below to keep the
         # set_fact free of a same-name self-reference.
@@ -200,11 +199,7 @@
           vars:
             _isolated_play_name: open_webui
 
-# Phase 3: the interactive agent plane (Hermes and herdr). Split out to keep
-# this file within its token budget.
-- name: Prepare the agent-plane egress policy
-  import_playbook: agent-egress.yml
-
+# Phase 3: herdr. Split out to keep this file within its token budget.
 - name: Configure the interactive agent plane
   import_playbook: agents.yml
 

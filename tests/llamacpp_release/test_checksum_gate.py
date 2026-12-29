@@ -1,6 +1,5 @@
 """Replay authoritative release metadata through the existing checksum gate."""
 
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -13,8 +12,6 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 RELEASE_FILE = Path("roles/llamacpp_release/defaults/main/00-release.yml")
-HERMES_FILE = Path("roles/hermes_agent/defaults/main/10-installer-and-bundles.yml")
-PLUGIN_FILE = Path("roles/hermes_agent/defaults/main/155-plugins.yml")
 RELEASE_TAG = yaml.safe_load((ROOT / RELEASE_FILE).read_text())["llamacpp_release_tag"]
 FIXTURE = ROOT / f"tests/llamacpp_release/fixtures/github-release-{RELEASE_TAG}.json"
 BACKENDS = ("cpu", "vulkan", "rocm", "cuda", "cuda_runtime")
@@ -34,7 +31,7 @@ def _fixture_defaults():
     return defaults
 
 
-def _run(tmp_path, *, stale=(), stale_plugin=False, fix=False, metadata=None, http_code="200", token=True):
+def _run(tmp_path, *, stale=(), fix=False, metadata=None, http_code="200", token=True):
     defaults = _fixture_defaults()
     for backend in stale:
         defaults = re.sub(
@@ -44,21 +41,6 @@ def _run(tmp_path, *, stale=(), stale_plugin=False, fix=False, metadata=None, ht
     release = tmp_path / RELEASE_FILE
     release.parent.mkdir(parents=True)
     release.write_text(defaults)
-    installer = b"fixture installer\n"
-    hermes = tmp_path / HERMES_FILE
-    hermes.parent.mkdir(parents=True)
-    hermes.write_text(
-        'hermes_agent_version: "1.0.0"\n'
-        f'hermes_agent_installer_sha256: "{hashlib.sha256(installer).hexdigest()}"\n'
-    )
-    plugin_archive = b"fixture Hindsight plugin archive\n"
-    plugin_sha = "0" * 64 if stale_plugin else hashlib.sha256(plugin_archive).hexdigest()
-    plugin = tmp_path / PLUGIN_FILE
-    plugin.parent.mkdir(parents=True, exist_ok=True)
-    plugin.write_text(
-        "hermes_agent_hindsight_plugin_revision: d952b6e655fccab4581ee0722b51c5f103873d12\n"
-        f'hermes_agent_hindsight_plugin_archive_sha256: "{plugin_sha}"\n'
-    )
     replay = tmp_path / "release.json"
     replay.write_text(json.dumps(metadata or json.loads(FIXTURE.read_text())))
     bin_dir = tmp_path / "bin"
@@ -71,16 +53,9 @@ def _run(tmp_path, *, stale=(), stale_plugin=False, fix=False, metadata=None, ht
         "assert not any('L' in arg for arg in args if arg.startswith('-'))\n"
         "output = pathlib.Path(args[args.index('-o') + 1])\n"
         "url = args[-1]\n"
-        "if url.startswith('https://api.github.com/'):\n"
-        "    assert any(arg == 'Authorization: Bearer synthetic-test-value' for arg in args) == (os.environ['EXPECT_TOKEN'] == '1')\n"
-        "elif url.startswith('https://codeload.github.com/'):\n"
-        "    assert not any('Authorization:' in arg for arg in args)\n"
-        "if '/releases/tags/' in url:\n"
-        "    output.write_bytes(pathlib.Path(os.environ['RELEASE_FIXTURE']).read_bytes())\n"
-        "elif url.startswith('https://codeload.github.com/'):\n"
-        f"    output.write_bytes({plugin_archive!r})\n"
-        "else:\n"
-        f"    output.write_bytes({installer!r})\n"
+        "assert url.startswith('https://api.github.com/')\n"
+        "assert any(arg == 'Authorization: Bearer synthetic-test-value' for arg in args) == (os.environ['EXPECT_TOKEN'] == '1')\n"
+        "output.write_bytes(pathlib.Path(os.environ['RELEASE_FIXTURE']).read_bytes())\n"
         "print(os.environ['REPLAY_HTTP_CODE'], end='')\n"
     )
     curl.chmod(0o755)
@@ -97,24 +72,24 @@ def _run(tmp_path, *, stale=(), stale_plugin=False, fix=False, metadata=None, ht
         ["/bin/bash", str(ROOT / ".github/scripts/check-installer-sha.sh"), *( ["--fix"] if fix else [])],
         cwd=tmp_path, env=env, text=True, capture_output=True, timeout=30,
     )
-    return result, release.read_text(), plugin.read_text()
+    return result, release.read_text()
 
 
 def test_every_declared_asset_matches_the_official_release(tmp_path):
-    result, _, _ = _run(tmp_path)
+    result, _ = _run(tmp_path)
     assert result.returncode == 0, result.stderr
-    assert result.stdout.count(" sha matches") == 7  # Installer, plugin archive, and five assets.
+    assert result.stdout.count(" sha matches") == 5
 
 
 @pytest.mark.parametrize("backend", BACKENDS)
 def test_each_stale_asset_digest_fails_the_existing_gate(tmp_path, backend):
-    result, _, _ = _run(tmp_path, stale=(backend,))
+    result, _ = _run(tmp_path, stale=(backend,))
     assert result.returncode != 0
     assert "sha MISMATCH" in result.stderr
 
 
 def test_fix_refreshes_all_five_declared_digests(tmp_path):
-    result, refreshed, _ = _run(tmp_path, stale=BACKENDS, fix=True)
+    result, refreshed = _run(tmp_path, stale=BACKENDS, fix=True)
     assert result.returncode == 0, result.stderr
     assert result.stdout.count("FIXED ") == 5
     assert refreshed == _fixture_defaults()
@@ -123,7 +98,7 @@ def test_fix_refreshes_all_five_declared_digests(tmp_path):
 def test_missing_official_asset_fails_closed(tmp_path):
     metadata = json.loads(FIXTURE.read_text())
     metadata["assets"].pop()
-    result, _, _ = _run(tmp_path, metadata=metadata)
+    result, _ = _run(tmp_path, metadata=metadata)
     assert result.returncode != 0
     assert "requires one official SHA-256 digest" in result.stderr
 
@@ -131,28 +106,17 @@ def test_missing_official_asset_fails_closed(tmp_path):
 def test_wrong_release_tag_fails_closed(tmp_path):
     metadata = json.loads(FIXTURE.read_text())
     metadata["tag_name"] = "b1"
-    result, _, _ = _run(tmp_path, metadata=metadata)
+    result, _ = _run(tmp_path, metadata=metadata)
     assert result.returncode != 0
     assert "invalid release metadata" in result.stderr
 
 
 def test_redirect_response_is_refused_without_following_auth_headers(tmp_path):
-    result, _, _ = _run(tmp_path, http_code="302")
+    result, _ = _run(tmp_path, http_code="302")
     assert result.returncode != 0
     assert "cannot fetch" in result.stderr
 
 
 def test_anonymous_checksum_verification_handles_empty_auth_array_on_system_bash(tmp_path):
-    result, _, _ = _run(tmp_path, token=False)
+    result, _ = _run(tmp_path, token=False)
     assert result.returncode == 0, result.stderr
-
-
-def test_stale_hindsight_plugin_archive_checksum_fails_and_fix_refreshes_it(tmp_path):
-    result, _, _ = _run(tmp_path, stale_plugin=True)
-    assert result.returncode != 0
-    assert "hermes_agent_hindsight_plugin_revision" in result.stderr
-
-    result, _, refreshed = _run(tmp_path / "fix", stale_plugin=True, fix=True)
-    assert result.returncode == 0, result.stderr
-    assert "FIXED hermes_agent_hindsight_plugin_revision" in result.stdout
-    assert hashlib.sha256(b"fixture Hindsight plugin archive\n").hexdigest() in refreshed

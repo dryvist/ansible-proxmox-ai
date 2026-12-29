@@ -66,7 +66,6 @@ remains in `ansible-proxmox-apps`' git log (`git log --follow <path>`).
   at 0600, never the world-readable Nix store.
 - `nixos_deploy` — generic controller-side NixOS converge (flake ref + host
   attribute). Reusable; nothing herdr-specific in it.
-- `hermes_agent` — the autonomous NousResearch agent gateway
 - `agent_exec` — sandboxed agent execution
 - `agentgateway_docker` — agent gateway (Docker)
 
@@ -79,12 +78,6 @@ remains in `ansible-proxmox-apps`' git log (`git log --follow <path>`).
   sink fed by Cribl Stream, peer of Langfuse: producers never point at it
   directly (see `ai_orchestration_otel_endpoint` in `inventory/group_vars/all/`).
   Elastic License 2.0 — unlimited for internal use, no license key.
-
-### Ops
-
-- `fabric_watchdog` — 2-minute systemd timer on the Hermes guest probing the
-  MCP fabric + LLM front door from Hermes's own network path; alerts once per
-  up/down transition to the shared ntfy alert hub.
 
 **This repo does NOT own** Splunk (`ansible-splunk`), Cribl/media/network/DNS
 roles, or non-AI observability (`ansible-proxmox-apps`), or Proxmox host

@@ -9,7 +9,6 @@ ANSIBLE_TESTS = {
     "tests/openbao_secrets/test_freellmapi_optional_providers.yml",
     "tests/openbao_secrets/test_gpu_profile_inventory_gate.yml",
     "tests/openbao_secrets/test_ungranted_paths_gated.yml",
-    "tests/openbao_secrets/test_hermes_domain_view.yml",
     "tests/openbao_secrets/verify_hermes_api_key_seed.yml",
     "tests/phoenix_docker/test_compose_render.yml",
     "tests/dify_docker/test_db_password.yml",
@@ -33,7 +32,7 @@ PYTEST_PATH_TARGETS = {
     "roles/langflow_docker/templates/docker-compose.yml.j2": "tests/agent_concurrency/test_runner_compose_caps.py",
     "tests/llm_router/fixtures/seed-key-response-shape.json": "tests/llm_router/test_seed_key_sensitivity_guard.py",
     ".github/scripts/check-installer-sha.sh": "tests/llamacpp_release/test_checksum_gate.py",
-    ".github/workflows/fix-installer-sha.yml": "tests/repo_guards/test_installer_sha_workflow_race.py",
+    ".github/workflows/fix-installer-sha.yml": "tests/repo_guards/test_release_checksum_workflow_race.py",
     ".github/workflows/_llm-router-contract.yml": "tests/repo_guards/test_router_contract_batches.py",
     ".github/router-contract-weights.yml": "tests/test_router_shard_weights.py",
 }
@@ -44,15 +43,24 @@ PYTEST_SHARED_PATH_TARGETS = {
     "tests/_group_vars.py": {
         "tests/agent_concurrency/test_runner_compose_caps.py",
         "tests/agentgateway_docker/",
-        "tests/hermes_agent/",
         "tests/llm_gpu_engine_roles/",
         "tests/llm_gpu_serving/",
         "tests/llm_router/",
         "tests/specialist_eval/",
         "tests/test_group_vars_loader.py",
     },
+    "tests/_role_files.py": {
+        "tests/llm_router/",
+        "tests/otel/",
+    },
+    "tests/_shell_harness_shared.py": {
+        "tests/llm_router/",
+        "tests/otel/",
+    },
+    "tests/load/_prompt_catalog.py": {
+        "tests/load/test_tier2_burst.py",
+    },
     "tests/config_walk_support.py": {
-        "tests/hermes_agent/test_remote_connectors_denied.py",
         "tests/nvidia_gpu_guest/test_userspace.py",
     },
     "tests/test_contract_scope_mapping.py": {
@@ -79,10 +87,10 @@ ROLE_READER_POLICY_TESTS = {
 
 
 # Select OTEL test only when checkout contains it
-OTEL_CONSUMER_TEST = "tests/hermes_agent/test_otel_endpoint_consumers.py"
+OTEL_CONSUMER_TEST = "tests/otel/test_otel_endpoint_consumers.py"
 OTEL_CONSUMER_ROLES = {
     "llm_router", "agent_exec", "dify_docker",
-    "hermes_agent", "open_webui", "agentgateway_docker",
+    "open_webui", "agentgateway_docker",
 }
 
 # Shared GPU roles share contract families
@@ -94,8 +102,7 @@ GPU_PYTEST = {
 GPU_ANSIBLE = {test for test in ANSIBLE_TESTS if test.startswith(
     ("tests/nvidia_gpu_guest/", "tests/llm_gpu_legacy/"))}
 ROLE_TESTS = {
-    "hermes_agent": {"tests/hermes_agent/"},
-    "fabric_watchdog": {"tests/hermes_agent/"},
+    "otel": {"tests/otel/"},
     "dify_docker": {
         "tests/dify_docker/test_agent_dsl_manifest.py",
         "tests/dify_docker/test_declared_variable_apply.py",

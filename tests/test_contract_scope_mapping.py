@@ -88,7 +88,7 @@ def test_registry_selects_all_consumers_without_global_pytest() -> None:
     assert result.returncode == 0, result.stderr
     selection = json.loads(result.stdout)
     assert selection["run_selector_checks"]
-    assert {"tests/nvidia_gpu_guest/", "tests/llm_model_campaign/", "tests/hermes_agent/"} <= set(
+    assert {"tests/nvidia_gpu_guest/", "tests/llm_model_campaign/"} <= set(
         selection["pytest_targets"])
     assert len(selection["llm_router_playbooks"]) <= 16
     assert sorted(router_paths(selection["llm_router_playbooks"])) == sorted(
@@ -126,7 +126,7 @@ def test_docker_engine_proxy_contract_remains_selected() -> None:
 
 
 @pytest.mark.parametrize("path", [
-    "roles/fabric_watchdog/defaults/main.yml", "roles/langfuse_docker/tasks/main.yml",
+    "roles/langfuse_docker/tasks/main.yml",
     "tests/clickhouse_docker/test_otelcol_config.py",
     "roles/llamacpp_serving/tasks/install.yml", "roles/nvidia_gpu_guest/tasks/cache-sync.yml",
     "roles/vllm_serving/tasks/install.yml",
@@ -174,18 +174,6 @@ def test_seed_fixture_adds_python_guard_and_preserves_full_router_scope() -> Non
                           check=False, capture_output=True, text=True)
     assert full.returncode == 0, full.stderr
     assert selection["llm_router_playbooks"] == json.loads(full.stdout)["llm_router_playbooks"]
-
-
-@pytest.mark.parametrize("path", [
-    "roles/hermes_agent/defaults/main/50-webhook-persona-api.yml",
-    "roles/hermes_agent/defaults/main/60-kanban-dispatcher.yml",
-])
-def test_captured_hermes_inputs_reach_existing_contract_family(path: str) -> None:
-    filters = yaml.safe_load(CI_GATE.read_text())["jobs"]["ci"]["with"]["molecule_contract_filters"]
-    assert any(fnmatch.fnmatchcase(path, pattern) for pattern in yaml.safe_load(filters)["contract_only"])
-    result = run_selector(path)
-    assert result.returncode == 0, result.stderr
-    assert "tests/hermes_agent/" in json.loads(result.stdout)["pytest_targets"]
 
 
 @pytest.mark.parametrize("path", [
@@ -242,7 +230,7 @@ def test_roles_consumed_by_molecule_scenarios_are_not_contract_only() -> None:
 
 @pytest.mark.parametrize(("path", "guard"), [
     (".github/scripts/check-installer-sha.sh", "tests/llamacpp_release/test_checksum_gate.py"),
-    (".github/workflows/fix-installer-sha.yml", "tests/repo_guards/test_installer_sha_workflow_race.py"),
+    (".github/workflows/fix-installer-sha.yml", "tests/repo_guards/test_release_checksum_workflow_race.py"),
     (".github/workflows/_llm-router-contract.yml", "tests/repo_guards/test_router_contract_batches.py"),
 ])
 def test_ci_contract_edits_select_their_guard_test(path: str, guard: str) -> None:
@@ -264,12 +252,12 @@ def _copy_router_manifest(root: Path) -> None:
     (workflows / "_llm-router-contract.yml").write_text((CI_GATE.parent / "_llm-router-contract.yml").read_text())
 
 
-OTEL_TEST = "tests/hermes_agent/test_otel_endpoint_consumers.py"
+OTEL_TEST = "tests/otel/test_otel_endpoint_consumers.py"
 
 
 @pytest.mark.parametrize("role", [
     "llm_router", "agent_exec", "dify_docker",
-    "hermes_agent", "open_webui", "agentgateway_docker",
+    "open_webui", "agentgateway_docker",
 ])
 def test_otel_consumer_edits_select_the_otel_test(tmp_path: Path, role: str) -> None:
     (tmp_path / OTEL_TEST).parent.mkdir(parents=True)
@@ -291,7 +279,6 @@ def test_otel_mapping_is_inert_while_the_test_file_is_absent(tmp_path: Path) -> 
 
 
 @pytest.mark.parametrize(("role_path", "consumer"), [
-    ("roles/agent_guest/tasks/main.yml", "tests/hermes_agent/test_isolated_egress.py"),
     ("roles/dify_docker/tasks/main.yml", "tests/openbao_secrets/test_converge_writer_wiring.py"),
     ("roles/llm_gpu_serving/tasks/main.yml", "tests/test_engine_prefix_cache.py"),
 ])

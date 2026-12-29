@@ -43,8 +43,8 @@ def test_router_admission_supports_load_sweep_and_engine_slots(llm_model_catalog
 
     assert medium["max_parallel_source"] == "catalog"
     assert caps[medium_profile] == catalog_cap
-    assert serving_profiles[medium_profile]["max_num_seqs"] == 16
-    assert medium["execution_width"] == 16
+    assert serving_profiles[medium_profile]["max_num_seqs"] == 20
+    assert medium["execution_width"] == 20
 
 
 def test_a_profile_parallel_limit_wins_over_its_models_limit(llm_model_catalog: list[dict]) -> None:

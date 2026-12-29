@@ -142,8 +142,6 @@ def test_every_runner_job_takes_the_promotion_timeout(path: Path) -> None:
             allowed = {
                 ("_molecule-select.yml", "select"): "5",
                 ("_lane-alias-parity.yml", "lane-alias-names"): "5",
-                ("_hermes-upstream-compat.yml", "select"): "5",
-                ("_hermes-upstream-compat.yml", "apply"): "10",
                 ("_llm-router-contract.yml", "router-contract-dependencies"): ROUTER_DEPENDENCIES_TIMEOUT,
                 ("_llm-router-contract.yml", "llm-router-contract"): ROUTER_TIMEOUT,
                 ("_data-contract.yml", "role-self-checks"): ROLE_SELF_CHECKS_TIMEOUT,
@@ -242,49 +240,23 @@ def test_exact_galaxy_cache_hits_do_not_force_reinstall_pinned_requirements() ->
     assert install["if"] == "steps.galaxy-cache.outputs.cache-hit != 'true'"
 
 
-def test_hermes_memory_dependency_families_share_manual_compatibility_group() -> None:
+def test_hindsight_service_image_is_pinned_and_reviewed() -> None:
     config = json.loads((WORKFLOWS.parents[1] / "renovate.json").read_text())
     rules = config["packageRules"]
-    group = "Hermes memory plugin compatibility"
 
     assert config["vulnerabilityAlerts"]["automerge"] is False
-
-    hermes_rule = next(
-        rule for rule in rules
-        if "NousResearch/hermes-agent" in rule.get("matchPackageNames", [])
-    )
-    plugin_rule = next(
-        rule for rule in rules
-        if "vectorize-io/hindsight" in rule.get("matchPackageNames", [])
-        and rule.get("matchDatasources") == ["github-tags"]
-    )
-    sdk_rule = next(
-        rule for rule in rules
-        if rule.get("matchDepNames") == ["hindsight-client", "hindsight-embed"]
-        and rule.get("allowedVersions") == "<1.0.0"
-    )
     image_rule = next(
         rule for rule in rules
         if "ghcr.io/vectorize-io/hindsight" in rule.get("matchPackageNames", [])
         and rule.get("matchDatasources") == ["docker"]
     )
 
-    for rule in (hermes_rule, plugin_rule, sdk_rule, image_rule):
-        assert rule["groupName"] == group
-        assert rule["automerge"] is False
-        assert "dep:review" in rule["addLabels"]
-
+    assert image_rule["groupName"] == "Hindsight service compatibility"
+    assert image_rule["automerge"] is False
+    assert "dep:review" in image_rule["addLabels"]
     assert image_rule["pinDigests"] is True
     assert image_rule["minimumReleaseAge"] == "0 days"
     assert "matchManagers" not in image_rule
-
-    assert "ordinary Hindsight client updates" in sdk_rule["description"]
-    assert "review vulnerability fixes manually" in sdk_rule["description"]
-    assert "ordinary SDK major proposals" in next(
-        rule["description"] for rule in rules
-        if rule.get("matchDepNames") == ["hindsight-client", "hindsight-embed"]
-        and rule.get("matchUpdateTypes") == ["major"]
-    )
     assert [rule for rule in rules if rule.get("minimumReleaseAge") == "0 days"] == [image_rule]
 
 

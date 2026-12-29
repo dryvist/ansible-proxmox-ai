@@ -140,17 +140,6 @@ jobs:
           ansible-playbook tests/openbao_secrets/test_ungranted_paths_gated.yml
           -i inventory/hosts.yml -c local
 
-      - name: Verify the Hermes OpenBao view excludes local-llm once its own domain resolves
-        if: inputs.full_suite || contains(inputs.ansible_tests, 'tests/openbao_secrets/test_hermes_domain_view.yml')
-        run: >-
-          ansible-playbook tests/openbao_secrets/test_hermes_domain_view.yml
-          -i inventory/hosts.yml -c local
-        env:
-          HERMES_GITHUB_PRIVATE_VAULT_ROLE_ID: public-role-fixture
-          HERMES_GITHUB_PRIVATE_VAULT_SECRET_ID: public-secret-fixture
-          HERMES_PRIVATE_GITHUB_PRIVATE_VAULT_ROLE_ID: private-role-fixture
-          HERMES_PRIVATE_GITHUB_PRIVATE_VAULT_SECRET_ID: private-secret-fixture
-
       - name: Verify Hermes API key seed contract
         if: inputs.full_suite || contains(inputs.ansible_tests, 'tests/openbao_secrets/verify_hermes_api_key_seed.yml')
         run: >-
@@ -277,7 +266,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [hermes 1, hermes 2, hermes 3, hermes 4, hermes 5, other]
+        group: [other]
 
     # The same CI placeholders as in syntax-check.
     env:
@@ -303,18 +292,13 @@ jobs:
           PYTEST_GROUP: ${{ matrix.group }}
         run: |
           python - <<'PY'
-          import json, os, pathlib, subprocess
+          import json, os, subprocess
           targets = json.loads(os.environ['PYTEST_TARGETS'])
           if not targets:
               raise SystemExit('focused pytest selection is empty')
-          part, hermes = os.environ['PYTEST_GROUP'].partition(' ')[2], 'tests/hermes_agent/'
-          skipped = 'tests/llm_router', 'tests/qdrant_llamaindex', hermes
+          skipped = 'tests/llm_router', 'tests/qdrant_llamaindex'
           # A named file is collected despite --ignore, and its conftest then shadows another directory's.
-          if part:
-              files = sorted(map(str, pathlib.Path(hermes).rglob('test_*.py')))
-              targets = [f for f in files if f.startswith(tuple(targets))][int(part) - 1::5]
-          else:
-              targets = [t for t in targets if not t.startswith(skipped)]
+          targets = [t for t in targets if not t.startswith(skipped)]
           print('Targets:', targets, flush=True)
           if targets:
               subprocess.run(['python', '-m', 'pytest', *targets, '-qn', 'auto', '--dist=worksteal', '--durations=10',

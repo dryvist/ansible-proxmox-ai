@@ -3,6 +3,7 @@
   hosts: localhost
   gather_facts: false
   vars_files:
+    - ../collection_paths.yml
     - ladder_keys_fixture.yml
   vars:
     _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
@@ -110,11 +111,11 @@
         fail_msg: The Zammad clerk profile must hold its dedicated app-agent tier.
       vars:
         _hermes_profile_source: >-
-          {{ (lookup('file', playbook_dir ~ '/../../roles/hermes_agent/defaults/main/150-fleet-health-profiles.yml')
+          {{ (lookup('file', hermes_agent_defaults_dir ~ '/150-fleet-health-profiles.yml')
               | from_yaml)['_hermes_agent_profiles_core']
-             + (lookup('file', playbook_dir ~ '/../../roles/hermes_agent/defaults/main/154-tracker-profiles.yml')
+             + (lookup('file', hermes_agent_defaults_dir ~ '/154-tracker-profiles.yml')
                 | from_yaml)['_hermes_agent_tracker_profiles']
-             + (lookup('file', playbook_dir ~ '/../../roles/hermes_agent/defaults/main/151-slack-clerk-profiles.yml')
+             + (lookup('file', hermes_agent_defaults_dir ~ '/151-slack-clerk-profiles.yml')
                 | from_yaml)['_hermes_agent_slack_clerk_profiles'] }}
 
     - name: Ensure clerk callers receive only the agent model grant

@@ -10,11 +10,11 @@
   hosts: localhost
   gather_facts: false
   vars_files:
+    - ../collection_paths.yml
     - policy_fixture.yml
     - ../../inventory/group_vars/all/02-gpu-accelerator.yml
   vars:
     _role_dir: "{{ playbook_dir }}/../../roles/llm_router"
-    _hermes_agent_role_dir: "{{ playbook_dir }}/../../roles/hermes_agent"
     tofu_data:
       constants:
         service_ports:
@@ -60,10 +60,12 @@
 
     - name: Load the Hermes profile names the router consumer defaults use
       ansible.builtin.import_tasks: "{{ playbook_dir }}/../../playbooks/tasks/load_hermes_profiles.yml"
+      vars:
+        _hermes_agent_role_dir: "{{ hermes_agent_role_dir }}"
 
     - name: Load the cron model role defaults
       ansible.builtin.include_vars:
-        file: "{{ _hermes_agent_role_dir }}/defaults/main/30-cron-identities.yml"
+        file: "{{ hermes_agent_defaults_dir }}/30-cron-identities.yml"
         name: _hermes_cron_role_defaults
 
     - name: Load the role defaults as they ship

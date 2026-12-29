@@ -7,7 +7,7 @@ import subprocess
 import pytest
 import yaml
 
-from hermes_agent._prompt_catalog import catalog_files
+from _prompt_catalog import catalog_files
 
 
 SCRIPT = Path(__file__).with_name("tier2-burst.js")
@@ -231,7 +231,7 @@ const root = new URL('../../', `file://${process.argv[3]}`);
 const renovate = JSON.parse(fs.readFileSync(new URL('renovate.json', root), 'utf8'));
 const promptCatalog = 'jpe-ai-agents/ai-llm-prompts';
 assert.equal(JSON.stringify(renovate).includes(promptCatalog), false);
-for (const file of ['tests/load/catalog.yml', 'roles/hermes_agent/defaults/main/10-installer-and-bundles.yml']) {
+for (const file of ['tests/load/catalog.yml']) {
   const source = fs.readFileSync(new URL(file, root), 'utf8');
   assert.match(source, /jpe-ai-agents\\/ai-llm-prompts\\?ref=refs\\/tags\\/v1&/);
 }

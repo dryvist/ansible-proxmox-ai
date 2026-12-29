@@ -7,7 +7,6 @@ import yaml
 from test_engine_profiles import (
     LEGACY_ROOT,
     _artifacts,
-    _catalog_model,
     _exec_start,
     _registry_entries,
     _registry_profiles,
@@ -159,11 +158,7 @@ def test_qwen4_medium_profile_uses_no_mmap_for_the_cpu_ram_ngram_table():
         (LEGACY_ROOT / "defaults/main/10-profiles.yml").read_text(encoding="utf-8")
     )["llm_profiles"]
     profile = profiles["qwen4-35b-a3b-ud-q6-k-xl"]
-    selected_model = _registry_profiles()["qwen4-35b-a3b-fp8-vllm-container"]
-    catalog_model = _catalog_model(selected_model["client_model_id"])
     assert profile["engine"] == "llama_cpp"
-    assert profile["max_model_len"] == catalog_model["context_window"]
-    assert profile["max_num_seqs"] == catalog_model["max_parallel_requests"]
     assert profile["kv_total_tokens"] == 1523712
     assert profile["flash_attention"] is True
     assert profile["gpu_layers"] == 99

@@ -58,7 +58,7 @@ open_webui_docling_server_url: "https://docling-serve.{{ lookup('env', 'PROXMOX_
 # llm_router is a different play (playbooks/llm-serving.yml), so its defaults
 # are not automatically in scope here — the "Configure Open WebUI" play in
 # playbooks/site.yml loads them via the same public include_role pattern
-# fabric_watchdog and the llm_vllm_group llama.cpp play use.
+# the llm_vllm_group llama.cpp play uses.
 open_webui_docling_vlm_model: "{{ llm_router_ocr_model | default(llm_router_primary_model, true) }}"
 # The page prompt of the OCR models' own model cards; the primary model answers
 # it with the page as Markdown.
@@ -138,8 +138,7 @@ open_webui_admin_password: >-
      or undef('OPEN_WEBUI_ADMIN_PASSWORD must be set (Doppler; openssl rand -base64 24)') }}
 
 # --- Brain runtime source: OpenBao, no converge needed to re-point ----------
-# Mirrors roles/hermes_agent's identically-named mechanism (see that role's
-# README for the full design note) — a root-run systemd timer polls the
+# A root-run systemd timer polls the
 # ai-public OpenBao domain's non-secret secret/ai/public/brain (field
 # active_model) and, only when the value both CHANGED and validates live
 # against the router's own /v1/model/info (a tuned entry with a real
@@ -157,7 +156,7 @@ open_webui_brain_sync_interval: "5min"
 open_webui_brain_sync_bao_path: ai/public/brain
 open_webui_brain_sync_bao_field: active_model
 # ponytail: single endpoint, no client-side failover on the guest — see the
-# identical note in roles/hermes_agent/defaults/main.yml.
+# same single-endpoint rule used by this role's other HTTP clients.
 open_webui_brain_sync_bao_addr: >-
   {{ hostvars['localhost'].openbao_secrets_active_addr
      | default(lookup('env', 'BAO_ADDR'), true) }}
