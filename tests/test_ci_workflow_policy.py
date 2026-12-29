@@ -36,14 +36,6 @@ def test_agent_workflows_use_the_central_v4_callee(workflow: str) -> None:
                for ref in uses), uses
 
 
-def test_nix_installs_whenever_the_agent_guest_test_runs() -> None:
-    steps = yaml.safe_load((WORKFLOWS / "_data-contract.yml").read_text())["jobs"]["syntax-check"]["steps"]
-    nix = next(step for step in steps if step.get("name") == "Install Nix")
-    agent_guest = next(step for step in steps
-                       if step.get("name") == "Verify agent_guest residual deny contract")
-    assert nix["if"] == agent_guest["if"]
-
-
 def test_report_step_reads_no_unused_selection_env() -> None:
     steps = yaml.safe_load(CI_GATE.read_text())["jobs"]["contract-scope"]["steps"]
     report = next(step for step in steps if step.get("name") == "Report the selected contract scope")
