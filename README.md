@@ -50,7 +50,6 @@ allows both to be skipped only on pushes and on pull requests into `develop`.
   `ollama` — Ollama model server; `llm_serving_declared_metrics` — declared capacity of a GPU profile as metrics
 - `llm_router` — LiteLLM proxy, the single OpenAI-compatible front door for
   the large/light serving tiers
-- `open_webui` — Open WebUI chat frontend
 
 ### Agents
 

@@ -45,7 +45,6 @@ remains in `ansible-proxmox-apps`' git log (`git log --follow <path>`).
   An alias is declared in `stable_aliases` on the registry entry it points
   at, which is what makes it structurally incapable of naming a model that
   is not registered.**
-- `open_webui` — Open WebUI chat frontend
 
 ### Agents
 
