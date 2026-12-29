@@ -79,7 +79,7 @@ def test_nix_ai_pin_roles_are_mapped_without_contracts() -> None:
 
 
 def test_unmapped_yaml_contract_routes_to_full_suite(tmp_path: Path) -> None:
-    contract = tmp_path / "tests/phoenix_docker/unmapped-contract.yml"
+    contract = tmp_path / "tests/langfuse_docker/unmapped-contract.yml"
     contract.parent.mkdir(parents=True)
     contract.write_text("---\n[]\n")
     workflows = tmp_path / ".github/workflows"
@@ -87,7 +87,7 @@ def test_unmapped_yaml_contract_routes_to_full_suite(tmp_path: Path) -> None:
     (workflows / "_llm-router-contract.yml").write_text(
         (CI_GATE.parent / "_llm-router-contract.yml").read_text())
     result = subprocess.run(
-        [sys.executable, str(SELECTOR), "tests/phoenix_docker/unmapped-contract.yml"],
+        [sys.executable, str(SELECTOR), "tests/langfuse_docker/unmapped-contract.yml"],
         check=False, capture_output=True, text=True, cwd=tmp_path,
     )
 

@@ -10,7 +10,6 @@ ANSIBLE_TESTS = {
     "tests/openbao_secrets/test_gpu_profile_inventory_gate.yml",
     "tests/openbao_secrets/test_ungranted_paths_gated.yml",
     "tests/openbao_secrets/verify_hermes_api_key_seed.yml",
-    "tests/phoenix_docker/test_compose_render.yml",
     "tests/langfuse_docker/test_stage0_evaluation.yml",
     "tests/langfuse_docker/test_code_eval_compose.yml",
 }
@@ -74,12 +73,10 @@ OTEL_CONSUMER_ROLES = {
 ROLE_TESTS = {
     "otel": {"tests/otel/"},
     "langfuse_docker": {"tests/langfuse_docker/"},
-    "phoenix_docker": set(),
     "clickhouse_docker": {"tests/clickhouse_docker/", "tests/langfuse_docker/test_clickhouse_contract.py"},
     "herdr_server": set(),
     "nixos_deploy": set(),
 }
 TEST_SCOPES = {target.removeprefix("tests/").rstrip("/")
                for targets in ROLE_TESTS.values() for target in targets if target.endswith("/")}
-TEST_SCOPES.update({"llm_router", "inventory_load", "repo_guards",
-                    "phoenix_docker", "openbao_secrets"})
+TEST_SCOPES.update({"llm_router", "inventory_load", "repo_guards", "openbao_secrets"})

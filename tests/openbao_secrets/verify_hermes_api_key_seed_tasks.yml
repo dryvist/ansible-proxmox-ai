@@ -198,21 +198,5 @@
       - not (malformed_result_published | default(false) | bool)
       - hostvars['localhost'].openbao_secrets_by_domain['local-llm'].HERMES_API_SERVER_KEY == 'valid-ambient-key'
 
-- name: Verify each application seed block disables controller become
-  vars:
-    seed_role_files:
-      - path: roles/phoenix_docker/tasks/main.yml
-        name: Seed the Phoenix signing secret through the shared seed_generated task
-    seed_role_tasks: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../../' ~ item.path) | from_yaml }}"
-    seed_role_block: "{{ seed_role_tasks | selectattr('name', 'equalto', item.name) | first }}"
-  ansible.builtin.assert:
-    that:
-      - seed_role_block.delegate_to == 'localhost'
-      - seed_role_block.become == false
-      - seed_role_block.vars.ansible_become == false
-  loop: "{{ seed_role_files }}"
-  loop_control:
-    label: "{{ item.path }}"
-
 - name: Verify the Langfuse controller-context behavior with a harmless role fixture
   ansible.builtin.import_tasks: verify_langfuse_controller_context.yml
