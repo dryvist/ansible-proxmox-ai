@@ -71,7 +71,6 @@ remains in `ansible-proxmox-apps`' git log (`git log --follow <path>`).
 
 ### LLM app platforms
 
-- `dify_docker` — Dify LLM app platform
 - `langfuse_docker` — Langfuse LLM observability/tracing
 - `phoenix_docker` — Arize Phoenix LLM tracing/evals/experiments. An OTLP
   sink fed by Cribl Stream, peer of Langfuse: producers never point at it
