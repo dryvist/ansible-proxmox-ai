@@ -128,7 +128,7 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
             ansible_tests.update(GPU_ANSIBLE)
         if role == "llm_router":
             # These contracts exercise the router's shared roles and consumers.
-            pytest_targets.update({"tests/llm_gpu_engine_roles/", "tests/fabric_watchdog/"})
+            pytest_targets.update({"tests/llm_gpu_engine_roles/"})
             if include_router_contracts:
                 router_tests.update(" ".join(entry) for entry in matrix)
 
@@ -247,7 +247,7 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
         elif path.startswith("llm-models.d/"):
             role_scope("llm_router")
             pytest_targets.update(pytest_role_readers("llm_router"))
-            pytest_targets.update(GPU_PYTEST | {"tests/llm_model_campaign/", "tests/fabric_watchdog/"})
+            pytest_targets.update(GPU_PYTEST | {"tests/llm_model_campaign/"})
             ansible_tests.update(GPU_ANSIBLE)
             run_selector_checks = True
         elif path.startswith("molecule/") and Path(path).parts[1] in {

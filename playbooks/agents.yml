@@ -1,6 +1,5 @@
 ---
-# The interactive agent companion web guest and herdr runtime + dashboard the
-# coding CLIs run inside.
+# The herdr runtime and dashboard the coding CLIs run inside.
 #
 # Split out of site.yml as one unit, the way llm-serving.yml was, to keep that
 # file within its token budget. These plays are LLM CONSUMERS, not the serving
@@ -8,48 +7,6 @@
 # llm-serving.yml, exactly where they sat in site.yml — the import there keeps
 # that position. The headless execution plane (job runners, egress proxy,
 # pooled agent guests) is agent-runners.yml, imported at the end of site.yml.
-#
-# Scoped runs work unchanged (--limit MUST include localhost, see AGENTS.md):
-- name: Configure fabric watchdog
-  hosts: hermes_agent_group
-  become: true
-  gather_facts: false
-  tags:
-    - fabric_watchdog
-    - agent
-    - ai
-    - llm
-  pre_tasks:
-    - name: Load the shared model catalog
-      ansible.builtin.import_tasks: tasks/load_model_catalog.yml
-    - name: Load the fabric model registry
-      ansible.builtin.import_tasks: tasks/load_fabric_registry.yml
-  tasks:
-    - name: Converge fabric_watchdog (isolated — failure does not abort downstream plays)
-      block:
-        - name: Gather facts
-          ansible.builtin.include_tasks:
-            file: tasks/gather_facts.yml
-            apply:
-              tags: always
-          tags: always
-        - name: Include fabric_watchdog role
-          ansible.builtin.include_role:
-            name: fabric_watchdog
-            apply:
-              tags:
-                - fabric_watchdog
-          tags:
-            - fabric_watchdog
-      rescue:
-        - name: Record isolated watchdog failure and continue
-          ansible.builtin.include_tasks:
-            file: tasks/record_isolated_failure.yml
-            apply:
-              tags: always
-          vars:
-            _isolated_play_name: fabric_watchdog
-          tags: always
 
 # =============================================================================
 # Phase 3c: herdr — the agent multiplexer the coding CLIs run inside.

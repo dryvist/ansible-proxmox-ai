@@ -88,7 +88,7 @@ def test_registry_selects_all_consumers_without_global_pytest() -> None:
     assert result.returncode == 0, result.stderr
     selection = json.loads(result.stdout)
     assert selection["run_selector_checks"]
-    assert {"tests/nvidia_gpu_guest/", "tests/llm_model_campaign/", "tests/fabric_watchdog/"} <= set(
+    assert {"tests/nvidia_gpu_guest/", "tests/llm_model_campaign/"} <= set(
         selection["pytest_targets"])
     assert len(selection["llm_router_playbooks"]) <= 16
     assert sorted(router_paths(selection["llm_router_playbooks"])) == sorted(
@@ -126,7 +126,7 @@ def test_docker_engine_proxy_contract_remains_selected() -> None:
 
 
 @pytest.mark.parametrize("path", [
-    "roles/fabric_watchdog/defaults/main.yml", "roles/langfuse_docker/tasks/main.yml",
+    "roles/langfuse_docker/tasks/main.yml",
     "tests/clickhouse_docker/test_otelcol_config.py",
     "roles/llamacpp_serving/tasks/install.yml", "roles/nvidia_gpu_guest/tasks/cache-sync.yml",
     "roles/vllm_serving/tasks/install.yml",

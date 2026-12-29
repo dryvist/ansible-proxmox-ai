@@ -187,7 +187,7 @@ def test_audited_python_only_router_test_keeps_registry_without_ansible_shards()
     assert result.returncode == 0, result.stderr
     selection = json.loads(result.stdout)
     assert path in selection["pytest_targets"]
-    assert {"tests/fabric_watchdog/", "tests/llm_gpu_engine_roles/"} <= set(selection["pytest_targets"])
+    assert {"tests/llm_gpu_engine_roles/"} <= set(selection["pytest_targets"])
     assert selection["llm_router_playbooks"] == []
     workflow = yaml.safe_load((SELECTOR.parents[1] / "workflows/_data-contract.yml").read_text())
     registry = workflow["jobs"]["llm-router-contract"]["with"]["run_registry"]
@@ -261,7 +261,7 @@ def test_llm_router_role_paths_select_the_complete_router_contract(path: str) ->
     if path.startswith("roles/llm_router/defaults/main/"):
         assert selection["pytest_targets"] == ["tests/"]
     else:
-        assert {"tests/llm_gpu_engine_roles/", "tests/fabric_watchdog/"} <= set(selection["pytest_targets"])
+        assert {"tests/llm_gpu_engine_roles/"} <= set(selection["pytest_targets"])
 
 
 def test_full_suite_keeps_every_router_matrix_entry() -> None:

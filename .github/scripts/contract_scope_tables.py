@@ -50,12 +50,10 @@ PYTEST_SHARED_PATH_TARGETS = {
         "tests/test_group_vars_loader.py",
     },
     "tests/_role_files.py": {
-        "tests/fabric_watchdog/",
         "tests/llm_router/",
         "tests/otel/",
     },
     "tests/_shell_harness_shared.py": {
-        "tests/fabric_watchdog/",
         "tests/llm_router/",
         "tests/otel/",
     },
@@ -104,7 +102,6 @@ GPU_PYTEST = {
 GPU_ANSIBLE = {test for test in ANSIBLE_TESTS if test.startswith(
     ("tests/nvidia_gpu_guest/", "tests/llm_gpu_legacy/"))}
 ROLE_TESTS = {
-    "fabric_watchdog": {"tests/fabric_watchdog/"},
     "otel": {"tests/otel/"},
     "dify_docker": {
         "tests/dify_docker/test_agent_dsl_manifest.py",

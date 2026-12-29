@@ -71,11 +71,6 @@ allows both to be skipped only on pushes and on pull requests into `develop`.
   directly (see `ai_orchestration_otel_endpoint` in `inventory/group_vars/all/`).
   Elastic License 2.0 — unlimited for internal use, no license key.
 
-### Ops
-
-- `fabric_watchdog` — probes the MCP fabric and LLM front door, then alerts on
-  each up/down transition.
-
 ## Deploy orchestration
 
 `playbooks/site.yml` converges the fleet, and `inventory/load_tofu.yml` loads
