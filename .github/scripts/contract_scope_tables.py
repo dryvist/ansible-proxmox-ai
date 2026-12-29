@@ -11,8 +11,6 @@ ANSIBLE_TESTS = {
     "tests/openbao_secrets/test_ungranted_paths_gated.yml",
     "tests/openbao_secrets/verify_hermes_api_key_seed.yml",
     "tests/phoenix_docker/test_compose_render.yml",
-    "tests/dify_docker/test_db_password.yml",
-    "tests/dify_docker/test_admin_password_reset.yml",
     "tests/langfuse_docker/test_stage0_evaluation.yml",
     "tests/langfuse_docker/test_code_eval_compose.yml",
 }
@@ -21,7 +19,6 @@ ANSIBLE_TESTS = {
 PYTEST_PATH_TARGETS = {
     # This pytest module reads the callback; no Ansible contract reads the module.
     "tests/llm_router/test_request_metrics.py": "tests/llm_router/test_request_metrics.py",
-    "roles/dify_docker/templates/docker-compose.yml.j2": "tests/agent_concurrency/test_runner_compose_caps.py",
     "tests/llm_router/fixtures/seed-key-response-shape.json": "tests/llm_router/test_seed_key_sensitivity_guard.py",
     ".github/workflows/_llm-router-contract.yml": "tests/repo_guards/test_router_contract_batches.py",
     ".github/router-contract-weights.yml": "tests/test_router_shard_weights.py",
@@ -31,7 +28,6 @@ PYTEST_PATH_TARGETS = {
 # A changed helper selects its consumers, not the helper file itself.
 PYTEST_SHARED_PATH_TARGETS = {
     "tests/_group_vars.py": {
-        "tests/agent_concurrency/test_runner_compose_caps.py",
         "tests/agentgateway_docker/",
         "tests/llm_router/",
         "tests/test_group_vars_loader.py",
@@ -73,19 +69,12 @@ ROLE_READER_POLICY_TESTS = {
 # Select OTEL test only when checkout contains it
 OTEL_CONSUMER_TEST = "tests/otel/test_otel_endpoint_consumers.py"
 OTEL_CONSUMER_ROLES = {
-    "llm_router", "agent_exec", "dify_docker",
+    "llm_router", "agent_exec",
     "open_webui", "agentgateway_docker",
 }
 
 ROLE_TESTS = {
     "otel": {"tests/otel/"},
-    "dify_docker": {
-        "tests/dify_docker/test_agent_dsl_manifest.py",
-        "tests/dify_docker/test_declared_variable_apply.py",
-        "tests/dify_docker/test_declared_variable_checks.py",
-        "tests/dify_docker/test_declared_variable_config.py",
-        "tests/dify_docker/test_declared_variable_provider_nodes.py",
-    },
     "langfuse_docker": {"tests/langfuse_docker/"},
     "phoenix_docker": set(),
     "clickhouse_docker": {"tests/clickhouse_docker/", "tests/langfuse_docker/test_clickhouse_contract.py"},
@@ -95,4 +84,4 @@ ROLE_TESTS = {
 TEST_SCOPES = {target.removeprefix("tests/").rstrip("/")
                for targets in ROLE_TESTS.values() for target in targets if target.endswith("/")}
 TEST_SCOPES.update({"llm_router", "inventory_load", "repo_guards",
-                    "dify_docker", "phoenix_docker", "openbao_secrets"})
+                    "phoenix_docker", "openbao_secrets"})

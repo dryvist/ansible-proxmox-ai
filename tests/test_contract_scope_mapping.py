@@ -33,12 +33,6 @@ def router_paths(shards: list[dict[str, str]]) -> list[str]:
 @pytest.mark.parametrize(("path", "target"), [
     ("roles/langfuse_docker/tasks/reconcile-stage0-evaluation.yml", "tests/langfuse_docker/"),
     ("roles/clickhouse_docker/tasks/otelcol.yml", "tests/clickhouse_docker/"),
-    ("roles/dify_docker/tasks/import_agent_dsl_variables.yml", "tests/dify_docker/test_declared_variable_checks.py"),
-    ("roles/dify_docker/tasks/import_agent_dsl_variables_prune.yml", "tests/dify_docker/test_declared_variable_apply.py"),
-    ("roles/dify_docker/tasks/import_agent_dsl_config_leaf.yml", "tests/dify_docker/test_declared_variable_config.py"),
-    ("roles/dify_docker/tasks/import_agent_dsl_issuer_login.yml", "tests/dify_docker/test_declared_variable_config.py"),
-    ("roles/dify_docker/tasks/import_agent_dsl_provider_nodes.yml",
-     "tests/dify_docker/test_declared_variable_provider_nodes.py"),
 ])
 def test_production_role_selects_its_existing_contract_family(path: str, target: str) -> None:
     result = run_selector(path)
@@ -48,7 +42,7 @@ def test_production_role_selects_its_existing_contract_family(path: str, target:
     assert "tests/" not in selection["pytest_targets"]
 
 
-@pytest.mark.parametrize("role", ["dify_docker", "phoenix_docker"])
+@pytest.mark.parametrize("role", ["phoenix_docker"])
 def test_secret_seeding_roles_select_controller_become_contract(role: str) -> None:
     result = run_selector(f"roles/{role}/tasks/main.yml")
     assert result.returncode == 0, result.stderr
@@ -130,18 +124,6 @@ def test_caller_contract_mapping_retains_unknown_role_rejection() -> None:
                    for pattern in yaml.safe_load(filters)["contract_only"])
 
 
-@pytest.mark.parametrize("path", [
-    "roles/dify_docker/templates/docker-compose.yml.j2",
-])
-def test_compose_path_adds_python_contract_and_preserves_role_scope(path: str) -> None:
-    result = run_selector(path)
-    assert result.returncode == 0, result.stderr
-    selection = json.loads(result.stdout)
-    assert "tests/agent_concurrency/test_runner_compose_caps.py" in selection["pytest_targets"]
-    assert {"tests/dify_docker/test_db_password.yml",
-            "tests/dify_docker/test_admin_password_reset.yml"} <= set(selection["ansible_tests"])
-
-
 def test_seed_fixture_adds_python_guard_and_preserves_full_router_scope() -> None:
     result = run_selector("tests/llm_router/fixtures/seed-key-response-shape.json")
     assert result.returncode == 0, result.stderr
@@ -211,7 +193,7 @@ OTEL_TEST = "tests/otel/test_otel_endpoint_consumers.py"
 
 
 @pytest.mark.parametrize("role", [
-    "llm_router", "agent_exec", "dify_docker",
+    "llm_router", "agent_exec",
     "open_webui", "agentgateway_docker",
 ])
 def test_otel_consumer_edits_select_the_otel_test(tmp_path: Path, role: str) -> None:
@@ -227,14 +209,14 @@ def test_otel_consumer_edits_select_the_otel_test(tmp_path: Path, role: str) -> 
 
 def test_otel_mapping_is_inert_while_the_test_file_is_absent(tmp_path: Path) -> None:
     _copy_router_manifest(tmp_path)
-    result = _run_in(tmp_path, "roles/dify_docker/tasks/main.yml")
+    result = _run_in(tmp_path, "roles/open_webui/tasks/main.yml")
 
     assert result.returncode == 0, result.stderr
     assert OTEL_TEST not in json.loads(result.stdout)["pytest_targets"]
 
 
 @pytest.mark.parametrize(("role_path", "consumer"), [
-    ("roles/dify_docker/tasks/main.yml", "tests/openbao_secrets/test_converge_writer_wiring.py"),
+    ("roles/phoenix_docker/tasks/main.yml", "tests/openbao_secrets/test_converge_writer_wiring.py"),
 ])
 def test_role_changes_select_audited_cross_role_pytest_readers(role_path: str, consumer: str) -> None:
     result = run_selector(role_path)

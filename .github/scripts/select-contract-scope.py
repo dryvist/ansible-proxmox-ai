@@ -117,7 +117,7 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
         if role in OTEL_CONSUMER_ROLES and Path(OTEL_CONSUMER_TEST).is_file():
             pytest_targets.add(OTEL_CONSUMER_TEST)
         ansible_tests.update(test for test in ANSIBLE_TESTS if test.startswith(f"tests/{role}/"))
-        if role in {"dify_docker", "phoenix_docker"}:
+        if role == "phoenix_docker":
             ansible_tests.add("tests/openbao_secrets/verify_hermes_api_key_seed.yml")
         if role == "llm_router":
             # These contracts exercise the router's shared roles and consumers.
@@ -166,7 +166,7 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
                 elif owner in ROLE_TESTS:
                     role_scope(owner)
                 else:
-                    if owner not in {"dify_docker", "phoenix_docker"}:
+                    if owner != "phoenix_docker":
                         pytest_targets.add(f"tests/{owner}/")
                     ansible_tests.update(test for test in ANSIBLE_TESTS if test.startswith(f"tests/{owner}/"))
                 continue

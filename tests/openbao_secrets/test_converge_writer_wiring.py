@@ -15,7 +15,6 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 SEED_VARS = ROOT / "inventory/group_vars/all/openbao_secrets/00-seed-vars.yml"
 SEED_CALLERS = [
-    ROOT / "roles/dify_docker/tasks/storage_and_secret.yml",
     ROOT / "roles/langfuse_docker/tasks/seed_secrets.yml",
     ROOT / "roles/phoenix_docker/tasks/main.yml",
 ]
