@@ -13,7 +13,6 @@ ANSIBLE_TESTS = {
     "tests/phoenix_docker/test_compose_render.yml",
     "tests/dify_docker/test_db_password.yml",
     "tests/dify_docker/test_admin_password_reset.yml",
-    "tests/agent_guest/test_residual_deny_contract.yml",
     "tests/langfuse_docker/test_stage0_evaluation.yml",
     "tests/langfuse_docker/test_code_eval_compose.yml",
 }
@@ -89,7 +88,6 @@ ROLE_TESTS = {
     },
     "langfuse_docker": {"tests/langfuse_docker/"},
     "phoenix_docker": set(),
-    "agent_guest": set(),
     "clickhouse_docker": {"tests/clickhouse_docker/", "tests/langfuse_docker/test_clickhouse_contract.py"},
     "herdr_server": set(),
     "nixos_deploy": set(),
@@ -97,4 +95,4 @@ ROLE_TESTS = {
 TEST_SCOPES = {target.removeprefix("tests/").rstrip("/")
                for targets in ROLE_TESTS.values() for target in targets if target.endswith("/")}
 TEST_SCOPES.update({"llm_router", "inventory_load", "repo_guards",
-                    "dify_docker", "phoenix_docker", "openbao_secrets", "agent_guest"})
+                    "dify_docker", "phoenix_docker", "openbao_secrets"})
