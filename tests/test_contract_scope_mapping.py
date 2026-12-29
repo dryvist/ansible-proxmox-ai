@@ -42,13 +42,6 @@ def test_production_role_selects_its_existing_contract_family(path: str, target:
     assert "tests/" not in selection["pytest_targets"]
 
 
-@pytest.mark.parametrize("role", ["phoenix_docker"])
-def test_secret_seeding_roles_select_controller_become_contract(role: str) -> None:
-    result = run_selector(f"roles/{role}/tasks/main.yml")
-    assert result.returncode == 0, result.stderr
-    assert "tests/openbao_secrets/verify_hermes_api_key_seed.yml" in json.loads(result.stdout)["ansible_tests"]
-
-
 @pytest.mark.parametrize("path", [
     "tests/langfuse_docker/fixtures/api-response-shapes.json",
     "tests/llm_router/fixtures/seed-key-response-shape.json",
@@ -215,7 +208,7 @@ def test_otel_mapping_is_inert_while_the_test_file_is_absent(tmp_path: Path) -> 
 
 
 @pytest.mark.parametrize(("role_path", "consumer"), [
-    ("roles/phoenix_docker/tasks/main.yml", "tests/openbao_secrets/test_converge_writer_wiring.py"),
+    ("roles/langfuse_docker/tasks/seed_secrets.yml", "tests/openbao_secrets/test_converge_writer_wiring.py"),
 ])
 def test_role_changes_select_audited_cross_role_pytest_readers(role_path: str, consumer: str) -> None:
     result = run_selector(role_path)

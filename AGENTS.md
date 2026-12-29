@@ -71,10 +71,6 @@ remains in `ansible-proxmox-apps`' git log (`git log --follow <path>`).
 ### LLM app platforms
 
 - `langfuse_docker` — Langfuse LLM observability/tracing
-- `phoenix_docker` — Arize Phoenix LLM tracing/evals/experiments. An OTLP
-  sink fed by Cribl Stream, peer of Langfuse: producers never point at it
-  directly (see `ai_orchestration_otel_endpoint` in `inventory/group_vars/all/`).
-  Elastic License 2.0 — unlimited for internal use, no license key.
 
 **This repo does NOT own** Splunk (`ansible-splunk`), Cribl/media/network/DNS
 roles, or non-AI observability (`ansible-proxmox-apps`), or Proxmox host
