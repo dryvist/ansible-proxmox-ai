@@ -12,8 +12,6 @@ those the default is rendered first, so a default replaced by a literal is caugh
 
 from __future__ import annotations
 
-from collections import defaultdict
-
 import pytest
 import yaml
 
@@ -26,21 +24,12 @@ CONSUMERS = [
     pytest.param("llm_router", "litellm.env.j2", None, id="llm_router"),
     pytest.param("agent_exec", "otel_bootstrap.py.j2", None, id="agent_exec"),
     pytest.param("open_webui", "open-webui.env.j2", "open_webui_otel_endpoint", id="open_webui"),
-    pytest.param(
-        "agentgateway_docker",
-        "config.yaml.j2",
-        "agentgateway_docker_otlp_endpoint",
-        id="agentgateway_docker",
-    ),
 ]
 
 
 # Derived defaults a plain render cannot evaluate: llm_router's model lists
-# (projections of the llm-models.d registry), its per-identity bearers (built
-# from inventory hostvars) and agentgateway's roster key,
-# tier and bank maps, its MCP catalog (every target resolves to an empty
-# block) and its Duet switch (derived from that catalog; off, so the Duet
-# partial renders nothing). The endpoint line depends on none, so they render
+# (projections of the llm-models.d registry) and its per-identity bearers (built
+# from inventory hostvars). The endpoint line depends on none, so they render
 # empty.
 REGISTRY_PROJECTIONS = {
     "llm_router_openrouter_models": [],
@@ -50,13 +39,6 @@ REGISTRY_PROJECTIONS = {
     "_llm_router_m_resolved_credentials": {},
     "llm_router_hermes_identity_bearers": {},
     "llm_router_hermes_job_tag_map": {},  # set_fact in tasks/load-hermes-cron-tags.yml
-    "agentgateway_docker_roster_keys": {},
-    "agentgateway_docker_roster_a2a_targets": [],
-    "agentgateway_docker_hindsight_roster_tiers": {},
-    "agentgateway_docker_hindsight_agent_banks": {},
-    "agentgateway_docker_mcp_catalog": [],
-    "agentgateway_docker_mcp_catalog_by_name": defaultdict(lambda: {"target": {}, "allowed_tools": []}),
-    "agentgateway_docker_duet_active": False,
 }
 
 

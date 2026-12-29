@@ -28,7 +28,6 @@ PYTEST_PATH_TARGETS = {
 # A changed helper selects its consumers, not the helper file itself.
 PYTEST_SHARED_PATH_TARGETS = {
     "tests/_group_vars.py": {
-        "tests/agentgateway_docker/",
         "tests/llm_router/",
         "tests/test_group_vars_loader.py",
     },
@@ -69,8 +68,7 @@ ROLE_READER_POLICY_TESTS = {
 # Select OTEL test only when checkout contains it
 OTEL_CONSUMER_TEST = "tests/otel/test_otel_endpoint_consumers.py"
 OTEL_CONSUMER_ROLES = {
-    "llm_router", "agent_exec",
-    "open_webui", "agentgateway_docker",
+    "llm_router", "agent_exec", "open_webui",
 }
 
 ROLE_TESTS = {
