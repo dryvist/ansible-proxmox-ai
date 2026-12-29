@@ -128,8 +128,8 @@ def test_pro6000_profiles_are_guarded_and_free(llm_model_catalog: list[dict]) ->
     assert qwen4["catalog_limit_overrides"] == ["context_window"]
     assert qwen4_projected["max_parallel_source"] == "catalog"
     assert qwen4_projected["max_parallel_requests"] == qwen4_catalog_parallel_requests
-    assert serving_profiles[qwen4["profile"]]["max_num_seqs"] == 16
-    assert qwen4_projected["execution_width"] == 16
+    assert serving_profiles[qwen4["profile"]]["max_num_seqs"] == 20
+    assert qwen4_projected["execution_width"] == 20
     assert qwen4_projected["admitted_waiters"] == (
         qwen4_catalog_parallel_requests - qwen4_projected["execution_width"]
     )
@@ -198,7 +198,7 @@ def test_pro6000_profiles_are_guarded_and_free(llm_model_catalog: list[dict]) ->
         assert entry["tier"] == "gpu"
         if entry["profile"] == qwen4["profile"]:
             assert entry["servable"] is True
-            assert serving_profiles[entry["profile"]]["max_num_seqs"] == 16
+            assert serving_profiles[entry["profile"]]["max_num_seqs"] == 20
             assert serving_profiles[entry["profile"]]["floor"]["concurrency"] == 1
             continue
         assert entry["servable"] is False
