@@ -36,12 +36,6 @@ def test_agent_workflows_use_the_central_v4_callee(workflow: str) -> None:
                for ref in uses), uses
 
 
-def test_installer_recompute_authenticates_checksum_requests() -> None:
-    steps = yaml.safe_load((WORKFLOWS / "fix-installer-sha.yml").read_text())["jobs"]["fix"]["steps"]
-    recompute = next(step for step in steps if step.get("name") == "Recompute the checksum")
-    assert recompute["env"]["GITHUB_TOKEN"] == "${{ github.token }}"
-
-
 def test_nix_installs_whenever_the_agent_guest_test_runs() -> None:
     steps = yaml.safe_load((WORKFLOWS / "_data-contract.yml").read_text())["jobs"]["syntax-check"]["steps"]
     nix = next(step for step in steps if step.get("name") == "Install Nix")
@@ -137,7 +131,7 @@ def test_router_contract_dependency_timeout_is_five_for_pull_requests(
 @pytest.mark.parametrize("path", sorted(WORKFLOWS.glob("*.yml")), ids=lambda path: path.name)
 def test_every_runner_job_takes_the_promotion_timeout(path: Path) -> None:
     for name, job in yaml.safe_load(path.read_text())["jobs"].items():
-        if "runs-on" in job and (path.name, name) != ("fix-installer-sha.yml", "fix"):
+        if "runs-on" in job:
             value = " ".join(str(job.get("timeout-minutes")).split())
             allowed = {
                 ("_molecule-select.yml", "select"): "5",

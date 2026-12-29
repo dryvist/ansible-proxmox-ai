@@ -187,7 +187,7 @@ def test_audited_python_only_router_test_keeps_registry_without_ansible_shards()
     assert result.returncode == 0, result.stderr
     selection = json.loads(result.stdout)
     assert path in selection["pytest_targets"]
-    assert {"tests/llm_gpu_engine_roles/"} <= set(selection["pytest_targets"])
+    assert "tests/otel/test_otel_endpoint_consumers.py" in selection["pytest_targets"]
     assert selection["llm_router_playbooks"] == []
     workflow = yaml.safe_load((SELECTOR.parents[1] / "workflows/_data-contract.yml").read_text())
     registry = workflow["jobs"]["llm-router-contract"]["with"]["run_registry"]
@@ -215,8 +215,8 @@ def test_renovate_config_selects_the_router_contract_and_its_readers() -> None:
     selection = json.loads(result.stdout)
     full = json.loads(run_selector("--full").stdout)
     assert selection["llm_router_playbooks"] == full["llm_router_playbooks"]
-    assert {"tests/llamacpp_release/", "tests/load/test_tier2_burst.py",
-            "tests/test_ci_workflow_policy.py"} <= set(selection["pytest_targets"])
+    assert {"tests/load/test_tier2_burst.py", "tests/test_ci_workflow_policy.py"} <= set(
+        selection["pytest_targets"])
     assert selection["run_selector_checks"]
 
 
@@ -261,7 +261,7 @@ def test_llm_router_role_paths_select_the_complete_router_contract(path: str) ->
     if path.startswith("roles/llm_router/defaults/main/"):
         assert selection["pytest_targets"] == ["tests/"]
     else:
-        assert {"tests/llm_gpu_engine_roles/"} <= set(selection["pytest_targets"])
+        assert "tests/otel/test_otel_endpoint_consumers.py" in selection["pytest_targets"]
 
 
 def test_full_suite_keeps_every_router_matrix_entry() -> None:
@@ -300,28 +300,3 @@ def test_changed_python_router_selector_test_selects_only_itself() -> None:
 
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["pytest_targets"] == [path]
-
-
-def test_campaign_change_with_a_router_role_edit_keeps_the_matrix() -> None:
-    result = run_selector(
-        "playbooks/tasks/llm-model-campaign-paired-passes.yml",
-        "roles/llm_router/tasks/main.yml",
-    )
-
-    assert result.returncode == 0, result.stderr
-    selection = json.loads(result.stdout)
-    full = json.loads(run_selector("--full").stdout)
-    assert selection["pytest_targets"] == ["tests/"]
-    assert selection["llm_router_playbooks"] == full["llm_router_playbooks"]
-
-
-def test_general_campaign_file_selects_every_router_contract() -> None:
-    result = run_selector("playbooks/tasks/llm-model-campaign-endpoint-policy.yml")
-
-    assert result.returncode == 0, result.stderr
-    selection = json.loads(result.stdout)
-    full = json.loads(run_selector("--full").stdout)
-    assert selection["pytest_targets"] == ["tests/"]
-    selected = router_paths(selection["llm_router_playbooks"])
-    assert "tests/llm_router/test_paired_model_campaign.yml" in selected
-    assert selection == full

@@ -21,23 +21,6 @@ def _selected_router_paths(selection: dict) -> list[str]:
 
 
 @pytest.mark.parametrize("path", [
-    "tests/langflow_docker/test_langflow_router_contract.py",
-])
-def test_component_test_mapping_preserves_exact_pytest_coverage(tmp_path: Path, path: str) -> None:
-    # Exercise existing-file selection even when a component is retired in the base branch.
-    contract = tmp_path / path
-    contract.parent.mkdir(parents=True)
-    contract.write_text("")
-    _copy_router_manifest(tmp_path)
-    result = _run_in(tmp_path, path)
-    assert result.returncode == 0, result.stderr
-    selection = json.loads(result.stdout)
-    assert selection["pytest_targets"] == [path]
-    assert selection["ansible_tests"] == []
-    assert selection["llm_router_playbooks"] == []
-
-
-@pytest.mark.parametrize("path", [
     "roles/unmapped_role/tasks/main.yml",
     "requirements.yml",
 ])
@@ -156,28 +139,6 @@ def test_unmapped_test_helper_routes_to_full_contracts(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout) == json.loads(run_selector("--full").stdout)
-
-
-def test_campaign_only_change_set_selects_the_campaign_suite() -> None:
-    result = run_selector(
-        "playbooks/tasks/llm-model-campaign-paired-passes.yml",
-        "tests/llm_model_campaign/test_paired_campaign.py",
-    )
-
-    assert result.returncode == 0, result.stderr
-    selection = json.loads(result.stdout)
-    assert selection["pytest_targets"] == ["tests/llm_model_campaign/"]
-    assert selection["ansible_tests"] == []
-    assert selection["llm_router_playbooks"] == []
-    assert not selection["run_inventory"]
-    assert not selection["run_selector_checks"]
-
-
-def test_campaign_file_another_suite_reads_keeps_today_scope() -> None:
-    result = run_selector("playbooks/tasks/llm-model-campaign-run-pass.yml")
-
-    assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout)["pytest_targets"] == ["tests/"]
 
 
 def test_report_mode_runs_as_ci_invokes_it(tmp_path: Path) -> None:

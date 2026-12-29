@@ -14,11 +14,6 @@ ANSIBLE_TESTS = {
     "tests/dify_docker/test_db_password.yml",
     "tests/dify_docker/test_admin_password_reset.yml",
     "tests/agent_guest/test_residual_deny_contract.yml",
-    "tests/nvidia_gpu_guest/test_floor_required_for_servable.yml",
-    "tests/nvidia_gpu_guest/test_cache_only_sync.yml",
-    "tests/llamacpp_release/verify_inventory_proxy.yml",
-    "tests/llm_gpu_legacy/test_render_host_contract.yml",
-    "tests/llm_gpu_legacy/test_render_host_contract_all.yml",
     "tests/langfuse_docker/test_stage0_evaluation.yml",
     "tests/langfuse_docker/test_code_eval_compose.yml",
 }
@@ -28,11 +23,7 @@ PYTEST_PATH_TARGETS = {
     # This pytest module reads the callback; no Ansible contract reads the module.
     "tests/llm_router/test_request_metrics.py": "tests/llm_router/test_request_metrics.py",
     "roles/dify_docker/templates/docker-compose.yml.j2": "tests/agent_concurrency/test_runner_compose_caps.py",
-    "roles/langflow_docker/defaults/main.yml": "tests/agent_concurrency/test_runner_compose_caps.py",
-    "roles/langflow_docker/templates/docker-compose.yml.j2": "tests/agent_concurrency/test_runner_compose_caps.py",
     "tests/llm_router/fixtures/seed-key-response-shape.json": "tests/llm_router/test_seed_key_sensitivity_guard.py",
-    ".github/scripts/check-installer-sha.sh": "tests/llamacpp_release/test_checksum_gate.py",
-    ".github/workflows/fix-installer-sha.yml": "tests/repo_guards/test_release_checksum_workflow_race.py",
     ".github/workflows/_llm-router-contract.yml": "tests/repo_guards/test_router_contract_batches.py",
     ".github/router-contract-weights.yml": "tests/test_router_shard_weights.py",
 }
@@ -43,10 +34,7 @@ PYTEST_SHARED_PATH_TARGETS = {
     "tests/_group_vars.py": {
         "tests/agent_concurrency/test_runner_compose_caps.py",
         "tests/agentgateway_docker/",
-        "tests/llm_gpu_engine_roles/",
-        "tests/llm_gpu_serving/",
         "tests/llm_router/",
-        "tests/specialist_eval/",
         "tests/test_group_vars_loader.py",
     },
     "tests/_role_files.py": {
@@ -59,9 +47,6 @@ PYTEST_SHARED_PATH_TARGETS = {
     },
     "tests/load/_prompt_catalog.py": {
         "tests/load/test_tier2_burst.py",
-    },
-    "tests/config_walk_support.py": {
-        "tests/nvidia_gpu_guest/test_userspace.py",
     },
     "tests/test_contract_scope_mapping.py": {
         "tests/test_contract_scope_selector.py",
@@ -93,14 +78,6 @@ OTEL_CONSUMER_ROLES = {
     "open_webui", "agentgateway_docker",
 }
 
-# Shared GPU roles share contract families
-GPU_PYTEST = {
-    "tests/nvidia_gpu_guest/", "tests/llm_gpu_engine_roles/",
-    "tests/llm_gpu_legacy/", "tests/llm_gpu_serving/",
-    "tests/llamacpp_serving/", "tests/vllm_serving/",
-}
-GPU_ANSIBLE = {test for test in ANSIBLE_TESTS if test.startswith(
-    ("tests/nvidia_gpu_guest/", "tests/llm_gpu_legacy/"))}
 ROLE_TESTS = {
     "otel": {"tests/otel/"},
     "dify_docker": {
@@ -110,15 +87,7 @@ ROLE_TESTS = {
         "tests/dify_docker/test_declared_variable_config.py",
         "tests/dify_docker/test_declared_variable_provider_nodes.py",
     },
-    "langflow_docker": {"tests/agent_concurrency/", "tests/langflow_docker/"},
     "langfuse_docker": {"tests/langfuse_docker/"},
-    "llamacpp_release": {"tests/llamacpp_release/", "tests/llamacpp_serving/"},
-    "llamacpp_serving": GPU_PYTEST,
-    "vllm_serving": GPU_PYTEST,
-    "strata_serving": GPU_PYTEST,
-    "nvidia_gpu_guest": GPU_PYTEST,
-    "llm_gpu_serving": GPU_PYTEST,
-    "llm_model_trial": {"tests/llm_model_trial/"},
     "phoenix_docker": set(),
     "agent_guest": set(),
     "clickhouse_docker": {"tests/clickhouse_docker/", "tests/langfuse_docker/test_clickhouse_contract.py"},
@@ -127,5 +96,5 @@ ROLE_TESTS = {
 }
 TEST_SCOPES = {target.removeprefix("tests/").rstrip("/")
                for targets in ROLE_TESTS.values() for target in targets if target.endswith("/")}
-TEST_SCOPES.update({"llm_router", "llm_model_campaign", "inventory_load", "repo_guards",
+TEST_SCOPES.update({"llm_router", "inventory_load", "repo_guards",
                     "dify_docker", "phoenix_docker", "openbao_secrets", "agent_guest"})

@@ -44,15 +44,6 @@ jobs:
           - 'roles/herdr_server/**'
           - 'roles/nixos_deploy/**'
           - 'molecule/herdr_server/**'
-        llm_gpu_serving:
-          - 'roles/llm_gpu_serving/**'
-          - 'roles/llamacpp_serving/**'
-          - 'roles/llamacpp_release/**'
-          - 'roles/nvidia_gpu_guest/**'
-          - 'molecule/llm_gpu_serving/**'
-          - '.github/workflows/ci-gate.yml'
-          - '.github/workflows/_molecule-select.yml'
-          - 'tests/nvidia_gpu_guest/**'
         nixos_deploy:
           - 'roles/nixos_deploy/**'
           - 'molecule/nixos_deploy/**'
@@ -60,47 +51,25 @@ jobs:
       molecule_contract_filters: &molecule_contract_filters |
         contract_only:
           - 'llm-models.d/**'
-          - 'roles/llm_model_trial/**'
           - 'roles/llm_router/**'
           - 'tests/llm_router/**'
           - 'tests/otel/**'
           - 'tests/fixtures/llm-router-target-output.yml'
-          - 'tests/llm_model_campaign/**'
-          - 'tests/llm_model_trial/**'
           - 'tests/test_contract_scope_selector.py'
           - 'tests/test_contract_scope_router_selector.py'
           - 'tests/test_contract_scope_mapping.py'
           - 'tests/test_ci_workflow_policy.py'
           - 'tests/test_ci_gate_dispatch.py'
           - 'roles/dify_docker/**'
-          - 'roles/langflow_docker/**'
           - 'roles/clickhouse_docker/**'
           - 'roles/langfuse_docker/**'
-          - 'roles/llamacpp_serving/**'
-          - 'roles/vllm_serving/**'
-          - 'roles/strata_serving/**'
-          - 'roles/nvidia_gpu_guest/**'
           - 'tests/agent_concurrency/**'
           - 'tests/dify_docker/**'
           - 'tests/clickhouse_docker/**'
           - 'tests/langfuse_docker/**'
-          - 'tests/langflow_docker/**'
-          - 'tests/llamacpp_release/**'
-          - 'tests/llamacpp_serving/**'
-          - 'tests/vllm_serving/**'
-          - 'tests/nvidia_gpu_guest/**'
-          - 'tests/llm_gpu_engine_roles/**'
-          - 'tests/llm_gpu_legacy/**'
-          - 'tests/llm_gpu_serving/**'
           - 'tests/openbao_secrets/**'
           - 'tests/inventory_load/**'
           - 'tests/repo_guards/**'
-          - 'tests/benchmark_run/**'
-          - 'playbooks/llm-model-campaign-target.yml'
-          - 'playbooks/tasks/llm-model-campaign-convert.yml'
-          - 'playbooks/templates/llm-model-campaign-dimensions.json.j2'
-          - 'playbooks/benchmark-run.yml'
-          - 'playbooks/tasks/benchmark-run/**'
 
   changes:
     name: Detect Changes
@@ -263,25 +232,6 @@ jobs:
       pull_request_timeout_minutes: *molecule_pr_discover_timeout
       nix_scenarios: '["agent_guest"]'
 
-  # Always verify installer pin and checksum pairs, regardless of changed paths.
-  installer-sha:
-    name: Installer checksums
-    runs-on: ubuntu-latest
-    timeout-minutes: >-
-      ${{ (github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main' &&
-      github.event.pull_request.head.ref == 'develop' &&
-      github.event.pull_request.head.repo.full_name == github.repository) && 60 || 10 }}
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Verify each pinned version matches its checksum
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: .github/scripts/check-installer-sha.sh
-
   gate:
     # A push run and a pull request can share a commit. Its own name keeps the required check to the pull request's run.
     name: ${{ github.event_name == 'push' && 'Merge Gate (push)' || 'Merge Gate' }}
@@ -294,7 +244,6 @@ jobs:
       - lane-alias-parity
       - molecule-select
       - molecule-hosted
-      - installer-sha
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ github.event_name == 'pull_request' && 5 || 10 }}

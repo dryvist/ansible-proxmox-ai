@@ -113,15 +113,6 @@
       no_log: true
       when: inventory_hostname in groups.get('clickhouse_group', [])
 
-    - name: Publish only the Laya key to classifier guests
-      ansible.builtin.set_fact:
-        bao_local_llm_secrets: >-
-          {{ {'laya_api_key':
-             (hostvars['localhost'].openbao_secrets_by_domain | default({}))
-             .get('local-llm', {}).get('laya_api_key', '')} }}
-      no_log: true
-      when: inventory_hostname in groups.get('llm_classify', [])
-
 # =============================================================================
 # docker_engine runs first as the role's meta dependency, then the gateway.
 # =============================================================================
@@ -203,17 +194,6 @@
 - name: Configure the interactive agent plane
   import_playbook: agents.yml
 
-# LLM serving and routing (both GPU guests, spend store, router). Split out
-# to keep this file within its token budget and because those plays are
-# order-coupled with each other — see the playbook's own header.
-- name: Configure LLM serving and routing
-  import_playbook: llm-serving.yml
-
-# Read-only router database preflight. Tagged `never`: runs only when selected
-# with --tags llm_router_db_preflight, never in a converge.
-- name: Read-only preflight of the LLM router database
-  import_playbook: llm-router-db-preflight.yml
-
 - name: Configure AI orchestration platforms and observability
   import_playbook: ai-orchestration.yml
 
@@ -222,14 +202,6 @@
 # token budget; the proxy-before-guests ordering lives in that file's headers.
 - name: Configure the headless agent execution plane
   import_playbook: agent-runners.yml
-
-# Secrets and deployment inventory are ready before a campaign can use them;
-# the never tag keeps it opt-in during normal site convergence.
-- name: Run a named model benchmark campaign
-  import_playbook: llm-model-campaign.yml
-  tags:
-    - never
-    - model_campaign
 
 - name: Fail the run if any isolated play recorded a failure
   hosts: localhost

@@ -24,11 +24,8 @@ if __name__ == "__main__" and sys.argv[1:] == ["--report"]:
         summary.write(f"Data Contract selection: {scope}\n")
     raise SystemExit(0)
 
-from contract_scope_campaign import campaign_scope_applies, campaign_selection
 from contract_scope_tables import (
     ANSIBLE_TESTS,
-    GPU_ANSIBLE,
-    GPU_PYTEST,
     OTEL_CONSUMER_ROLES,
     OTEL_CONSUMER_TEST,
     PYTEST_PATH_TARGETS,
@@ -104,8 +101,6 @@ def full_selection(router_matrix: list[list[str]] | None = None) -> Selection:
 
 
 def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selection:
-    if campaign_scope_applies(paths):
-        return campaign_selection()
     pytest_targets: set[str] = set()
     ansible_tests: set[str] = set()
     router_tests: set[str] = set()
@@ -122,13 +117,10 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
         if role in OTEL_CONSUMER_ROLES and Path(OTEL_CONSUMER_TEST).is_file():
             pytest_targets.add(OTEL_CONSUMER_TEST)
         ansible_tests.update(test for test in ANSIBLE_TESTS if test.startswith(f"tests/{role}/"))
-        if role in {"dify_docker", "langflow_docker", "phoenix_docker"}:
+        if role in {"dify_docker", "phoenix_docker"}:
             ansible_tests.add("tests/openbao_secrets/verify_hermes_api_key_seed.yml")
-        if role in {"llamacpp_serving", "vllm_serving", "strata_serving", "nvidia_gpu_guest", "llm_gpu_serving"}:
-            ansible_tests.update(GPU_ANSIBLE)
         if role == "llm_router":
             # These contracts exercise the router's shared roles and consumers.
-            pytest_targets.update({"tests/llm_gpu_engine_roles/"})
             if include_router_contracts:
                 router_tests.update(" ".join(entry) for entry in matrix)
 
@@ -247,8 +239,6 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
         elif path.startswith("llm-models.d/"):
             role_scope("llm_router")
             pytest_targets.update(pytest_role_readers("llm_router"))
-            pytest_targets.update(GPU_PYTEST | {"tests/llm_model_campaign/"})
-            ansible_tests.update(GPU_ANSIBLE)
             run_selector_checks = True
         elif path.startswith("molecule/") and Path(path).parts[1] in {
                 directory.name for directory in Path("molecule").iterdir() if directory.is_dir()}:
@@ -261,12 +251,10 @@ def select(paths: list[str], base_ref: str = "", head_ref: str = "") -> Selectio
             pytest_targets.add("tests/test_run_ansible_runner.py")
         elif path == "renovate.json":
             # Contract tests read the dependency-bot config: tests/llm_router
-            # the litellm hold, tests/llamacpp_release the llama.cpp rule,
-            # tests/load the prompt-catalog custom manager, and the CI policy
+            # the litellm hold, tests/load the prompt-catalog custom manager, and the CI policy
             # tests the remaining workflow rules.
             run_selector_checks = True
             role_scope("llm_router")
-            role_scope("llamacpp_release")
             pytest_targets.update({
                 "tests/load/test_tier2_burst.py",
                 "tests/test_ci_workflow_policy.py",
