@@ -193,8 +193,7 @@ OTEL_TEST = "tests/otel/test_otel_endpoint_consumers.py"
 
 
 @pytest.mark.parametrize("role", [
-    "llm_router", "agent_exec",
-    "open_webui", "agentgateway_docker",
+    "llm_router", "agent_exec", "open_webui",
 ])
 def test_otel_consumer_edits_select_the_otel_test(tmp_path: Path, role: str) -> None:
     (tmp_path / OTEL_TEST).parent.mkdir(parents=True)

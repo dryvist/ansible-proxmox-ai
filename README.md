@@ -55,7 +55,6 @@ allows both to be skipped only on pushes and on pull requests into `develop`.
 ### Agents
 
 - `agent_exec` — sandboxed agent execution
-- `agentgateway_docker` — agent gateway (Docker)
 
 ### LLM app platforms
 

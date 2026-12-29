@@ -18,8 +18,6 @@
     - ../../inventory/group_vars/all/openbao_secrets/10-domains.yml
     - ../../inventory/group_vars/all/openbao_secrets/10-operator-domains.yml
     - ../../inventory/group_vars/all/openbao_secrets/11-roster-domains.yml
-  vars:
-    _gateway_role_dir: "{{ playbook_dir }}/../../roles/agentgateway_docker"
   tasks:
     - name: Add a router-group fixture host for the direct-only key gate
       ansible.builtin.add_host:
@@ -93,44 +91,9 @@
               + _apps | selectattr('enabled', 'defined') | selectattr('enabled') | list)
              | map(attribute='path') | list }}
 
-    - name: Load the gateway defaults with no secrets available
-      ansible.builtin.include_vars:
-        dir: "{{ _gateway_role_dir }}/defaults/main"
-      vars:
-        bao_local_llm_secrets: {}
-
-    - name: Assert the Nautobot route is inert without its token
-      ansible.builtin.assert:
-        that:
-          - agentgateway_docker_nautobot_read_token | trim | length == 0
-          - _compose is search('nautobot_read_token \| length > 0')
-          - _catalog is search('nautobot_read_token \| length > 0')
-        fail_msg: >-
-          ai/mcp/nautobot is optional, so an absent token must omit both the
-          sidecar service and its catalog entry.
-      vars:
-        bao_local_llm_secrets: {}
-        _compose: "{{ lookup('file', _gateway_role_dir ~ '/templates/docker-compose.yml.j2') }}"
-        _catalog: "{{ lookup('file', _gateway_role_dir ~ '/defaults/main/18-mcp-catalog.yml') }}"
-
-    - name: Assert the memory Qdrant sidecar and route are inert without its scoped JWT
-      ansible.builtin.assert:
-        that:
-          - agentgateway_docker_qdrant_memory_mcp_api_key | trim | length == 0
-          - _compose is search('agentgateway_docker_qdrant_memory_mcp_api_key \| length > 0')
-          - _catalog is search('agentgateway_docker_qdrant_memory_mcp_api_key \| length > 0')
-        fail_msg: >-
-          ai/mcp/qdrant is optional until the publisher writes its scoped JWT;
-          the memory sidecar and its catalog entry must stay absent without it.
-      vars:
-        bao_local_llm_secrets: {}
-        _compose: "{{ lookup('file', _gateway_role_dir ~ '/templates/docker-compose.yml.j2') }}"
-        _catalog: "{{ lookup('file', _gateway_role_dir ~ '/defaults/main/18-mcp-catalog.yml') }}"
-
     # ai/mcp/vikunja is required (the vikunja role always populates it), so it
-    # is absent from _gated_optional_paths. These pins hold the domain path and
-    # the agentgateway field name (VIKUNJA_MCP_TOKEN_RO); it is declared as a
-    # bare string in 10-domains.yml, so membership is the assertion.
+    # is absent from _gated_optional_paths. It is declared as a bare string in
+    # 10-domains.yml, so membership is the assertion.
     - name: Assert ai/mcp/vikunja is a declared local-llm domain path
       ansible.builtin.assert:
         quiet: true
@@ -142,22 +105,6 @@
       vars:
         _local_llm_paths: >-
           {{ (openbao_secrets_domains | selectattr('name', 'equalto', 'local-llm') | first).paths }}
-
-    - name: Assert the Vikunja read token resolves the RO field, not the bare name
-      ansible.builtin.assert:
-        quiet: true
-        that:
-          - agentgateway_docker_vikunja_read_token == 'ro-token-under-test'
-        fail_msg: >-
-          agentgateway_docker_vikunja_read_token resolved
-          "{{ agentgateway_docker_vikunja_read_token }}" — the vikunja role
-          publishes VIKUNJA_MCP_TOKEN_RO (never the bare VIKUNJA_MCP_TOKEN),
-          so a field-name regression here silently leaves the sidecar and the
-          /vikunja route permanently inert even with a live secret.
-      vars:
-        bao_local_llm_secrets:
-          VIKUNJA_MCP_TOKEN_RO: ro-token-under-test
-          VIKUNJA_MCP_TOKEN: wrong-field-under-test
 
 - name: Keep the direct-only key available on router hosts during GPU drains
   hosts: llm-router-direct-key-fixture
