@@ -136,9 +136,8 @@
             _isolated_play_name: freellmapi_docker
 
 # =============================================================================
-# Phase 2: Local LLM — Ollama inference (AMD ROCm) + Open WebUI chat
-# Ollama serves models on the ai VLAN; Open WebUI is the chat front-end,
-# fronted by Traefik at https://llm.<subdomain>. Ollama stays internal.
+# Phase 2: Local LLM — Ollama inference (AMD ROCm)
+# Ollama serves models on the ai VLAN and stays internal.
 # =============================================================================
 
 - name: Configure Ollama LLM inference (AMD ROCm)
@@ -162,31 +161,6 @@
           ansible.builtin.include_tasks: tasks/record_isolated_failure.yml
           vars:
             _isolated_play_name: ollama
-
-- name: Configure Open WebUI chat front-end
-  hosts: open_webui_group
-  become: true
-  gather_facts: false
-  pre_tasks:
-    - name: Load the fabric model registry
-      ansible.builtin.import_tasks: tasks/load_fabric_registry.yml
-  tags:
-    - open_webui
-    - llm
-    - ai
-  tasks:
-    - name: Converge open_webui (isolated — failure does not abort downstream plays)
-      block:
-        - name: Gather facts
-          ansible.builtin.include_tasks: tasks/gather_facts.yml
-        - name: Include open_webui role
-          ansible.builtin.include_role:
-            name: open_webui
-      rescue:
-        - name: Record isolated failure and continue
-          ansible.builtin.include_tasks: tasks/record_isolated_failure.yml
-          vars:
-            _isolated_play_name: open_webui
 
 # Phase 3: herdr. Split out to keep this file within its token budget.
 - name: Configure the interactive agent plane

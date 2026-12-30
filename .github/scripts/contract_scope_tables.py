@@ -67,7 +67,7 @@ ROLE_READER_POLICY_TESTS = {
 # Select OTEL test only when checkout contains it
 OTEL_CONSUMER_TEST = "tests/otel/test_otel_endpoint_consumers.py"
 OTEL_CONSUMER_ROLES = {
-    "llm_router", "agent_exec", "open_webui",
+    "llm_router", "agent_exec",
 }
 
 ROLE_TESTS = {

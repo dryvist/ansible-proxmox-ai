@@ -186,7 +186,7 @@ OTEL_TEST = "tests/otel/test_otel_endpoint_consumers.py"
 
 
 @pytest.mark.parametrize("role", [
-    "llm_router", "agent_exec", "open_webui",
+    "llm_router", "agent_exec",
 ])
 def test_otel_consumer_edits_select_the_otel_test(tmp_path: Path, role: str) -> None:
     (tmp_path / OTEL_TEST).parent.mkdir(parents=True)
@@ -201,7 +201,7 @@ def test_otel_consumer_edits_select_the_otel_test(tmp_path: Path, role: str) -> 
 
 def test_otel_mapping_is_inert_while_the_test_file_is_absent(tmp_path: Path) -> None:
     _copy_router_manifest(tmp_path)
-    result = _run_in(tmp_path, "roles/open_webui/tasks/main.yml")
+    result = _run_in(tmp_path, "roles/agent_exec/tasks/main.yml")
 
     assert result.returncode == 0, result.stderr
     assert OTEL_TEST not in json.loads(result.stdout)["pytest_targets"]
